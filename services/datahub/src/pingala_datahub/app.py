@@ -46,7 +46,7 @@ from pingala_datahub.actor import Actor, actor_from_request, require_capability,
 from pingala_datahub.cells import Cell, cells_for_bbox, cells_for_geometry, context_band
 from pingala_datahub.collect import Collector
 from pingala_datahub.db import Database
-from pingala_datahub.models import LANES, Area, CollectionRequest
+from pingala_datahub.models import LANES, Area, CollectionRequest, iso
 from pingala_datahub.models import Cell as CellRow
 from pingala_datahub.plan import (
     CORE_LAYERS,
@@ -209,8 +209,8 @@ def collection_view(req: CollectionRequest, area: Area, missing: list[str]) -> d
         "priority": req.priority,
         "status": req.status,
         "label": label,
-        "requested_at": req.requested_at.isoformat(),
-        "finished_at": req.finished_at.isoformat() if req.finished_at else None,
+        "requested_at": iso(req.requested_at),
+        "finished_at": iso(req.finished_at),
         "cells": list(area.cells),
         "progress": {"done": done, "of": len(stages)},
         "stages": stages,
@@ -606,7 +606,7 @@ def install_review_routes(app: FastAPI) -> None:
                     {
                         "id": v.id,
                         "number": v.number,
-                        "created_at": v.created_at.isoformat() if v.created_at else None,
+                        "created_at": iso(v.created_at),
                         "area_version_id": v.created_by_merge_of,
                         "reviewers": [r.get("name") for r in v.provenance.get("reviewers", [])],
                         "corrections": len(v.provenance.get("corrections", [])),
@@ -658,7 +658,7 @@ def queue_item_view(area: Area, req: CollectionRequest | None) -> dict[str, Any]
         "tags": meta.get("tags", []),
         "paused": bool(meta.get("paused")),
         "cells": list(area.cells),
-        "created_at": area.created_at.isoformat() if area.created_at else None,
+        "created_at": iso(area.created_at),
         "status": "not_started",
         "progress": {"done": 0, "of": 0},
         "failures": [],
@@ -672,10 +672,10 @@ def queue_item_view(area: Area, req: CollectionRequest | None) -> dict[str, Any]
                 "done": sum(1 for e in stages if e["status"] in ("done", "skipped", "failed")),
                 "of": len(stages),
             },
-            requested_at=req.requested_at.isoformat() if req.requested_at else None,
-            finished_at=req.finished_at.isoformat() if req.finished_at else None,
+            requested_at=iso(req.requested_at),
+            finished_at=iso(req.finished_at),
             attempts=req.attempts,
-            not_before=req.not_before.isoformat() if req.not_before else None,
+            not_before=iso(req.not_before),
             failures=[
                 {"layer": e["layer"], "source_id": e["source_id"], "message": e.get("message", "")}
                 for e in stages

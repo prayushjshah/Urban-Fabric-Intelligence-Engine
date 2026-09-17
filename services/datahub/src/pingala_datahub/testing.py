@@ -69,12 +69,15 @@ REVIEW_LAYERS = ("streets", "buildings", "land_use", "code")
 VALIDATOR_NAMES = {"a": "Anil Joshi", "b": "Farah Shaikh", "c": "Leela Menon", "d": "Vikram Patil"}
 
 
-def validator_headers(settings: Settings, who: str = "a", *extra: str) -> dict[str, str]:
+def validator_headers(
+    settings: Settings, who: str = "a", *extra: str, org_id: str = ORG
+) -> dict[str, str]:
     """Signed headers for validator ``val-<who>`` (with a display name)."""
     return user_headers(
         settings,
         ("validator", *extra),
         user_id=f"val-{who}",
+        org_id=org_id,
         name=VALIDATOR_NAMES.get(who, who),
     )
 
@@ -88,13 +91,15 @@ async def review_and_approve(
     outcome: str = "approved",
     notes: str | None = None,
     before_complete: Any = None,
+    org_id: str = ORG,
+    limit: int = 2000,
 ) -> Any:
     """Act as a validator in the validation window: open each layer, accept the flagged items that
     block it (after ``before_complete(layer)`` had its say), mark it reviewed, then submit.
 
     Returns the review outcome body; with ``avid=None`` the most urgent queued area is used and
     its id returned instead."""
-    headers = validator_headers(settings, who)
+    headers = validator_headers(settings, who, org_id=org_id)
     queue_pick = avid is None
     if avid is None:
         queue = (await client.get("/review/queue", headers=headers)).json()
@@ -107,7 +112,11 @@ async def review_and_approve(
         if before_complete is not None:
             await before_complete(layer, avid, headers)
         page = (
-            await client.get(f"/review/areas/{avid}/layers/{layer}/items", headers=headers)
+            await client.get(
+                f"/review/areas/{avid}/layers/{layer}/items",
+                params={"limit": limit},
+                headers=headers,
+            )
         ).json()
         todo = [
             i["id"]

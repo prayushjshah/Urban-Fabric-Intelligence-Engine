@@ -33,7 +33,7 @@ description: "Task list for 002: On-demand City Data with Professional Validatio
 
 - [X] T005 Write RFC-0002 in `docs/rfcs/0002-local-data-status.md`: add `SiteContext.local_data {status, layers[{layer,status,version_id?}], notice?}`, `VersionStamp.data_versions [{cell_key, version_id|"provisional:<collection_id>"}]`, `ExportBundle.data_notice` (string, required when any data provisional); UPS 1.1.0 → 1.2.0 (MINOR, additive)
 - [X] T006 Implement RFC-0002 in `packages/schema/jsonschema/{site-context,common,export-bundle}.schema.json`, bump `UPS_VERSION` to 1.2.0 in `packages/schema/python/pingala_schema/envelope.py`, add fixtures in `packages/schema/fixtures/`, regenerate bindings via `packages/schema/scripts/generate.py`, update `packages/schema/tests`
-- [ ] T007 [P] Contract tests for Data Hub routes in `contracts/datahub-api.md` (coverage, collections, queue, review, library rollback, settings) against mock and real in `services/datahub/tests/contract/test_contract.py` _(PARTIAL: coverage, collections, resolved layers and sources pass against mock and real; queue, review, rollback and settings contract tests are recorded as xfail naming T031-T052)_
+- [X] T007 [P] Contract tests for Data Hub routes in `contracts/datahub-api.md` (coverage, collections, queue, review, library rollback, settings) against mock and real in `services/datahub/tests/contract/test_contract.py` _(all routes of the contract, incl. queue, review, rollback, settings and data-status, run against mock and real; no xfails left)_
 - [X] T008 [P] Data Hub stand-in returning valid shapes in `services/datahub/src/pingala_datahub/mock.py`
 - [X] T009 Grid cells: keys `g5:<lat_idx>:<lon_idx>` at 0.005°, `bbox_to_cells`, `cell_bbox`, `context_band(site, band_m)` with unit tests in `services/datahub/src/pingala_datahub/cells.py` and `tests/unit/test_cells.py`
 - [X] T010 SQLAlchemy models + Alembic migration for Cell, Area, CollectionRequest, SourceDataset, Item, QualityFlag, AreaVersion (`required_reviews` 2–5, `max_reviewers` = 5), ValidationAction, Review (unique area_version_id+reviewer_id; ordinal ≤ 5), LibraryVersion (immutable), TrainingExample, AuditEntry (append-only), DataNotice, OrgDataSettings in `services/datahub/src/pingala_datahub/models.py` and `migrations/`
@@ -81,15 +81,15 @@ description: "Task list for 002: On-demand City Data with Professional Validatio
 **Independent Test**: quickstart V2 (first review part).
 
 ### Tests
-- [ ] T029 [P] [US2] Review rules unit tests: leases (one holder per layer, 15-min expiry), actions require lease, approve only when all layers reviewed, corrections create TrainingExample in `services/datahub/tests/unit/test_review_rules.py`
-- [ ] T030 [P] [US2] Access tests: non-validators get 404-style Problem and no queue data in `services/datahub/tests/unit/test_access.py` and `services/gateway/tests/integration/test_validator_access.py` _(partial: gateway side done in `services/gateway/tests/integration/test_validator_access.py`; Data Hub unit test pending)_
+- [X] T029 [P] [US2] Review rules unit tests: leases (one holder per layer, 15-min expiry), actions require lease, approve only when all layers reviewed, corrections create TrainingExample in `services/datahub/tests/unit/test_review_rules.py`
+- [X] T030 [P] [US2] Access tests: non-validators get 404-style Problem and no queue data in `services/datahub/tests/unit/test_access.py` and `services/gateway/tests/integration/test_validator_access.py` _(Data Hub side in `services/datahub/tests/unit/test_access.py`)_
 
 ### Implementation
-- [ ] T031 [US2] Review queue ordering (projects waiting, then age) with summaries in `services/datahub/src/pingala_datahub/review.py`
-- [ ] T032 [US2] Claims/leases, items listing flagged-first with evidence, actions (accept/correct/reject with before/after + reason), layer complete in `services/datahub/src/pingala_datahub/review.py`
-- [ ] T033 [P] [US2] Training examples from corrections (task, features, label, previous_estimate) in `services/datahub/src/pingala_datahub/training.py`
-- [ ] T034 [US2] Review routes per `contracts/datahub-api.md` in `services/datahub/src/pingala_datahub/app.py`; gateway pass-through under `/v1/validate/*` with capability checks in `services/gateway/src/pingala_gateway/routes/validate.py` _(partial: gateway pass-through `routes/validate.py` done with signed actor headers; Data Hub review routes pending)_
-- [ ] T035 [P] [US2] Vector tiles / GeoJSON for review map from resolved layers; Sentinel-2 true-colour overlay render (open STAC) in `services/datahub/src/pingala_datahub/tiles.py`
+- [X] T031 [US2] Review queue ordering (projects waiting, then age) with summaries in `services/datahub/src/pingala_datahub/review.py`
+- [X] T032 [US2] Claims/leases, items listing flagged-first with evidence, actions (accept/correct/reject with before/after + reason), layer complete in `services/datahub/src/pingala_datahub/review.py` _(items are grouped per source feature across cells and paged (`limit` ≤ 2000); only warn/high flags block "Mark layer reviewed"; code pack and area type are two area-level items suggested from the site service's coarse outlines)_
+- [X] T033 [P] [US2] Training examples from corrections (task, features, label, previous_estimate) in `services/datahub/src/pingala_datahub/training.py`
+- [X] T034 [US2] Review routes per `contracts/datahub-api.md` in `services/datahub/src/pingala_datahub/app.py`; gateway pass-through under `/v1/validate/*` with capability checks in `services/gateway/src/pingala_gateway/routes/validate.py`
+- [X] T035 [P] [US2] Vector tiles / GeoJSON for review map from resolved layers; Sentinel-2 true-colour overlay render (open STAC) in `services/datahub/src/pingala_datahub/tiles.py` _(GeoJSON per layer and an imagery descriptor; Sentinel-2 true-colour renders are served when cached as `raw/sentinel2/<cell>/truecolour-*.png`, otherwise `url: null` with a plain reason: the greenery stage keeps derived measurements only, so no render exists yet)_
 - [X] T036 [US2] Web `/validate` queue screen (budget 5 + chrome, primary "Start review") in `apps/web/src/validate/QueuePage.tsx`
 - [X] T037 [US2] Web area review screen: MapLibre map, layer stepper, flagged list, item card, Accept/Correct/Reject, Accept all unflagged, evidence one click, keyboard A/C/R/J/K in `apps/web/src/validate/AreaReview.tsx`
 - [X] T038 [US2] Budget, primary-action and axe tests for `/validate` in `apps/web/tests/e2e/validate.spec.ts`
@@ -103,14 +103,14 @@ description: "Task list for 002: On-demand City Data with Professional Validatio
 **Independent Test**: quickstart V2 (second review), V3, V5.
 
 ### Tests
-- [ ] T039 [P] [US6] Property tests: merge iff distinct approvals ≥ required_reviews; same reviewer never counts twice; 6th reviewer refused; any flag ⇒ `returned` in `services/datahub/tests/unit/test_review_quorum.py`
-- [ ] T040 [P] [US6] Rollback test: pointer moves in one call < 1 min, audited, notices emitted; later versions kept in `services/datahub/tests/integration/test_rollback.py`
+- [X] T039 [P] [US6] Property tests: merge iff distinct approvals ≥ required_reviews; same reviewer never counts twice; 6th reviewer refused; any flag ⇒ `returned` in `services/datahub/tests/unit/test_review_quorum.py`
+- [X] T040 [P] [US6] Rollback test: pointer moves in one call < 1 min, audited, notices emitted; later versions kept in `services/datahub/tests/integration/test_rollback.py`
 
 ### Implementation
-- [ ] T041 [US6] Reviews: `POST /reviews` outcomes approved|flagged, quorum evaluation, merge trigger, `max_reviewers` = 5 in `services/datahub/src/pingala_datahub/review.py`
-- [ ] T042 [US6] Merge: immutable LibraryVersion per cell (resolved snapshot + provenance incl. reviewers), current pointer update, analysed-library refresh for precedents in `services/datahub/src/pingala_datahub/library.py`
-- [ ] T043 [US6] Rollback route (senior_validator) and history route in `services/datahub/src/pingala_datahub/app.py`
-- [ ] T044 [P] [US6] Settings route (data_admin): `required_reviews` 2..5 (audited, applies to unmerged area versions) in `services/datahub/src/pingala_datahub/app.py`
+- [X] T041 [US6] Reviews: `POST /reviews` outcomes approved|flagged, quorum evaluation, merge trigger, `max_reviewers` = 5 in `services/datahub/src/pingala_datahub/review.py` _(a flag returns the version and opens a new round, number + 1, keeping item decisions)_
+- [X] T042 [US6] Merge: immutable LibraryVersion per cell (resolved snapshot + provenance incl. reviewers), current pointer update, analysed-library refresh for precedents in `services/datahub/src/pingala_datahub/library.py` _(snapshot file names carry the version id; the precedent analysed-library refresh is documented as a merge hook and not wired, optional per owner)_
+- [X] T043 [US6] Rollback route (senior_validator) and history route in `services/datahub/src/pingala_datahub/app.py` _(rollback also accepts `provisional`; `GET /library/cells/{key}/versions` added)_
+- [X] T044 [P] [US6] Settings route (data_admin): `required_reviews` 2..5 (audited, applies to unmerged area versions) in `services/datahub/src/pingala_datahub/app.py`
 - [X] T045 [US6] Web: second-review mode ("Confirm" / "Flag a problem"), reviews n/required indicator, "review panel is full" state, history drawer, admin settings (one click from avatar menu) in `apps/web/src/validate/` _(settings drawer covers required reviews 2–5; source switches and queue priorities wait for T052 routes)_
 
 ---
@@ -121,9 +121,9 @@ description: "Task list for 002: On-demand City Data with Professional Validatio
 
 **Independent Test**: quickstart V4.
 
-- [ ] T046 [P] [US3] Test: merge with corrected road width ⇒ one DataNotice listing change and new FSI limit; existing variant data_versions unchanged in `services/datahub/tests/integration/test_notices.py`
-- [ ] T047 [US3] Notice generation (verified, verified_with_changes, returned_to_review, rolled_back) with site-relevant diffs (road width, zone, limits) in `services/datahub/src/pingala_datahub/notices.py`
-- [ ] T048 [US3] Gateway: `GET /v1/projects/{id}/data-status`, `POST .../data-notices/{id}/seen`, `POST /v1/sites/{id}/refresh-local-data`, events `local_data.*` in `services/gateway/src/pingala_gateway/routes/design.py` _(partial: data-status, notice seen and refresh-local-data pass-through stubs in `routes/local_data.py`; `local_data.*` events pending)_
+- [X] T046 [P] [US3] Test: merge with corrected road width ⇒ one DataNotice listing change and new FSI limit; existing variant data_versions unchanged in `services/datahub/tests/integration/test_notices.py`
+- [X] T047 [US3] Notice generation (verified, verified_with_changes, returned_to_review, rolled_back) with site-relevant diffs (road width, zone, limits) in `services/datahub/src/pingala_datahub/notices.py`
+- [X] T048 [US3] Gateway: `GET /v1/projects/{id}/data-status`, `POST .../data-notices/{id}/seen`, `POST /v1/sites/{id}/refresh-local-data`, events `local_data.*` in `services/gateway/src/pingala_gateway/routes/design.py` _(Data Hub routes `GET /projects/{id}/data-status`, `POST /projects/{id}/notices/{id}/seen`, `POST /sites/{id}/refresh-local-data`, `POST /usage`; gateway `local_data.*` events are emitted on the project stream in `routes/projects.py` via `routes/local_data.py`; the site service passes the project's organisation through)_
 - [X] T049 [US3] Web one-time notice with primary "Refresh with verified data", quiet "Later", "What changed" one click in `apps/web/src/features/notices/DataNotice.tsx`
 
 ---
@@ -134,11 +134,11 @@ description: "Task list for 002: On-demand City Data with Professional Validatio
 
 **Independent Test**: quickstart V6.
 
-- [ ] T050 [P] [US4] Test: 20 queued areas, interrupt + resume ⇒ each collected once; on-demand request starts within 30 s in `services/datahub/tests/integration/test_background_queue.py`
-- [ ] T051 [US4] Worker loop with lane preemption, per-source rate limiters and backoff, pause/resume in `services/datahub/src/pingala_datahub/worker.py`
-- [ ] T052 [US4] Queue routes + regional quota coverage in `services/datahub/src/pingala_datahub/app.py`
-- [ ] T053 [US4] CLI `pingala data queue add|list|pause`, `pingala data run --lane`, `pingala data status` in `libs/common/src/pingala_common/cli.py`
-- [ ] T054 [US4] Seed priority queue file (Mumbai wards, Pune peths, Ahmedabad pols, 31 precedent cities by region) in `services/datahub/queue/priority-areas.yaml`
+- [X] T050 [P] [US4] Test: 20 queued areas, interrupt + resume ⇒ each collected once; on-demand request starts within 30 s in `services/datahub/tests/integration/test_background_queue.py`
+- [X] T051 [US4] Worker loop with lane preemption, per-source rate limiters and backoff, pause/resume in `services/datahub/src/pingala_datahub/worker.py` _(one worker process per database: a second process started while another runs would take over its running work)_
+- [X] T052 [US4] Queue routes + regional quota coverage in `services/datahub/src/pingala_datahub/app.py` _(plus `PATCH /queue/lanes/{lane}`)_
+- [X] T053 [US4] CLI `pingala data queue add|list|pause`, `pingala data run --lane`, `pingala data status` in `libs/common/src/pingala_common/cli.py` _(also `pingala data queue seed [--limit N]`)_
+- [X] T054 [US4] Seed priority queue file (Mumbai wards, Pune peths, Ahmedabad pols, 31 precedent cities by region) in `services/datahub/queue/priority-areas.yaml`
 
 ---
 
@@ -157,7 +157,7 @@ description: "Task list for 002: On-demand City Data with Professional Validatio
 - [X] T061 [P] [US5] Climate stage (Climate.OneBuilding EPW nearest station; Open-Meteo historical wind) in `services/datahub/src/pingala_datahub/stages/climate.py`
 - [X] T062 [P] [US5] Population stage (WorldPop / GHSL-POP window read) in `services/datahub/src/pingala_datahub/stages/population.py` — GHS-POP range read is the default; WorldPop reads an operator-placed mirror file only (server ignores range requests, national file 742 MB)
 - [X] T063 [P] [US5] Mapillary measurements stage (official API; derived-only; no image or personal data stored) in `services/datahub/src/pingala_datahub/stages/mapillary_measures.py` — coverage measurements only; unit-tested with recorded fixtures, live run pending a `MAPILLARY_TOKEN`
-- [ ] T064 [US5] Heavy-layer quality flags (height disagreement ≥ 3 floors OSM vs GHSL/Google) and analyses refresh in `services/datahub/src/pingala_datahub/quality/heights.py`
+- [X] T064 [US5] Heavy-layer quality flags (height disagreement ≥ 3 floors OSM vs GHSL/Google) and analyses refresh in `services/datahub/src/pingala_datahub/quality/heights.py` _(flags raised when Overture / Microsoft / GHSL heights are stored; analyses refresh not included)_
 - [X] T065 [P] [US5] Registries: IGR ready-reckoner rates import (official document; VERIFY terms) and DP zone layer import + validator digitisation hooks in `services/datahub/src/pingala_datahub/stages/{igr_rates,dp_zones}.py` — backend import + `save_digitised_feature` hook; validation-window UI wiring not included
 
 ---

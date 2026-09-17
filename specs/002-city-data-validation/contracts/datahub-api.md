@@ -18,6 +18,7 @@ All routes require a signed actor context from the gateway. Errors use the UPS `
 | `GET /queue?lane=&status=` | — | Queue items with progress, failures, regional quota coverage |
 | `POST /queue` | `{name, bbox \| cells[], priority, region, tags}` | `202 {area_id}` (idempotent by cells) |
 | `PATCH /queue/{area_id}` | `{priority?, paused?}` | Updated item |
+| `PATCH /queue/lanes/{lane}` | `{paused, reason?}` | Lane pause state (audited; paused work is kept) |
 | `GET /sources` / `PATCH /sources/{id}` | `{status: enabled\|paused, reason}` | Source registry with licence entries |
 
 ## Validation (validator; rollback needs senior_validator; settings need data_admin)
@@ -33,8 +34,22 @@ All routes require a signed actor context from the gateway. Errors use the UPS `
 | `POST /review/areas/{area_version_id}/layers/{layer}/complete` | — | Layer marked reviewed |
 | `POST /review/areas/{area_version_id}/reviews` | `{outcome: approved\|flagged, notes?}` | `Review`; merges when distinct approvals ≥ required; 409 if the reviewer already reviewed, 5 reviewers reached, or layers are incomplete (first review) |
 | `GET /review/areas/{area_version_id}/history` | — | Audit entries (who, what, when, before/after) |
-| `POST /library/cells/{key}/rollback` | `{to_version_id, reason}` | New current pointer (audited, notices triggered) |
+| `GET /review/areas/{area_version_id}/layers/{layer}/geojson` | — | Review map FeatureCollection (value, estimated, flags, decision per item) |
+| `GET /review/areas/{area_version_id}/imagery` | — | `{kind: sentinel2_true_colour, url\|null, tiles[], reason?, attribution?}` (our own render from open data; `url: null` with a plain reason when none exists) |
+| `GET /library/cells/{key}/versions` | — | Library versions of a place with reviewers and correction counts (validator) |
+| `POST /library/cells/{key}/rollback` | `{to_version_id \| "provisional", reason}` | New current pointer (audited, notices triggered; later versions stay in history) |
 | `GET /settings` / `PATCH /settings` | `{required_reviews: 2..5, context_band_m?}` | Settings (audited) |
+
+Implementation notes: `my_role` values are `first_review | later_review | already_reviewed | panel_full | merged` (as `apps/web/src/api/types.ts`); items are paged (`limit` ≤ 2000, `next_cursor`); a flag returns the version (`status: returned`) and opens a new round whose id is returned as `area_version_id`, keeping item decisions.
+
+## Designer status (services and the gateway, organisation-scoped)
+
+| Method & path | Who | Body | Response |
+|---|---|---|---|
+| `POST /usage` | site service | `{project_id, bbox, site_id?, code_pack?, inputs?}` | Recorded usage (which project's site uses which cells; code inputs for notice diffs) |
+| `GET /projects/{id}/data-status` | gateway | — | `{project_id, status, layers[{layer,label,status}], notices[], collection?{id,progress,label}}` |
+| `POST /projects/{id}/notices/{notice_id}/seen` | gateway | — | `{id, seen_at}` |
+| `POST /sites/{id}/refresh-local-data` | gateway | — | `{site_id, summary, conflicts[{message}], status, inputs}` |
 
 ## Events (project event stream via gateway)
 - `local_data.collecting` `{project_id, collection_id}`

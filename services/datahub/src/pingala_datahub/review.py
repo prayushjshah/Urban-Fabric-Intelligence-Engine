@@ -26,7 +26,7 @@ import json
 from collections import OrderedDict
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -127,7 +127,9 @@ def invalid(message: str) -> PingalaError:
 
 
 def _iso(value: datetime | None) -> str | None:
-    return value.isoformat() if value is not None else None
+    if value is None:
+        return None
+    return (value if value.tzinfo else value.replace(tzinfo=UTC)).isoformat()
 
 
 def _aware(value: datetime | None) -> datetime | None:
@@ -468,9 +470,12 @@ def _label(layer: str, group: ItemGroup, attrs: dict[str, Any]) -> tuple[str, st
         return str(name), plain[:1].upper() + plain[1:]
     if layer == "buildings":
         use = str(attrs.get("use") or "building").replace("_", " ")
+        if use in ("yes", "building"):
+            use = ""
         height = attrs.get("height_m")
         tall = f"About {round(float(height))} m tall" if height else "Height unknown"
-        return f"{use[:1].upper() + use[1:]} building {ref_tail}", tall
+        noun = f"{use[:1].upper() + use[1:]} building" if use else "Building"
+        return f"{noun} {ref_tail}", tall
     kind = str(attrs.get("zone") or attrs.get("kind") or "land use").replace("_", " ")
     return f"{kind[:1].upper() + kind[1:]} ({ref_tail})", "Land use and plan reservation"
 

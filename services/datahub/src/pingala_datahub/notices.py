@@ -39,6 +39,7 @@ from pingala_datahub.models import (
     Item,
     LibraryVersion,
     ValidationAction,
+    iso,
     utcnow,
 )
 from pingala_datahub.plan import CORE_LAYERS, LAYER_NAMES
@@ -444,8 +445,8 @@ def notice_view(notice: DataNotice) -> dict[str, Any]:
         "kind": notice.kind,
         "summary": notice.summary,
         "changes": list(notice.changes or []),
-        "created_at": notice.created_at.isoformat() if notice.created_at else None,
-        "seen_at": notice.seen_at.isoformat() if notice.seen_at else None,
+        "created_at": iso(notice.created_at),
+        "seen_at": iso(notice.seen_at),
     }
     if notice.site_id:
         out["site_id"] = notice.site_id
@@ -524,7 +525,7 @@ def mark_seen(session: Session, actor: Actor, project_id: str, notice_id: str) -
         raise _hidden()
     if notice.seen_at is None:
         notice.seen_at = utcnow()
-    return {"id": notice.id, "seen_at": notice.seen_at.isoformat()}
+    return {"id": notice.id, "seen_at": iso(notice.seen_at)}
 
 
 def _usage_for_site(session: Session, actor: Actor, site_id: str) -> dict[str, Any]:

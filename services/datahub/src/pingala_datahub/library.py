@@ -34,6 +34,7 @@ from pingala_datahub.models import (
     QualityFlag,
     SourceDataset,
     ValidationAction,
+    iso,
 )
 from pingala_datahub.plan import CORE_LAYERS, FAST_LAYERS, LAYER_NAMES
 
@@ -147,7 +148,7 @@ def apply_corrections(
             "item_ids": raw.item_ids,
             "after": raw.after,
             "actor_id": raw.actor_id,
-            "at": raw.at.isoformat() if raw.at else None,
+            "at": iso(raw.at),
         }
         for item_id in action.get("item_ids") or []:
             feature = by_id.get(item_id)
@@ -247,7 +248,7 @@ def resolve_provisional(
                 "licence": d.licence,
                 "terms_url": d.terms_url,
                 "attribution": d.attribution,
-                "collected_at": d.collected_at.isoformat() if d.collected_at else None,
+                "collected_at": iso(d.collected_at),
                 "checksum": d.checksum,
                 "missing": d.missing,
             }
@@ -363,6 +364,11 @@ def merge_area_version(
     of the area applied) plus the reviewed code decision. Provenance lists the source datasets
     with licences, the corrections applied and the reviewers. Returns ``[{cell_key,
     previous_version_id, version_id, number}]``.
+
+    Precedent library refresh (FR-045, optional hook, not wired): the app passes the merged cells
+    to ``ReviewHooks.on_merge``; a hook that finds precedent samples whose bbox intersects a merged
+    cell (``services/knowledge/seed/library.json``) and re-runs ``pingala ingest`` for them on the
+    verified snapshot is the intended extension point. Today it only writes designer notices.
     """
     from pingala_schema import new_id
 
@@ -374,7 +380,7 @@ def merge_area_version(
         {
             "action_id": a.id,
             "actor_id": a.actor_id,
-            "at": a.at.isoformat() if a.at else None,
+            "at": iso(a.at),
             "layer": a.layer,
             "action": a.action,
             "items": len(a.item_ids or []),
@@ -530,7 +536,7 @@ def rollback_cell(
         "previous_version_id": previous,
         "status": row.status,
         "audit_id": entry.id,
-        "rolled_back_at": entry.at.isoformat() if entry.at else None,
+        "rolled_back_at": iso(entry.at),
         "message": (
             f"Rolled back to version {target.number}." if target
             else "Rolled back to provisional data; it needs verifying again."
@@ -539,7 +545,7 @@ def rollback_cell(
             {
                 "id": v.id,
                 "number": v.number,
-                "created_at": v.created_at.isoformat() if v.created_at else None,
+                "created_at": iso(v.created_at),
                 "current": v.id == new_pointer,
             }
             for v in versions
