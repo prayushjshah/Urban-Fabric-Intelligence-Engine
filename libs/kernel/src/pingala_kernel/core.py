@@ -21,7 +21,7 @@ from shapely.geometry import LineString, MultiPolygon, Point, Polygon, shape
 from shapely.geometry.base import BaseGeometry
 from shapely.geometry.polygon import orient
 
-KERNEL_VERSION = "0.1.0"
+KERNEL_VERSION = "0.2.0"
 PRECISION_M = 0.001
 FLOOR_HEIGHT_M = 3.2
 MIN_PARCEL_AREA_M2 = 40.0
@@ -200,6 +200,25 @@ class Limits:
         return lim
 
 
+@dataclass(frozen=True)
+class KernelOptions:
+    """Kernel-level switches for code-aware typologies (not UPS parameters; see RFC-0007).
+
+    Both only act when the site carries a code pack the kernel can check (e.g. DCPR 2034):
+
+    - ``amalgamate``: merge adjacent small plots of a block into larger development plots (through
+      plots, or rows deepened into a courtyard) where that raises the floor area the code permits;
+    - ``podium``: put a parking podium under a set-back tower on plots where the pack permits a
+      podium and it costs no FSI floor area or height allowance.
+    """
+
+    amalgamate: bool = True
+    podium: bool = True
+
+
+DEFAULT_OPTIONS = KernelOptions()
+
+
 @dataclass
 class Ctx:
     """Everything a stage may read. Stages add their outputs to ``state``."""
@@ -211,6 +230,7 @@ class Ctx:
     boundary: Polygon
     frame: Frame
     state: dict[str, Any] = field(default_factory=dict)
+    options: KernelOptions = DEFAULT_OPTIONS
 
     @property
     def site_area(self) -> float:
@@ -223,7 +243,12 @@ class Ctx:
         )
 
 
-def make_ctx(intent: dict[str, Any], site: dict[str, Any], seed: int) -> Ctx:
+def make_ctx(
+    intent: dict[str, Any],
+    site: dict[str, Any],
+    seed: int,
+    options: KernelOptions | None = None,
+) -> Ctx:
     boundary_geom = shape(site["boundary"])
     parts = polygons(boundary_geom.buffer(0))
     if not parts:
@@ -236,4 +261,5 @@ def make_ctx(intent: dict[str, Any], site: dict[str, Any], seed: int) -> Ctx:
         limits=Limits.from_site(site),
         boundary=snap(boundary),
         frame=site_frame(boundary),
+        options=options or DEFAULT_OPTIONS,
     )

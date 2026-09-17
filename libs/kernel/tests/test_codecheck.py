@@ -262,5 +262,6 @@ def test_yield_rises_towards_target_without_breaking_character(intent: dict, sit
 def test_yield_never_exceeds_fsi_limit(mumbai_site: dict, mumbai_intent: dict) -> None:
     v = generate(mumbai_intent, mumbai_site, seed=42)
     assert v["metrics"]["fsi_achieved"] <= 2.4 + 1e-6
-    # Honest DCPR yield: Table A open spaces and 4.5 m front set-backs cost floor area (see report).
-    assert v["metrics"]["fsi_achieved"] >= 0.7
+    # Honest DCPR yield: Table A open spaces and 4.5 m front set-backs cost floor area; plot
+    # amalgamation recovers much of it (0.73 before, see docs/dcpr-yield.md and test_yield.py).
+    assert v["metrics"]["fsi_achieved"] >= 1.2

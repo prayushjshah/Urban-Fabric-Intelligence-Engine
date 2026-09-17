@@ -88,7 +88,8 @@ def _noise_offsets(rng: np.random.Generator, n: int, amplitude: float) -> np.nda
     wave = 0.65 * np.sin(2 * math.pi * freqs[0] * t + phases[0]) + 0.35 * np.sin(
         2 * math.pi * freqs[1] * 2 * t + phases[1]
     )
-    return amplitude * wave
+    offsets: np.ndarray = amplitude * wave
+    return offsets
 
 
 def _grid_lines(ctx: Ctx, rng: np.random.Generator) -> list[tuple[str, LineString]]:

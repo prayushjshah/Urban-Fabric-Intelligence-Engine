@@ -178,3 +178,18 @@ def test_rules_ruled_out_by_known_inputs_are_not_reported_as_gaps() -> None:
 def test_every_input_declares_scope() -> None:
     for name, spec in manifest("dcpr")["inputs"].items():
         assert spec.get("scope") in {"site", "design"}, name
+
+
+def test_dcpr_podium_rules_apply_only_to_a_podium() -> None:
+    site = {"area_type": "suburbs", "zone": "residential", "road_width_m": 18, "plot_area_m2": 900}
+    building = evaluate("dcpr", {**site, "structure": "building"}, kinds={"height_max"})
+    assert building.hard_constraints == [] and building.unchecked_limits == []
+    podium = evaluate("dcpr", {**site, "structure": "podium"})
+    (height,) = [h for h in podium.hard_constraints if h["kind"] == "height_max"]
+    assert height["value"] == 32 and height["provenance"]["code_ref"]["clause"] == "Reg. 37(31)"
+    area = {a.rule_id: a for a in podium.advisories}["dcpr.37.31.podium_min_plot_area"]
+    assert (area.kind, area.value) == ("plot_area_min", 1000)
+    assert "dcpr.37.31.podium_max_height" in podium.needs_review
+    # Without a design the podium height limit is honestly listed as design-dependent, not checked.
+    unchecked = {u.rule_id: u for u in evaluate("dcpr", site).unchecked_limits}
+    assert unchecked["dcpr.37.31.podium_max_height"].waiting_for == "design"

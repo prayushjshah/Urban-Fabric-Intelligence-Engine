@@ -40,6 +40,13 @@ inputs:
     scope: design
     description: Building category for access rules
     enum: [ordinary, high_rise, special_assembly]
+  structure:
+    scope: design
+    description: Kind of structure being checked (Reg. 37(31) podium rules apply only to a podium)
+    enum: [building, podium]
+    labels:
+      building: Building or tower
+      podium: Podium (parking and services below a tower, Reg. 2(98))
   use:
     scope: design
     description: Principal occupancy

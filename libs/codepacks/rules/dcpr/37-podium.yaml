@@ -1,0 +1,82 @@
+pack: dcpr
+regulation: "37"
+title: Podium (Reg. 37(31))
+source:
+  document: docs/codes/DCPR-2034-clean.md
+  lines: [6412, 6425]
+rules:
+  # -----------------------------------------------------------------------------------------------
+  # 37(31) Podium. Read with Reg. 2(98) (definition, line 310): "one or more floors of a building
+  # extending beyond building line/s used for parking, providing other services and incidental
+  # purposes". These rules only apply to a podium (structure: podium), so ordinary buildings and
+  # the site-level check never match them.
+  # -----------------------------------------------------------------------------------------------
+  - id: dcpr.37.31.podium_min_plot_area
+    clause: Reg. 37(31)
+    kind: plot_area_min
+    unit: m2
+    applies_to: { scope: building }
+    inputs: [structure]
+    statement: "A podium is permitted only on a plot of at least {value} sq m."
+    quote: "Podium: A podium may be permitted in plot admeasuring 1000 sqm or more."
+    cases:
+      - when: { structure: podium }
+        value: 1000
+        lines: [6412, 6412]
+    default: { when: {}, not_applicable: true }
+    review:
+      status: needs_expert_review
+      notes: >-
+        Plot area is taken as the development plot (after amalgamation), gross of nothing. Machine-read
+        from a compiled text; verify against the Gazette.
+
+  - id: dcpr.37.31.podium_max_height
+    clause: Reg. 37(31)
+    kind: height_max
+    unit: m
+    applies_to: { scope: building }
+    inputs: [structure]
+    statement: "A podium (with ramps) may have one or more levels, but its total height must not exceed {value} m above ground."
+    quote: "The podium provided with ramp may be permitted in one or more level, total height not exceeding 32 m above ground level."
+    cases:
+      - when: { structure: podium }
+        value: 32
+        lines: [6414, 6414]
+    default: { when: {}, not_applicable: true }
+    review:
+      status: needs_expert_review
+      notes: >-
+        The 32 m limit is stated for podiums with ramps; podiums served only by car lifts (at least two
+        lifts up to 200 cars, one more per 100 cars) state no height and are not modelled (the kernel
+        applies 32 m to every podium). Podium use is limited to parking, DG set, substation and the
+        listed incidental uses (drivers' room, toilet block, society office, AHU, Yogalaya / fitness
+        centre, swimming pool on the topmost podium); habitable or commercial floor area on a podium is
+        not permitted by this clause. Parking floors are free of FSI under Reg. 31(1)(iii) (line 1897),
+        so the kernel does not count podium floors in FSI. Assumption for side and rear margins: the
+        text lets a podium extend beyond the building line but gives no side/rear distance for
+        buildings up to 32 m; the kernel keeps the podium outside the Table A open space for the
+        podium's own height (at least 3.6 m residential / 4.5 m commercial, equal to the dead-wall
+        column for heights up to 32 m) and outside the Table 18A front set-back, and does not use the
+        front relaxation below. High-rise buildings (over 32 m) are not given podiums because Reg.
+        47(1)(B) fire-access limits (podium within 6 m of the building line, 9 m clear at ground) are
+        not encoded. Planner to confirm.
+
+  - id: dcpr.37.31.podium_front_clearance
+    clause: Reg. 37(31)
+    kind: advisory
+    unit: m
+    applies_to: { scope: building }
+    inputs: [structure]
+    statement: "A podium may extend into the required front open space if it keeps at least {value} m clear from the plot boundary / edge of road (and meets Reg. 47(1))."
+    quote: "Podium may be allowed to be constructed beyond building line in the required front open space under the provisions of these Regulations provided clear distance of 3.0 m between plot boundary/edge of road and podium line is maintained."
+    cases:
+      - when: { structure: podium }
+        value: 3.0
+        lines: [6423, 6423]
+    default: { when: {}, not_applicable: true }
+    review:
+      status: needs_expert_review
+      notes: >-
+        Optional relaxation, kept advisory: the kernel conservatively keeps podiums behind the full
+        front set-back (Reg. 41(4) Table No 18 A). "In consonance with Regulation 47(1)" adds fire-access
+        conditions for high-rise buildings that are not encoded.

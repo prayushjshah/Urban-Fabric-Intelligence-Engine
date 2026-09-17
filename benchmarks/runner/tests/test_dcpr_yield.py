@@ -1,0 +1,36 @@
+"""DCPR yield benchmark runner: before/after rows on the Mumbai demo (one seed, fast)."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+from pingala_kernel.stages import s4_massing
+
+from benchmarks.runner import dcpr_yield
+
+
+def test_after_beats_before_with_full_compliance(tmp_path: Path) -> None:
+    out = tmp_path / "yield.json"
+    assert dcpr_yield.main(["--seeds", "42", "--repeats", "1", "--json", str(out)]) == 0
+    rows = {r["config"]: r for r in json.loads(out.read_text(encoding="utf-8"))["rows"]}
+    before = rows["before (options off)"]
+    after = rows["amalgamation + podium (default)"]
+    assert before["fsi_mean"] == 0.73  # kernel 0.1.0 on seed 42
+    assert after["fsi_mean"] >= 1.2
+    assert before["pass_rate"] == after["pass_rate"] == 1.0
+    assert after["permissible_fsi"] == 2.4
+    assert after["share_of_permissible"] <= 1.0
+
+
+def test_length_sweep_restores_the_constant() -> None:
+    old = s4_massing.MAX_AMALGAMATED_BUILDING_LENGTH_M
+    with dcpr_yield.max_length(0):
+        assert s4_massing.MAX_AMALGAMATED_BUILDING_LENGTH_M > 1000
+    assert old == s4_massing.MAX_AMALGAMATED_BUILDING_LENGTH_M
+
+
+def test_markdown_table_has_one_row_per_config() -> None:
+    row = dcpr_yield.Row("x", None, 1, 1.0, 1.0, 1.0, 2.4, 0.417, 1.0, 0.3, 10.0, 19.0, 0)
+    table = dcpr_yield.markdown([row, row])
+    assert table.count("\n| x |") == 2

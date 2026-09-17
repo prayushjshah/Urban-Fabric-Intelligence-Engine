@@ -36,9 +36,21 @@ from shapely import union_all
 from shapely.geometry import LineString, MultiLineString, Polygon, shape
 from shapely.geometry.base import BaseGeometry
 
-from pingala_kernel.core import FLOOR_HEIGHT_M, Ctx, lines, overlay
+from pingala_kernel.core import FLOOR_HEIGHT_M, MIN_PARCEL_AREA_M2, Ctx, lines, overlay
+from pingala_kernel.stages.amalgamate import MinPlot
 
-CHECKED_KINDS = frozenset({"setback_front", "setback_side", "setback_rear", "road_width_min"})
+CHECKED_KINDS = frozenset(
+    {
+        "setback_front",
+        "setback_side",
+        "setback_rear",
+        "road_width_min",
+        "height_max",
+        "plot_area_min",
+    }
+)
+#: kinds whose limit is a maximum (all others are minimums)
+MAX_KINDS = frozenset({"height_max"})
 HIGH_RISE_M = 32.0  # DCPR Reg. 2(75): a high-rise building is more than 32 m tall
 ABUT_TOLERANCE_M = 1.5
 TOLERANCE_M = 0.01
@@ -52,6 +64,10 @@ class BuildingLike(Protocol):
     parcel_id: str
     footprint: Polygon
     use: str
+    #: "building", or "podium" for the parking podium under a tower (Reg. 37(31))
+    structure: str
+    #: occupancy the code rules are read for (a podium takes its tower's use); ``None`` = ``use``
+    code_use: str | None
 
     @property
     def height(self) -> float: ...
@@ -140,6 +156,7 @@ class CodeCheck:
     base_inputs: tuple[tuple[str, Any], ...]
     _plots: dict[tuple[str, str], Plot] = field(default_factory=dict)
     _streets: list[Street] | None = None
+    _unions: dict[tuple[int, ...], tuple[BaseGeometry, BaseGeometry]] = field(default_factory=dict)
 
     # -------------------------------------------------------------------------- plots
 
@@ -168,14 +185,24 @@ class CodeCheck:
 
     def _make_plot(self, parcel: ParcelLike) -> Plot:
         geom = parcel.geom
-        near = [s for s in self.streets() if geom.distance(s.line) - s.width / 2 < ABUT_TOLERANCE_M]
+        streets = self.streets()
+        near_ids = tuple(
+            i
+            for i, s in enumerate(streets)
+            if geom.distance(s.line) - s.width / 2 < ABUT_TOLERANCE_M
+        )
+        near = [streets[i] for i in near_ids]
         width, depth = plot_dimensions(geom)
         ring = LineString(geom.exterior.coords)
         if near:
-            zone = union_all([s.zone for s in near])
+            if near_ids not in self._unions:  # same streets, same union: computed once
+                self._unions[near_ids] = (
+                    union_all([s.zone for s in near]),
+                    union_all([s.corridor for s in near]),
+                )
+            zone, corridors = self._unions[near_ids]
             front = lines(overlay("intersection", ring, zone))
             other = lines(overlay("difference", ring, zone))
-            corridors = union_all([s.corridor for s in near])
         else:
             front, other, corridors = [], [ring], Polygon()
         side, rear = _split_side_rear(front, other)
@@ -193,7 +220,9 @@ class CodeCheck:
 
     # -------------------------------------------------------------------------- rules
 
-    def inputs(self, plot: Plot, use: str, height: float) -> tuple[tuple[str, Any], ...]:
+    def inputs(
+        self, plot: Plot, use: str, height: float, structure: str = "building"
+    ) -> tuple[tuple[str, Any], ...]:
         values = dict(self.base_inputs)
         values.update(
             plot_area_m2=plot.area_m2, plot_width_m=plot.width_m, plot_depth_m=plot.depth_m
@@ -204,11 +233,12 @@ class CodeCheck:
             building_height_m=round(height, 2),
             building_type="high_rise" if height > HIGH_RISE_M + 1e-9 else "ordinary",
             use=USE_MAP.get(use, "other"),
+            structure=structure,
         )
         return tuple(sorted(values.items()))
 
-    def rules(self, plot: Plot, use: str, height: float) -> Rules:
-        return _evaluate(self.pack, self.inputs(plot, use, height))
+    def rules(self, plot: Plot, use: str, height: float, structure: str = "building") -> Rules:
+        return _evaluate(self.pack, self.inputs(plot, use, height, structure))
 
     def blocking(self, plot: Plot, use: str, height: float) -> tuple[str, ...]:
         """Clauses that make ``height`` impossible on ``plot`` (empty when it can be built)."""
@@ -217,6 +247,14 @@ class CodeCheck:
         if rules.road_width > plot.access_width_m + TOLERANCE_M:
             out += [r.clause for r in rules.requirements if r.kind == "road_width_min"]
         return tuple(sorted(set(out)))
+
+    def podium_rules(self, plot: Plot, use: str, height: float) -> Rules | None:
+        """Rules for a podium of ``height`` on ``plot`` under a tower of ``use``; ``None`` when the
+        pack has no podium rules (then the kernel builds no podiums)."""
+        rules = self.rules(plot, use, height, "podium")
+        if not any(r.rule_id in _podium_rule_ids(self.pack) for r in rules.requirements):
+            return None
+        return rules
 
     def min_access_width(self, height: float) -> Requirement | None:
         """Strictest street width the pack asks of a building of ``height`` (site inputs only)."""
@@ -230,15 +268,27 @@ class CodeCheck:
         found = [r for r in rules.requirements if r.kind == "road_width_min"]
         return max(found, key=lambda r: (r.value, r.rule_id), default=None)
 
+    def min_plot(self) -> MinPlot:
+        """Smallest detached residential/commercial plot the pack allows (e.g. DCPR Table No 10)."""
+        return _min_plot(self.pack)
+
     # -------------------------------------------------------------------------- checks
 
     def findings(self, plot: Plot, building: BuildingLike) -> list[Finding]:
         h = float(building.height)
-        rules = self.rules(plot, building.use, h)
+        use = getattr(building, "code_use", None) or building.use
+        rules = self.rules(plot, use, h, getattr(building, "structure", "building"))
         out: list[Finding] = []
         for req in rules.requirements:
-            actual = self._measure(plot, building.footprint, req.kind)
-            if actual is not None and actual < req.value - TOLERANCE_M:
+            actual = self._measure(plot, building.footprint, req.kind, h)
+            if actual is None:
+                continue
+            broken = (
+                actual > req.value + TOLERANCE_M
+                if req.kind in MAX_KINDS
+                else actual < req.value - TOLERANCE_M
+            )
+            if broken:
                 out.append(
                     Finding(req.rule_id, req.clause, req.kind, building.id, h, actual, req.value)
                 )
@@ -251,14 +301,18 @@ class CodeCheck:
                     building.id,
                     h,
                     h,
-                    self._tallest_matched(plot, building.use, h, rid),
+                    self._tallest_matched(plot, use, h, rid),
                 )
             )
         return out
 
-    def _measure(self, plot: Plot, footprint: Polygon, kind: str) -> float | None:
+    def _measure(self, plot: Plot, footprint: Polygon, kind: str, height: float) -> float | None:
         if kind == "road_width_min":
             return plot.access_width_m
+        if kind == "height_max":
+            return round(height, 3)
+        if kind == "plot_area_min":
+            return plot.area_m2
         target = {
             "setback_front": plot.corridors,
             "setback_side": plot.side_lines,
@@ -350,6 +404,33 @@ def _id_to_rule(pack: str) -> dict[str, str]:
     return {fid(f"hc:site:{pack}:{rid}"): rid for rid in _rule_index(pack)}
 
 
+@cache
+def _podium_rule_ids(pack: str) -> frozenset[str]:
+    """Rules that only a podium can match (their only input is ``structure``)."""
+    return frozenset(
+        rid for rid, rule in _rule_index(pack).items() if rule["inputs"] == ["structure"]
+    )
+
+
+@cache
+def _min_plot(pack: str) -> MinPlot:
+    ev = evaluate(
+        pack,
+        {"plot_use_category": "residential_commercial_detached"},
+        kinds={"plot_area_min", "advisory"},
+    )
+    area, dim = MIN_PARCEL_AREA_M2, 0.0
+    clauses: list[str] = []
+    for adv in ev.advisories:
+        if adv.value is None:
+            continue
+        if adv.kind == "plot_area_min" and adv.unit == "m2":
+            area, clauses = max(area, adv.value), [*clauses, adv.clause]
+        elif adv.kind == "advisory" and adv.rule_id.endswith("min_plot_dimension"):
+            dim, clauses = max(dim, adv.value), [*clauses, adv.clause]
+    return MinPlot(area, dim, tuple(sorted(set(clauses))))
+
+
 @lru_cache(maxsize=200_000)
 def _evaluate(pack: str, inputs: tuple[tuple[str, Any], ...]) -> Rules:
     ev = evaluate(pack, dict(inputs), kinds=CHECKED_KINDS)
@@ -358,6 +439,9 @@ def _evaluate(pack: str, inputs: tuple[tuple[str, Any], ...]) -> Rules:
     for hc in ev.hard_constraints:
         rid = by_id[hc["id"]]
         reqs.append(Requirement(rid, _rule(pack, rid)["clause"], hc["kind"], float(hc["value"])))
+    for adv in ev.advisories:  # plot_area_min is reported as an advisory kind by the evaluator
+        if adv.kind == "plot_area_min" and adv.unit == "m2" and adv.value is not None:
+            reqs.append(Requirement(adv.rule_id, adv.clause, adv.kind, float(adv.value)))
     reqs.sort(key=lambda r: (r.kind, r.rule_id))
     return Rules(tuple(reqs), tuple(sorted(ev.unmatched)))
 
@@ -420,6 +504,16 @@ def message(worst: Finding, n: int) -> str:
         return (
             f"{_who(n, 'stands', 'stand')} too close to the street under {clause}: {bid} is "
             f"{worst.actual:.1f} m back but the front set-back is {worst.limit:.1f} m."
+        )
+    if worst.kind == "height_max":
+        return (
+            f"{_who(n, 'has', 'have')} a podium taller than {clause} allows: {bid} is "
+            f"{worst.actual:.1f} m high but a podium may be at most {worst.limit:g} m."
+        )
+    if worst.kind == "plot_area_min":
+        return (
+            f"{_who(n, 'stands', 'stand')} on a plot too small for it under {clause}: {bid} needs "
+            f"a plot of at least {worst.limit:g} sq m but the plot is {worst.actual:g} sq m."
         )
     if worst.kind == "road_width_min":
         faces = (

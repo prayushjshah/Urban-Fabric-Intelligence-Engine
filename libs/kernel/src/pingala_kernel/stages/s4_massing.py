@@ -12,6 +12,9 @@ then removed from the tallest buildings until the FSI cap holds.
 
 With a code pack (T204, Constitution V) massing honours per-building limits geometrically:
 - consecutive narrow plots of a row are combined so side open spaces still leave a floor plate;
+- with the ``amalgamate`` kernel option, back-to-back rows are merged into through plots, or rows
+  are deepened into the courtyard behind them, wherever that permits more floor area
+  (:mod:`pingala_kernel.stages.amalgamate`);
 - the front set-back is the stricter of the intent and the code (e.g. DCPR Table 18A);
 - each footprint is inset from its side and rear plot boundaries by the open space its height needs
   (DCPR Table A), and each plot takes the floor count with the most floor area among the heights the
@@ -46,6 +49,7 @@ from pingala_kernel.core import (
     snap,
     stage_rng,
 )
+from pingala_kernel.stages.amalgamate import amalgamate
 from pingala_kernel.stages.s3_parcels import Parcel
 
 STAGE = 4
@@ -60,6 +64,12 @@ MAX_BUILDING_LENGTH_M = 30.0
 MEAN_HEIGHT_ALLOWANCE = 1.0
 REPAIR_PASSES = 3
 MAIN_STREETS = ("arterial", "collector")
+#: code mode, amalgamated plots: longest building along the street (the row plots keep
+#: MAX_BUILDING_LENGTH_M). A character knob like MEAN_HEIGHT_ALLOWANCE; see docs/dcpr-yield.md.
+MAX_AMALGAMATED_BUILDING_LENGTH_M = 45.0
+#: tower on podium: parking levels in a podium, and the least parking floor area worth a podium
+PODIUM_FLOORS = 1
+MIN_PODIUM_PARKING_M2 = 100.0
 
 
 @dataclass
@@ -74,14 +84,26 @@ class Building:
     arcade: bool = False
     facade: dict[str, Any] = field(default_factory=dict)
     rules: list[str] = field(default_factory=list)
+    #: height of the podium this tower stands on (0 for a building on the ground)
+    base_m: float = 0.0
+    #: "building", or "podium" for a parking podium (Reg. 37(31)); podium floors are not FSI
+    structure: str = "building"
+    #: occupancy code rules are read for (a podium takes its tower's use); None means ``use``
+    code_use: str | None = None
 
     @property
     def height(self) -> float:
-        return self.floors * FLOOR_HEIGHT_M
+        """Height above ground (DCPR Reg. 2(73)): a tower's includes the podium below it."""
+        return self.base_m + self.floors * FLOOR_HEIGHT_M
+
+    @property
+    def counts_in_fsi(self) -> bool:
+        """Floors used exclusively for parking are free of FSI (DCPR Reg. 31(1)(iii))."""
+        return self.use != "parking"
 
     @property
     def gross_area(self) -> float:
-        return self.footprint.area * self.floors
+        return float(self.footprint.area) * self.floors
 
     def to_json(self) -> dict[str, Any]:
         return {
@@ -403,6 +425,19 @@ def _row_open_space(ctx: Ctx, code: CodeCheck, parcel: Parcel, p: Params) -> flo
     return 0.0
 
 
+def _plot_widths(side: float, p: Params) -> tuple[float, float]:
+    """Least and target plot width along the street for a side open space of ``side`` metres."""
+    least = 2 * side + MIN_BUILDING_LENGTH_M
+    target = min(max(2 * side / (1 - p.continuity), least), 2 * side + MAX_BUILDING_LENGTH_M)
+    return least, target
+
+
+def reference_floors(p: Params) -> int:
+    """Floors at which plot layouts are compared: the character's mean-height allowance."""
+    bound = min(p.hmax, p.hmean + MEAN_HEIGHT_ALLOWANCE * p.hvar)
+    return int(min(p.cap_floors, max(p.min_floors, round(bound / FLOOR_HEIGHT_M))))
+
+
 def combine_plots(ctx: Ctx, code: CodeCheck, parcels: list[Parcel], p: Params) -> list[Parcel]:
     """Combine consecutive plots of each row until side open spaces leave a usable building.
 
@@ -420,8 +455,7 @@ def combine_plots(ctx: Ctx, code: CodeCheck, parcels: list[Parcel], p: Params) -
         if side <= 0:
             out += members
             continue
-        least = 2 * side + MIN_BUILDING_LENGTH_M
-        target = min(max(2 * side / (1 - p.continuity), least), 2 * side + MAX_BUILDING_LENGTH_M)
+        least, target = _plot_widths(side, p)
         groups: list[list[Parcel]] = []
         shapes: list[Polygon] = []
         for parcel in members:
@@ -609,14 +643,38 @@ def run(ctx: Ctx) -> None:
     rng = stage_rng(ctx.seed, STAGE)
     code = codecheck.for_ctx(ctx)
     p = Params.from_ctx(ctx)
-    if code is not None:
-        ctx.state["parcels"] = combine_plots(ctx, code, ctx.state["parcels"], p)
-
     zones: dict[float, tuple[BaseGeometry, BaseGeometry]] = {}
+    cache: dict[tuple[str, str], PlotPlan | None] = {}
+
+    def plan_for(parcel: Parcel) -> PlotPlan | None:
+        key = (parcel.id, f"{parcel.geom.bounds}:{parcel.geom.area:.3f}")
+        if key not in cache:
+            cache[key] = PlotPlan.create(ctx, code, parcel, p, zones)
+        return cache[key]
+
+    if code is not None:
+        raw = ctx.state["parcels"]
+        rows = combine_plots(ctx, code, raw, p)
+        if ctx.options.amalgamate:
+            ref = reference_floors(p)
+
+            def score(parcel: Parcel) -> float:
+                plan = plan_for(parcel)
+                found = plan.best(ref) if plan is not None else None
+                return found[0] * float(found[1].area) if found is not None else 0.0
+
+            def width(parcel: Parcel) -> tuple[float, float]:
+                side = _row_open_space(ctx, code, parcel, p)
+                return _plot_widths(side, p)[1], 2 * side + MAX_AMALGAMATED_BUILDING_LENGTH_M
+
+            rows, decisions = amalgamate(ctx, raw, rows, score, width, code.min_plot())
+            ctx.state["amalgamation"] = decisions
+        ctx.state["parcels"] = rows
+
     plans: list[PlotPlan] = []
     unbuilt = 0
     for parcel in ctx.state["parcels"]:
-        plan = PlotPlan.create(ctx, code, parcel, p, zones)
+        plan = plan_for(parcel)
         if plan is not None:
             plans.append(plan)
         elif code is not None and code.plot(parcel).access_width_m <= 0:
@@ -652,10 +710,19 @@ def run(ctx: Ctx) -> None:
     if code is not None:
         ctx.state["code_repair_passes"] = _repair(ctx, code, buildings, plan_of)
         ctx.state["code_massing"] = _code_summary(ctx, code, buildings, plan_of, unbuilt)
+        if ctx.options.podium:
+            podiums = add_podiums(ctx, code, buildings, plan_of, p)
+            ctx.state["podium_clauses"] = sorted(
+                {c for b in podiums for c in _podium_clauses(code, plan_of[b.id], b)}
+            )
+            buildings += podiums
 
     for rule in ("R-MAS-HEIGHT", "R-MAS-COVERAGE", "R-EDGE-SETBACK"):
         for b in buildings:
             b.rules.append(rule)
+    for b in buildings:
+        if b.base_m > 0 or b.structure == "podium":
+            b.rules.append("R-MAS-PODIUM")
     if code is not None and ctx.state["code_massing"]["open_space_m"]:
         for b in buildings:
             b.rules.append("R-MAS-OPEN-SPACES")
@@ -668,6 +735,86 @@ def run(ctx: Ctx) -> None:
         ]
     buildings.sort(key=lambda b: b.id)
     ctx.state["buildings"] = buildings
+
+
+def add_podiums(
+    ctx: Ctx,
+    code: CodeCheck,
+    buildings: list[Building],
+    plans: dict[str, PlotPlan],
+    p: Params,
+) -> list[Building]:
+    """Tower on podium, chosen plot by plot where the code permits it and it yields more.
+
+    A podium of :data:`PODIUM_FLOORS` parking levels is added under a building (which becomes the
+    tower, lifted by the podium height) only when all of these hold:
+
+    - the pack has podium rules (DCPR Reg. 37(31)) and they are met: plot area and podium height;
+    - the tower keeps every floor and its footprint, so FSI floor area is unchanged, and it still
+      passes every per-building check at its new height (Table A open spaces, Reg. 19 street width);
+    - the building stays within the intent's height cap, is not a high-rise (Reg. 47(1)(B) podium
+      fire-access limits are not encoded), and the mean building height stays within the
+      character allowance (``MEAN_HEIGHT_ALLOWANCE``);
+    - the podium (inset like a building of its own height, within ground coverage and building
+      depth) holds the tower and adds at least :data:`MIN_PODIUM_PARKING_M2` of parking floor.
+
+    Parking floors are free of FSI (Reg. 31(1)(iii)), so a podium never raises FSI: it yields more
+    total floor area and puts parking above ground instead of in basements. Returns the podiums (the
+    ring of podium around each tower, use ``parking``); towers are updated in place.
+    """
+    towers = [b for b in buildings if b.structure == "building"]
+    if not towers:
+        return []
+    bound = min(p.hmax, p.hmean + MEAN_HEIGHT_ALLOWANCE * p.hvar)
+    base = PODIUM_FLOORS * FLOOR_HEIGHT_M
+    total = sum(b.height for b in towers)
+    podiums: list[Building] = []
+    for b in sorted(towers, key=lambda b: b.id):
+        plan = plans[b.id]
+        if plan.plot is None or b.base_m > 0:
+            continue
+        if code.podium_rules(plan.plot, plan.use, base) is None:
+            break  # the pack has no podium rules: no podiums anywhere
+        if b.height + base > min(HIGH_RISE_M, p.cap_floors * FLOOR_HEIGHT_M) + 1e-9:
+            continue
+        if (total + base) / len(towers) > bound + 1e-9:
+            break
+        slab = plan.footprint(PODIUM_FLOORS)
+        if slab is None or slab.area < b.footprint.area + MIN_PODIUM_PARKING_M2:
+            continue
+        if not slab.buffer(0.01).contains(b.footprint):
+            continue
+        ring = snap(overlay("difference", slab, b.footprint))
+        if not isinstance(ring, Polygon) or not ring.is_valid or ring.area < MIN_PODIUM_PARKING_M2:
+            continue
+        podium = Building(
+            f"{b.id}-podium",
+            b.parcel_id,
+            ring,
+            PODIUM_FLOORS,
+            "parking",
+            plan.fclass,
+            structure="podium",
+            code_use=b.use,
+        )
+        b.base_m = base
+        if code.findings(plan.plot, b) or code.findings(plan.plot, podium):
+            b.base_m = 0.0
+            continue
+        plans[podium.id] = plan
+        podiums.append(podium)
+        total += base
+    return podiums
+
+
+def _podium_clauses(code: CodeCheck, plan: PlotPlan, podium: Building) -> list[str]:
+    assert plan.plot is not None
+    rules = code.podium_rules(plan.plot, plan.use, podium.height)
+    if rules is None:
+        return []
+    return sorted(
+        {r.clause for r in rules.requirements if r.kind in ("height_max", "plot_area_min")}
+    )
 
 
 def _limiting_clauses(code: CodeCheck, plan: PlotPlan, desired: int) -> list[str]:

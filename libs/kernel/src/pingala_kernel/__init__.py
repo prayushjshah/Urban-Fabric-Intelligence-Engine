@@ -9,7 +9,7 @@ from pingala_schema import validate
 from pingala_schema.factories import content_hash, fid
 
 from pingala_kernel import evaluate, rules
-from pingala_kernel.core import KERNEL_VERSION, Ctx, make_ctx
+from pingala_kernel.core import KERNEL_VERSION, Ctx, KernelOptions, make_ctx
 from pingala_kernel.stages import (
     s1_network,
     s2_attractors,
@@ -38,9 +38,14 @@ def generate(
     site: dict[str, Any],
     seed: int,
     on_stage: Callable[[int, str], None] | None = None,
+    options: KernelOptions | None = None,
 ) -> dict[str, Any]:
-    """Generate one schema-valid DesignVariant from a confirmed intent and a constrained site."""
-    ctx = make_ctx(intent, site, seed)
+    """Generate one schema-valid DesignVariant from a confirmed intent and a constrained site.
+
+    ``options`` switches kernel-level typologies (plot amalgamation, tower on podium); the defaults
+    are on. Same inputs, seed, options and kernel version give byte-identical output.
+    """
+    ctx = make_ctx(intent, site, seed, options)
     for number, label, run in STAGES:
         if on_stage is not None:
             on_stage(number, label)
@@ -80,4 +85,4 @@ def generate(
     return variant
 
 
-__all__ = ["KERNEL_VERSION", "STAGES", "generate"]
+__all__ = ["KERNEL_VERSION", "STAGES", "KernelOptions", "generate"]

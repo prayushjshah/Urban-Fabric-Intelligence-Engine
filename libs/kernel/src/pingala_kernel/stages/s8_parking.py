@@ -12,7 +12,7 @@ BAY_LENGTH_M = 6.0
 
 def run(ctx: Ctx) -> None:
     parking = ctx.intent["mobility"].get("parking", {})
-    built = sum(b.gross_area for b in ctx.state["buildings"])
+    built = sum(b.gross_area for b in ctx.state["buildings"] if b.counts_in_fsi)
     ratio = max(float(pval(parking.get("ratio_per_100m2"), 1.0)), ctx.limits.parking_min_per_100m2)
     required = math.ceil(ratio * built / 100.0)
     mix = parking.get("type_mix", {})

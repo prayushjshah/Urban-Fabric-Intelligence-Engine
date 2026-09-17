@@ -13,15 +13,13 @@ from pingala_kernel.stages.s1_network import DEFAULT_ROW
 DEFAULT_PROV = {"source": "default", "note": "Pingala default"}
 #: Appended to every rule's provenance note when the site's local data isn't professionally
 #: checked yet (feature 002, RFC-0002, FR-022).
-PROVISIONAL_DATA_NOTE = (
-    "Based on provisional local data (not yet checked by a professional)."
-)
+PROVISIONAL_DATA_NOTE = "Based on provisional local data (not yet checked by a professional)."
 PROVISIONAL_STATUSES = frozenset({"collecting", "provisional", "returned_to_review"})
 
 
 def local_data_is_provisional(site: dict[str, Any]) -> bool:
     local = site.get("local_data")
-    return bool(local) and local.get("status") in PROVISIONAL_STATUSES
+    return isinstance(local, dict) and local.get("status") in PROVISIONAL_STATUSES
 
 
 def data_versions(site: dict[str, Any]) -> list[dict[str, str]]:
@@ -51,7 +49,8 @@ def _code_prov(ctx: Ctx, attr: str) -> dict[str, Any] | None:
     hc_id = ctx.limits.ids.get(attr)
     for hc in ctx.site.get("hard_constraints", []):
         if hc["id"] == hc_id:
-            return copy.deepcopy(hc["provenance"])
+            prov: dict[str, Any] = copy.deepcopy(hc["provenance"])
+            return prov
     return None
 
 
@@ -126,7 +125,8 @@ def build(ctx: Ctx) -> list[dict[str, Any]]:
             }
         )
 
-    buildings = ctx.state["buildings"]
+    everything = ctx.state["buildings"]
+    buildings = [b for b in everything if b.counts_in_fsi]  # parking podiums are listed apart
     summary = ctx.state.get("code_massing")
     if buildings:
         lo = min(b.floors for b in buildings)
@@ -207,6 +207,32 @@ def build(ctx: Ctx) -> list[dict[str, Any]]:
                         "Side and rear marginal open spaces by building height.",
                     )
                     or dict(DEFAULT_PROV),
+                }
+            )
+        podiums = [b for b in everything if b.structure == "podium"]
+        if podiums:
+            clause = "; ".join(ctx.state.get("podium_clauses") or [])
+            rules.append(
+                {
+                    "id": "R-MAS-PODIUM",
+                    "group": "massing",
+                    "statement": (
+                        f"{_count(len(podiums), 'tower stands', 'towers stand')} on a "
+                        f"{_fmt(podiums[0].height)} m parking podium that reaches closer to the side "
+                        "and rear boundaries than the tower above."
+                    ),
+                    "rationale": (
+                        "Parking goes above ground where the plot is large enough for a podium; "
+                        "towers keep every floor and the open spaces their full height needs. "
+                        "Podium parking floors are not counted in FSI."
+                    ),
+                    "provenance": _clause_prov(
+                        ctx, clause, "Podium on plots of 1000 sq m or more, up to 32 m high."
+                    )
+                    or dict(DEFAULT_PROV),
+                    "applies_to": sorted(
+                        {b.id for b in podiums} | {b.id for b in buildings if b.base_m > 0}
+                    ),
                 }
             )
         if any(b.arcade for b in buildings):

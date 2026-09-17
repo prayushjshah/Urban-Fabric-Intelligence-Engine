@@ -26,7 +26,9 @@ def metrics(ctx: Ctx) -> dict[str, Any]:
     by_use: dict[str, float] = {}
     for b in buildings:
         by_use[b.use] = by_use.get(b.use, 0.0) + b.gross_area
-    built = sum(by_use.values())
+    # Floor area counted in FSI: parking podium floors are free of FSI (DCPR Reg. 31(1)(iii)) and
+    # are reported separately under built_area_by_use["parking"].
+    built = sum(b.gross_area for b in buildings if b.counts_in_fsi)
     blocks = ctx.state["blocks"]
     return {
         "fsi_achieved": r3(built / ctx.site_area),
@@ -150,7 +152,7 @@ def scores(ctx: Ctx, m: dict[str, Any]) -> dict[str, float]:
     roads = union_all([e.geom for e in ctx.state["edges"]]) if ctx.state["edges"] else None
     ratios = []
     for b in ctx.state["buildings"]:
-        if b.frontage_class is None or roads is None:
+        if b.frontage_class is None or roads is None or not b.counts_in_fsi:
             continue
         near = min(ctx.state["edges"], key=lambda e: (b.footprint.distance(e.geom), e.id))
         ratios.append(b.height / max(near.row_width, 1.0))
@@ -160,7 +162,7 @@ def scores(ctx: Ctx, m: dict[str, Any]) -> dict[str, float]:
     def adherence(actual: float, target: float) -> float:
         return _clamp(1 - abs(actual - target) / max(target, 1e-6))
 
-    heights = [b.height for b in ctx.state["buildings"]] or [0.0]
+    heights = [b.height for b in ctx.state["buildings"] if b.counts_in_fsi] or [0.0]
     parts = [
         adherence(m["fsi_achieved"], fsi_goal),
         adherence(m["open_space_ratio"], float(pval(i["open_space"].get("ratio"), 0.1))),
