@@ -3,13 +3,23 @@ name = "pingala"
 version = "0.1.0"
 description = "Pingala 1 — Urban Fabric Intelligence Engine (workspace root)"
 requires-python = ">=3.12,<3.13"
-dependencies = ["pingala-schema"]
+dependencies = ["pingala-schema", "pingala-common"]
 
 [tool.uv.sources]
 pingala-schema = { workspace = true }
+pingala-common = { workspace = true }
+pingala-analysis = { workspace = true }
+pingala-gateway = { workspace = true }
+pingala-ingest = { workspace = true }
+pingala-fabric = { workspace = true }
+pingala-perception = { workspace = true }
+pingala-knowledge = { workspace = true }
+pingala-intent = { workspace = true }
+pingala-site = { workspace = true }
+pingala-generator = { workspace = true }
 
 [tool.uv.workspace]
-members = ["packages/schema"]
+members = ["packages/schema", "libs/common", "libs/analysis", "services/gateway", "services/ingest", "services/fabric", "services/perception", "services/knowledge", "services/intent", "services/site", "services/generator"]
 
 [dependency-groups]
 dev = [
@@ -26,7 +36,7 @@ dev = [
 [tool.ruff]
 line-length = 100
 target-version = "py312"
-extend-exclude = ["packages/schema/python/pingala_schema/models.py"]
+extend-exclude = ["packages/schema/python/pingala_schema/models"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP", "SIM", "RUF"]
@@ -35,7 +45,7 @@ select = ["E", "F", "I", "B", "UP", "SIM", "RUF"]
 python_version = "3.12"
 strict = true
 ignore_missing_imports = true
-exclude = ["packages/schema/python/pingala_schema/models.py"]
+exclude = ["packages/schema/python/pingala_schema/models"]
 
 [tool.pytest.ini_options]
 testpaths = ["packages/schema/tests", "libs", "services"]

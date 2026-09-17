@@ -1,0 +1,6 @@
+{
+  "name": "pingala",
+  "private": true,
+  "workspaces": ["packages/schema/ts", "apps/web"],
+  "engines": { "node": ">=22" }
+}
