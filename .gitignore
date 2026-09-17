@@ -1,0 +1,13 @@
+# Agent-local secrets / settings
+.claude/settings.local.json
+# Python
+__pycache__/
+*.pyc
+.venv/
+.env
+# Node
+node_modules/
+dist/
+# Data (large, licence-bound — tracked via manifests, not git)
+data/raw/
+data/cache/
