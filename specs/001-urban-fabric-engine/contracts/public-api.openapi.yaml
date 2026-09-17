@@ -1,0 +1,277 @@
+openapi: 3.1.0
+info:
+  title: Pingala 1 Public API
+  version: 1.0.0
+  description: >
+    Public API for the Urban Fabric Intelligence Engine. Payload schemas reference the Urban
+    Parameter Schema (UPS) v1 in packages/schema/jsonschema. Long-running operations return a Job
+    and emit events on the project event stream.
+servers:
+  - url: https://api.pingala.example/v1
+security:
+  - oauth2: []
+  - apiKey: []
+
+paths:
+  /projects:
+    get:
+      summary: List projects visible to the caller
+      responses:
+        '200': { description: Projects, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Project' } } } } }
+    post:
+      summary: Create a project
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/ProjectCreate' } } } }
+      responses:
+        '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/Project' } } } }
+
+  /projects/{projectId}/briefs:
+    parameters: [ { $ref: '#/components/parameters/projectId' } ]
+    post:
+      summary: Submit a brief
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/BriefCreate' } } } }
+      responses:
+        '201': { description: Brief, content: { application/json: { schema: { $ref: 'ups:Brief' } } } }
+
+  /projects/{projectId}/sites:
+    parameters: [ { $ref: '#/components/parameters/projectId' } ]
+    post:
+      summary: Upload a site boundary file or geometry
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                file: { type: string, format: binary, description: DXF, DWG, 3DM, KML or GeoJSON }
+          application/json:
+            schema: { type: object, properties: { geometry: { $ref: 'ups:Polygon' } }, required: [geometry] }
+      responses:
+        '201': { description: SiteContext awaiting confirmation, content: { application/json: { schema: { $ref: 'ups:SiteContext' } } } }
+        '422': { $ref: '#/components/responses/Problem' }
+
+  /sites/{siteId}/confirm:
+    post:
+      summary: Confirm repaired/georeferenced boundary
+      parameters: [ { $ref: '#/components/parameters/siteId' } ]
+      responses:
+        '200': { description: Confirmed, content: { application/json: { schema: { $ref: 'ups:SiteContext' } } } }
+
+  /sites/{siteId}/constraints:
+    post:
+      summary: Apply code pack and user limits
+      parameters: [ { $ref: '#/components/parameters/siteId' } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                code_pack: { type: string, enum: [udcpr, gdcr, generic] }
+                zone: { type: string }
+                user_limits: { $ref: 'ups:UserLimits' }
+              required: [code_pack]
+      responses:
+        '200': { description: Constrained site, content: { application/json: { schema: { $ref: 'ups:SiteContext' } } } }
+
+  /intents:
+    post:
+      summary: Interpret a brief on a site into a DesignIntent for review
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, properties: { brief_id: { type: string }, site_id: { type: string } }, required: [brief_id, site_id] }
+      responses:
+        '201': { description: DesignIntent awaiting review, content: { application/json: { schema: { $ref: 'ups:DesignIntent' } } } }
+
+  /intents/{intentId}/edits:
+    post:
+      summary: Edit intent by natural language or JSON Patch (creates a child intent)
+      parameters: [ { $ref: '#/components/parameters/intentId' } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              oneOf:
+                - { type: object, properties: { text: { type: string } }, required: [text] }
+                - { type: object, properties: { patch: { type: array, items: { type: object } } }, required: [patch] }
+      responses:
+        '201': { description: Child intent with diff and change summary, content: { application/json: { schema: { $ref: 'ups:DesignIntent' } } } }
+
+  /intents/{intentId}/confirm:
+    post:
+      summary: Confirm intent (required before generation)
+      parameters: [ { $ref: '#/components/parameters/intentId' } ]
+      responses:
+        '200': { description: Confirmed, content: { application/json: { schema: { $ref: 'ups:DesignIntent' } } } }
+
+  /generations:
+    post:
+      summary: Generate 1–50 variants from a confirmed intent
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                intent_id: { type: string }
+                n_variants: { type: integer, minimum: 1, maximum: 50, default: 1 }
+                seed: { type: integer, format: int64 }
+                locks: { type: array, items: { $ref: 'ups:Lock' } }
+              required: [intent_id]
+      responses:
+        '202': { description: Job accepted, content: { application/json: { schema: { $ref: '#/components/schemas/Job' } } } }
+        '409': { description: Intent not confirmed, content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problem' } } } }
+
+  /variants/{variantId}:
+    get:
+      summary: Get a variant (geometry, scores, metrics, constraint report, rules)
+      parameters: [ { $ref: '#/components/parameters/variantId' } ]
+      responses:
+        '200': { description: Variant, content: { application/json: { schema: { $ref: 'ups:DesignVariant' } } } }
+
+  /variants/{variantId}/explain:
+    get:
+      summary: Explain the rule applied to an element or parameter
+      parameters:
+        - { $ref: '#/components/parameters/variantId' }
+        - { name: element, in: query, schema: { type: string } }
+        - { name: path, in: query, schema: { type: string, description: UPS JSON pointer } }
+      responses:
+        '200': { description: Explanation with provenance, content: { application/json: { schema: { $ref: '#/components/schemas/Explanation' } } } }
+
+  /variants/{variantId}/exports:
+    post:
+      summary: Build an export bundle
+      parameters: [ { $ref: '#/components/parameters/variantId' } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                formats: { type: array, items: { type: string, enum: [3dm, ifc, dxf, gltf, obj, geojson, pdf_book, xlsx] } }
+                allow_violations: { type: boolean, default: false }
+              required: [formats]
+      responses:
+        '202': { description: Job accepted, content: { application/json: { schema: { $ref: '#/components/schemas/Job' } } } }
+        '409': { description: Variant violates hard constraints and allow_violations is false }
+
+  /exports/{exportId}:
+    get:
+      summary: Get export bundle status and download URLs
+      parameters: [ { name: exportId, in: path, required: true, schema: { type: string } } ]
+      responses:
+        '200': { description: ExportBundle, content: { application/json: { schema: { $ref: 'ups:ExportBundle' } } } }
+
+  /precedents/search:
+    post:
+      summary: Search the precedent library
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                query: { type: string }
+                filters: { type: object, properties: { region: { type: string }, climate: { type: string }, style: { type: string }, era: { type: string } } }
+                k: { type: integer, minimum: 1, maximum: 100, default: 20 }
+      responses:
+        '200': { description: Ranked matches, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/PrecedentMatch' } } } } }
+
+  /precedents/{sampleId}/fingerprint:
+    get:
+      summary: Fabric fingerprint of a library sample
+      parameters: [ { name: sampleId, in: path, required: true, schema: { type: string } } ]
+      responses:
+        '200': { description: Fingerprint, content: { application/json: { schema: { $ref: 'ups:FabricFingerprint' } } } }
+
+  /fingerprints:
+    post:
+      summary: Fingerprint an existing area (0.5–50 ha)
+      requestBody: { required: true, content: { application/json: { schema: { type: object, properties: { geometry: { $ref: 'ups:Polygon' } }, required: [geometry] } } } }
+      responses:
+        '202': { description: Job accepted, content: { application/json: { schema: { $ref: '#/components/schemas/Job' } } } }
+
+  /jobs/{jobId}:
+    get:
+      summary: Job status
+      parameters: [ { name: jobId, in: path, required: true, schema: { type: string } } ]
+      responses:
+        '200': { description: Job, content: { application/json: { schema: { $ref: '#/components/schemas/Job' } } } }
+
+  /projects/{projectId}/events:
+    get:
+      summary: Server-sent events (stage progress, variant ready, export ready)
+      parameters: [ { $ref: '#/components/parameters/projectId' } ]
+      responses:
+        '200': { description: Event stream, content: { text/event-stream: { schema: { type: string } } } }
+
+  /projects/{projectId}/versions:
+    parameters: [ { $ref: '#/components/parameters/projectId' } ]
+    get:
+      summary: Version history
+      responses: { '200': { description: Versions } }
+  /projects/{projectId}/share-links:
+    parameters: [ { $ref: '#/components/parameters/projectId' } ]
+    post:
+      summary: Create a share link (view by default)
+      responses: { '201': { description: Share link } }
+
+components:
+  securitySchemes:
+    oauth2:
+      type: oauth2
+      flows:
+        authorizationCode:
+          authorizationUrl: https://auth.pingala.example/authorize
+          tokenUrl: https://auth.pingala.example/token
+          scopes: { projects: Read and write projects, library: Read precedent library }
+    apiKey: { type: apiKey, in: header, name: X-API-Key }
+  parameters:
+    projectId: { name: projectId, in: path, required: true, schema: { type: string } }
+    siteId: { name: siteId, in: path, required: true, schema: { type: string } }
+    intentId: { name: intentId, in: path, required: true, schema: { type: string } }
+    variantId: { name: variantId, in: path, required: true, schema: { type: string } }
+  responses:
+    Problem:
+      description: Plain-language problem
+      content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problem' } } }
+  schemas:
+    Project:
+      type: object
+      properties: { id: { type: string }, name: { type: string }, units: { type: string, enum: [metric, imperial] }, created_at: { type: string, format: date-time } }
+    ProjectCreate:
+      type: object
+      properties: { name: { type: string }, units: { type: string, enum: [metric, imperial], default: metric } }
+      required: [name]
+    BriefCreate:
+      type: object
+      properties:
+        text: { type: string, minLength: 1 }
+        reference_sample_ids: { type: array, items: { type: string } }
+        user_limits: { $ref: 'ups:UserLimits' }
+      required: [text]
+    Job:
+      type: object
+      properties:
+        id: { type: string }
+        kind: { type: string, enum: [generation, regeneration, export, fingerprint] }
+        status: { type: string, enum: [queued, running, succeeded, failed, cancelled] }
+        progress: { type: object, properties: { stage: { type: integer }, of: { type: integer }, label: { type: string } } }
+        result_ids: { type: array, items: { type: string } }
+    PrecedentMatch:
+      type: object
+      properties: { sample_id: { type: string }, name: { type: string }, similarity: { type: number, minimum: 0, maximum: 1 }, headline_metrics: { type: object } }
+    Explanation:
+      type: object
+      properties: { statement: { type: string }, rationale: { type: string }, provenance: { $ref: 'ups:Provenance' } }
+    Problem:
+      type: object
+      properties: { code: { type: string }, message: { type: string }, detail: { type: string }, retryable: { type: boolean } }
