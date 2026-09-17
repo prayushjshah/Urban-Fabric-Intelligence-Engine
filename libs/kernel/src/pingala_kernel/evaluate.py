@@ -13,6 +13,7 @@ from pingala_schema.factories import fid
 from shapely import union_all
 from shapely.geometry import Point, shape
 
+from pingala_kernel import codecheck
 from pingala_kernel.core import Ctx, pval, r3
 
 
@@ -127,6 +128,9 @@ def constraint_report(ctx: Ctx, m: dict[str, Any]) -> dict[str, Any]:
         "Less public open space than required.",
         over=False,
     )
+    code = codecheck.for_ctx(ctx)
+    if code is not None:  # T205: design-dependent limits checked building by building
+        violations.extend(code.violations())
     return {"passed": not violations, "violations": violations}
 
 

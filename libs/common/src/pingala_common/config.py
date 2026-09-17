@@ -7,6 +7,7 @@ Every service calls :func:`get_settings`; tests build ``Settings(...)`` directly
 
 from __future__ import annotations
 
+import re
 from functools import lru_cache
 from pathlib import Path
 from typing import Annotated, Literal
@@ -90,6 +91,25 @@ class Settings(BaseSettings):
     local_llm_model: str = "gemma-4-12b-it-pingala"
     local_llm_timeout_s: float = 60.0
 
+    #: Public-data acquisition (M1). The User-Agent identifies the application to data providers;
+    #: it must never contain a personal e-mail address (use a project URL instead).
+    ingest_user_agent: str = "Pingala-dev/0.1 (+local development)"
+    #: Overpass endpoint. Public instances are for small development tiles only; production should
+    #: point at a self-hosted Overpass or use planet extracts (docs/data-sources.md).
+    overpass_url: str = "https://overpass-api.de/api/interpreter"
+    overpass_timeout_s: float = 90.0
+    #: Minimum pause between two Overpass requests (requests are never made concurrently).
+    overpass_min_interval_s: float = 2.0
+    overpass_max_retries: int = 4
+    #: Largest area of a single Overpass request; bigger tiles are split.
+    ingest_max_request_km2: float = 1.0
+    #: Largest tile one ``pingala ingest`` run accepts (keeps runs polite and small).
+    ingest_max_tile_km2: float = 4.0
+    #: Raw downloads (gitignored), analysed library (gitignored) and generated reports.
+    raw_data_root: Path = Path("data/raw")
+    library_dir: Path = Path("data/cache/library")
+    reports_dir: Path = Path("data/reports")
+
     #: Seconds each mock generation stage takes; 0 in tests.
     mock_stage_delay_s: float = 0.4
 
@@ -112,6 +132,19 @@ class Settings(BaseSettings):
                 f"use 'all', 'none' or a comma list of: {', '.join(MODULES)}"
             )
         return ",".join(n for n in MODULES if n in names)
+
+    @field_validator("ingest_user_agent")
+    @classmethod
+    def _no_email_in_user_agent(cls, value: str) -> str:
+        value = value.strip()
+        if not value:
+            raise ValueError("INGEST_USER_AGENT must not be empty")
+        if re.search(r"[\w.+-]+@[\w-]+\.[\w.-]+", value):
+            raise ValueError(
+                "INGEST_USER_AGENT must not contain an e-mail address; identify the application "
+                "with a name and project URL instead"
+            )
+        return value
 
     @field_validator("cors_origins", mode="before")
     @classmethod

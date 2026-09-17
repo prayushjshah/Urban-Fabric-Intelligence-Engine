@@ -48,6 +48,8 @@ class Parcel:
     geom: Polygon
     frontage: float
     depth: float
+    #: subdivision row ("block:piece:row"); consecutive parcels of a row may be combined in stage 4
+    row: str = ""
 
     def to_json(self) -> dict[str, Any]:
         return {
@@ -152,11 +154,11 @@ def _subdivide(ctx: Ctx, block: Block, rng: Any, counter: list[int]) -> list[Par
     irregular = float(pval(blocks_intent.get("shape_irregularity"), 0.0))
     courtyard_p = float(pval(blocks_intent.get("courtyard_presence"), 0.0))
     parcels: list[Parcel] = []
-    for piece in block.buildable:
+    for piece_no, piece in enumerate(block.buildable):
         local = ctx.frame.to_local(piece)
         minx, miny, maxx, maxy = local.bounds
         height = maxy - miny
-        cells: list[tuple[Polygon, float, float]] = []
+        cells: list[tuple[Polygon, float, float, int]] = []
         rows: list[tuple[float, float]] = []
         if height <= depth * 1.3:
             rows.append((miny, maxy))
@@ -169,7 +171,7 @@ def _subdivide(ctx: Ctx, block: Block, rng: Any, counter: list[int]) -> list[Par
                     block.courtyard = True
                 else:
                     rows.append(middle)
-        for y0, y1 in rows:
+        for row_no, (y0, y1) in enumerate(rows):
             x = minx
             deep = (y1 - y0) > depth * 1.3
             while x < maxx - 1.0:
@@ -180,13 +182,14 @@ def _subdivide(ctx: Ctx, block: Block, rng: Any, counter: list[int]) -> list[Par
                 )
                 w = max(4.0, w)
                 x1 = maxx if maxx - (x + w) < frontage * 0.5 else x + w
-                cells.append((box(x, y0, x1, y1), x1 - x, y1 - y0))
+                cells.append((box(x, y0, x1, y1), x1 - x, y1 - y0, row_no))
                 x = x1
-        for cell, w, h in cells:
+        for cell, w, h, row_no in cells:
             for part in polygons(snap(overlay("intersection", ctx.frame.to_world(cell), piece))):
                 if part.area < MIN_PARCEL_AREA_M2 or not part.is_valid:
                     continue
-                parcels.append(Parcel(f"p-{counter[0]:04d}", block.id, part, w, h))
+                row = f"{block.id}:{piece_no}:{row_no}"
+                parcels.append(Parcel(f"p-{counter[0]:04d}", block.id, part, w, h, row))
                 counter[0] += 1
     return parcels
 

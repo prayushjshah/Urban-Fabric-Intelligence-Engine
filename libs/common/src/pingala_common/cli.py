@@ -1,9 +1,9 @@
 """``pingala`` command line (T009).
 
 Implemented: ``db migrate``, ``db check``, ``serve``, ``preview``, ``auth dev-token``,
-``golden run`` (delegates to ``benchmarks.runner.golden``). Placeholders say plainly what is not
-built yet and exit with code 2:
-``seed``, ``ingest``, ``analyses``, ``bench``.
+``golden run`` (delegates to ``benchmarks.runner.golden``), ``ingest`` (OSM tile -> analysed
+library sample), ``library list`` and ``library report``. Placeholders say plainly what is not
+built yet and exit with code 2: ``seed``, ``analyses``, ``bench``.
 """
 
 from __future__ import annotations
@@ -23,10 +23,12 @@ db_app = typer.Typer(help="Database migrations.", no_args_is_help=True)
 golden_app = typer.Typer(help="Golden-site regression suite.", no_args_is_help=True)
 bench_app = typer.Typer(help="Gate benchmarks.", no_args_is_help=True)
 auth_app = typer.Typer(help="Authentication helpers (development only).", no_args_is_help=True)
+library_app = typer.Typer(help="The analysed city library (local).", no_args_is_help=True)
 app.add_typer(db_app, name="db")
 app.add_typer(golden_app, name="golden")
 app.add_typer(bench_app, name="bench")
 app.add_typer(auth_app, name="auth")
+app.add_typer(library_app, name="library")
 
 NOT_IMPLEMENTED_EXIT = 2
 
@@ -312,9 +314,121 @@ def seed() -> None:
 
 
 @app.command()
-def ingest() -> None:
-    """Acquire public data for a tile."""
-    _not_implemented("ingest", "user story tasks for M1")
+def ingest(
+    bbox: Annotated[str, typer.Option(help="min_lon,min_lat,max_lon,max_lat (WGS84 degrees)")],
+    name: Annotated[
+        str | None,
+        typer.Option(
+            help='Display name, e.g. "Pune — Kasba Peth" (default: curated name for --key)'
+        ),
+    ] = None,
+    key: Annotated[
+        str | None, typer.Option(help="Short tile key (default: from the name), e.g. pune-kasba")
+    ] = None,
+    tags: Annotated[
+        str | None, typer.Option(help="Extra style tags, comma separated (e.g. grid,arcade)")
+    ] = None,
+    city: Annotated[str | None, typer.Option(help="City (if the key is not curated)")] = None,
+    country: Annotated[str | None, typer.Option(help="ISO country code, e.g. IN")] = None,
+    region: Annotated[str | None, typer.Option(help="Library region, e.g. south_asia")] = None,
+    climate: Annotated[str | None, typer.Option(help="Köppen climate code, e.g. Aw")] = None,
+    refresh: Annotated[bool, typer.Option(help="Download again even if cached")] = False,
+    report: Annotated[bool, typer.Option(help="Regenerate the library report afterwards")] = True,
+) -> None:
+    """Download OpenStreetMap data for a small tile, measure it and add it to the library.
+
+    Runs acquire -> normalise -> analyse -> index. Re-running the same key and bbox reuses the
+    download cache and updates the same sample (no duplicates).
+    """
+    try:
+        from pingala_ingest.adapters import Tile, slugify
+        from pingala_ingest.pipeline import IngestRequest, run_ingest
+        from pingala_ingest.report import write_report
+    except ImportError:
+        _fail("The ingest package is not installed. Run `uv sync --all-packages` first.")
+
+    from pingala_common.errors import PingalaError
+
+    settings = get_settings()
+    try:
+        if not key and not name:
+            _fail("Give the tile a --key (for example pune-kasba) or a --name.")
+        tile = Tile.parse(key or slugify(name or ""), bbox)
+        request = IngestRequest(
+            name=name or "",
+            tile=tile,
+            tags=[t.strip() for t in (tags or "").split(",") if t.strip()],
+            city=city,
+            country=country,
+            region=region,
+            climate_zone=climate,
+            refresh=refresh,
+        )
+        typer.echo(f"{name or tile.key}  ({tile.key}, {tile.area_km2:.2f} km2)")
+        result = run_ingest(
+            request,
+            settings,
+            progress=lambda n, of, label: typer.echo(f"  [{n}/{of}] {label}"),
+        )
+    except PingalaError as exc:
+        details = f"{chr(10)}Details: {exc.detail}" if exc.detail else ""
+        _fail(exc.message + details)
+    run = result.run
+    counts, cov = run["counts"], run["coverage"]
+    typer.secho(f"Added to the library as {result.sample['id']}", fg=typer.colors.GREEN)
+    paths = counts["streets_all"] - counts["streets_analysis"]
+    typer.echo(
+        f"  streets {counts['streets_analysis']} (+{paths} paths)  "
+        f"buildings {counts['buildings']}  blocks {counts['blocks_interior']} whole"
+    )
+    typer.echo(
+        f"  heights tagged {cov['height_pct']:.0%}  widths measured "
+        f"{cov['width_measured_length_pct']:.0%} of street length"
+    )
+    for h in run["headline_metrics"]:
+        mark = "~" if h["estimated"] else " "
+        typer.echo(f"  {mark} {h['label']:<28} {h['value']:>10.2f} {h['unit']}")
+    typer.echo(
+        f"  {run['requests_made']} download(s), {run['cache_hits']} from cache, "
+        f"{run['timings_s']['total']:.1f} s; {len(result.sample['datasets'])} licence records "
+        "(ODbL-1.0, © OpenStreetMap contributors)"
+    )
+    if report:
+        out = Path(settings.reports_dir) / "library.html"
+        path = write_report(Path(settings.library_dir), out)
+        typer.echo(f"  Report: {path}")
+
+
+@library_app.command("list")
+def library_list() -> None:
+    """List analysed samples in the local library."""
+    settings = get_settings()
+    index_path = Path(settings.library_dir) / "index.json"
+    if not index_path.is_file():
+        typer.echo("The library is empty. Add a tile with `pingala ingest`.")
+        return
+    import json
+
+    index = json.loads(index_path.read_text(encoding="utf-8"))
+    for key, meta in sorted(index.get("samples", {}).items()):
+        feel = meta["feel_provenance"]
+        typer.echo(f"{key:24} {meta['sample_id']}  {meta['name']}  (form: analysed, feel: {feel})")
+
+
+@library_app.command("report")
+def library_report(
+    out: Annotated[Path | None, typer.Option(help="Output HTML file")] = None,
+) -> None:
+    """Write a self-contained HTML report of the analysed library (data/reports/library.html)."""
+    try:
+        from pingala_ingest.report import write_report
+    except ImportError:
+        _fail("The ingest package is not installed. Run `uv sync --all-packages` first.")
+    settings = get_settings()
+    path = write_report(
+        Path(settings.library_dir), out or Path(settings.reports_dir) / "library.html"
+    )
+    typer.secho(f"Report written to {path}", fg=typer.colors.GREEN)
 
 
 @app.command()

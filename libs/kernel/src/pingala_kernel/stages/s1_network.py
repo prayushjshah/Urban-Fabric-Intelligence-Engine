@@ -17,7 +17,9 @@ import numpy as np
 from shapely import union_all
 from shapely.geometry import LineString, Point, shape
 
+from pingala_kernel import codecheck
 from pingala_kernel.core import (
+    FLOOR_HEIGHT_M,
     MIN_EDGE_LENGTH_M,
     Ctx,
     geom_key,
@@ -115,15 +117,34 @@ def _grid_lines(ctx: Ctx, rng: np.random.Generator) -> list[tuple[str, LineStrin
     return [(axis, ctx.frame.to_world(ln)) for axis, ln in out]
 
 
+def _code_min_width(ctx: Ctx) -> float:
+    """Street width the code pack asks for even the lowest building the intent allows.
+
+    Every street may give access to plots, so streets narrower than the Reg. 19-style minimum for an
+    ordinary building are widened (Constitution V); taller buildings are capped per plot in stage 4.
+    """
+    code = codecheck.for_ctx(ctx)
+    if code is None:
+        ctx.state["code_street_min"] = None
+        return 0.0
+    lowest = float(pval(ctx.intent["massing"].get("height_min"), 6.0))
+    req = code.min_access_width(max(FLOOR_HEIGHT_M, min(lowest, codecheck.HIGH_RISE_M)))
+    ctx.state["code_street_min"] = req
+    return req.value if req else 0.0
+
+
 def run(ctx: Ctx) -> None:
     rng = stage_rng(ctx.seed, STAGE)
     net, mob = ctx.intent["network"], ctx.intent["mobility"]
     rows = net.get("row_width_by_level", {})
     splits = net.get("carriageway_split", {})
     sx, sy = spacing(ctx)
+    code_min = _code_min_width(ctx)
 
     def width(cls: str) -> float:
-        return max(float(pval(rows.get(cls), DEFAULT_ROW[cls])), ctx.limits.road_width_min_m)
+        return max(
+            float(pval(rows.get(cls), DEFAULT_ROW[cls])), ctx.limits.road_width_min_m, code_min
+        )
 
     def carriage(cls: str, w: float) -> float:
         if cls == "pedestrian":

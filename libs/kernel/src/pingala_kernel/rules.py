@@ -6,7 +6,9 @@ from __future__ import annotations
 import copy
 from typing import Any
 
+from pingala_kernel import codecheck
 from pingala_kernel.core import FLOOR_HEIGHT_M, Ctx, pval
+from pingala_kernel.stages.s1_network import DEFAULT_ROW
 
 DEFAULT_PROV = {"source": "default", "note": "Pingala default"}
 
@@ -25,6 +27,18 @@ def _code_prov(ctx: Ctx, attr: str) -> dict[str, Any] | None:
     return None
 
 
+def _clause_prov(ctx: Ctx, clause: str, note: str) -> dict[str, Any] | None:
+    """Provenance for a guideline shaped by a design-dependent code check (T204)."""
+    code = codecheck.for_ctx(ctx)
+    if code is None or not clause:
+        return None
+    return {"source": "code", "code_ref": {"pack": code.pack, "clause": clause}, "note": note}
+
+
+def _count(n: int, one: str, many: str) -> str:
+    return f"{n} {one if n == 1 else many}"
+
+
 def _fmt(x: float) -> str:
     return f"{x:.1f}".rstrip("0").rstrip(".")
 
@@ -41,6 +55,10 @@ def build(ctx: Ctx) -> list[dict[str, Any]]:
     for cls in classes:
         e = next(x for x in ctx.state["edges"] if x.cls == cls)
         widened = ctx.limits.road_width_min_m > float(pval(rows.get(cls), 0.0))
+        street_min = ctx.state.get("code_street_min")
+        code_widened = street_min is not None and street_min.value > max(
+            float(pval(rows.get(cls), DEFAULT_ROW[cls])), ctx.limits.road_width_min_m
+        )
         noun = {"lane": "Lanes", "pedestrian": "Pedestrian streets"}.get(
             cls, f"{cls.capitalize()} streets"
         )
@@ -56,33 +74,61 @@ def build(ctx: Ctx) -> list[dict[str, Any]]:
             "pedestrian": "Car-free streets create the quiet, walkable core the brief asks for.",
             "arterial": "Handles through traffic on the edge of the district.",
         }[cls]
-        if widened:
+        if widened or code_widened:
             rationale += " Widened to meet the minimum road width required by code."
+        code_prov = (
+            _clause_prov(
+                ctx,
+                street_min.clause,
+                f"Every plot needs a street at least {_fmt(street_min.value)} m wide.",
+            )
+            if code_widened and street_min is not None
+            else None
+        )
         rules.append(
             {
                 "id": f"R-NET-{cls}",
                 "group": "network",
                 "statement": statement,
                 "rationale": rationale,
-                "provenance": (_code_prov(ctx, "road_width_min_m") if widened else None)
+                "provenance": code_prov
+                or (_code_prov(ctx, "road_width_min_m") if widened else None)
                 or _prov(rows.get(cls)),
                 "applies_to": sorted(x.id for x in ctx.state["edges"] if x.cls == cls),
             }
         )
 
     buildings = ctx.state["buildings"]
+    summary = ctx.state.get("code_massing")
     if buildings:
         lo = min(b.floors for b in buildings)
         hi = max(b.floors for b in buildings)
         capped = ctx.limits.height_max_m < float(pval(m.get("height_max"), 0.0))
+        rationale = (
+            "Height follows the square's pull, so the tallest walls frame the most important public space."
+            + (" Capped by the height limit." if capped else "")
+        )
+        height_code_prov = None
+        clauses = summary["height_clauses"] if summary else {}
+        if clauses:
+            names = sorted(clauses)
+            rationale += (
+                f" {_count(sum(clauses.values()), 'building is', 'buildings are')} lower than the "
+                "height field suggests, "
+                f"to meet {'; '.join(names)}."
+            )
+            top = max(clauses.items(), key=lambda kv: (kv[1], kv[0]))[0]
+            height_code_prov = _clause_prov(
+                ctx, top, "Building heights limited by design-dependent code checks."
+            )
         rules.append(
             {
                 "id": "R-MAS-HEIGHT",
                 "group": "massing",
                 "statement": f"Buildings are {lo} to {hi} floors ({_fmt(lo * FLOOR_HEIGHT_M)}–{_fmt(hi * FLOOR_HEIGHT_M)} m), rising towards the main square.",
-                "rationale": "Height follows the square's pull, so the tallest walls frame the most important public space."
-                + (" Capped by the height limit." if capped else ""),
+                "rationale": rationale,
                 "provenance": (_code_prov(ctx, "height_max_m") if capped else None)
+                or height_code_prov
                 or _prov(m.get("height_max")),
             }
         )
@@ -101,16 +147,40 @@ def build(ctx: Ctx) -> list[dict[str, Any]]:
             ctx.limits.setback_front_m >= float(pval(edge.get("setback"), 0.0))
             and "setback_front_m" in ctx.limits.ids
         )
+        front_prov = None
+        if summary and summary["front_m"] > setback + 1e-9:
+            setback = summary["front_m"]
+            front_prov = _clause_prov(
+                ctx, summary["front_clause"], f"Front set-back of {_fmt(setback)} m."
+            )
         rules.append(
             {
                 "id": "R-EDGE-SETBACK",
                 "group": "street_edge",
                 "statement": f"Building fronts sit {_fmt(setback)} m back from the street boundary.",
                 "rationale": "Meets the front setback while keeping a continuous street wall.",
-                "provenance": (_code_prov(ctx, "setback_front_m") if code_setback else None)
+                "provenance": front_prov
+                or (_code_prov(ctx, "setback_front_m") if code_setback else None)
                 or _prov(edge.get("setback")),
             }
         )
+        if summary and summary["open_space_m"]:
+            lo_m, hi_m = summary["open_space_m"]
+            span = _fmt(lo_m) if abs(hi_m - lo_m) < 0.05 else f"{_fmt(lo_m)}–{_fmt(hi_m)}"
+            rules.append(
+                {
+                    "id": "R-MAS-OPEN-SPACES",
+                    "group": "massing",
+                    "statement": f"Buildings keep {span} m open to their side and rear plot boundaries, on plots combined to about {_fmt(summary['plot_width_m'])} m wide.",
+                    "rationale": "Open space for light and air grows with building height, so narrow plots are combined and buildings stand free instead of sharing walls.",
+                    "provenance": _clause_prov(
+                        ctx,
+                        summary["open_space_clause"],
+                        "Side and rear marginal open spaces by building height.",
+                    )
+                    or dict(DEFAULT_PROV),
+                }
+            )
         if any(b.arcade for b in buildings):
             rules.append(
                 {
@@ -135,6 +205,27 @@ def build(ctx: Ctx) -> list[dict[str, Any]]:
             }
         )
 
+    if summary and summary["unbuilt_no_street"]:
+        street_min = ctx.state.get("code_street_min")
+        rules.append(
+            {
+                "id": "R-BLK-ACCESS",
+                "group": "blocks",
+                "statement": _count(
+                    summary["unbuilt_no_street"],
+                    "plot without a street is left unbuilt.",
+                    "plots without a street are left unbuilt.",
+                ),
+                "rationale": "A building needs a street wide enough for access and fire engines"
+                + (f" (at least {_fmt(street_min.value)} m)." if street_min else "."),
+                "provenance": (
+                    _clause_prov(ctx, street_min.clause, "Access street for every building.")
+                    if street_min
+                    else None
+                )
+                or dict(DEFAULT_PROV),
+            }
+        )
     if ctx.state["open_spaces"]:
         rules.append(
             {

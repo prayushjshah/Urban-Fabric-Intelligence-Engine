@@ -18,6 +18,7 @@ from typing import Any
 
 from fastapi import FastAPI
 from pingala_common.config import get_settings
+from pingala_knowledge.analysed import default_library_dir
 from pingala_knowledge.search import search
 from pingala_knowledge.seed import load_seed
 from pingala_knowledge.store import Filters, InMemoryStore, VectorStore
@@ -36,7 +37,8 @@ TOP_K = 3
 @cache
 def knowledge_store() -> VectorStore:
     store = InMemoryStore()
-    load_seed(store)
+    # Seed library plus any analysed tiles from `pingala ingest` (they replace same-key seeds).
+    load_seed(store, analysed_dir=default_library_dir())
     return store
 
 

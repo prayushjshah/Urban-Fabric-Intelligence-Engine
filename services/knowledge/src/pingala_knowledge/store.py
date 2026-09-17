@@ -124,6 +124,10 @@ class VectorStore(Protocol):
 
     def get(self, sample_id: str) -> SampleRecord | None: ...
 
+    def delete(self, sample_id: str) -> None:
+        """Remove a sample and its vectors (no-op when absent)."""
+        ...
+
     def get_vectors(self, sample_id: str) -> SampleVectors | None: ...
 
     def count(self) -> int: ...
@@ -165,6 +169,10 @@ class InMemoryStore:
 
     def get(self, sample_id: str) -> SampleRecord | None:
         return self._records.get(sample_id)
+
+    def delete(self, sample_id: str) -> None:
+        self._records.pop(sample_id, None)
+        self._vectors.pop(sample_id, None)
 
     def get_vectors(self, sample_id: str) -> SampleVectors | None:
         return self._vectors.get(sample_id)
@@ -349,6 +357,11 @@ class PgVectorStore:
                 """,
                 (record.id, TEXT_MODEL, vectors.source_text, vector_literal(vectors.text)),
             )
+
+    def delete(self, sample_id: str) -> None:
+        # Vector tables reference samples ON DELETE CASCADE (migrations/0003_vectors.sql).
+        with self._conn.transaction(), self._conn.cursor() as cur:
+            cur.execute("DELETE FROM knowledge.samples WHERE id = %s", (sample_id,))
 
     def get(self, sample_id: str) -> SampleRecord | None:
         with self._conn.cursor() as cur:

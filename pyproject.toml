@@ -56,7 +56,7 @@ exclude = ["packages/schema/python/pingala_schema/models"]
 
 [tool.pytest.ini_options]
 testpaths = ["packages/schema/tests", "libs", "services"]
-markers = ["determinism: kernel determinism property tests", "contract: module contract tests"]
+markers = ["determinism: kernel determinism property tests", "contract: module contract tests", "network: live network tests (skipped unless PINGALA_NETWORK_TESTS=1)"]
 # importlib mode: several services share test file names (tests/contract/test_contract.py)
 addopts = "--import-mode=importlib"
 asyncio_default_fixture_loop_scope = "function"

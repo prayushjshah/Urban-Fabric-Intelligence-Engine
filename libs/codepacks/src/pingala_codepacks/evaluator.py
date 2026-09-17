@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from collections.abc import Collection
 from dataclasses import dataclass, field
 from functools import cache
 from pathlib import Path
@@ -208,12 +209,19 @@ def _statement(rule: dict[str, Any], value: float | None) -> str:
     )
 
 
-def evaluate(pack: str, inputs: dict[str, Any], *, subject_id: str = "site") -> Evaluation:
+def evaluate(
+    pack: str,
+    inputs: dict[str, Any],
+    *,
+    subject_id: str = "site",
+    kinds: Collection[str] | None = None,
+) -> Evaluation:
     """Evaluate every rule of ``pack`` against ``inputs``.
 
     Rules whose inputs are missing are skipped and reported in ``missing_inputs`` (and, for hard
     limits, ``unchecked_limits``) so the caller asks the user; nothing is guessed. Hard-constraint
     kinds become UPS ``HardConstraint`` dicts with code provenance; other kinds become advisories.
+    ``kinds`` restricts evaluation to rules of those kinds (e.g. per-building checks in the kernel).
     """
     docs = load_pack(pack)
     info = manifest(pack)
@@ -222,6 +230,8 @@ def evaluate(pack: str, inputs: dict[str, Any], *, subject_id: str = "site") -> 
     declared = info.get("inputs", {})
     for doc in docs:
         for rule in doc.get("rules", []):
+            if kinds is not None and rule["kind"] not in kinds:
+                continue
             absent = [name for name in rule["inputs"] if inputs.get(name) is None]
             if absent:
                 for name in absent:

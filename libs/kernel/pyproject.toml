@@ -5,12 +5,14 @@ description = "Pingala 1 own geometry kernel (M7): deterministic network, parcel
 requires-python = ">=3.12"
 dependencies = [
   "pingala-schema",
+  "pingala-codepacks",
   "shapely>=2.0,<2.2",
   "numpy>=2.1,<3",
 ]
 
 [tool.uv.sources]
 pingala-schema = { workspace = true }
+pingala-codepacks = { workspace = true }
 
 [build-system]
 requires = ["hatchling"]

@@ -33,7 +33,7 @@ def test_db_migrate_unreachable_is_friendly() -> None:
 
 
 def test_placeholders_are_honest() -> None:
-    for args in (["seed"], ["ingest"], ["analyses"], ["bench", "run", "briefs-300"]):
+    for args in (["seed"], ["analyses"], ["bench", "run", "briefs-300"]):
         result = runner.invoke(cli.app, args)
         assert result.exit_code == cli.NOT_IMPLEMENTED_EXIT
         assert "not implemented yet" in result.output

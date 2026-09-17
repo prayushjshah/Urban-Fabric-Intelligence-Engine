@@ -62,6 +62,9 @@ class AnalysisContext:
     parcels: Sequence[Polygon] = field(default_factory=tuple)
     buildings: Sequence[Building] = field(default_factory=tuple)
     open_space: Sequence[Polygon] = field(default_factory=tuple)
+    #: Share (0-1) of block geometry derived from estimated inputs (e.g. street widths modelled from
+    #: OSM tags). Generated variants have exact blocks (0).
+    blocks_estimated_share: float = 0.0
 
     def __post_init__(self) -> None:
         if not self.crs.startswith("EPSG:"):
@@ -70,6 +73,8 @@ class AnalysisContext:
             raise ValueError("AnalysisContext needs a projected (metre) CRS, not EPSG:4326")
         if self.tile.is_empty or self.tile.area <= 0:
             raise ValueError("tile must be a non-empty polygon")
+        if not 0.0 <= self.blocks_estimated_share <= 1.0:
+            raise ValueError("blocks_estimated_share must be in [0, 1]")
 
     # --- derived, cached -----------------------------------------------------------------------
 

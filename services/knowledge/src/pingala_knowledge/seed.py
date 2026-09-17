@@ -184,12 +184,31 @@ def build_sample(
     return record, vectors
 
 
-def load_seed(store: VectorStore, path: Path | None = None) -> int:
-    """Load (upsert) the seed library into ``store``. Returns the number of samples loaded."""
+def load_seed(
+    store: VectorStore, path: Path | None = None, *, analysed_dir: Path | None = None
+) -> int:
+    """Load (upsert) the seed library into ``store``. Returns the number of samples loaded.
+
+    With ``analysed_dir`` (e.g. ``pingala_knowledge.analysed.default_library_dir()``), analysed
+    samples written by the ingest pipeline are merged on top: an analysed sample replaces the seed
+    sample with the same key (its synthetic placeholder is removed from the store).
+    """
+    from pingala_knowledge.analysed import build_analysed_sample, read_analysed
+
     library = load_library(path)
+    analysed = read_analysed(analysed_dir)
+    superseded = {e["key"] for e in analysed}
+    n = 0
     for entry in library["samples"]:
+        if entry["key"] in superseded:
+            store.delete(sample_id(entry["key"]))
+            continue
         store.upsert(*build_sample(entry, library))
-    return len(library["samples"])
+        n += 1
+    for entry in analysed:
+        store.upsert(*build_analysed_sample(entry))
+        n += 1
+    return n
 
 
 def main(argv: Sequence[str] | None = None) -> int:

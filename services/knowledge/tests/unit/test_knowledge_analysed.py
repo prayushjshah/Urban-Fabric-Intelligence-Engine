@@ -1,0 +1,101 @@
+"""Analysed library entries merged on top of the seed library (M4)."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from typing import Any
+
+import pytest
+from pingala_analysis import FEATURE_INDEX, FEATURE_INDEX_VERSION
+from pingala_knowledge import InMemoryStore, load_analysed, load_seed, sample_id, search
+from pingala_knowledge.analysed import (
+    AnalysedLibraryError,
+    knowledge_entry,
+    placeholder_feel,
+    read_analysed,
+)
+from pingala_schema.factories import city_sample, fid
+
+
+def write_entry(library: Path, key: str = "barcelona-eixample") -> dict[str, Any]:
+    sample = city_sample("barcelona-eixample")
+    sample.update(id=fid(f"sample:{key}:bbox"), status="indexed")
+    form = {
+        "subject_id": sample["id"],
+        "features": [0.5] * len(FEATURE_INDEX),
+        "feature_index_version": FEATURE_INDEX_VERSION,
+        "estimated_mask": [False] * len(FEATURE_INDEX),
+        "version_stamp": {"schema": "1.0.0", "analysis_catalogue": "0.1.0"},
+    }
+    feel = placeholder_feel(sample["id"], key, ["grid"], "Chamfered perimeter blocks on a grid.")
+    entry = knowledge_entry(
+        sample=sample,
+        key=key,
+        description="Chamfered perimeter blocks on a strict grid with wide streets.",
+        form=form,
+        feel=feel,
+        headline_metrics=[],
+        supersedes_seed_key=key,
+    )
+    d = library / "samples" / key
+    d.mkdir(parents=True)
+    (d / "knowledge.json").write_text(json.dumps(entry), "utf-8")
+    index = {
+        "format": "pingala-library/0.1",
+        "samples": {key: {"sample_id": entry["id"], "dir": f"samples/{key}"}},
+    }
+    (library / "index.json").write_text(json.dumps(index), "utf-8")
+    return entry
+
+
+def test_merge_replaces_seed_sample_with_same_key(tmp_path: Path) -> None:
+    entry = write_entry(tmp_path)
+    seed = InMemoryStore()
+    n_seed = load_seed(seed)
+    store = InMemoryStore()
+    assert load_seed(store, analysed_dir=tmp_path) == n_seed
+    assert store.get(sample_id("barcelona-eixample")) is None
+    record = store.get(entry["id"])
+    assert record is not None and record.vectors_provenance == "analysed"
+    assert record.metadata["feel_provenance"] == "synthetic-seed"
+    hits = search(store, query_text="Barcelona Eixample chamfered grid", k=1)
+    assert hits[0]["sample_id"] == entry["id"] and hits[0]["vectors_provenance"] == "analysed"
+
+
+def test_load_analysed_and_delete(tmp_path: Path) -> None:
+    entry = write_entry(tmp_path)
+    store = InMemoryStore()
+    assert load_analysed(store, tmp_path) == 1 and store.count() == 1
+    store.delete(entry["id"])
+    store.delete(entry["id"])  # no-op when absent
+    assert store.count() == 0 and store.get_vectors(entry["id"]) is None
+
+
+def test_missing_or_foreign_library(tmp_path: Path) -> None:
+    assert read_analysed(tmp_path / "missing") == []
+    assert read_analysed(None) == []
+    (tmp_path / "index.json").write_text(json.dumps({"format": "other"}), "utf-8")
+    with pytest.raises(AnalysedLibraryError):
+        read_analysed(tmp_path)
+
+
+def test_entry_vectors_must_belong_to_sample(tmp_path: Path) -> None:
+    sample = city_sample("siena")
+    feel = placeholder_feel(fid("other"), "siena", ["organic"], "Winding lanes.")
+    form = {
+        "subject_id": sample["id"],
+        "features": [0.5] * len(FEATURE_INDEX),
+        "feature_index_version": FEATURE_INDEX_VERSION,
+        "version_stamp": {"schema": "1.0.0"},
+    }
+    with pytest.raises(AnalysedLibraryError):
+        knowledge_entry(
+            sample=sample,
+            key="siena",
+            description="x",
+            form=form,
+            feel=feel,
+            headline_metrics=[],
+            supersedes_seed_key=None,
+        )

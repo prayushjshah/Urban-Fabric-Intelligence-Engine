@@ -25,6 +25,7 @@ Rules:
 | Source | Data used | access_mode | Licence | Attribution text | Terms URL | Derived-only policy | Notes |
 |---|---|---|---|---|---|---|---|
 | OpenStreetMap | streets, footprints, land use, POIs, open space, trees | bulk_download (planet / regional extracts) | ODbL 1.0 | © OpenStreetMap contributors | https://www.openstreetmap.org/copyright | No for vector data, but share-alike applies to derivative *databases*; produced works (renders, exports) must carry attribution | Do not bulk-query public Overpass / Nominatim / tile servers (usage policies); use extracts or self-hosted instances. OSM attribution must be carried into exports (constitution VIII). |
+| OpenStreetMap via Overpass API (development tiles) | same as OpenStreetMap, for single tiles of about 0.25 km² | official_api (public Overpass instance for development only; self-hosted Overpass or extracts in production) | ODbL 1.0 | © OpenStreetMap contributors | https://www.openstreetmap.org/copyright (usage policy: https://dev.overpass-api.de/overpass-doc/en/preface/commons.html) | Same as OpenStreetMap | Adapter `pingala_ingest.adapters.osm` (implemented). One request at a time, >= 2 s apart, backoff on 429/504, requests <= 1 km², disk cache in `data/raw/osm` (gitignored), User-Agent from `INGEST_USER_AGENT` without personal e-mail. Tiles over 4 km² are refused. Every run records one `DatasetRecord` per layer with the response checksum and the Overpass `timestamp_osm_base`. |
 | Overture Maps | buildings (incl. heights), transportation, places, base, addresses | bulk_download (cloud releases, GeoParquet) | Per theme: ODbL 1.0 for themes containing OSM data (buildings, transportation, base, divisions); CDLA-Permissive-2.0 for places — **VERIFY at legal review** per release | © OpenStreetMap contributors, Overture Maps Foundation (plus per-theme source attributions) | https://docs.overturemaps.org/attribution/ | Same as OSM for ODbL themes | Themes mix upstream sources with their own attribution requirements; record theme + release in `DatasetRecord`. |
 | Microsoft Global ML Building Footprints | footprints (some heights) | bulk_download | ODbL 1.0 | Microsoft (Global ML Building Footprints), ODbL | https://github.com/microsoft/GlobalMLBuildingFootprints | As ODbL | ML-derived; flag heights as estimated. |
 | Google Open Buildings | footprints (v3 polygons); 2.5D building heights where available | bulk_download | v3 polygons: CC BY 4.0 or ODbL 1.0 (user's choice); 2.5D temporal dataset licence — **VERIFY at legal review** | Google Open Buildings (Sirko et al.) | https://sites.research.google/open-buildings/ | Choose one licence per ingestion and record it | Coverage includes India; confidence scores should feed `estimated` flags. |
@@ -41,6 +42,14 @@ Rules:
 | WorldPop | population density grids | bulk_download | CC BY 4.0 | WorldPop (www.worldpop.org) and dataset citation | https://www.worldpop.org/ | No | Modelled data: mark `estimated = true`. |
 | Maharashtra IGR — Annual Statement of Rates (ready reckoner) | land/property reference rates for pricing analyses | bulk_download (officially published rate statements), manual — **VERIFY at legal review** | Government publication; no explicit open licence found — **VERIFY at legal review** | Department of Registration and Stamps, Government of Maharashtra | https://igrmaharashtra.gov.in/ | **Yes** — aggregated per-tile indicators only | Do not scrape the portal's interactive search; use published statements or an official data agreement. |
 | Commercial real-estate listing portals (e.g. 99acres, MagicBricks, Housing.com, NoBroker; Zillow and similar abroad) | listing prices | **excluded** | Proprietary; terms of use prohibit scraping / automated collection | — | Each portal's terms of use | — | Excluded (research R9). Use only licensed data feeds or official APIs under a signed agreement; add a new row if one is obtained. |
+
+## Analysed library (M1 -> M2 -> M4)
+
+`pingala ingest` writes analysed tiles to `data/cache/library` (gitignored; ODbL-derived). Their form
+vectors are measured on OSM geometry (`vectors_provenance = "analysed"`, estimated inputs flagged);
+their feel vectors remain the synthetic seed placeholders (`feel_provenance = "synthetic-seed"`)
+until M3 perception exists. The HTML report (`data/reports/library.html`, gitignored) is a produced
+work and carries "© OpenStreetMap contributors, ODbL".
 
 ## Seed library
 

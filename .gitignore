@@ -22,3 +22,5 @@ coverage/
 playwright-report/
 test-results/
 *.log
+# Generated reports (contain OSM-derived renders)
+data/reports/

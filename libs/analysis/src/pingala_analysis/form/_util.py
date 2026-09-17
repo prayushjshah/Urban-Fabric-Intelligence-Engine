@@ -5,6 +5,9 @@ from __future__ import annotations
 from collections.abc import Sequence
 
 import numpy as np
+import shapely
+from shapely.geometry import GeometryCollection, MultiPolygon, Polygon
+from shapely.geometry.base import BaseGeometry
 
 
 def weighted_median(values: Sequence[float], weights: Sequence[float]) -> float:
@@ -40,3 +43,25 @@ def weighted_mean_std(values: Sequence[float], weights: Sequence[float]) -> tupl
 def confidence_from_estimated_share(share: float) -> float:
     """Measured inputs give 1.0; fully estimated inputs give 0.5."""
     return round(1.0 - 0.5 * min(1.0, max(0.0, share)), 6)
+
+
+def valid_areal(geom: BaseGeometry) -> Polygon | MultiPolygon | GeometryCollection:
+    """Polygonal part of ``geom``, repaired with ``make_valid`` when invalid (bow-ties,
+    self-touching rings in surveyed data). Empty collection when nothing areal remains."""
+    if geom.is_empty:
+        return GeometryCollection()
+    if not geom.is_valid:
+        geom = shapely.make_valid(geom)
+    if isinstance(geom, Polygon | MultiPolygon):
+        return geom
+    polys: list[Polygon] = []
+    stack = [geom]
+    while stack:
+        g = stack.pop()
+        if isinstance(g, Polygon):
+            polys.append(g)
+        elif isinstance(g, MultiPolygon | GeometryCollection):
+            stack.extend(g.geoms)
+    if not polys:
+        return GeometryCollection()
+    return MultiPolygon(polys) if len(polys) > 1 else polys[0]

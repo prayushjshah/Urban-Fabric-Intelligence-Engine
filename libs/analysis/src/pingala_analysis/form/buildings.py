@@ -8,7 +8,11 @@ import shapely
 from shapely.geometry import MultiPolygon, Polygon
 
 from pingala_analysis.context import AnalysisContext, Building
-from pingala_analysis.form._util import confidence_from_estimated_share, weighted_mean_std
+from pingala_analysis.form._util import (
+    confidence_from_estimated_share,
+    valid_areal,
+    weighted_mean_std,
+)
 from pingala_analysis.registry import Analysis, Result, log_minmax, minmax, register
 
 
@@ -16,13 +20,14 @@ def building_coverage(buildings: Sequence[Building], tile: Polygon | MultiPolygo
     """Share of the tile covered by the union of building footprints."""
     if not buildings:
         return 0.0
-    covered = shapely.union_all([b.footprint for b in buildings]).intersection(tile).area
+    footprints = [valid_areal(b.footprint) for b in buildings]
+    covered = shapely.union_all([f for f in footprints if not f.is_empty]).intersection(tile).area
     return float(covered / tile.area)
 
 
 def floor_space_index(buildings: Sequence[Building], tile: Polygon | MultiPolygon) -> float:
     """Gross floor area (footprint clipped to tile x floors) divided by tile area."""
-    gfa = sum(b.footprint.intersection(tile).area * b.floor_count() for b in buildings)
+    gfa = sum(valid_areal(b.footprint).intersection(tile).area * b.floor_count() for b in buildings)
     return float(gfa / tile.area)
 
 
@@ -38,7 +43,9 @@ def open_space_ratio(open_space: Sequence[Polygon], tile: Polygon | MultiPolygon
     """Share of the tile that is (the union of) open space."""
     if not open_space:
         return 0.0
-    return float(shapely.union_all(list(open_space)).intersection(tile).area / tile.area)
+    parts = [valid_areal(o) for o in open_space]
+    union = shapely.union_all([p for p in parts if not p.is_empty])
+    return float(union.intersection(tile).area / tile.area)
 
 
 def _area_share(buildings: Sequence[Building], flag: str) -> float:
