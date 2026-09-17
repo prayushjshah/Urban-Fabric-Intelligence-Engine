@@ -124,8 +124,8 @@ story label for team routing: {A} Data M1 · {B} Morphology M2 · {C} Perception
 - [X] T056 [P] [US1] {E} Contract tests `POST /intents`, `/confirm`, `/explain` in `services/intent/tests/contract/test_intents.py`
 - [X] T057 [P] [US1] {G} Kernel determinism property tests (same seed ⇒ same content_hash) in `libs/kernel/tests/test_determinism.py`
 - [X] T058 [P] [US1] {G} Stage invariants (valid geometry inside boundary, locks honoured) in `libs/kernel/tests/test_invariants.py`
-- [ ] T059 [P] [US1] {H} First-time journey E2E (no panel opened, <2 min to first variant) in `apps/web/tests/e2e/first-time-journey.spec.ts`
-- [ ] T060 [P] [US1] {H} Export validity tests (3DM/IFC/DXF/glTF/OBJ/GeoJSON parse + layer names) in `services/gateway/tests/integration/test_exports.py`
+- [X] T059 [P] [US1] {H} First-time journey E2E (no panel opened, <2 min to first variant) in `apps/web/tests/e2e/first-time-journey.spec.ts` _(journey.spec.ts on mocks + e2e-live/journey-live.spec.ts on real engines)_
+- [ ] T060 [P] [US1] {H} Export validity tests (3DM/IFC/DXF/glTF/OBJ/GeoJSON parse + layer names) in `services/gateway/tests/integration/test_exports.py` _(PARTIAL: GeoJSON export validated; 3DM/IFC/DXF/glTF/OBJ are placeholders)_
 
 ### Site processor (M6)
 
@@ -138,8 +138,8 @@ story label for team routing: {A} Data M1 · {B} Morphology M2 · {C} Perception
 
 ### Knowledge search (M4, minimum for US1)
 
-- [ ] T067 [US1] {D} Hybrid search (metadata filters + ANN + re-rank) `POST /search` in `services/knowledge/src/search.py`
-- [ ] T068 [US1] {D} Precedent blending `POST /blend` in `services/knowledge/src/blend.py`
+- [X] T067 [US1] {D} Hybrid search (metadata filters + ANN + re-rank) `POST /search` in `services/knowledge/src/search.py` _(in-process `pingala_knowledge.search`; HTTP service still mock)_
+- [X] T068 [US1] {D} Precedent blending `POST /blend` in `services/knowledge/src/blend.py` _(in-process `blend`)_
 
 ### Intent engine (M5)
 
@@ -167,23 +167,23 @@ story label for team routing: {A} Data M1 · {B} Morphology M2 · {C} Perception
 
 ### Outputs (M8 backend)
 
-- [ ] T087 [P] [US1] {H} Exporters 3DM, IFC4, DXF, glTF, OBJ, GeoJSON with named layers + attributions in `services/gateway/src/exports/`
-- [ ] T088 [P] [US1] {H} Guideline book (HTML templates + SVG rule diagrams → PDF, <30 s) in `services/gateway/src/book/`
-- [ ] T089 [P] [US1] {H} Parameter/area sheet XLSX in `services/gateway/src/exports/xlsx.py`
-- [ ] T090 [US1] {H} `ExportWorkflow` + `/variants/{id}/exports`, `/exports/{id}` in `services/gateway/src/api/exports.py`
-- [ ] T091 [US1] {H} SSE project event stream in `services/gateway/src/api/events.py`
+- [ ] T087 [P] [US1] {H} Exporters 3DM, IFC4, DXF, glTF, OBJ, GeoJSON with named layers + attributions in `services/gateway/src/exports/` _(PARTIAL: only GeoJSON is real)_
+- [ ] T088 [P] [US1] {H} Guideline book (HTML templates + SVG rule diagrams → PDF, <30 s) in `services/gateway/src/book/` _(NOT STARTED: PDF guideline book placeholder)_
+- [ ] T089 [P] [US1] {H} Parameter/area sheet XLSX in `services/gateway/src/exports/xlsx.py` _(NOT STARTED: XLSX placeholder)_
+- [ ] T090 [US1] {H} `ExportWorkflow` + `/variants/{id}/exports`, `/exports/{id}` in `services/gateway/src/api/exports.py` _(PARTIAL: export route + bundle; files kept in memory)_
+- [X] T091 [US1] {H} SSE project event stream in `services/gateway/src/api/events.py` _(SSE route exists; web polls jobs because EventSource can't send auth headers)_
 
 ### Web app — US1 surfaces (per ui-disclosure.md)
 
-- [ ] T092 [US1] {H} Step 1 Describe: brief box with example placeholders, site drop zone, "or draw on map" (MapLibre) — budget 4 in `apps/web/src/features/describe/`
-- [ ] T093 [US1] {H} Inline site confirmation preview (only when repairs/uncertain location) in `apps/web/src/features/describe/SiteConfirm.tsx`
-- [ ] T094 [US1] {H} Step 2 Review: summary sentence, 3 headline controls, top-3 precedent cards, "Edit by typing", Generate — budget 6 in `apps/web/src/features/review/`
-- [ ] T095 [US1] {H} 3D viewer (react-three-fiber, instanced meshes, LOD, text-summary alternative) in `apps/web/src/viewer/`
-- [ ] T096 [US1] {H} Step 3 Generate: progressive build + plain-language stage progress, leave-and-return safe in `apps/web/src/features/generate/`
-- [ ] T097 [US1] {H} "Why?" drawer (rule, source, precedents, weights) — one click in `apps/web/src/features/why/`
-- [ ] T098 [US1] {H} Step 5 Export: 3 presets (Rhino / Revit-BIM / GIS), Download primary — budget 4 in `apps/web/src/features/export/`
-- [ ] T099 [US1] {H} Empty states + plain-language error notices for all US1 failure modes (bad file, timeout, generation failure) in `apps/web/src/features/*/states.tsx`
-- [ ] T100 [US1] Swap mocks → real M4/M5/M6/M7 behind flags; run quickstart V1 and golden GS-01..GS-03
+- [X] T092 [US1] {H} Step 1 Describe: brief box with example placeholders, site drop zone, "or draw on map" (MapLibre) — budget 4 in `apps/web/src/features/describe/`
+- [X] T093 [US1] {H} Inline site confirmation preview (only when repairs/uncertain location) in `apps/web/src/features/describe/SiteConfirm.tsx`
+- [X] T094 [US1] {H} Step 2 Review: summary sentence, 3 headline controls, top-3 precedent cards, "Edit by typing", Generate — budget 6 in `apps/web/src/features/review/`
+- [X] T095 [US1] {H} 3D viewer (react-three-fiber, instanced meshes, LOD, text-summary alternative) in `apps/web/src/viewer/` _(react-three-fiber viewer with plan fallback)_
+- [X] T096 [US1] {H} Step 3 Generate: progressive build + plain-language stage progress, leave-and-return safe in `apps/web/src/features/generate/`
+- [X] T097 [US1] {H} "Why?" drawer (rule, source, precedents, weights) — one click in `apps/web/src/features/why/`
+- [X] T098 [US1] {H} Step 5 Export: 3 presets (Rhino / Revit-BIM / GIS), Download primary — budget 4 in `apps/web/src/features/export/`
+- [X] T099 [US1] {H} Empty states + plain-language error notices for all US1 failure modes (bad file, timeout, generation failure) in `apps/web/src/features/*/states.tsx`
+- [X] T100 [US1] Swap mocks → real M4/M5/M6/M7 behind flags; run quickstart V1 and golden GS-01..GS-03 _(intent, site, generator real in-process via `pingala preview`)_
 
 **Checkpoint**: MVP — US1 fully functional and demo-able.
 
@@ -210,10 +210,10 @@ story label for team routing: {A} Data M1 · {B} Morphology M2 · {C} Perception
 - [X] T108 [US2] {F} `/sites/{id}/constraints` + `/codepacks` endpoints in `services/site/src/api.py`
 - [X] T109 [US2] {F} Jurisdiction auto-suggest from site location in `services/site/src/jurisdiction.py` _(coarse bboxes; Island City/Suburbs split at lat 19.04)_
 - [X] T110 [US2] {E} Code-aware conflicts (brief vs code) with max achievable values in `services/intent/src/conflicts.py` _(done in `services/intent/src/pingala_intent/conflicts.py`)_
-- [ ] T111 [US2] {G} Constraint enforcement as feasibility filter in every kernel stage + ConstraintReport in `libs/kernel/pingala_kernel/constraints.py`
-- [ ] T112 [US2] {H} Describe step: one-click limits + quiet code-pack chip in `apps/web/src/features/describe/Limits.tsx`
-- [ ] T113 [US2] {H} Review step: conflicts banner (only when present) → choices list in `apps/web/src/features/review/Conflicts.tsx`
-- [ ] T114 [US2] {H} Violation label + "Export with violation label" (one click) in `apps/web/src/features/export/Violations.tsx`
+- [X] T111 [US2] {G} Constraint enforcement as feasibility filter in every kernel stage + ConstraintReport in `libs/kernel/pingala_kernel/constraints.py` _(per-building DCPR checks + code-aware massing, `libs/kernel/.../codecheck.py`)_
+- [X] T112 [US2] {H} Describe step: one-click limits + quiet code-pack chip in `apps/web/src/features/describe/Limits.tsx`
+- [X] T113 [US2] {H} Review step: conflicts banner (only when present) → choices list in `apps/web/src/features/review/Conflicts.tsx` _(Rules that apply drawer incl. not-checked limits)_
+- [X] T114 [US2] {H} Violation label + "Export with violation label" (one click) in `apps/web/src/features/export/Violations.tsx`
 
 **Checkpoint**: US1 + US2 work independently.
 
@@ -233,15 +233,15 @@ story label for team routing: {A} Data M1 · {B} Morphology M2 · {C} Perception
 
 ### Implementation
 
-- [ ] T118 [US3] {E} NL edit → JSON Patch on intent with one-line change summary in `services/intent/src/edits.py`
-- [ ] T119 [US3] {E} Stage-impact mapper (UPS path → earliest affected stage) in `services/intent/src/impact.py`
+- [X] T118 [US3] {E} NL edit → JSON Patch on intent with one-line change summary in `services/intent/src/edits.py` _(rule-based phrases; open-ended edits need the Gemma model)_
+- [X] T119 [US3] {E} Stage-impact mapper (UPS path → earliest affected stage) in `services/intent/src/impact.py`
 - [ ] T120 [US3] {G} `RegenerateWorkflow` with cached upstream stage outputs in `services/generator/src/workflows/regenerate.py`
-- [ ] T121 [US3] {G} Lock handling (road, attractor, height_zone, parcel) across all stages in `libs/kernel/pingala_kernel/locks.py`
-- [ ] T122 [US3] {H} Edit history, undo/redo stack, versions on each edit in `services/gateway/src/api/edits.py`
-- [ ] T123 [US3] {H} Step 4 Refine surface: full-bleed viewer, chat box, collapsed headline pill, 3-number summary, Undo, Export — budget 7 in `apps/web/src/features/refine/`
-- [ ] T124 [US3] {H} Contextual element mini-menu (Why?, Lock, Move, Paint height; ≤4 actions) in `apps/web/src/viewer/ContextMenu.tsx`
+- [ ] T121 [US3] {G} Lock handling (road, attractor, height_zone, parcel) across all stages in `libs/kernel/pingala_kernel/locks.py` _(PARTIAL: road and attractor locks in kernel; height-zone/parcel locks and UI pending)_
+- [ ] T122 [US3] {H} Edit history, undo/redo stack, versions on each edit in `services/gateway/src/api/edits.py` _(PARTIAL: undo in web session; persisted versions pending)_
+- [X] T123 [US3] {H} Step 4 Refine surface: full-bleed viewer, chat box, collapsed headline pill, 3-number summary, Undo, Export — budget 7 in `apps/web/src/features/refine/`
+- [ ] T124 [US3] {H} Contextual element mini-menu (Why?, Lock, Move, Paint height; ≤4 actions) in `apps/web/src/viewer/ContextMenu.tsx` _(PARTIAL: building menu with Why?; Lock/Move/Paint actions pending)_
 - [ ] T125 [US3] {H} Direct manipulation: drag attractor, paint height zone tools in `apps/web/src/viewer/tools/`
-- [ ] T126 [US3] {H} "Show all parameters" panel (UPS groups collapsed, ≤3 headline params each) — one click in `apps/web/src/features/parameters/`
+- [X] T126 [US3] {H} "Show all parameters" panel (UPS groups collapsed, ≤3 headline params each) — one click in `apps/web/src/features/parameters/` _(Show all parameters on Review)_
 
 **Checkpoint**: US1–US3 work independently.
 
@@ -324,21 +324,21 @@ story label for team routing: {A} Data M1 · {B} Morphology M2 · {C} Perception
 
 ### Tests
 
-- [ ] T148 [P] [US7] {A} Idempotency + licence-record tests for `IngestSampleWorkflow` in `services/ingest/tests/integration/test_ingest.py`
+- [X] T148 [P] [US7] {A} Idempotency + licence-record tests for `IngestSampleWorkflow` in `services/ingest/tests/integration/test_ingest.py`
 - [ ] T149 [P] [US7] {A} Excluded-source audit test (terms forbid automated access ⇒ skipped + logged) in `services/ingest/tests/unit/test_access_modes.py`
 - [ ] T150 [P] [US7] {C} Perception correlation benchmark (≥0.7 vs 500-image panel) and WWR ±10% in `benchmarks/perception-500/`
 
 ### Data acquisition (M1)
 
-- [ ] T151 [US7] {A} SourceAdapter framework (access_mode, licence, attribution, rate limits, DatasetRecord) in `services/ingest/src/adapters/base.py`
-- [ ] T152 [P] [US7] {A} OSM + Overture adapters (streets, POIs, land use, footprints) in `services/ingest/src/adapters/osm.py`, `overture.py`
+- [X] T151 [US7] {A} SourceAdapter framework (access_mode, licence, attribution, rate limits, DatasetRecord) in `services/ingest/src/adapters/base.py`
+- [ ] T152 [P] [US7] {A} OSM + Overture adapters (streets, POIs, land use, footprints) in `services/ingest/src/adapters/osm.py`, `overture.py` _(PARTIAL: OSM via Overpass done; Overture/Microsoft/Google footprints pending)_
 - [ ] T153 [P] [US7] {A} Footprints/heights adapters (Microsoft, Google Open Buildings, GHSL, open LiDAR/3D city models e.g. 3D BAG, PLATEAU, CityGML portals) in `services/ingest/src/adapters/buildings/`
 - [ ] T154 [P] [US7] {A} Street imagery adapters (Mapillary API, KartaView API; derived-features-only) in `services/ingest/src/adapters/imagery/`
 - [ ] T155 [P] [US7] {A} Satellite adapters (Sentinel-2, Landsat) in `services/ingest/src/adapters/satellite/`
 - [ ] T156 [P] [US7] {A} Climate (EPW/TMY, ERA5 wind) and population (WorldPop, GHSL) adapters in `services/ingest/src/adapters/climate.py`, `population.py`
 - [ ] T157 [P] [US7] {A} Real-estate pricing adapters (licensed feeds, official registries e.g. Maharashtra IGR ready-reckoner) in `services/ingest/src/adapters/pricing/`
-- [ ] T158 [US7] {A} Tiling, CRS normalisation, height estimation model + estimated flags in `services/ingest/src/normalise.py`
-- [ ] T159 [US7] {A} `IngestSampleWorkflow` + regional quota tracker in `services/ingest/src/workflows/ingest.py`
+- [X] T158 [US7] {A} Tiling, CRS normalisation, height estimation model + estimated flags in `services/ingest/src/normalise.py` _(OSM tags + class/median estimates, flagged)_
+- [ ] T159 [US7] {A} `IngestSampleWorkflow` + regional quota tracker in `services/ingest/src/workflows/ingest.py` _(PARTIAL: synchronous `pingala ingest` pipeline; Temporal workflow + quotas pending)_
 
 ### Analysis catalogue (M2)
 
@@ -349,7 +349,7 @@ story label for team routing: {A} Data M1 · {B} Morphology M2 · {C} Perception
 - [ ] T164 [P] [US7] {B} Tree cover + permeable surface from satellite land-cover in `libs/analysis/pingala_analysis/environment/landcover.py`
 - [ ] T165 [P] [US7] {B} Access (distance to public/open space, public place area, transit, walk-sheds) in `libs/analysis/pingala_analysis/access/`
 - [ ] T166 [P] [US7] {B} Socio-economic (human density, pricing per m² commercial/residential, POI mix) in `libs/analysis/pingala_analysis/socioeconomic/`
-- [ ] T167 [US7] {B} `AnalyseSampleWorkflow` + `BackfillAnalysisWorkflow` in `services/fabric/src/workflows/`
+- [ ] T167 [US7] {B} `AnalyseSampleWorkflow` + `BackfillAnalysisWorkflow` in `services/fabric/src/workflows/` _(PARTIAL: `pingala_fabric.analyse` form metrics on real tiles; back-fill workflow pending)_
 - [ ] T168 [US7] {B} Performance: 25 ha sample analysis <60 s (profiling + parallel activities) in `services/fabric/src/workflows/analyse.py`
 
 ### Perception (M3)
@@ -362,8 +362,8 @@ story label for team routing: {A} Data M1 · {B} Morphology M2 · {C} Perception
 
 ### Indexing (M4)
 
-- [ ] T174 [US7] {D} Event consumers (`sample.analysed`, `sample.perceived`) → index vectors + style/climate/region/era tags in `services/knowledge/src/indexer.py`
-- [ ] T175 [US7] Library growth run to ≥300 fabrics with regional quotas; coverage report in `benchmarks/library/coverage.md`
+- [ ] T174 [US7] {D} Event consumers (`sample.analysed`, `sample.perceived`) → index vectors + style/climate/region/era tags in `services/knowledge/src/indexer.py` _(PARTIAL: analysed samples in JSON library merged into in-process store; pgvector pending)_
+- [ ] T175 [US7] Library growth run to ≥300 fabrics with regional quotas; coverage report in `benchmarks/library/coverage.md` _(PARTIAL: 31 seed (synthetic vectors) + 3 analysed OSM tiles; target 300)_
 
 **Checkpoint**: Library pipeline production-ready; US1–US6 now run on the real library.
 
@@ -419,8 +419,8 @@ story label for team routing: {A} Data M1 · {B} Morphology M2 · {C} Perception
 - [X] T200 [US1] {E} ML scaffolding for self-hosted Gemma 4 intent model: dataset builder, QLoRA script, evaluator in `ml/intent/`, plan in `docs/ml/gemma-intent-model.md`
 - [ ] T201 [US1] {E} Obtain `gemma-4-12b-it` weights (transformers + GGUF) and run local llama.cpp server; record in `models/MODELS.md`
 - [ ] T202 [US1] {E} Designer review of 300 brief labels; first QLoRA run; beat rule-reader baseline on verified val set
-- [ ] T205 [US2] {F}{G} Check design-dependent code limits (DCPR Reg. 19, 41, 44: building height, use, flat sizes) against each generated variant and report them in its constraint report
-- [ ] T204 [US2] {G} Kernel: apply side/rear setbacks (DCPR Reg. 41 Table A, height-dependent) and tower/podium massing when setbacks preclude perimeter blocks in `libs/kernel/pingala_kernel/stages/s4_massing.py`
+- [X] T205 [US2] {F}{G} Check design-dependent code limits (DCPR Reg. 19, 41, 44: building height, use, flat sizes) against each generated variant and report them in its constraint report
+- [X] T204 [US2] {G} Kernel: apply side/rear setbacks (DCPR Reg. 41 Table A, height-dependent) and tower/podium massing when setbacks preclude perimeter blocks in `libs/kernel/pingala_kernel/stages/s4_massing.py` _(done; FSI trade-off documented in STATUS.md)_
 - [X] T203 {H} In-process real modules for single-machine preview (`<MODULE>_URL=inprocess`) in `services/gateway/src/pingala_gateway/modules.py`
 
 ---

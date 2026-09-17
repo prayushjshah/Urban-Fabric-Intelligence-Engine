@@ -1,0 +1,305 @@
+# Pingala 1: Intermediate Status Update
+
+**Date:** 2026-09-17 · **Branch:** `001-urban-fabric-engine` · **Last commit:** `1a70a6c` (16 commits, local only)
+**Source of truth:** `docs/PRD.md`, `.specify/memory/constitution.md` (v1.1.0), `specs/001-urban-fabric-engine/` (spec, plan, contracts, `tasks.md`)
+
+---
+
+## 1. Summary
+
+| Area | State |
+|---|---|
+| Overall tasks | **114 of 205 done** (56%), plus 13 partial. The early phases are complete; the later user stories have not started. |
+| Can you see it? | **Yes.** A local website runs the full journey, from brief and Mumbai site through DCPR checks, generation and 3D view to GeoJSON export, on the real engines (§6). |
+| Real engines | Geometry kernel (M7), site processor (M6), DCPR 2034 code pack, intent engine (M5, rule-based brief reader), OSM data pipeline (M1→M2→M4) |
+| Still on sample data | Perception/"feel" (M3), most of the precedent library (31 seed fabrics with synthetic vectors), data services over HTTP (M1/M2/M4) |
+| Not started | Real 3DM/IFC/DXF/glTF export, PDF guideline book, XLSX, variant gallery and compare (US4), precedent explorer UI (US5), fingerprint an area (US6), teams/versions/sharing (US8), production infrastructure |
+| Blocked on you | Gemma 4 12B weights (the file on `D:` is only the drafter); designer review of brief labels; planner review of the DCPR rules |
+| Tests | Python 613 passed / 37 skipped · web unit 38 · web browser 35 (mock) + 1 live journey |
+
+---
+
+## 2. Decisions recorded (owner, 2026-09-17)
+
+| Decision | Where it is recorded |
+|---|---|
+| Name **Pingala 1** | PRD §1, constitution |
+| **Own geometry kernel**, never Rhino.Compute | Constitution IV, ADR-0001 |
+| **Production-ready commercial SaaS**, no MVP-first | PRD §10, constitution |
+| Code packs: **DCPR 2034 (Greater Mumbai) first**, then UDCPR, GDCR | Constitution V (v1.1.0), RFC-0001, PRD |
+| **No external AI APIs**; self-hosted, fine-tuned **Gemma 4 12B** | Constitution VIII + tech constraints, research R6, `docs/ml/gemma-intent-model.md` |
+| Acquire all available public data (3D, street, satellite, pricing), lawfully | Constitution VIII, `docs/data-sources.md` |
+| **Clutter-free, progressive-disclosure UI** | Constitution I (non-negotiable), `contracts/ui-disclosure.md` |
+| Everything stays **local** (git only, no GitHub) | Your instruction; no remote configured |
+
+---
+
+## 3. Architecture as built
+
+```mermaid
+flowchart LR
+  subgraph Web["apps/web (React, three.js)"]
+    J[5-step journey<br/>Describe → Review → Generate → Refine → Export]
+  end
+  subgraph GW["services/gateway (FastAPI, SQLite in dev)"]
+    API[Public API + dev sign-in + RBAC]
+  end
+  subgraph Real["Real engines (in-process in preview)"]
+    INT[M5 Intent<br/>rule reader / Gemma slot]
+    SITE[M6 Site<br/>readers, repair, DCPR]
+    GEN[M7 Generator<br/>own kernel + code checks]
+  end
+  subgraph Libs
+    K[libs/kernel]
+    CP[libs/codepacks<br/>DCPR 2034: 80 rules]
+    AN[libs/analysis<br/>13 form metrics]
+    SCH[packages/schema<br/>UPS v1.1.0]
+  end
+  subgraph Data["Offline data (CLI)"]
+    ING[M1 OSM ingest] --> FAB[M2 analyse] --> KN[M4 library JSON]
+  end
+  subgraph Mocks["Still sample data"]
+    PER[M3 perception]
+    KNS[M4 HTTP service]
+  end
+  J --> API --> INT & SITE & GEN
+  GEN --> K --> CP
+  SITE --> CP
+  INT --> KN
+```
+
+Every module boundary uses the Urban Parameter Schema (UPS). Each module has a stand-in with
+contract tests, and the real services pass the same suites.
+
+---
+
+## 4. What is implemented, in detail
+
+### 4.1 Foundations (Phases 1–2: 52 of 54 tasks)
+
+- **Monorepo:** uv workspace (Python 3.12, 13 packages) and npm workspaces (web + generated TS types). Node 24 is installed per-user.
+- **Spec Kit workflow:** constitution → spec → plan → tasks, with all artifacts under `specs/001-urban-fabric-engine/`.
+- **Urban Parameter Schema v1.1.0** (`packages/schema`):
+  - JSON Schema is the source; Pydantic, TypeScript and Protobuf bindings are generated, with a CI drift check.
+  - At least 3 valid and 5 invalid fixtures per object; 8 contract invariants (provenance weights sum to 1, locks, compliance honesty, determinism, geometry inside site).
+  - RFC-0001 added `dcpr`.
+- **Shared platform** (`libs/common`): settings, `pingala` CLI, tracing, storage (local + S3), in-process job runner (Temporal wrapper), plain-language errors, reusable contract harness.
+- **Stand-ins** for all 7 backend modules, each passing its contract suite.
+- **Gateway:** the full public API, SQLite migrations with a Postgres row-level-security migration (untested on Postgres), OIDC plus dev tokens, roles (owner/editor/viewer), tenant isolation, SSE events.
+- **Web foundation:** design tokens (light/dark, AA contrast), components, journey state machine, and automated checks for control limits, one primary action and axe accessibility.
+- **Benchmarks:** 10 golden sites (briefs, boundaries, expected ranges), a regression runner, and skeletons for the 300-brief, 200-query, perception, code-pack and hand-measured benchmarks.
+- **Governance docs:** ADR-0001/0002, RFC template and RFC-0001, data-source licence register.
+- **Open:** T043 (sync the remembered UI state to the server), T054 (formal schema freeze tag: four schema RFCs pending, §8.4).
+
+### 4.2 Geometry kernel (M7, `libs/kernel`): real
+
+- **Eight deterministic stages:** street network (grid in the site's own frame, bent by organicness, collectors at access points, pedestrian share), attractors, blocks/plazas/pocket parks/plots, massing (attractor height field, coverage, depth, FSI cap), street edge (arcades), facades (window ratios, bays, roof), open space and walking network, parking.
+- **Determinism:** seeded per stage, canonical ordering, millimetre rounding. The same seed gives a byte-identical content hash, verified by property tests.
+- **Robust overlays:** precision-safe geometry operations fixed crashes on ~12% of seeds on real sites; the failing seeds are now regression tests.
+- **Locks:** locked roads are kept exactly; locked attractors keep their position.
+- **Code-aware massing** (T204/T205): every building is checked against DCPR Table A side/rear open spaces, Table 18A front setbacks and Reg. 19 road width, and reshaped to comply. 0 violations on 40 Mumbai seeds, confirmed by an independent re-measurement.
+- **Output:** a UPS DesignVariant with guideline rules carrying provenance (precedent or DCPR clause), metrics, first-pass scores and an honest constraint report.
+- **Performance:** about 0.4–0.75 s per variant for 12 ha (gate: 25 ha under 90 s), with a regression guard test.
+- **Real generator service:** job API with 8 plain-language progress stages; passes the M7 contract.
+
+### 4.3 Code packs (`libs/codepacks`): DCPR 2034 real, unverified
+
+- **Rule format:** declarative decision tables (JSON-Schema-validated YAML), with a clause citation, source line numbers, a verbatim quote, a plain-language statement and review status on every rule.
+- **Anti-hallucination tests:** every cited number must appear on its cited source lines; quotes must exist in the source; the source file checksum is pinned.
+- **DCPR coverage (80 rules):**
+  - Reg. 14 amenity · 19 access / road width by height · 23–24 internal access and pathways · 26 minimum plot sizes · 27 recreational open space
+  - Reg. 30 Table 12 FSI (Island City / Suburbs × road width) · 31 FSI exemptions and fungible area · 41 open spaces and setbacks (Table A, 18A, 17, 19)
+  - Reg. 43 height · 44 parking · 45 aerodrome advisories
+- **Honest evaluation:**
+  - Missing inputs are asked for, never guessed.
+  - Hard limits skipped for missing inputs are listed as `unchecked_limits`, labelled "waiting for site" or "waiting for design".
+  - Rules that the known inputs already rule out (e.g. industrial rules on a residential zone) are dropped.
+- **All 80 rules are `needs_expert_review`.** Planner verification is outstanding (T199).
+
+### 4.4 Site processor (M6, `services/site`): real
+
+- **Readers:** DXF (layers, blocks, units), DWG via the ODA converter, 3DM (rhino3dm file reading), KML/KMZ, GeoJSON. Garbage input gets a plain-language error, never a crash.
+- **Repair:** snap, close gaps up to 1 m, fix self-intersections, merge parts, drop slivers, detect units. Every repair is listed for the user.
+- **Georeferencing:** UTM (Mumbai EPSG:32643), map-pin confirmation, 0.5–50 ha range check.
+- **Constraints:** code pack plus user limits with "strictest wins"; plot area, width and depth derived from the boundary; buildable envelope.
+- **Extras:** code check (missing inputs, advisories, review status, unchecked limits), jurisdiction and area-type suggestions (coarse boxes: Mumbai / Gujarat / Maharashtra; Island City vs Suburbs at latitude 19.04).
+
+### 4.5 Intent engine (M5, `services/intent`): real, running on the rule reader
+
+- **Pipeline:** brief → `BriefSignals` (local Gemma when `LOCAL_LLM_URL` is set, else the deterministic rule reader) → precedent retrieval (seed library + analysed tiles) → five archetype presets blended by precedent weight → brief overrides (user provenance) → deterministic conflicts against site, code and user limits → DesignIntent for review.
+- **Example:** "A medieval European city with a modern twist that supports car traffic" → Siena, Cairo Darb al-Ahmar and Tokyo Yanaka; organic fabric; 15 m collectors and 24 m arterials; lanes kept at 5 m.
+- **Edits, confirm, explain:** chat edits currently understand fixed phrases only ("taller", "more green", "fewer cars").
+- **Model client:** only local or private endpoints are accepted (public URLs refused); JSON-schema-constrained output; automatic fallback to rules.
+
+### 4.6 Self-hosted model scaffolding (`ml/intent`, `docs/ml`)
+
+- **Dataset builder:** curated briefs (300-brief seed set + 10 golden sites) plus seeded synthetic briefs. Rule labels are marked `weak_label_needs_review`; designer-reviewed labels override them.
+- **QLoRA training script** for Gemma 4 12B. It refuses the drafter archive and unreviewed data by default. The memory plan targets the 12 GB RTX 5070 (tight).
+- **Evaluator:** measures schema validity and per-field accuracy of any reader against verified labels. The rule reader is the baseline Gemma must beat.
+- **Serving plan:** llama.cpp `llama-server` with a Q4 GGUF on Windows, then `LOCAL_LLM_URL=http://127.0.0.1:8080/v1`.
+
+### 4.7 Data pipeline (M1 → M2 → M4): real for OSM
+
+- **Commands:** `pingala ingest --key … --bbox …`, `pingala library list`, `pingala library report` (report at `data/reports/library.html`).
+- **OSM adapter:** Overpass with one request at a time, backoff, disk cache (idempotent re-runs), configurable User-Agent (no personal email), and licence records per layer (ODbL, attribution, checksum, date).
+- **Normalisation:** UTM layers; street widths from tags, lanes, sidewalks or class defaults; building heights from `height`, `building:levels` or estimates. All estimates are flagged.
+- **Tiles analysed** (0.25 km² each):
+
+| Tile | Streets | Buildings | Heights tagged | Mean block | Median street width | FSI (est.) |
+|---|---|---|---|---|---|---|
+| Pune Kasba Peth | 63 | 770 | 4% | ~4,502 m² | ~8.0 m | ~1.10 |
+| Mumbai Fort | 84 | 127 | 1% | ~4,162 m² | ~8.0 m | ~1.37 |
+| Barcelona Eixample | 83 | 312 | 35% | ~12,356 m² (real ≈ 12,000) | ~16.8 m | ~4.31 |
+
+- **Analysed samples** replace their seed entries in retrieval (form vector = analysed; feel = still synthetic).
+
+### 4.8 Website (M8, `apps/web`): real journey, some features pending
+
+- **Describe:**
+  - Brief box and site drop zone.
+  - Boundary repair confirmation.
+  - Quiet "Mumbai DCPR 2034 · Suburbs · change" chip.
+  - One-click Site details, which says when details are needed for key limits.
+- **Review:** character summary, 3 headline controls, precedent cards, "Rules that apply" drawer (clashes, needs site details, depends on design, limits with clauses, "machine-read, verify with a planner" advisories), Show all parameters.
+- **Generate:** plain-language progress through 8 stages; keeps running if you navigate away; retry on failure.
+- **Refine:** 3D model (instanced, calm model look, 2D plan fallback), summary strip (FSI, built area, open space), chat edit, Undo, building menu with "Why?".
+- **Export:** 3 presets (Rhino / BIM / GIS), share link, compliance-gated download with an explicit violation label. GeoJSON is real.
+- **Clutter-free guarantees are tested:** control count per screen, exactly one primary action, axe with zero serious/critical findings, first-time journey without opening settings.
+
+---
+
+## 5. What is left
+
+### 5.1 By user story
+
+| Story | Done | Remaining |
+|---|---|---|
+| **US1 Brief → 3D district** | 32/46 | Real 3DM/IFC/DXF/glTF/OBJ exporters (T087), PDF guideline book (T088), XLSX (T089), persistent export storage (T090), live site context from public data (T065), CGAL extension (T078, not needed yet) |
+| **US2 Code compliance** | 12/16 | **Planner verification of DCPR (T199)**, UDCPR pack (T104), GDCR pack (T105), 20-site compliance benchmark (T101/T102) |
+| **US3 Refine** | 5/12 | Regenerate only affected stages (T120), full lock set + UI (T121/T124/T125: move attractor, paint height), persistent versions (T122), **open-ended chat edits (needs Gemma)** |
+| **US4 Compare variants** | 0/9 | Optimiser (NSGA-II), scoring incl. honest character match by re-analysis (T131), gallery and compare UI |
+| **US5 Explore precedents** | 0/8 | Precedent explorer UI, text→feel/form query model, relevance benchmark |
+| **US6 Fingerprint an area** | 0/4 | Fingerprint endpoint on real data, "Design with this character" |
+| **US7 Grow the library** | 5/28 | Overture / Microsoft / Google footprints, GHSL heights, 3D city models, **street imagery + perception (M3)**, satellite analyses (solar, wind proxy, tree cover, permeability, isovists, space syntax, access, socio-economic/pricing), back-fill workflow, pgvector, **300 fabrics** |
+| **US8 Projects, versions, sharing** | 0/8 | Versions, share links that open projects, comments, encryption per project, training opt-in |
+| **Polish / Gates** | 0/14 | Viewer 60 fps at 5,000 buildings, load tests (200 jobs), observability dashboards, nightly export validation in Rhino/Revit/AutoCAD/QGIS, security review, 50 golden sites, usability tests, production infra, pilots |
+| **Model work** | 1/3 | Download weights (T201), label review + first fine-tune (T202) |
+
+### 5.2 Infrastructure not yet exercised
+
+- **Docker is not installed.** PostgreSQL + PostGIS + pgvector, Temporal, MinIO and Redis have never run. The dev path uses SQLite, in-process jobs and in-memory stores.
+- **No persistence across restarts** for sites, intents and variants (in-memory in the preview). A browser reload in live mode returns to Describe.
+- **Auth:** OIDC code exists but is untested against a real identity provider; SAML is not started.
+
+---
+
+## 6. How to see it today
+
+From the ULM_P1 folder, in two terminals:
+
+```bash
+uv run pingala preview
+```
+```bash
+npm run -w apps/web dev:live
+```
+
+1. Open http://localhost:5391 → **New project**.
+2. Type a brief and drop `samples/mumbai-demo-site.geojson` (a **fictitious** demo boundary).
+3. Open **Site details** → Land-use zone: *Residential* (otherwise FSI and open space are reported as not checked).
+4. **Read my brief → Generate → Refine → Export (For GIS)**.
+
+**Data view:** `uv run pingala library report`, then open `data/reports/library.html`.
+
+---
+
+## 7. Quality and verification
+
+| Suite | Result |
+|---|---|
+| Python (all packages) | 613 passed, 37 skipped (skips = live network tests and "real app" contract targets for modules still on stand-ins) |
+| Web unit (Vitest) | 38 passed |
+| Web browser (Playwright, mock mode) | 35 passed (journey, control limits, primary action, accessibility) |
+| Web live E2E (real engines) | 1 journey passing |
+| Kernel determinism | Property tests across random seeds; same seed ⇒ identical hash |
+| Code-pack citations | Every cited value found on its cited lines; quotes verified; source checksum pinned |
+
+**Manual verification done:** full live journey in a real browser; 3D render checked by screenshot; DCPR open-space rule confirmed in geometry (27% ≥ 25% with zone set).
+
+---
+
+## 8. Known issues, risks and honest caveats
+
+### 8.1 Product and design
+1. **FSI under DCPR is low (≈0.73–0.85 on the Mumbai demo vs 2.4 permitted).** Each small plot is treated as its own DCPR plot, so Table A open spaces eat most of it. Real Mumbai projects amalgamate plots into podium+tower or larger blocks. **Next kernel step:** plot amalgamation and tower-on-podium typologies. A tuning knob (`MEAN_HEIGHT_ALLOWANCE`) awaits your decision.
+2. **Precedent match scores are low (~20–25%)**, because 28 of 31 seed fabrics still have synthetic vectors. They improve only as real tiles are ingested and M3 perception exists.
+3. **Character match score is a proxy** (parameter adherence), not a re-analysis of the generated design (T131).
+4. **Rule reader limits:** misses phrasing like "a main road on the edge for cars and buses", handles no Hindi/Marathi, and understands only fixed edit phrases. **This is what Gemma is for (§9).**
+
+### 8.2 Code packs
+5. **DCPR rules are machine-read.** Known OCR doubts (e.g. "H/S" read as H/5 in Table A), internal contradictions (parking premium 25% vs 50%; lodging 100 vs 120 m²) and garbled table rows are listed in each rule's notes. **Do not use for real approvals until a planner verifies them.**
+6. **Not modelled yet:** Reg. 33 schemes (redevelopment, SRA, cluster), TOD, TDR/premium logic beyond FSI caps, layout-level rules (distance between wings, internal roads), Commissioner discretion.
+
+### 8.3 Data
+7. **OSM heights are mostly estimated** (1–35% tagged). Mumbai Fort looks under-mapped. Kasba lanes mapped as footways inflate block size.
+8. **Orientation entropy has a 10° bin-edge artefact** (Eixample 0.66 instead of ~0.4); needs an analysis version bump.
+9. **Public Overpass is for development only.** Production needs planet extracts or our own Overpass instance (recorded in the licence register for Gate 0 review).
+10. **Pricing, imagery, satellite and 3D-model sources are not acquired yet;** licence entries marked "VERIFY" need legal review.
+
+### 8.4 Schema and contracts (RFCs pending)
+11. **Proposed UPS changes:**
+    - a `Brief` object
+    - `PrecedentMatch` and blend results
+    - `CitySample.layers`, source version and vectors provenance
+    - rule kind/clause fields on constraint violations
+    - a DatasetRecord source version
+12. **Public API docs** don't yet list the new site endpoints (code-check, suggestions, codepacks) or error responses.
+
+### 8.5 Engineering hygiene
+13. **Lint:** old long-line warnings in `packages/schema` from the first day; 4 old mypy findings in the kernel.
+14. **Web SSE:** the web app polls jobs instead of using the event stream (browser EventSource can't send auth headers).
+15. **Privacy note:** one early connectivity test request to Overpass included your account email in its User-Agent. The pipeline now rejects email addresses in that setting.
+
+---
+
+## 9. Gemma: when it becomes a hard requirement
+
+**What works without Gemma:** the kernel, code packs, site processing, data pipeline, exports, variants and most of the UI. The rule reader keeps the product functional for demos with clear, English, keyword-rich briefs.
+
+**Where the rule reader can't meet the PRD:**
+
+| Milestone | Why Gemma is needed | Status |
+|---|---|---|
+| **A. Start designer label review** | Reviewers correct weak labels; not blocked by Gemma, but it takes the longest, so it must start first | Should start now |
+| **B. Real designer usability tests (T194), first external demos** | Real briefs are long, vague, mixed-language; the rule reader will visibly misread them | **Soft limit:** base Gemma (not fine-tuned) should be serving by then |
+| **C. Open-ended chat edits (US3)** | "Make the market street feel busier but keep the lanes shaded" can't be handled with fixed phrases | Needs Gemma serving |
+| **D. Gate 1 intent benchmark (T193: ≥90% schema-valid on 300 briefs, fidelity ≥4/5)** | Rule-reader fidelity on varied briefs won't reach 4/5 | **Absolute limit:** a fine-tuned model must pass here; no Gate 1 without it |
+| **E. Client pilots (Gate 2)** | Real client briefs | Fine-tuned model in production serving |
+
+**Recommended timing.** It depends on work order, not calendar dates:
+1. **Now:** download the weights; start designer label review (can run in parallel with everything).
+2. **Next working phase** (while exports and variants are built): serve the **base** Gemma 4 12B Q4 locally and run `eval_signals.py` against the rule reader. Base Gemma with schema-constrained output likely already beats the rules on free text.
+3. **Before US3 chat edits and before any usability test:** base Gemma serving is **the soft limit**.
+4. **Before Gate 1:** the fine-tuned model on ≥300 verified labels passes the benchmark. **This is the absolute limit.** Everything after it (pilots, launch) depends on it.
+
+**Hardware reality:** 4-bit inference of 12B fits on the RTX 5070. Fine-tuning 12B on 12 GB is tight (short sequences, WSL2/Linux recommended). Plan for a 24 GB+ GPU (rented or owned) for the real fine-tune.
+
+---
+
+## 10. Recommended next steps (in order)
+
+1. **Make the output usable in practice (US1 finish):**
+   - Real 3DM (rhino3dm), DXF (ezdxf), glTF and IFC4 (IfcOpenShell) exporters with named layers.
+   - The PDF guideline book: one page per rule with a diagram, rationale and clause/precedent citations.
+   - The XLSX area sheet.
+   - Nightly "opens cleanly" checks.
+   *Why first:* designers judge the product by what opens in Rhino and Revit.
+2. **Fix the DCPR yield problem:** plot amalgamation and tower-on-podium / perimeter-block typologies chosen by plot size, so compliant designs reach realistic FSI (target: approach 2.0–2.4 on the demo). Decide the height allowance knob.
+3. **Planner verification sprint on DCPR** (you arrange a planner): verify the 80 rules in priority order (Reg. 30, 41, 27, 19, 44), flip them to `verified`, and add Reg. 43 and the Reg. 33 schemes most relevant to your projects.
+4. **Gemma track (parallel):** download weights → serve base model → evaluate vs rules → designer label review → first QLoRA run.
+5. **Variants and Refine (US4 + US3):** 10–50 scored variants, gallery and compare, stage-level regeneration after edits, attractor move and height painting, persistent versions.
+6. **Grow real data (US7):** more OSM tiles (Mumbai wards, Pune peths, Ahmedabad pols, and the 31 seed cities); Overture/Microsoft/Google footprints and GHSL heights; fix the orientation-entropy bins; then street imagery + perception (M3) to replace synthetic feel vectors; then satellite analyses (tree cover, permeability, solar).
+7. **Precedent explorer and data view in the app (US5):** browse analysed cities, compare fingerprints, "use in brief", in the same clutter-free style.
+8. **Infrastructure step:** install Docker; run PostgreSQL/PostGIS/pgvector, Temporal and MinIO locally; move in-memory stores to the database so projects survive restarts; test row-level security and OIDC.
+9. **Schema RFCs** (§8.4), then the Gate 0 schema freeze tag.
+10. **Then:** UDCPR and GDCR packs, teams/versions/sharing (US8), performance and load tests, security review, 50 golden sites, pilots.
