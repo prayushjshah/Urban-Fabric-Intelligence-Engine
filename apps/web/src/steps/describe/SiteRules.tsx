@@ -8,10 +8,12 @@ import {
   effectivePack,
   inputHint,
   inputLabel,
+  inputsNeededForLimits,
   MAX_HEADLINE_INPUTS,
   openQuestions,
   packChipLabel,
   siteRulesStore,
+  uncheckedSummary,
   useSiteRules,
   valueLabel,
 } from '@/journey/siteRules';
@@ -130,6 +132,10 @@ export function SiteRules({ projectId, site }: { projectId: string; site: SiteCo
   const suggested = effectiveInputs({ ...choice, inputs: {} }, suggestions.data, pack);
   const questions = pack === 'generic' ? [] : openQuestions(check.data, suggested);
   const unanswered = questions.some((q) => inputs[q.name] === undefined);
+  const neededForLimits = inputsNeededForLimits(check.data);
+  const limitsWaiting = questions.some(
+    (q) => inputs[q.name] === undefined && neededForLimits.has(q.name),
+  );
   const headline = questions.slice(0, MAX_HEADLINE_INPUTS);
   const more = questions.slice(MAX_HEADLINE_INPUTS);
   const setInput = (name: string, value: CodeInputValue | undefined) =>
@@ -195,7 +201,13 @@ export function SiteRules({ projectId, site }: { projectId: string; site: SiteCo
       {headline.length ? (
         <Disclosure
           id="describe.site-details"
-          label={unanswered ? 'Site details · optional' : 'Site details'}
+          label={
+            limitsWaiting
+              ? `Site details · needed for ${uncheckedSummary(check.data) ?? 'key limits'}`
+              : unanswered
+                ? 'Site details · optional'
+                : 'Site details'
+          }
           expandedLabel="Site details"
           className="site-rules__details"
         >

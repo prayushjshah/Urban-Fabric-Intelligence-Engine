@@ -30,7 +30,16 @@ export function Drawer({ open, onOpenChange, title, description, children }: Dra
             </Dialog.Close>
           </header>
           <Dialog.Description className="ds-drawer__description">{description}</Dialog.Description>
-          <div className="ds-drawer__body">{children}</div>
+          {/* Scrollable content must be reachable by keyboard (WCAG 2.1.1, axe scrollable-region-focusable). */}
+          <div
+            className="ds-drawer__body"
+            // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- keyboard users must be able to scroll long drawers
+            tabIndex={0}
+            role="region"
+            aria-label={`${title} details`}
+          >
+            {children}
+          </div>
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>

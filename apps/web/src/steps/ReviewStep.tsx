@@ -1,3 +1,4 @@
+import { useQuery } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { api, ApiError, type DesignIntent, type SiteContext } from '@/api';
 import type { StepProps } from '@/app/JourneyPage';
@@ -8,7 +9,8 @@ import { StepSurface } from './shared/StepSurface';
 import { parameterGroups } from './review/parameterGroups';
 import { PrecedentCards } from './review/PrecedentCards';
 import { RulesDrawer } from './review/RulesDrawer';
-import { CODE_PACK_SHORT } from '@/journey/siteRules';
+import { CODE_PACK_SHORT, uncheckedSummary } from '@/journey/siteRules';
+import { codeCheckQuery } from './describe/siteRulesQueries';
 
 const errorText = (error: unknown, fallback: string) =>
   error instanceof ApiError ? error.problem.message : fallback;
@@ -21,16 +23,25 @@ function RulesBanner({ intent, site }: { intent: DesignIntent; site: SiteContext
   const [open, setOpen] = useState(false);
   const count = intent.conflicts.length;
   const pack = site?.code_pack;
+  const check = useQuery({
+    ...codeCheckQuery(site?.id ?? '', {}, site?.status ?? ''),
+    enabled: !!site && !!pack && pack.id !== 'generic',
+  });
   if (count === 0 && !pack) return null;
   const choices = intent.conflicts.filter((c) => c.resolution === 'needs_user_choice').length;
+  const code = CODE_PACK_SHORT[pack?.id ?? ''] ?? 'your own limits';
+  // Constitution V: a limit that could not be checked is never reported as "checked".
+  const unchecked = uncheckedSummary(check.data);
   const label =
     choices > 0
       ? `${choices} choice${choices === 1 ? '' : 's'} to make before generating.`
-      : count > 0
-        ? `${count} clash${count === 1 ? '' : 'es'} with local rules, already handled.`
-        : `Checked against ${CODE_PACK_SHORT[pack?.id ?? ''] ?? 'your own limits'}.`;
+      : unchecked
+        ? `Partly checked against ${code}: ${unchecked} need site details.`
+        : count > 0
+          ? `${count} clash${count === 1 ? '' : 'es'} with local rules, already handled.`
+          : `Checked against ${code}.`;
   return (
-    <div className={`rules-banner${choices > 0 ? ' rules-banner--attention' : ''}`}>
+    <div className={`rules-banner${choices > 0 || unchecked ? ' rules-banner--attention' : ''}`}>
       <p className="rules-banner__text">{label}</p>
       <Button variant="quiet" size="sm" onClick={() => setOpen(true)}>
         {pack ? 'Rules that apply' : 'See the clashes'}

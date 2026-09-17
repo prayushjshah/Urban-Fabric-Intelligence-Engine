@@ -47,7 +47,9 @@ async def test_dcpr_suburbs_residential_on_18m_road(
     check = await client.call("GET", f"/sites/{site['id']}/code-check", expect=200)
     assert check["applied"] and check["pack"] == "dcpr"
     assert "area_type" not in {m["name"] for m in check["missing_inputs"]}
-    assert check["derived_inputs"] == {"plot_area_m2": "Measured from the confirmed site boundary."}
+    assert check["derived_inputs"]["plot_area_m2"] == "Measured from the confirmed site boundary."
+    assert set(check["derived_inputs"]) == {"plot_area_m2", "plot_width_m", "plot_depth_m"}
+    assert {u["waiting_for"] for u in check["unchecked_limits"]} <= {"site", "design"}
 
 
 async def test_code_check_reports_missing_area_type(

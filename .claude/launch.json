@@ -9,7 +9,7 @@
     },
     {
       "name": "pingala-web",
-      "runtimeExecutable": "C:\Users\Prayush\.local\bin\npm.exe",
+      "runtimeExecutable": "C:/Users/Prayush/.local/bin/npm.exe",
       "runtimeArgs": ["run", "-w", "apps/web", "dev:live"],
       "port": 5391
     }

@@ -642,6 +642,11 @@
   font-size: var(--text-xs);
 }
 
+.rules__item--unchecked {
+  border-left: 3px solid var(--color-warning, currentColor);
+  padding-left: var(--space-3);
+}
+
 .rules__missing {
   margin-top: var(--space-3);
   font-size: var(--text-sm);

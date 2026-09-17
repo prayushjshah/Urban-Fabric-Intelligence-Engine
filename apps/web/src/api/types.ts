@@ -156,6 +156,16 @@ export interface CodeAdvisory {
   message: string;
 }
 
+/** A hard limit the code pack could not check because a site detail is missing. */
+export interface UncheckedLimit {
+  rule_id: string;
+  clause: string;
+  kind: string;
+  needs: string[];
+  /** `site`: a site detail is missing (ask). `design`: depends on building height/use (not asked). */
+  waiting_for?: 'site' | 'design';
+}
+
 /** `GET /sites/{id}/code-check`. */
 export interface CodeCheck {
   site_id: string;
@@ -170,6 +180,8 @@ export interface CodeCheck {
   advisories: CodeAdvisory[];
   needs_review: string[];
   unmatched: string[];
+  /** Hard limits skipped for missing site details. Never silent (Constitution V). */
+  unchecked_limits?: UncheckedLimit[];
   notice?: string;
 }
 

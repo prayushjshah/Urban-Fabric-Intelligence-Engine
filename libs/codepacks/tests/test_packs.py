@@ -1,4 +1,4 @@
-"""Code pack integrity: schema validity, citations that really exist in the source, evaluator behaviour."""
+"""Code pack integrity: schema validity, citations found in the source, evaluator behaviour."""
 
 from __future__ import annotations
 
@@ -76,12 +76,16 @@ def test_quotes_are_found_in_source_region(pack: str) -> None:
         for rule in doc["rules"]:
             for fragment in rule["quote"].split("..."):
                 if len(norm(fragment)) >= 8:
-                    assert norm(fragment) in region, f"{rule['id']}: quote not found in {doc['_file']} region"
+                    assert norm(fragment) in region, (
+                        f"{rule['id']}: quote not found in {doc['_file']} region"
+                    )
 
 
 def test_dcpr_table12_examples() -> None:
     def fsi(**inputs: object) -> float:
-        (hc,) = [h for h in evaluate("dcpr", dict(inputs)).hard_constraints if h["kind"] == "fsi_max"]
+        (hc,) = [
+            h for h in evaluate("dcpr", dict(inputs)).hard_constraints if h["kind"] == "fsi_max"
+        ]
         return float(hc["value"])
 
     assert fsi(area_type="island_city", zone="residential", road_width_m=6) == 1.33
@@ -93,9 +97,18 @@ def test_dcpr_table12_examples() -> None:
 
 
 def test_hard_constraints_are_ups_valid_with_code_provenance() -> None:
-    result = evaluate("dcpr", {"area_type": "suburbs", "zone": "residential", "road_width_m": 18,
-                               "plot_area_m2": 12000, "building_height_m": 45,
-                               "building_type": "high_rise", "use": "residential"})
+    result = evaluate(
+        "dcpr",
+        {
+            "area_type": "suburbs",
+            "zone": "residential",
+            "road_width_m": 18,
+            "plot_area_m2": 12000,
+            "building_height_m": 45,
+            "building_type": "high_rise",
+            "use": "residential",
+        },
+    )
     assert result.hard_constraints
     for hc in result.hard_constraints:
         assert is_valid("HardConstraint", hc), hc
@@ -134,3 +147,34 @@ def test_manifest_declares_every_used_input() -> None:
 def test_rule_files_are_plain_yaml() -> None:
     for path in (REPO / "libs/codepacks/rules").rglob("*.yaml"):
         assert yaml.safe_load(path.read_text(encoding="utf-8"))
+
+
+def test_hard_limits_skipped_for_missing_inputs_are_listed() -> None:
+    result = evaluate("dcpr", {"area_type": "suburbs", "road_width_m": 18, "plot_area_m2": 12000})
+    unchecked = {u.rule_id: u for u in result.unchecked_limits}
+    fsi = unchecked["dcpr.30.table12.permissible_fsi"]
+    assert fsi.kind == "fsi_max" and fsi.needs == ("zone",)
+    assert all(u.kind != "advisory" for u in result.unchecked_limits)
+
+
+def test_rules_ruled_out_by_known_inputs_are_not_reported_as_gaps() -> None:
+    result = evaluate(
+        "dcpr",
+        {
+            "area_type": "suburbs",
+            "zone": "residential",
+            "road_width_m": 18,
+            "plot_area_m2": 12000,
+            "plot_width_m": 90,
+            "plot_depth_m": 120,
+        },
+    )
+    ids = {u.rule_id for u in result.unchecked_limits}
+    assert not any("industrial" in i for i in ids)  # zone is residential
+    kinds = {u.waiting_for for u in result.unchecked_limits}
+    assert kinds <= {"design"}  # only design-dependent limits remain (heights, use)
+
+
+def test_every_input_declares_scope() -> None:
+    for name, spec in manifest("dcpr")["inputs"].items():
+        assert spec.get("scope") in {"site", "design"}, name

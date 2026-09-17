@@ -193,6 +193,19 @@ export function mockCodeCheck(
     inputs_used: inputs,
     derived_inputs: derived,
     missing_inputs: missing,
+    unchecked_limits: [
+      ...(inputs.zone === undefined
+        ? [
+            {
+              rule_id: 'dcpr.30.table12.permissible_fsi',
+              clause: 'Reg. 30(A), Table 12, column 7',
+              kind: 'fsi_max',
+              needs: ['zone'],
+              waiting_for: 'site' as const,
+            },
+          ]
+        : []),
+    ],
     advisories: ADVISORIES,
     needs_review: ['dcpr.14.a.amenity_area'],
     unmatched: [],

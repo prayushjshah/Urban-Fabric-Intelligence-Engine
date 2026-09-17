@@ -1,10 +1,18 @@
 import { useQuery } from '@tanstack/react-query';
 import type { DesignIntent, SiteContext } from '@/api';
 import { Drawer } from '@/design-system/components';
-import { CODE_PACK_SHORT, inputLabel, packChipLabel } from '@/journey/siteRules';
+import {
+  CODE_PACK_SHORT,
+  inputLabel,
+  LIMIT_NAMES,
+  packChipLabel,
+  siteWaitingLimits,
+} from '@/journey/siteRules';
 import { codeCheckQuery } from '../describe/siteRulesQueries';
 
 type Constraint = SiteContext['hard_constraints'][number];
+
+const sentenceCase = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
 const KIND_LABELS: Record<Constraint['kind'], string> = {
   fsi_max: 'Built intensity (FSI) at most',
@@ -62,13 +70,17 @@ export function RulesDrawer({
   const pack = site?.code_pack;
   const check = useQuery({
     ...codeCheckQuery(site?.id ?? '', {}, site?.status ?? ''),
-    enabled: open && !!site && !!pack && pack.id !== 'generic',
+    enabled: !!site && !!pack && pack.id !== 'generic',
   });
   const areaType = pack?.inputs && (pack.inputs as Record<string, unknown>).area_type;
   const description = pack
     ? `${packChipLabel(pack.id, typeof areaType === 'string' ? areaType : undefined)}${pack.zone ? ` · ${pack.zone.replaceAll('_', ' ')}` : ''}`
     : 'How your brief meets the limits on this site';
   const needsReview = new Set(check.data?.needs_review ?? []);
+  const siteWaiting = siteWaitingLimits(check.data);
+  const designWaiting = (check.data?.unchecked_limits ?? []).filter(
+    (u) => u.waiting_for === 'design',
+  );
   const limits = site?.hard_constraints ?? [];
 
   return (
@@ -95,6 +107,46 @@ export function RulesDrawer({
                 </li>
               ))}
             </ul>
+          </section>
+        ) : null}
+
+        {siteWaiting.length ? (
+          <section>
+            <h3 className="why__heading">Needs site details</h3>
+            <ul className="rules__list">
+              {siteWaiting.map((u) => (
+                <li key={u.rule_id} className="rules__item rules__item--unchecked">
+                  <p>
+                    The {LIMIT_NAMES[u.kind] ?? u.kind.replaceAll('_', ' ')} limit needs:{' '}
+                    {u.needs
+                      .map((name) => {
+                        const spec = check.data?.missing_inputs.find((m) => m.name === name);
+                        return spec ? inputLabel(spec).toLowerCase() : name.replaceAll('_', ' ');
+                      })
+                      .join(', ')}
+                    .
+                  </p>
+                  <p className="rules__clause">{u.clause}</p>
+                </li>
+              ))}
+            </ul>
+            <p className="rules__missing">
+              Add these under Site details in the first step. Until then, the design is not held to
+              these limits.
+            </p>
+          </section>
+        ) : null}
+
+        {designWaiting.length ? (
+          <section>
+            <h3 className="why__heading">Depends on the design</h3>
+            <p className="rules__missing">
+              {sentenceCase(
+                [...new Set(designWaiting.map((u) => LIMIT_NAMES[u.kind] ?? u.kind))].join(', '),
+              )}{' '}
+              depend on building heights, uses and flat sizes. Pingala doesn't check these against
+              the generated buildings yet, so check them with a planner.
+            </p>
           </section>
         ) : null}
 

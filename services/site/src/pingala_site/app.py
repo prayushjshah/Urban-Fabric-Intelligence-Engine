@@ -19,6 +19,7 @@ Extra endpoints (to be added to the M6 contract docs):
 
     {site_id, pack, title, version, applied, complete, inputs_used, derived_inputs,
      missing_inputs: [{name, description, rule_ids, type?, enum?, labels?, derived_from_site?}],
+     unchecked_limits: [{rule_id, clause, kind, needs: [input names]}],
      advisories: [{rule_id, clause, kind, value, unit, message}],
      needs_review: [rule_id], unmatched: [rule_id], notice?}
 
@@ -261,6 +262,7 @@ def _code_check(record: SiteRecord, pack_id: str | None, zone: str | None) -> di
             zone=zone,
             area_ha=site["area_ha"],
             widest_road_m=widest_road_m(site["context"]),
+            boundary=site["boundary"],
         )
         evaluation = constraints.run_pack(pack_id, inputs, site["id"])
     specs = {i["name"]: i for i in summary["inputs"]}
@@ -277,6 +279,7 @@ def _code_check(record: SiteRecord, pack_id: str | None, zone: str | None) -> di
         "advisories": [],
         "needs_review": [],
         "unmatched": [],
+        "unchecked_limits": [],
     }
     if evaluation is not None:
         result["missing_inputs"] = [
@@ -298,6 +301,16 @@ def _code_check(record: SiteRecord, pack_id: str | None, zone: str | None) -> di
             for a in evaluation.advisories
         ]
         result["needs_review"] = list(evaluation.needs_review)
+        result["unchecked_limits"] = [
+            {
+                "rule_id": x.rule_id,
+                "clause": x.clause,
+                "kind": x.kind,
+                "needs": list(x.needs),
+                "waiting_for": x.waiting_for,
+            }
+            for x in evaluation.unchecked_limits
+        ]
         result["unmatched"] = list(evaluation.unmatched)
         if summary.get("disclaimer"):
             result["notice"] = summary["disclaimer"]
@@ -490,6 +503,7 @@ def create_app() -> FastAPI:
             zone=body.zone,
             area_ha=site["area_ha"],
             widest_road_m=widest_road_m(site["context"]),
+            boundary=site["boundary"],
         )
         constraints.check_inputs(summary, inputs)
         evaluation = constraints.run_pack(body.code_pack, inputs, site_id)

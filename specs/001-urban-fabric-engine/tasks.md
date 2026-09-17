@@ -419,6 +419,7 @@ story label for team routing: {A} Data M1 · {B} Morphology M2 · {C} Perception
 - [X] T200 [US1] {E} ML scaffolding for self-hosted Gemma 4 intent model: dataset builder, QLoRA script, evaluator in `ml/intent/`, plan in `docs/ml/gemma-intent-model.md`
 - [ ] T201 [US1] {E} Obtain `gemma-4-12b-it` weights (transformers + GGUF) and run local llama.cpp server; record in `models/MODELS.md`
 - [ ] T202 [US1] {E} Designer review of 300 brief labels; first QLoRA run; beat rule-reader baseline on verified val set
+- [ ] T205 [US2] {F}{G} Check design-dependent code limits (DCPR Reg. 19, 41, 44: building height, use, flat sizes) against each generated variant and report them in its constraint report
 - [ ] T204 [US2] {G} Kernel: apply side/rear setbacks (DCPR Reg. 41 Table A, height-dependent) and tower/podium massing when setbacks preclude perimeter blocks in `libs/kernel/pingala_kernel/stages/s4_massing.py`
 - [X] T203 {H} In-process real modules for single-machine preview (`<MODULE>_URL=inprocess`) in `services/gateway/src/pingala_gateway/modules.py`
 

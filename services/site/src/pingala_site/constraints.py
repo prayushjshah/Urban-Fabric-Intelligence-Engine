@@ -25,7 +25,7 @@ from pingala_codepacks.evaluator import PackError
 from pingala_common.errors import PingalaError
 from pingala_common.geometry import to_geojson
 from pingala_schema.factories import fid
-from shapely.geometry import MultiPolygon
+from shapely.geometry import MultiPolygon, shape
 from shapely.geometry.base import BaseGeometry
 
 from pingala_site import catalogue
@@ -67,6 +67,7 @@ def resolve_inputs(
     zone: str | None,
     area_ha: float,
     widest_road_m: float | None,
+    boundary: dict[str, Any] | None = None,
 ) -> tuple[dict[str, Any], dict[str, str]]:
     """Merged pack inputs and, for each site-derived value, where it came from."""
     inputs = {k: v for k, v in explicit.items() if v is not None}
@@ -79,7 +80,26 @@ def resolve_inputs(
     if "road_width_m" not in inputs and widest_road_m is not None:
         inputs["road_width_m"] = widest_road_m
         derived["road_width_m"] = catalogue.SITE_DERIVED["road_width_m"]
+    if boundary is not None and ("plot_width_m" not in inputs or "plot_depth_m" not in inputs):
+        width, depth = plot_dimensions(boundary)
+        for name, value in (("plot_width_m", width), ("plot_depth_m", depth)):
+            if name not in inputs:
+                inputs[name] = value
+                derived[name] = catalogue.SITE_DERIVED[name]
     return inputs, derived
+
+
+def plot_dimensions(boundary: dict[str, Any]) -> tuple[float, float]:
+    """Average width and depth from the minimum rotated rectangle (short side = width).
+
+    An approximation for irregular plots; the designer can override both in Site details."""
+    rect = shape(boundary).minimum_rotated_rectangle
+    xs = list(rect.exterior.coords)[:4]
+    sides = sorted(
+        round(((xs[i][0] - xs[i - 1][0]) ** 2 + (xs[i][1] - xs[i - 1][1]) ** 2) ** 0.5, 1)
+        for i in (1, 2)
+    )
+    return sides[0], sides[1]
 
 
 def check_inputs(summary: dict[str, Any], inputs: dict[str, Any]) -> None:

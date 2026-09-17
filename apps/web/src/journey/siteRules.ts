@@ -73,6 +73,40 @@ export function getSiteRules(projectId: string, siteId: string): SiteRulesChoice
 // ---------------------------------------------------------------------------------------------
 // Plain language
 
+/** Plain names for the limits a code pack sets. */
+export const LIMIT_NAMES: Record<string, string> = {
+  fsi_max: 'built intensity (FSI)',
+  coverage_max: 'ground coverage',
+  height_max: 'building height',
+  setback_front: 'front setback',
+  setback_side: 'side setbacks',
+  setback_rear: 'rear setback',
+  road_width_min: 'road width',
+  parking_min: 'parking',
+  use_restriction: 'permitted uses',
+  open_space_min: 'open space',
+};
+
+/** Unchecked hard limits that wait for a site detail the designer can give. */
+export function siteWaitingLimits(check: CodeCheck | undefined) {
+  return (check?.unchecked_limits ?? []).filter((u) => (u.waiting_for ?? 'site') === 'site');
+}
+
+/** Short "FSI and open space" / "FSI, open space and 2 more" phrase for limits waiting on site details. */
+export function uncheckedSummary(check: CodeCheck | undefined): string | null {
+  const kinds = [...new Set(siteWaitingLimits(check).map((u) => u.kind))];
+  if (!kinds.length) return null;
+  const names = kinds.map((k) => LIMIT_NAMES[k] ?? k.replaceAll('_', ' '));
+  if (names.length === 1) return names[0] as string;
+  if (names.length === 2) return `${names[0]} and ${names[1]}`;
+  return `${names[0]}, ${names[1]} and ${names.length - 2} more`;
+}
+
+/** Input names that site-dependent unchecked limits are waiting for. */
+export function inputsNeededForLimits(check: CodeCheck | undefined): Set<string> {
+  return new Set(siteWaitingLimits(check).flatMap((u) => u.needs));
+}
+
 export const CODE_PACK_SHORT: Record<string, string> = {
   dcpr: 'Mumbai DCPR 2034',
   udcpr: 'Maharashtra UDCPR',

@@ -10,10 +10,20 @@ from pingala_codepacks.evaluator import (
     Advisory,
     Evaluation,
     MissingInput,
+    UncheckedLimit,
     evaluate,
     load_pack,
     pack_inputs,
     packs,
 )
 
-__all__ = ["Advisory", "Evaluation", "MissingInput", "evaluate", "load_pack", "pack_inputs", "packs"]
+__all__ = [
+    "Advisory",
+    "Evaluation",
+    "MissingInput",
+    "UncheckedLimit",
+    "evaluate",
+    "load_pack",
+    "pack_inputs",
+    "packs",
+]

@@ -36,6 +36,8 @@ GENERIC: Final[dict[str, Any]] = {
 
 #: Inputs the site processor fills in itself when the designer hasn't given them.
 SITE_DERIVED: Final[dict[str, str]] = {
+    "plot_width_m": "Measured from the site boundary (short side of its bounding rectangle).",
+    "plot_depth_m": "Measured from the site boundary (long side of its bounding rectangle).",
     "plot_area_m2": "Measured from the confirmed site boundary.",
     "road_width_m": "Taken from the widest adjacent road you added.",
 }

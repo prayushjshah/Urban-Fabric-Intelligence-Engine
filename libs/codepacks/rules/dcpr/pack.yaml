@@ -12,6 +12,7 @@ source:
     Maharashtra Government Gazette notifications. Rules not marked 'verified' need planner review.
 inputs:
   area_type:
+    scope: site
     description: Where the plot is in Greater Mumbai (Table 12 area classes)
     enum: [island_city, suburbs, barc_m_ward, akse_marve_erangal_crz]
     labels:
@@ -20,33 +21,43 @@ inputs:
       barc_m_ward: Area earmarked for BARC in M Ward
       akse_marve_erangal_crz: Akse, Marve and CRZ-affected Erangal (P/North Ward), excluding gaothan
   zone:
+    scope: site
     description: Land-use zone on the Proposed Land-use Plan (Reg. 34, Table A)
     enum: [residential, commercial, industrial, sdz, poz, pwfdz, natural_area, green, ndz]
   road_width_m:
+    scope: site
     description: Width of the widest existing/proposed public road the plot abuts, in metres
     type: number
   plot_area_m2:
+    scope: site
     description: Gross plot area in square metres
     type: number
   building_height_m:
+    scope: design
     description: Proposed building height in metres (for access and open-space rules)
     type: number
   building_type:
+    scope: design
     description: Building category for access rules
     enum: [ordinary, high_rise, special_assembly]
   use:
+    scope: design
     description: Principal occupancy
     enum: [residential, commercial, mixed, industrial, educational, medical, assembly, mercantile, other]
   access_length_m:
+    scope: design
     description: Length of the internal means of access (Reg. 23), measured from its origin to the next wider public street, in metres
     type: number
   area_served_m2:
+    scope: design
     description: Total plot area served by the internal means of access (Reg. 23 Table No 7), in square metres
     type: number
   pathway_length_m:
+    scope: design
     description: Length of the paved pathway from the farthest plot or building to the internal road or existing road (Reg. 24), in metres
     type: number
   plot_use_category:
+    scope: design
     description: Use and type of development for minimum plot size (Reg. 26 Table No 10)
     enum: [residential_commercial_row, residential_commercial_semi_detached, residential_commercial_detached, rehab_slum_reconstruction, petrol_station_without_service_bay, petrol_station_with_service_bay, cng_only_filling_station, cinema_theatre_assembly_hall, mangal_karyalaya_public_hall, industrial, not_listed]
     labels:
@@ -62,12 +73,15 @@ inputs:
       industrial: Industrial
       not_listed: Other use not listed in Table No 10
   plot_width_m:
+    scope: site
     description: Average plot width (frontage direction), in metres (Reg. 41 Table A / Table 19, Reg. 44 narrow plots)
     type: number
   plot_depth_m:
+    scope: site
     description: Average plot depth (perpendicular to the frontage), in metres (Reg. 41 Table A / Table 19)
     type: number
   occupancy:
+    scope: design
     description: Occupancy for parking (Reg. 44, Table No 21); evaluate once per occupancy in mixed buildings
     enum: [residential, star_hotel, hotel, lodging, eating_house, educational, assembly_fixed_seats, assembly_no_fixed_seats, office, mercantile, industrial, storage, hospital, government_hospital, cinema_theatre, shopping_small_shops, shopping_large_shops, stadium_club, data_centre, other]
     labels:
@@ -87,8 +101,10 @@ inputs:
       stadium_club: Stadium or club
       data_centre: Data centre
   tenement_carpet_area_m2:
+    scope: design
     description: Carpet area of one tenement (flat) in square metres; evaluate once per tenement size band (Reg. 44)
     type: number
   reg33_redevelopment:
+    scope: design
     description: Is this a redevelopment under Reg. 33(5), 33(6), 33(7), 33(7)(A), 33(9), 33(9)(B), 33(10), 33(10)(A), 33(11), 33(15) or 33(20)(A)? (reduced residential parking)
     type: boolean
