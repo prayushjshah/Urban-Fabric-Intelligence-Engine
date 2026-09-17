@@ -192,7 +192,8 @@ async def test_model_output_is_used_when_valid(monkeypatch: pytest.MonkeyPatch) 
     _patch_transport(monkeypatch, handler)
     model = LocalIntentModel(LocalModelConfig("http://127.0.0.1:8080/v1"))
     got, model_id = await read_brief("a dense bazaar", model)
-    assert got == signals and model_id == "local:gemma-4-12b-it-pingala"
+    assert got.style_keywords == ["bazaar"] and got.density == "high" and got.storeys_max == 5
+    assert model_id == "local:gemma-4-12b-it-pingala+rules:brief-reader-v1"
 
 
 @pytest.mark.asyncio

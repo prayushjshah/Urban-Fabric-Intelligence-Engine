@@ -1,5 +1,11 @@
 <!--
-Sync Impact Report (2026-09-17, amendment 1)
+Sync Impact Report (2026-09-17, amendment 2)
+- Version change: 1.1.0 → 2.0.0 (MAJOR: redefines VIII's 'no external AI APIs' rule)
+- Modified: VIII. Responsible Data (external LLM API allowed for brief/edit reading only, with data
+  boundaries); Technology & Platform Constraints (Intent: Google Gemini API; self-hosted Gemma on hold)
+- Owner decision: 'hold on Gemma … we will use API only' (Gemini).
+
+Previous report (amendment 1):
 - Version change: 1.0.0 → 1.1.0 (MINOR: new data-sovereignty rule; code-pack scope expanded)
 - Modified: V. Hard Constraints Win (DCPR 2034 added as first pack); VIII. Responsible Data (no external AI
   APIs; self-hosted models); Technology & Platform Constraints (Intent: self-hosted Gemma 4, not Claude API)
@@ -112,9 +118,14 @@ product's value is speed from intent to defensible massing; clutter destroys tha
 - Imagery is used for derived features only; OSM attribution is carried into exports.
 - Client uploads are encrypted at rest, isolated per project and never used for training without
   explicit opt-in.
-- No external AI/LLM APIs. All models (intent, perception, embeddings) are self-hosted on our own
-  infrastructure; briefs, sites and client data never leave it. Model weights, training data and
-  fine-tuning runs are versioned like code, with their licences recorded.
+- External AI use is limited to ONE approved provider (Google Gemini API) and ONE purpose: reading
+  design briefs and chat edits into structured signals (and plain-language explanations). Only brief
+  and edit text may be sent. Site files, boundaries, client documents, code-pack decisions and
+  geometry are never sent, and no hard limit is ever decided by the model.
+- The API key lives only in environment secrets (never in the repository), the account must be on a
+  paid tier whose terms exclude training on our prompts, and every call records model and version.
+- All other models (perception, embeddings, estimators) stay self-hosted. Adding any other external AI
+  service requires a constitution amendment.
 
 ## Technology & Platform Constraints
 
@@ -122,9 +133,9 @@ product's value is speed from intent to defensible massing; clutter destroys tha
 - Geo & analysis: GeoPandas, Shapely, momepy, OSMnx; analyses are plugins in an extensible metric
   registry (solar, isovist, wind proxy, tree cover, permeability, density, access, pricing, …).
 - Vector store: pgvector or Qdrant with metadata filters.
-- Intent: self-hosted Gemma 4 (12B instruction-tuned, fine-tuned on our own data; quantised for serving)
-  behind a local OpenAI-compatible inference server, with schema-constrained JSON output and a
-  deterministic rule-based fallback. No external LLM APIs.
+- Intent: Google Gemini API (`gemini-flash-latest`, schema-constrained JSON output) for brief and edit
+  reading, with the deterministic rule-based reader as fallback when the API is unavailable. The
+  self-hosted Gemma 4 path is on hold (code kept, not used).
 - Geometry: own kernel (Python/C++ on OCCT/CGAL). No Rhino.Compute.
 - Frontend: React + TypeScript, three.js / deck.gl viewer, MapLibre for site picking; a single design
   system with tokens, light and dark themes.
@@ -157,4 +168,4 @@ product's value is speed from intent to defensible massing; clutter destroys tha
 - Compliance is reviewed at every Gate (0, 1, 2) and at each release.
 - Source requirements: `docs/PRD.md`.
 
-**Version**: 1.1.0 | **Ratified**: 2026-09-17 | **Last Amended**: 2026-09-17
+**Version**: 2.0.0 | **Ratified**: 2026-09-17 | **Last Amended**: 2026-09-17

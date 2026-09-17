@@ -114,7 +114,7 @@ flowchart LR
 | Geo data & processing | PostGIS, GeoPandas, Shapely, momepy, OSMnx |
 | Perception | CLIP/SigLIP image embeddings, street-view imagery, trained perception heads |
 | Vector store | pgvector or Qdrant, with metadata filters |
-| Intent | Self-hosted Gemma 4 12B (fine-tuned, quantised) with schema-constrained JSON; no external APIs |
+| Intent | Google Gemini API (gemini-flash-latest) with schema-constrained JSON; rule-based fallback. Gemma on hold |
 | Geometry | **Own kernel** (Python/C++: OCCT, CGAL) — Rhino.Compute is NOT used |
 | Services | Python FastAPI workers, job queue (Temporal or Celery), object storage |
 | Frontend | React + three.js / deck.gl viewer, MapLibre for site picking |
@@ -279,7 +279,7 @@ No MVP: all eight modules built to production gates at once; contract + mocks fr
 | Geometry kernel: Rhino.Compute or own? | **Own open-source-based kernel. No Rhino.Compute.** |
 | Internal studio tool or commercial SaaS? | **Production-ready commercial product from launch** |
 | Code packs after Maharashtra and Gujarat? | **Only UDCPR + GDCR for now** — updated 2026-09-17: start with **DCPR 2034 (Greater Mumbai)**, then UDCPR, GDCR |
-| LLM provider? (added 2026-09-17) | **No external APIs. Train/fine-tune our own model on Gemma 4 12B**, self-hosted |
+| LLM provider? (added 2026-09-17) | ~~Self-hosted Gemma 4 12B~~ → **updated same day: hold Gemma; use the Gemini API** for brief/edit reading only |
 | Own data from past projects / training data? | **Acquire all available public data from the internet** — 3D models, street images, satellite imagery — and run analyses on it (see §11) |
 
 ## 11. Analysis catalogue (seed list — expected to grow ~10×)

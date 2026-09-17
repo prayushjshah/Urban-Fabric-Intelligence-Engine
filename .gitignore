@@ -24,3 +24,8 @@ test-results/
 *.log
 # Generated reports (contain OSM-derived renders)
 data/reports/
+# Secrets: never commit API keys
+*KEY*.txt
+*key*.txt
+*.key
+secrets/

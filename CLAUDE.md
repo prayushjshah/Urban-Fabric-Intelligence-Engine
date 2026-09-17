@@ -14,7 +14,9 @@ Spec-driven project (GitHub Spec Kit). Read before working:
 - **Contract first**: modules talk only via the Urban Parameter Schema in `packages/schema`; changes need an RFC.
 - **Own geometry kernel** in `libs/kernel` — never Rhino.Compute. Output must be deterministic per seed.
 - **Hard constraints win**: code packs DCPR 2034 (Mumbai, first), UDCPR, GDCR; conflicts are surfaced, never silent.
-- **No external AI APIs**: the intent model is self-hosted Gemma 4 (fine-tuned); never call hosted LLM APIs.
+- **AI provider**: brief/edit reading uses the Google Gemini API only (constitution 2.0.0). Only brief and edit
+  text may be sent; never site files, client documents or code decisions. Key only in `.env` (`GEMINI_API_KEY`),
+  never in the repo. Self-hosted Gemma is on hold.
 - **Responsible data**: every dataset records source, licence, terms and date.
 
 ## Workflow

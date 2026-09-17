@@ -46,7 +46,15 @@ All Technical Context unknowns are resolved below. Format: Decision / Rationale 
 - **Rationale**: Strong zero-shot urban semantics; heads are cheap to retrain as panels grow.
 - **Alternatives**: End-to-end CNN per dimension (more data-hungry); text-only LLM descriptions (not measurable).
 
-## R6. Intent engine (revised 2026-09-17: no external APIs)
+## R6. Intent engine (revised again 2026-09-17: Gemini API)
+
+- **Decision (current)**: Google Gemini API (`gemini-flash-latest`) with `responseMimeType:
+  application/json` and a response schema generated from `BriefSignals`. Only brief/edit text is
+  sent; deterministic rule reader is the fallback; conflicts and limits stay deterministic. Key from
+  `GEMINI_API_KEY` (env only). Owner decision: hold self-hosted Gemma (possible other challenges).
+
+Superseded (Gemma, same day):
+
 
 - **Decision (current)**: Self-hosted **Gemma 4 12B instruction-tuned**, fine-tuned with QLoRA on our
   own brief→intent data, served quantised (4-bit) by a local OpenAI-compatible server (llama.cpp

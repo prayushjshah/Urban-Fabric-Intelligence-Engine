@@ -26,6 +26,7 @@ from pingala_schema.factories import fid
 
 from pingala_intent.builder import Builder, Precedent, normalise_weights
 from pingala_intent.conflicts import apply_limits, collect_limits
+from pingala_intent.gemini_llm import GeminiIntentModel, IntentModelSettings
 from pingala_intent.local_llm import LocalIntentModel, LocalModelConfig
 from pingala_intent.mock import CreateIntentRequest, build_app
 from pingala_intent.signals import BriefSignals, read_brief_rules
@@ -57,24 +58,49 @@ def retrieve(store: VectorStore, brief: str, signals: BriefSignals) -> list[Prec
     return normalise_weights(precedents) if precedents else []
 
 
-async def read_brief(text: str, model: LocalIntentModel | None) -> tuple[BriefSignals, str]:
+async def read_brief(
+    text: str, model: LocalIntentModel | GeminiIntentModel | None
+) -> tuple[BriefSignals, str]:
+    rules = read_brief_rules(text)
     if model is not None and text.strip():
         signals = await model.read_brief(text)
         if signals is not None:
-            return signals, model.model_id
-    return read_brief_rules(text), RULES_MODEL_ID
+            return merge_signals(signals, rules), f"{model.model_id}+{RULES_MODEL_ID}"
+    return rules, RULES_MODEL_ID
+
+
+def merge_signals(primary: BriefSignals, fallback: BriefSignals) -> BriefSignals:
+    """Model reading first; the deterministic reader only fills fields the model left empty."""
+    merged = primary.model_copy(deep=True)
+    for name in BriefSignals.model_fields:
+        value = getattr(merged, name)
+        if value is None or value == []:
+            setattr(merged, name, getattr(fallback, name))
+    merged.notes = list(dict.fromkeys([*primary.notes, *fallback.notes]))
+    return merged
+
+
+def select_model(
+    local_url: str | None, local_model: str, local_timeout_s: float
+) -> LocalIntentModel | GeminiIntentModel | None:
+    """Brief reader per ``LLM_PROVIDER``: gemini (default when a key is set) | local | rules."""
+    provider = IntentModelSettings()
+    if provider.llm_provider == "gemini" or (
+        provider.llm_provider == "rules" and provider.gemini_api_key is not None and not local_url
+    ):
+        try:
+            return GeminiIntentModel(provider)
+        except ValueError:
+            return None
+    if local_url and provider.llm_provider in ("local", "rules"):
+        return LocalIntentModel(LocalModelConfig(local_url, local_model, local_timeout_s))
+    return None
 
 
 def create_app() -> FastAPI:
     settings = get_settings()
-    model = (
-        LocalIntentModel(
-            LocalModelConfig(
-                settings.local_llm_url, settings.local_llm_model, settings.local_llm_timeout_s
-            )
-        )
-        if settings.local_llm_url
-        else None
+    model = select_model(
+        settings.local_llm_url, settings.local_llm_model, settings.local_llm_timeout_s
     )
 
     async def interpret(body: CreateIntentRequest) -> dict[str, Any]:
@@ -100,6 +126,5 @@ def create_app() -> FastAPI:
         mock=False,
         interpret=interpret,
         names=names,
-        description="Brief reading with a self-hosted model and deterministic intent building.",
+        description="Brief reading (Gemini API or rules) and deterministic intent building.",
     )
-
