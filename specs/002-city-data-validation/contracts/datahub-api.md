@@ -1,0 +1,47 @@
+# Data Hub API (internal service) and gateway extensions
+
+All routes require a signed actor context from the gateway. Errors use the UPS `Problem` shape with plain-language messages. There is no bulk export route for library layers (FR-003).
+
+## Coverage and on-demand (used by the site service and gateway)
+
+| Method & path | Who | Body / query | Response |
+|---|---|---|---|
+| `GET /coverage?bbox=minlon,minlat,maxlon,maxlat` | services | — | `{status, cells:[{key, status, current_version_id?, layers_available[]}], missing_layers[]}` |
+| `POST /collections` | services (on behalf of designer) | `{bbox, project_id, requested_by, context_band_m?}` | `202 {collection_id, area_id, lane:"on_demand", stages[]}` |
+| `GET /collections/{id}` | services | — | `CollectionRequest` with stage progress (plain labels) |
+| `GET /cells/{key}/resolved?layers=streets,buildings,land_use&version=current\|<id>` | services only | — | Resolved layers for kernel/site context (internal only) |
+
+## Background queue (data_admin)
+
+| Method & path | Body | Response |
+|---|---|---|
+| `GET /queue?lane=&status=` | — | Queue items with progress, failures, regional quota coverage |
+| `POST /queue` | `{name, bbox \| cells[], priority, region, tags}` | `202 {area_id}` (idempotent by cells) |
+| `PATCH /queue/{area_id}` | `{priority?, paused?}` | Updated item |
+| `GET /sources` / `PATCH /sources/{id}` | `{status: enabled\|paused, reason}` | Source registry with licence entries |
+
+## Validation (validator; rollback needs senior_validator; settings need data_admin)
+
+| Method & path | Body | Response |
+|---|---|---|
+| `GET /review/queue` | — | Areas awaiting review, ordered by urgency, with summary counts (flags by layer, projects waiting, reviews done / required) |
+| `POST /review/areas/{area_version_id}/claim` | `{layer}` | Lease `{layer, holder, expires_at}` or 409 with the current holder |
+| `DELETE /review/areas/{area_version_id}/claim/{layer}` | — | Released |
+| `GET /review/areas/{area_version_id}/layers/{layer}/items?flagged_first=true&cursor=` | — | Items with attributes, estimation, flags, evidence, resolved value |
+| `POST /review/areas/{area_version_id}/actions` | `{layer, item_ids[], action: accept\|correct\|reject, after?, reason?}` | `ValidationAction` (lease required) |
+| `POST /review/areas/{area_version_id}/layers/{layer}/complete` | — | Layer marked reviewed |
+| `POST /review/areas/{area_version_id}/reviews` | `{outcome: approved\|flagged, notes?}` | `Review`; merges when distinct approvals ≥ required; 409 if the reviewer already reviewed, 5 reviewers reached, or layers are incomplete (first review) |
+| `GET /review/areas/{area_version_id}/history` | — | Audit entries (who, what, when, before/after) |
+| `POST /library/cells/{key}/rollback` | `{to_version_id, reason}` | New current pointer (audited, notices triggered) |
+| `GET /settings` / `PATCH /settings` | `{required_reviews: 2..5, context_band_m?}` | Settings (audited) |
+
+## Events (project event stream via gateway)
+- `local_data.collecting` `{project_id, collection_id}`
+- `local_data.stage_done` `{project_id, layer, status}`
+- `local_data.provisional` `{project_id, missing_layers[]}`
+- `local_data.changed` `{project_id, notice: DataNotice}` (verified, verified_with_changes, returned_to_review, rolled_back)
+
+## Gateway public additions (designers)
+- `GET /v1/projects/{id}/data-status` → `{status, layers[], notices[]}` (only the designer-facing summary)
+- `POST /v1/projects/{id}/data-notices/{notice_id}/seen`
+- `POST /v1/sites/{id}/refresh-local-data` → re-evaluates constraints on the current verified versions and returns new conflicts before regenerating
