@@ -1,4 +1,4 @@
-"""Fixed geographic grid (research D1): 0.005° × 0.005° cells keyed ``g5:<lat_idx>:<lon_idx>``.
+"""Fixed geographic grid (research D1): 0.005 deg cells keyed ``g5:<lat_idx>:<lon_idx>``.
 
 Deterministic keys make collection idempotent and let neighbouring requests join without seams.
 """
@@ -52,7 +52,20 @@ def cells_for_bbox(min_lon: float, min_lat: float, max_lon: float, max_lat: floa
     """All cells intersecting a WGS84 bounding box, sorted (deterministic)."""
     lo = Cell.containing(min_lon, min_lat)
     hi = Cell.containing(max_lon, max_lat)
-    return [Cell(i, j) for i in range(lo.lat_idx, hi.lat_idx + 1) for j in range(lo.lon_idx, hi.lon_idx + 1)]
+    return [
+        Cell(i, j)
+        for i in range(lo.lat_idx, hi.lat_idx + 1)
+        for j in range(lo.lon_idx, hi.lon_idx + 1)
+    ]
+
+
+def bbox_to_cells(bbox: tuple[float, float, float, float]) -> list[Cell]:
+    """Alias used by the Data Hub API: ``(min_lon, min_lat, max_lon, max_lat)`` -> cells."""
+    return cells_for_bbox(*bbox)
+
+
+def cell_bbox(key: str) -> tuple[float, float, float, float]:
+    return Cell.from_key(key).bbox
 
 
 def cells_for_geometry(geom_wgs84: BaseGeometry) -> list[Cell]:
@@ -61,7 +74,8 @@ def cells_for_geometry(geom_wgs84: BaseGeometry) -> list[Cell]:
 
 
 def context_band(geom_wgs84: BaseGeometry, band_m: float) -> BaseGeometry:
-    """Site plus a surrounding band of ``band_m`` metres (approximate degrees at the site latitude)."""
+    """Site plus a surrounding band of ``band_m`` metres (approximate degrees at the site
+    latitude)."""
     lat = geom_wgs84.centroid.y
     deg_lat = band_m / METRES_PER_DEG_LAT
     deg_lon = band_m / (METRES_PER_DEG_LAT * max(math.cos(math.radians(lat)), 0.01))

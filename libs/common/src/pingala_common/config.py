@@ -24,11 +24,18 @@ MODULES: tuple[str, ...] = (
     "intent",
     "site",
     "generator",
+    "datahub",
 )
 
 Environment = Literal["dev", "test", "staging", "production"]
 
 DEFAULT_DATABASE_URL = "sqlite+aiosqlite:///data/cache/pingala-dev.db"
+
+
+def default_data_root() -> Path:
+    """Data Hub storage root: the large ``D:`` volume on the dev workstation when present."""
+    d_drive = Path("D:/")
+    return Path("D:/pingala-data") if d_drive.is_dir() else Path("data")
 
 
 class UnsafeConfiguration(RuntimeError):
@@ -84,6 +91,9 @@ class Settings(BaseSettings):
     intent_url: str | None = None
     site_url: str | None = None
     generator_url: str | None = None
+    #: Data Hub (feature 002): on-demand/background city data, validation, versioned library.
+    #: ``inprocess`` runs it inside the calling process (preview); unset = not used.
+    datahub_url: str | None = None
 
     #: Self-hosted intent model (OpenAI-compatible server on this machine or a private network).
     #: Empty = rule-based brief reading only. No external AI APIs are ever used.
@@ -109,6 +119,29 @@ class Settings(BaseSettings):
     raw_data_root: Path = Path("data/raw")
     library_dir: Path = Path("data/cache/library")
     reports_dir: Path = Path("data/reports")
+
+    #: Data Hub (feature 002). Raw datasets, library snapshots and the dev SQLite database live
+    #: under ``data_root`` (``D:/pingala-data`` when that drive exists, else ``data/``).
+    data_root: Path = Field(default_factory=default_data_root)
+    #: Data Hub database; empty = SQLite at ``<data_root>/datahub.db``. Postgres in production.
+    datahub_database_url: str | None = None
+    #: Shared secret for signed actor headers between services and the Data Hub. Empty = derive
+    #: from ``dev_auth_secret`` (development only).
+    datahub_service_secret: SecretStr | None = None
+    #: Surrounding band collected around a site for on-demand requests (metres).
+    context_band_m: float = Field(default=300.0, ge=0, le=1000)
+    #: Distinct validator approvals needed before an area merges (org default; allowed 2..5).
+    required_reviews: int = Field(default=2, ge=2, le=5)
+    #: Mapillary developer token (heavy stage; derived measurements only). Empty = stage skipped.
+    mapillary_token: SecretStr | None = None
+    #: Overture Maps release read by the buildings stage (pinned; see docs/data-sources.md).
+    overture_release: str = "2026-08-19.0"
+    #: Per-source politeness (requests per minute) used by the Data Hub queue.
+    rate_osm_per_min: float = 20.0
+    rate_overture_per_min: float = 30.0
+    rate_mapillary_per_min: float = 50.0
+    rate_stac_per_min: float = 30.0
+    rate_default_per_min: float = 10.0
 
     #: Seconds each mock generation stage takes; 0 in tests.
     mock_stage_delay_s: float = 0.4
@@ -165,6 +198,19 @@ class Settings(BaseSettings):
         if module not in MODULES:
             raise KeyError(f"Unknown module: {module}")
         return module in self.mocked_modules
+
+    @property
+    def datahub_db_url(self) -> str:
+        """Synchronous SQLAlchemy URL of the Data Hub database."""
+        if self.datahub_database_url:
+            return self.datahub_database_url
+        return f"sqlite:///{(self.data_root / 'datahub.db').as_posix()}"
+
+    def service_secret(self) -> str:
+        secret = self.datahub_service_secret
+        if secret is not None and secret.get_secret_value():
+            return secret.get_secret_value()
+        return "datahub:" + self.dev_auth_secret.get_secret_value()
 
     def module_url(self, module: str) -> str | None:
         url: str | None = getattr(self, f"{module}_url")

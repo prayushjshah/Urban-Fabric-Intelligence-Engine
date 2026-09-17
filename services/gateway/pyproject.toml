@@ -13,6 +13,7 @@ dependencies = [
   "pingala-intent",
   "pingala-site",
   "pingala-generator",
+  "pingala-datahub",
   "fastapi>=0.115",
   "uvicorn>=0.32",
   "sqlalchemy[asyncio]>=2.0",
@@ -35,6 +36,7 @@ pingala-knowledge = { workspace = true }
 pingala-intent = { workspace = true }
 pingala-site = { workspace = true }
 pingala-generator = { workspace = true }
+pingala-datahub = { workspace = true }
 
 [build-system]
 requires = ["hatchling"]

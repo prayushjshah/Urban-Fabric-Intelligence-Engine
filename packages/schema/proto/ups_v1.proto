@@ -58,6 +58,11 @@ message ConflictOptions {
   repeated google.protobuf.Struct patch = 2;
 }
 
+message DataVersion {
+  string cell_key = 1;
+  string version_id = 2;
+}
+
 message DatasetRecord {
   string id = 1;
   string source_id = 2;
@@ -402,6 +407,8 @@ message ExportBundle {
   bool compliant = 7;
   string violation_label = 8;
   string status = 9;
+  string provisional_data = 10;
+  string data_notice = 11;
 }
 
 message ExportBundleFiles {
@@ -495,6 +502,20 @@ message HardConstraintAppliesTo {
 message LineString {
   string type = 1;
   repeated double coordinates = 2;
+}
+
+message LocalData {
+  string status = 1;
+  repeated LocalDataLayers layers = 2;
+  repeated DataVersion cells = 3;
+  string collection_id = 4;
+  string notice = 5;
+}
+
+message LocalDataLayers {
+  string layer = 1;
+  string status = 2;
+  string version_id = 3;
 }
 
 message Lock {
@@ -595,7 +616,8 @@ message SiteContext {
   UserLimits user_limits = 11;
   repeated HardConstraint hard_constraints = 12;
   SiteContextBuildableEnvelope buildable_envelope = 13;
-  string status = 14;
+  LocalData local_data = 14;
+  string status = 15;
 }
 
 message SiteContextBuildableEnvelope {
@@ -668,4 +690,5 @@ message VersionStamp {
   string perception_model = 4;
   string intent_model = 5;
   string codepack = 6;
+  repeated DataVersion data_versions = 7;
 }

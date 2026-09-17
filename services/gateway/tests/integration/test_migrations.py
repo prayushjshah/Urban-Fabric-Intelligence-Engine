@@ -20,7 +20,7 @@ def test_upgrade_head_matches_models_and_downgrades(tmp_path: Path) -> None:
         tables = set(inspect(conn).get_table_names())
         assert {"organisations", "users", "memberships", *TENANT_TABLES} <= tables
         version = conn.exec_driver_sql("SELECT version_num FROM alembic_version").scalar()
-        assert version == "0003_row_level_security"
+        assert version == "0004_org_capabilities"
     downgrade(url, "base")
     with engine.connect() as conn:
         assert set(inspect(conn).get_table_names()) == {"alembic_version"}

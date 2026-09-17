@@ -1,0 +1,246 @@
+{
+ "_note": "SYNTHETIC Overture-shaped building features for tests (not Overture data). Geometry near the synthetic Overpass grid fixture in services/ingest/tests/fixtures.",
+ "release": "2026-08-19.0",
+ "features": [
+  {
+   "id": "08b-dup-osm-115",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       73.8060196,
+       18.5194124
+      ],
+      [
+       73.8062091,
+       18.5194136
+      ],
+      [
+       73.8062078,
+       18.5195943
+      ],
+      [
+       73.8060184,
+       18.5195931
+      ],
+      [
+       73.8060196,
+       18.5194124
+      ]
+     ]
+    ]
+   },
+   "height": 12.0,
+   "num_floors": null,
+   "class": null,
+   "subtype": null,
+   "sources": [
+    {
+     "dataset": "OpenStreetMap",
+     "record_id": "w115@3"
+    }
+   ]
+  },
+  {
+   "id": "08b-dup-iou-117",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       73.8060227,
+       18.5196835
+      ],
+      [
+       73.8062122,
+       18.5196847
+      ],
+      [
+       73.8062109,
+       18.5198654
+      ],
+      [
+       73.8060215,
+       18.5198642
+      ],
+      [
+       73.8060227,
+       18.5196835
+      ]
+     ]
+    ]
+   },
+   "height": null,
+   "num_floors": null,
+   "class": null,
+   "subtype": null,
+   "sources": [
+    {
+     "dataset": "Microsoft ML Buildings",
+     "record_id": null
+    }
+   ]
+  },
+  {
+   "id": "08b-partial-116",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       73.8063738,
+       18.5194142
+      ],
+      [
+       73.8065632,
+       18.5194154
+      ],
+      [
+       73.806562,
+       18.5195961
+      ],
+      [
+       73.8063725,
+       18.5195949
+      ],
+      [
+       73.8063738,
+       18.5194142
+      ]
+     ]
+    ]
+   },
+   "height": null,
+   "num_floors": 4,
+   "class": "residential",
+   "subtype": "residential",
+   "sources": [
+    {
+     "dataset": "Google Open Buildings",
+     "record_id": null
+    }
+   ]
+  },
+  {
+   "id": "08b-new-measured",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       73.80725,
+       18.51895
+      ],
+      [
+       73.80735,
+       18.51895
+      ],
+      [
+       73.80735,
+       18.51905
+      ],
+      [
+       73.80725,
+       18.51905
+      ],
+      [
+       73.80725,
+       18.51895
+      ]
+     ]
+    ]
+   },
+   "height": 24.0,
+   "num_floors": 7,
+   "class": "apartments",
+   "subtype": "residential",
+   "sources": [
+    {
+     "dataset": "Microsoft ML Buildings",
+     "record_id": null
+    }
+   ]
+  },
+  {
+   "id": "08b-new-estimated",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       73.80545,
+       18.51955
+      ],
+      [
+       73.80552999999999,
+       18.51955
+      ],
+      [
+       73.80552999999999,
+       18.51963
+      ],
+      [
+       73.80545,
+       18.51963
+      ],
+      [
+       73.80545,
+       18.51955
+      ]
+     ]
+    ]
+   },
+   "height": null,
+   "num_floors": null,
+   "class": null,
+   "subtype": null,
+   "sources": [
+    {
+     "dataset": "Google Open Buildings",
+     "record_id": null
+    }
+   ]
+  },
+  {
+   "id": "08b-tall-outlier",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       73.80745,
+       18.52075
+      ],
+      [
+       73.80753,
+       18.52075
+      ],
+      [
+       73.80753,
+       18.52083
+      ],
+      [
+       73.80745,
+       18.52083
+      ],
+      [
+       73.80745,
+       18.52075
+      ]
+     ]
+    ]
+   },
+   "height": 300.0,
+   "num_floors": null,
+   "class": null,
+   "subtype": null,
+   "sources": [
+    {
+     "dataset": "Microsoft ML Buildings",
+     "record_id": null
+    }
+   ]
+  }
+ ]
+}

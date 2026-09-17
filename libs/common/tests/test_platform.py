@@ -38,7 +38,7 @@ def test_settings_parse_mocks_and_origins() -> None:
     assert s.uses_mock("site") and not s.uses_mock("generator")
     assert s.cors_origins == ["http://a", "http://b"]
     assert Settings(_env_file=None, pingala_mocks="none").mocked_modules == frozenset()
-    assert len(Settings(_env_file=None).mocked_modules) == 7
+    assert len(Settings(_env_file=None).mocked_modules) == 8
 
 
 def test_settings_reject_unknown_module() -> None:

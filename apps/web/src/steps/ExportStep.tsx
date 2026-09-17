@@ -7,6 +7,7 @@ import { sendJourney, useJourney } from '@/journey/store';
 import { useDisclosure } from '@/state/disclosure';
 import { StepSurface } from './shared/StepSurface';
 import { PRESETS, type PresetId } from './export/presets';
+import { provisionalOf, useDataStatus } from '@/features/localData/queries';
 
 const FORMAT_LABELS: Record<ExportFormat, string> = {
   '3dm': 'Rhino model (3DM)',
@@ -65,6 +66,7 @@ export function ExportStep({ projectId }: StepProps) {
   const [bundle, setBundle] = useState<ExportBundle | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [shareStatus, setShareStatus] = useState('');
+  const dataStatus = useDataStatus(projectId);
 
   if (!variant) return null;
 
@@ -153,6 +155,10 @@ export function ExportStep({ projectId }: StepProps) {
             title={`This design breaks ${variant.constraint_report.violations.length} local rule${variant.constraint_report.violations.length === 1 ? '' : 's'}.`}
             message="Fix it in Refine, or download it clearly labelled as not compliant."
           />
+        ) : null}
+
+        {provisionalOf(dataStatus.data) ? (
+          <p className="provisional-note">Includes a provisional-data notice</p>
         ) : null}
 
         <RadioGroup.Root

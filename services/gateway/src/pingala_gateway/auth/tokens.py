@@ -4,7 +4,7 @@ production)."""
 from __future__ import annotations
 
 import asyncio
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from datetime import UTC, datetime, timedelta
 from typing import Any, Final
 
@@ -17,6 +17,7 @@ DEV_ISSUER: Final = "pingala-dev"
 DEV_AUDIENCE: Final = "pingala-gateway"
 OIDC_ALGORITHMS: Final = ["RS256", "RS384", "RS512", "ES256", "ES384", "PS256"]
 ROLES: Final = ("owner", "editor", "viewer")
+CAPABILITIES: Final = ("validator", "senior_validator", "data_admin")
 
 
 def issue_dev_token(
@@ -26,9 +27,14 @@ def issue_dev_token(
     name: str | None = None,
     org: str = "Dev Studio",
     role: str = "owner",
+    capabilities: Iterable[str] = (),
     ttl_s: int | None = None,
 ) -> str:
-    """Mint a dev token. Refuses when dev auth is disabled or the environment is production."""
+    """Mint a dev token. Refuses when dev auth is disabled or the environment is production.
+
+    ``capabilities`` (validator, senior_validator, data_admin) are granted in the token's
+    organisation on sign-in. Development only: in production capabilities come from the database.
+    """
     if not settings.dev_auth_enabled:
         raise PingalaError(
             "FORBIDDEN",
@@ -37,6 +43,12 @@ def issue_dev_token(
         )
     if role not in ROLES:
         raise PingalaError("VALIDATION_FAILED", "Role must be owner, editor or viewer.")
+    granted = sorted(set(capabilities))
+    if any(c not in CAPABILITIES for c in granted):
+        raise PingalaError(
+            "VALIDATION_FAILED",
+            "Capabilities must be validator, senior_validator or data_admin.",
+        )
     now = datetime.now(UTC)
     claims = {
         "iss": DEV_ISSUER,
@@ -46,6 +58,7 @@ def issue_dev_token(
         "name": name or email.split("@")[0],
         "org": org,
         "role": role,
+        "capabilities": granted,
         "iat": now,
         "exp": now + timedelta(seconds=ttl_s or settings.dev_token_ttl_s),
     }

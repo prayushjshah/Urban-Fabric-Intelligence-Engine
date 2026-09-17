@@ -12,13 +12,14 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from pingala_gateway.auth.tokens import (
+    CAPABILITIES,
     DEV_ISSUER,
     ROLES,
     OIDCVerifier,
     decode_dev_token,
     unverified_issuer,
 )
-from pingala_gateway.db.models import Membership, Organisation, User
+from pingala_gateway.db.models import Membership, Organisation, OrgCapability, User
 
 ROLE_RANK: dict[str, int] = {"viewer": 1, "editor": 2, "owner": 3}
 
@@ -30,6 +31,8 @@ class Actor:
     name: str | None
     #: org_id -> role
     memberships: dict[str, str] = field(default_factory=dict)
+    #: org_id -> capabilities (validator, senior_validator, data_admin); only orgs with any.
+    capabilities: dict[str, frozenset[str]] = field(default_factory=dict)
 
     @property
     def org_ids(self) -> list[str]:
@@ -41,6 +44,15 @@ class Actor:
     def has_role(self, org_id: str, role: str) -> bool:
         current = self.role_in(org_id)
         return current is not None and ROLE_RANK[current] >= ROLE_RANK[role]
+
+    def has_capability(self, org_id: str, capability: str) -> bool:
+        return org_id in self.memberships and capability in self.capabilities.get(
+            org_id, frozenset()
+        )
+
+    def capability_orgs(self, capability: str) -> list[str]:
+        """Organisations (sorted) where the actor is a member holding ``capability``."""
+        return [org for org in self.org_ids if self.has_capability(org, capability)]
 
     def default_org(self) -> str | None:
         """The organisation new work lands in: the first where the user can edit."""
@@ -76,6 +88,31 @@ async def _memberships(session: AsyncSession, user_id: str) -> dict[str, str]:
     return {m.org_id: m.role for m in rows.scalars()}
 
 
+async def _capabilities(session: AsyncSession, user_id: str) -> dict[str, frozenset[str]]:
+    rows = await session.execute(select(OrgCapability).where(OrgCapability.user_id == user_id))
+    grants: dict[str, set[str]] = {}
+    for grant in rows.scalars():
+        grants.setdefault(grant.org_id, set()).add(grant.capability)
+    return {org: frozenset(caps) for org, caps in grants.items()}
+
+
+async def _sync_dev_capabilities(
+    session: AsyncSession, org_id: str, user_id: str, wanted: set[str]
+) -> None:
+    """Development sign-in only: make the user's capabilities in ``org_id`` match the token."""
+    rows = await session.execute(
+        select(OrgCapability).where(
+            OrgCapability.org_id == org_id, OrgCapability.user_id == user_id
+        )
+    )
+    current = {grant.capability: grant for grant in rows.scalars()}
+    for capability, grant in current.items():
+        if capability not in wanted:
+            await session.delete(grant)
+    for capability in sorted(wanted - set(current)):
+        session.add(OrgCapability(org_id=org_id, user_id=user_id, capability=capability))
+
+
 async def resolve_actor(
     session: AsyncSession,
     token: str,
@@ -104,6 +141,11 @@ async def resolve_actor(
             session.add(Membership(org_id=org_id, user_id=user.id, role=role))
         else:
             membership.role = role
+        raw_caps = claims.get("capabilities") or []
+        if not isinstance(raw_caps, list) or any(c not in CAPABILITIES for c in raw_caps):
+            raise unauthenticated()
+        await session.flush()
+        await _sync_dev_capabilities(session, org_id, user.id, {str(c) for c in raw_caps})
     elif verifier is not None:
         claims = await verifier.verify(token)
         user = await _upsert_user(session, f"{claims['iss']}|{claims['sub']}", claims)
@@ -124,6 +166,12 @@ async def resolve_actor(
             "Ask an administrator to set up single sign-on.",
         )
     await session.flush()
-    actor = Actor(user.id, user.email, user.name, await _memberships(session, user.id))
+    actor = Actor(
+        user.id,
+        user.email,
+        user.name,
+        await _memberships(session, user.id),
+        await _capabilities(session, user.id),
+    )
     await session.commit()
     return actor

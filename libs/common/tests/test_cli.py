@@ -75,6 +75,7 @@ def test_preview_sets_safe_defaults_migrates_and_serves(
     assert (tmp_path / "data" / "cache" / "preview.db").exists(), "migrations ran"
     settings = cli.get_settings()
     assert settings.dev_auth_enabled and settings.intent_url == "inprocess"
+    assert settings.datahub_url == "inprocess"
     assert settings.site_url == "http://site.internal:9000"
     assert "http://localhost:5391" in settings.cors_origins
     assert "Real engines" in result.output and "Sample data" in result.output

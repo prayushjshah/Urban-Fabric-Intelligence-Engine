@@ -50,13 +50,29 @@ class GatewayHarness:
         await app.state.gateway.db.create_all()
         return cls(app, settings)
 
-    def token(self, email: str, org: str = "Studio A", role: str = "owner") -> str:
-        return issue_dev_token(self.settings, email=email, org=org, role=role)
+    def token(
+        self,
+        email: str,
+        org: str = "Studio A",
+        role: str = "owner",
+        capabilities: tuple[str, ...] = (),
+    ) -> str:
+        return issue_dev_token(
+            self.settings, email=email, org=org, role=role, capabilities=capabilities
+        )
 
     def client(
-        self, email: str | None = None, org: str = "Studio A", role: str = "owner"
+        self,
+        email: str | None = None,
+        org: str = "Studio A",
+        role: str = "owner",
+        capabilities: tuple[str, ...] = (),
     ) -> ContractClient:
-        headers = {"authorization": f"Bearer {self.token(email, org, role)}"} if email else {}
+        headers = (
+            {"authorization": f"Bearer {self.token(email, org, role, capabilities)}"}
+            if email
+            else {}
+        )
         http = httpx.AsyncClient(
             transport=httpx.ASGITransport(app=self.app, raise_app_exceptions=False),
             base_url="http://gateway.test",

@@ -29,6 +29,9 @@ NAMING = {
 }
 
 ROLES = ("owner", "editor", "viewer")
+#: Organisation-level capabilities for the validation window (feature 002). Independent of the
+#: project role: a designer may also be a validator.
+CAPABILITIES = ("validator", "senior_validator", "data_admin")
 RESOURCE_KINDS = ("site", "intent", "variant", "job", "export", "fingerprint")
 SHARE_PERMISSIONS = ("view", "view_comment", "view_export")
 
@@ -89,6 +92,31 @@ class Membership(Base):
         ForeignKey("users.id", ondelete="CASCADE"), index=True, nullable=False
     )
     role: Mapped[str] = mapped_column(String(16), nullable=False)
+    created_at: Mapped[datetime] = _created()
+
+
+class OrgCapability(Base):
+    """A capability granted to a member of an organisation (validator, senior_validator,
+    data_admin). One row per (org, user, capability)."""
+
+    __tablename__ = "org_capabilities"
+    __table_args__ = (
+        UniqueConstraint("org_id", "user_id", "capability", name="uq_org_capabilities_grant"),
+        CheckConstraint(
+            "capability IN ('validator', 'senior_validator', 'data_admin')", name="capability"
+        ),
+    )
+
+    id: Mapped[str] = _id()
+    org_id: Mapped[str] = mapped_column(
+        ForeignKey("organisations.id", ondelete="CASCADE"), index=True, nullable=False
+    )
+    user_id: Mapped[str] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), index=True, nullable=False
+    )
+    capability: Mapped[str] = mapped_column(String(32), nullable=False)
+    #: Who granted it (``None`` for development sign-in grants).
+    granted_by: Mapped[str | None] = mapped_column(ForeignKey("users.id"), nullable=True)
     created_at: Mapped[datetime] = _created()
 
 

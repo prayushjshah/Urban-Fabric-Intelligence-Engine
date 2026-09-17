@@ -469,6 +469,31 @@ def content_hash(variant: dict[str, Any]) -> str:
     return "sha256:" + hashlib.sha256(canonical.encode()).hexdigest()
 
 
+PROVISIONAL_NOTICE = (
+    "Based on provisional local data: streets, buildings and land use have not yet been checked "
+    "by a professional."
+)
+
+
+def local_data(status: str = "provisional", label: str = "GS-01") -> dict[str, Any]:
+    """``SiteContext.local_data`` (RFC-0002)."""
+    collection = fid(f"collection:{label}")
+    version = f"provisional:{collection}" if status != "verified" else fid(f"libver:{label}")
+    layer_status = status if status in ("collecting", "provisional", "verified") else "provisional"
+    out: dict[str, Any] = {
+        "status": status,
+        "layers": [
+            {"layer": layer, "status": layer_status, "version_id": version}
+            for layer in ("streets", "buildings", "land_use")
+        ],
+        "cells": [{"cell_key": key, "version_id": version} for key in ("g5:3700:14761", "g5:3700:14762")],
+        "collection_id": collection,
+    }
+    if status != "verified":
+        out["notice"] = PROVISIONAL_NOTICE
+    return out
+
+
 def export_bundle(label: str = "GS-01") -> dict[str, Any]:
     return {
         "id": fid(f"export:{label}"),

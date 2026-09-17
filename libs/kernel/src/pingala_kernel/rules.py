@@ -11,6 +11,34 @@ from pingala_kernel.core import FLOOR_HEIGHT_M, Ctx, pval
 from pingala_kernel.stages.s1_network import DEFAULT_ROW
 
 DEFAULT_PROV = {"source": "default", "note": "Pingala default"}
+#: Appended to every rule's provenance note when the site's local data isn't professionally
+#: checked yet (feature 002, RFC-0002, FR-022).
+PROVISIONAL_DATA_NOTE = (
+    "Based on provisional local data (not yet checked by a professional)."
+)
+PROVISIONAL_STATUSES = frozenset({"collecting", "provisional", "returned_to_review"})
+
+
+def local_data_is_provisional(site: dict[str, Any]) -> bool:
+    local = site.get("local_data")
+    return bool(local) and local.get("status") in PROVISIONAL_STATUSES
+
+
+def data_versions(site: dict[str, Any]) -> list[dict[str, str]]:
+    """``VersionStamp.data_versions`` from ``SiteContext.local_data.cells`` (sorted, copied)."""
+    cells = (site.get("local_data") or {}).get("cells") or []
+    return [
+        {"cell_key": c["cell_key"], "version_id": c["version_id"]}
+        for c in sorted(cells, key=lambda c: c["cell_key"])
+    ]
+
+
+def _mark_provisional(rules: list[dict[str, Any]]) -> None:
+    for rule in rules:
+        prov = rule["provenance"]
+        note = prov.get("note", "")
+        if PROVISIONAL_DATA_NOTE not in note:
+            prov["note"] = f"{note} {PROVISIONAL_DATA_NOTE}".strip()
 
 
 def _prov(node: dict[str, Any] | None) -> dict[str, Any]:
@@ -246,4 +274,6 @@ def build(ctx: Ctx) -> list[dict[str, Any]]:
             "provenance": _prov(i["mobility"].get("parking", {}).get("ratio_per_100m2")),
         }
     )
+    if local_data_is_provisional(ctx.site):
+        _mark_provisional(rules)
     return rules

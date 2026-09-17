@@ -24,6 +24,7 @@
     "@react-three/drei": "10.7.8",
     "@react-three/fiber": "9.7.0",
     "@tanstack/react-query": "5.103.1",
+    "maplibre-gl": "6.10.0",
     "react": "19.2.8",
     "react-dom": "19.2.8",
     "react-router": "8.4.0",

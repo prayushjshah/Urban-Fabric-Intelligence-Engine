@@ -1,0 +1,5 @@
+zone_id,rate_year,open_land_inr_sqm,residential_inr_sqm,shop_inr_sqm,village,page_ref,owner_name,wkt
+12/3,2025-26,"18,500","52,300",81000,Nashik (synthetic),p. 214,Should Not Be Stored,"POLYGON((73.788 19.994, 73.7925 19.994, 73.7925 20.001, 73.788 20.001, 73.788 19.994))"
+12/4,2025-26,21000,58000,,Nashik (synthetic),p. 214,Should Not Be Stored,"POLYGON((73.7925 19.994, 73.797 19.994, 73.797 20.001, 73.7925 20.001, 73.7925 19.994))"
+99/1,2025-26,9000,20000,,Far away (synthetic),p. 300,,"POLYGON((74.0 19.0, 74.01 19.0, 74.01 19.01, 74.0 19.01, 74.0 19.0))"
+12/9,2025-26,not-a-number,,,Bad row (synthetic),p. 215,,"POLYGON((73.79 19.995, 73.791 19.995, 73.791 19.996, 73.79 19.996, 73.79 19.995))"

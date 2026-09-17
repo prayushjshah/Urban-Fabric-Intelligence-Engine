@@ -94,8 +94,21 @@
       "properties": {
         "schema": { "$ref": "#/$defs/SemVer" }, "kernel": { "$ref": "#/$defs/SemVer" },
         "analysis_catalogue": { "$ref": "#/$defs/SemVer" }, "perception_model": { "type": "string" },
-        "intent_model": { "type": "string" }, "codepack": { "type": "string" }
+        "intent_model": { "type": "string" }, "codepack": { "type": "string" },
+        "data_versions": {
+          "type": "array", "description": "Local data versions the object was made with (RFC-0002)",
+          "items": { "$ref": "#/$defs/DataVersion" }
+        }
       }
+    },
+    "CellKey": { "type": "string", "pattern": "^g5:-?[0-9]+:-?[0-9]+$", "description": "Data Hub grid cell (0.005 deg)" },
+    "DataVersionId": {
+      "type": "string", "pattern": "^([0-9A-HJKMNP-TV-Z]{26}|provisional:[0-9A-HJKMNP-TV-Z]{26})$",
+      "description": "A merged library version (ULID) or provisional:<collection ULID>"
+    },
+    "DataVersion": {
+      "type": "object", "additionalProperties": false, "required": ["cell_key", "version_id"],
+      "properties": { "cell_key": { "$ref": "#/$defs/CellKey" }, "version_id": { "$ref": "#/$defs/DataVersionId" } }
     },
     "DatasetRecord": {
       "type": "object", "additionalProperties": false,

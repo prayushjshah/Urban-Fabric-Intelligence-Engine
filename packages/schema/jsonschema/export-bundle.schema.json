@@ -28,8 +28,11 @@
     "simplifications": { "type": "array", "items": { "type": "string" } },
     "compliant": { "type": "boolean", "description": "True only when the source variant passed all hard constraints" },
     "violation_label": { "type": "string" },
-    "status": { "enum": ["queued", "building", "ready", "failed"] }
+    "status": { "enum": ["queued", "building", "ready", "failed"] },
+    "provisional_data": { "const": true, "description": "Present (true) only when local data used is not yet professionally checked (RFC-0002)" },
+    "data_notice": { "type": "string", "minLength": 1, "description": "Plain notice carried in the bundle and every file" }
   },
+  "dependentRequired": { "provisional_data": ["data_notice"] },
   "if": { "properties": { "compliant": { "const": false } } },
   "then": { "required": ["violation_label"] }
 }

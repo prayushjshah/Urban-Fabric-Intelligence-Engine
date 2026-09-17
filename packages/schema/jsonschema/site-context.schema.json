@@ -73,9 +73,33 @@
       "type": "object", "additionalProperties": false, "required": ["footprint", "height_cap_m"],
       "properties": { "footprint": { "$ref": "common.schema.json#/$defs/MultiPolygon" }, "height_cap_m": { "type": "number", "exclusiveMinimum": 0 } }
     },
+    "local_data": { "$ref": "#/$defs/LocalData" },
     "status": { "enum": ["uploaded", "repaired", "awaiting_confirmation", "confirmed", "constrained"] }
   },
   "$defs": {
+    "LocalData": {
+      "type": "object", "additionalProperties": false, "required": ["status", "layers"],
+      "description": "Local city data the site and its surroundings use (RFC-0002)",
+      "properties": {
+        "status": { "enum": ["collecting", "provisional", "verified", "returned_to_review", "unavailable"] },
+        "layers": {
+          "type": "array",
+          "items": {
+            "type": "object", "additionalProperties": false, "required": ["layer", "status"],
+            "properties": {
+              "layer": { "type": "string", "minLength": 1 },
+              "status": { "enum": ["collecting", "provisional", "verified", "returned_to_review", "missing"] },
+              "version_id": { "$ref": "common.schema.json#/$defs/DataVersionId" }
+            }
+          }
+        },
+        "cells": { "type": "array", "items": { "$ref": "common.schema.json#/$defs/DataVersion" } },
+        "collection_id": { "$ref": "common.schema.json#/$defs/Id" },
+        "notice": { "type": "string", "minLength": 1 }
+      },
+      "if": { "properties": { "status": { "not": { "const": "verified" } } } },
+      "then": { "required": ["notice"] }
+    },
     "UserLimits": {
       "type": "object", "additionalProperties": false,
       "properties": {

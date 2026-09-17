@@ -13,6 +13,11 @@ Contract endpoints (contracts/module-interfaces.md M6, shared contract suite wit
   ``X-Pingala-Missing-Inputs`` lists code inputs still needed (comma separated, empty if none).
 - ``GET /codepacks``: packs that can be applied, with their inputs; always includes ``generic``.
 
+Local city data (feature 002, RFC-0002): when ``DATAHUB_URL`` is set, confirming a site at a known
+location checks the Data Hub and starts on-demand collection if needed; reads of the site report
+``local_data`` and, while the site is only confirmed and the designer gave no roads, fill the
+adjacent roads and neighbours from the resolved local data (see ``localdata.py``).
+
 Extra endpoints (to be added to the M6 contract docs):
 
 - ``GET /sites/{id}/code-check?code_pack=&zone=``: what the code pack still needs and says::
@@ -56,6 +61,7 @@ from shapely.geometry import shape
 from pingala_site import catalogue, constraints, jurisdiction
 from pingala_site.context import RoadInput, build_context, widest_road_m
 from pingala_site.georef import MapPin
+from pingala_site.localdata import LocalDataService, LocalDataState
 from pingala_site.pipeline import Prepared, prepare
 from pingala_site.problems import unreadable
 from pingala_site.readers import RawBoundary, read_geojson_object, read_upload
@@ -112,6 +118,7 @@ class SiteRecord:
     inputs_used: dict[str, Any] = field(default_factory=dict)
     derived: dict[str, str] = field(default_factory=dict)
     evaluation: Evaluation | None = None
+    local: LocalDataState | None = None
 
 
 # ---------------------------------------------------------------------------------------------
@@ -326,13 +333,49 @@ def _code_check(record: SiteRecord, pack_id: str | None, zone: str | None) -> di
 # app
 
 
-def create_app() -> FastAPI:
+def create_app(local_data: LocalDataService | None = None) -> FastAPI:
     app = create_service_app(
         "site",
         mock=False,
         description="Site boundary reading, repair, georeferencing and code constraints.",
     )
     records: dict[str, SiteRecord] = {}
+    local_service = local_data if local_data is not None else LocalDataService.from_settings()
+
+    def apply_local(record: SiteRecord) -> None:
+        """Copy local data into the SiteContext; fill roads only on a merely confirmed site."""
+        site, local = record.site, record.local
+        if local is None or local.local_data is None:
+            site.pop("local_data", None)
+            return
+        site["local_data"] = local.local_data
+        if site["status"] != "confirmed" or record.roads:
+            return
+        prepared = record.prepared
+        try:
+            context = build_context(prepared.geometry, prepared.crs, prepared.basis, local.roads)
+        except PingalaError:  # a road that doesn't fit is left for the designer to add
+            context = build_context(prepared.geometry, prepared.crs, prepared.basis, [])
+        context["neighbours"] = local.neighbours
+        site["context"] = context
+
+    async def start_local(record: SiteRecord) -> None:
+        if not local_service.enabled:
+            return
+        prepared = record.prepared
+        record.local = await local_service.start(
+            prepared.geometry, prepared.crs, prepared.basis, record.site.get("project_id")
+        )
+        apply_local(record)
+
+    async def refresh_local(record: SiteRecord) -> None:
+        if record.local is None or not local_service.enabled:
+            return
+        prepared = record.prepared
+        if await local_service.refresh(record.local, prepared.geometry, prepared.crs):
+            apply_local(record)
+        elif record.local.local_data is not None:
+            record.site["local_data"] = record.local.local_data
 
     def get(site_id: str) -> SiteRecord:
         record = records.get(site_id)
@@ -425,7 +468,9 @@ def create_app() -> FastAPI:
 
     @app.get("/sites/{site_id}")
     async def get_site(site_id: str, request: Request) -> JSONResponse:
-        return respond(request, "SiteContext", get(site_id).site)
+        record = get(site_id)
+        await refresh_local(record)
+        return respond(request, "SiteContext", _check(record.site))
 
     @app.post("/sites/{site_id}/confirm")
     async def confirm_site(
@@ -472,9 +517,16 @@ def create_app() -> FastAPI:
             record.raw, record.prepared = raw, prepared
             record.crs, record.units, record.pin, record.roads = crs, units, pin, roads
             record.inputs_used, record.derived, record.evaluation = {}, {}, None
+            if moved:
+                record.local = None
         elif site["status"] != "constrained":
             site["status"] = "confirmed"
         site["confirmed_by_user"] = True
+        if record.local is None:
+            await start_local(record)
+        else:
+            await refresh_local(record)
+            apply_local(record)
         return respond(request, "SiteContext", _check(site))
 
     @app.post("/sites/{site_id}/constraints")
@@ -482,6 +534,7 @@ def create_app() -> FastAPI:
         site_id: str, body: ConstraintsBody, request: Request
     ) -> JSONResponse:
         record = get(site_id)
+        await refresh_local(record)
         site = record.site
         if site["status"] not in ("confirmed", "constrained"):
             raise PingalaError(
@@ -543,7 +596,9 @@ def create_app() -> FastAPI:
         code_pack: str | None = Query(default=None, max_length=40),
         zone: str | None = Query(default=None, max_length=40),
     ) -> dict[str, Any]:
-        return _code_check(get(site_id), code_pack, zone)
+        record = get(site_id)
+        await refresh_local(record)
+        return _code_check(record, code_pack, zone)
 
     @app.get("/sites/{site_id}/suggestions")
     async def suggestions(site_id: str) -> dict[str, Any]:

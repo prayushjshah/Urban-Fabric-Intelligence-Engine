@@ -24,10 +24,11 @@ All routes require a signed actor context from the gateway. Errors use the UPS `
 
 | Method & path | Body | Response |
 |---|---|---|
-| `GET /review/queue` | — | Areas awaiting review, ordered by urgency, with summary counts (flags by layer, projects waiting, reviews done / required) |
+| `GET /review/queue` | — | Areas awaiting review, ordered by urgency, with summary counts (flags by layer, projects waiting, reviews done / required) and `can_review` for the caller |
+| `GET /review/areas/{area_version_id}` | — | `{area_version_id, name, bbox, boundary, layers:[{key: streets\|buildings\|land_use\|code, review_state, lease_holder?, flags_count}], reviews:[{reviewer, ordinal, outcome}], required_reviews, max_reviewers:5, my_role: first_reviewer\|additional_reviewer\|already_reviewed\|panel_full\|none}` (added for the review screen) |
 | `POST /review/areas/{area_version_id}/claim` | `{layer}` | Lease `{layer, holder, expires_at}` or 409 with the current holder |
 | `DELETE /review/areas/{area_version_id}/claim/{layer}` | — | Released |
-| `GET /review/areas/{area_version_id}/layers/{layer}/items?flagged_first=true&cursor=` | — | Items with attributes, estimation, flags, evidence, resolved value |
+| `GET /review/areas/{area_version_id}/layers/{layer}/items?flagged_first=true&cursor=` | — | Items with `value {key, label, value, unit, estimated, options?}`, plain-language flags, evidence (sources with licence, method, conflicting values, nearby photos), resolved value. Layer keys: `streets`, `buildings`, `land_use`, `code` |
 | `POST /review/areas/{area_version_id}/actions` | `{layer, item_ids[], action: accept\|correct\|reject, after?, reason?}` | `ValidationAction` (lease required) |
 | `POST /review/areas/{area_version_id}/layers/{layer}/complete` | — | Layer marked reviewed |
 | `POST /review/areas/{area_version_id}/reviews` | `{outcome: approved\|flagged, notes?}` | `Review`; merges when distinct approvals ≥ required; 409 if the reviewer already reviewed, 5 reviewers reached, or layers are incomplete (first review) |

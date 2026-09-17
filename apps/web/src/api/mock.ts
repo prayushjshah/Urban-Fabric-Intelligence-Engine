@@ -1,7 +1,16 @@
+import { currentUser } from '@/app/identity';
 import type { PingalaApi } from './client';
 import { MOCK_CODE_PACKS, mockCodeCheck, mockSuggestions } from './codeFixtures';
 import { fixtures } from './fixtures';
+import {
+  isOutsideFixtureArea,
+  mockDataStatus,
+  NASHIK_AREA_ID,
+  type SiteDataRecord,
+  type SiteOrigin,
+} from './localData';
 import { STAGE_COUNT, stageLabel } from './stages';
+import { createValidationBackend, type ValidationUser } from './validation/backend';
 import {
   ApiError,
   type Brief,
@@ -26,6 +35,32 @@ import {
 const env = import.meta.env;
 const LATENCY_MS = Number(env.VITE_MOCK_LATENCY_MS ?? 350);
 const STAGE_MS = Number(env.VITE_MOCK_STAGE_MS ?? 650);
+/** Simulated on-demand collection of local data for a new site. */
+export const COLLECT_MS = Number(env.VITE_MOCK_COLLECT_MS ?? 3000);
+const SEEN_NOTICES_KEY = 'pingala.mock.seenNotices';
+
+/** Mock API calls made in this page (read by tests that must prove nothing was fetched). */
+function trackCall(name: string): void {
+  const g = globalThis as { __pingalaMockCalls?: string[] };
+  (g.__pingalaMockCalls ??= []).push(name);
+}
+
+function readSeen(): Set<string> {
+  try {
+    const raw = globalThis.sessionStorage?.getItem(SEEN_NOTICES_KEY);
+    return new Set(raw ? (JSON.parse(raw) as string[]) : []);
+  } catch {
+    return new Set();
+  }
+}
+
+function writeSeen(seen: Set<string>): void {
+  try {
+    globalThis.sessionStorage?.setItem(SEEN_NOTICES_KEY, JSON.stringify([...seen]));
+  } catch {
+    // storage unavailable: remembered for this page only
+  }
+}
 
 const CROCKFORD = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
 export function ulid(): string {
@@ -199,6 +234,21 @@ export function createMockApi(): MockApi {
   >();
   const listeners = new Map<string, Set<(e: ProjectEvent) => void>>();
   let seedCounter = 0;
+  /** Local data record of each project's latest site (feature 002). */
+  const siteData = new Map<string, SiteDataRecord>();
+  const seenNotices = readSeen();
+  const validation = createValidationBackend();
+  const reviewer: ValidationUser = {
+    id: currentUser.id,
+    name: currentUser.name,
+    capabilities: currentUser.mockCapabilities,
+  };
+  /** Validation calls go through here: tracked, with the usual latency. */
+  const validate = async <T>(name: string, run: () => T): Promise<T> => {
+    trackCall(name);
+    await latency();
+    return run();
+  };
 
   const hour = 3600_000;
   for (const p of [
@@ -244,9 +294,21 @@ export function createMockApi(): MockApi {
     return intent;
   };
 
-  const registerSite = (projectId: string, format: SiteFormat, roads: RoadInput[] = []) => {
+  const registerSite = (
+    projectId: string,
+    format: SiteFormat,
+    roads: RoadInput[] = [],
+    origin: SiteOrigin = 'fixture',
+  ) => {
     const site = fixtures.site.awaitingConfirmation();
     site.id = ulid();
+    const mode = mockMode();
+    const forced = mode === 'provisional' || mode === 'notice' || mode === 'collecting';
+    siteData.set(projectId, {
+      siteId: site.id,
+      origin: forced ? 'on_demand' : origin,
+      collectionStartedAt: forced && mode !== 'collecting' ? Date.now() - COLLECT_MS : Date.now(),
+    });
     site.project_id = projectId;
     if (site.source_file) site.source_file.format = format;
     if (format === 'map_pick') site.repairs = [];
@@ -409,7 +471,12 @@ export function createMockApi(): MockApi {
       if (/broken|corrupt/i.test(file.name)) {
         throw new ApiError(fixtures.problems.boundary(), 422);
       }
-      return registerSite(projectId, ext as AcceptedFormat, options?.adjacent_roads);
+      return registerSite(
+        projectId,
+        ext as AcceptedFormat,
+        options?.adjacent_roads,
+        isOutsideFixtureArea(file.name) ? 'on_demand' : 'fixture',
+      );
     },
 
     async drawSite(projectId, geometry: Polygon, options) {
@@ -786,6 +853,60 @@ export function createMockApi(): MockApi {
         }))
         .slice(0, k);
     },
+
+    async getCapabilities() {
+      await latency();
+      return [...currentUser.mockCapabilities];
+    },
+
+    async getDataStatus(projectId) {
+      await latency();
+      return mockDataStatus({
+        projectId,
+        record: siteData.get(projectId),
+        now: Date.now(),
+        collectMs: COLLECT_MS,
+        area: () => validation.designerStatus(NASHIK_AREA_ID),
+        seen: seenNotices,
+        forceNotice: mockMode() === 'notice',
+      });
+    },
+
+    async markDataNoticeSeen(_projectId, noticeId) {
+      seenNotices.add(noticeId);
+      writeSeen(seenNotices);
+      await latency();
+    },
+
+    async refreshLocalData(siteId) {
+      await wait(LATENCY_MS * 2);
+      requireSite(siteId);
+      return {
+        site_id: siteId,
+        summary:
+          mockMode() === 'notice'
+            ? 'Rules re-checked on verified local data. The permissible FSI is now 1.5. Nothing regenerates until you choose to.'
+            : 'Rules re-checked on verified local data. Nothing regenerates until you choose to.',
+        conflicts: [],
+      };
+    },
+
+    reviewQueue: () => validate('reviewQueue', () => validation.queue(reviewer)),
+    reviewArea: (id) => validate('reviewArea', () => validation.area(reviewer, id)),
+    claimLayer: (id, layer) => validate('claimLayer', () => validation.claim(reviewer, id, layer)),
+    releaseLayer: (id, layer) =>
+      validate('releaseLayer', () => validation.release(reviewer, id, layer)),
+    layerItems: (id, layer) => validate('layerItems', () => validation.items(reviewer, id, layer)),
+    validationAction: (id, input) =>
+      validate('validationAction', () => validation.action(reviewer, id, input)),
+    completeLayer: (id, layer) =>
+      validate('completeLayer', () => validation.complete(reviewer, id, layer)),
+    submitReview: (id, input) =>
+      validate('submitReview', () => validation.review(reviewer, id, input)),
+    areaHistory: (id) => validate('areaHistory', () => validation.history(reviewer, id)),
+    getDataSettings: () => validate('getDataSettings', () => validation.settings(reviewer)),
+    updateDataSettings: (patch) =>
+      validate('updateDataSettings', () => validation.updateSettings(reviewer, patch)),
 
     subscribe(projectId, listener) {
       let set = listeners.get(projectId);

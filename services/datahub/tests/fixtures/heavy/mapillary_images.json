@@ -1,0 +1,8 @@
+{
+  "data": [
+    {"id": "1001", "captured_at": 1704067200000, "compass_angle": 10.0, "geometry": {"type": "Point", "coordinates": [73.7911, 19.9961]}, "is_pano": false, "sequence": "seqA", "creator": {"username": "someone", "id": "77"}},
+    {"id": "1002", "captured_at": 1706745600000, "compass_angle": 95.0, "computed_compass_angle": 92.0, "geometry": {"type": "Point", "coordinates": [73.7913, 19.9961]}, "is_pano": false, "sequence": "seqA", "creator": {"username": "someone", "id": "77"}},
+    {"id": "1003", "captured_at": 1609459200000, "compass_angle": 180.0, "geometry": {"type": "Point", "coordinates": [73.7940, 19.9990]}, "is_pano": true, "sequence": "seqB", "make": "PhoneCo"},
+    {"id": "1004", "captured_at": 1704067200000, "compass_angle": 270.0, "geometry": {"type": "Point", "coordinates": [73.8010, 19.9990]}, "is_pano": false, "sequence": "seqC"}
+  ]
+}

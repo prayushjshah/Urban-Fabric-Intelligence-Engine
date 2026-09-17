@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<kml xmlns="http://www.opengis.net/kml/2.2"><Document>
+  <Placemark>
+    <name>Gandhi.Nagar.AP MH IND</name>
+    <description><![CDATA[<table><tr><td>URL https://climate.onebuilding.org/WMO_Region_2_Asia/IND_India/MH_Maharashtra/IND_MH_Gandhi.Nagar.AP.429210_TMYx.2009-2023.zip</td></tr></table>]]></description>
+    <Point><altitudeMode>absolute</altitudeMode><coordinates>73.81700,19.96700,598.0</coordinates></Point>
+  </Placemark>
+  <Placemark>
+    <name>Gandhi.Nagar.AP MH IND</name>
+    <description><![CDATA[<table><tr><td>URL https://climate.onebuilding.org/WMO_Region_2_Asia/IND_India/MH_Maharashtra/IND_MH_Gandhi.Nagar.AP.429210_TMYx.2011-2025.zip</td></tr></table>]]></description>
+    <Point><altitudeMode>absolute</altitudeMode><coordinates>73.81700,19.96700,598.0</coordinates></Point>
+  </Placemark>
+  <Placemark>
+    <name>Gandhi.Nagar.AP MH IND</name>
+    <description><![CDATA[<table><tr><td>URL https://climate.onebuilding.org/WMO_Region_2_Asia/IND_India/MH_Maharashtra/IND_MH_Gandhi.Nagar.AP.429210_TMYx.zip</td></tr></table>]]></description>
+    <Point><altitudeMode>absolute</altitudeMode><coordinates>73.81700,19.96700,598.0</coordinates></Point>
+  </Placemark>
+  <Placemark>
+    <name>Nashik.Ozar MH IND</name>
+    <description><![CDATA[<table><tr><td>URL https://climate.onebuilding.org/WMO_Region_2_Asia/IND_India/MH_Maharashtra/IND_MH_Nashik.Ozar.429200_TMYx.2011-2025.zip</td></tr></table>]]></description>
+    <Point><altitudeMode>absolute</altitudeMode><coordinates>73.91700,20.13300,599.0</coordinates></Point>
+  </Placemark>
+</Document></kml>

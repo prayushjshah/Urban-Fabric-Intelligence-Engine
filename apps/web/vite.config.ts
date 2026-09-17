@@ -18,6 +18,8 @@ export default defineConfig({
   build: {
     chunkSizeWarningLimit: 1500,
   },
+  // MapLibre's worker imports a shared chunk: bundle workers as ES modules.
+  worker: { format: 'es' },
   test: {
     environment: 'jsdom',
     include: ['src/**/*.test.{ts,tsx}'],

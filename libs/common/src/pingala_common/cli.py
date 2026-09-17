@@ -133,6 +133,7 @@ PREVIEW_DEFAULTS: dict[str, str] = {
     "INTENT_URL": "inprocess",
     "SITE_URL": "inprocess",
     "GENERATOR_URL": "inprocess",
+    "DATAHUB_URL": "inprocess",
     "CORS_ORIGINS": ",".join(
         f"http://{host}:{port}"
         for port in (5391, 5173, 4391)
@@ -148,6 +149,7 @@ PLAIN_NAMES = {
     "intent": "Brief reading and precedents",
     "site": "Site boundary and building rules (Mumbai DCPR 2034)",
     "generator": "Design generation (own geometry kernel)",
+    "datahub": "Local city data on demand (OpenStreetMap, Overture; provisional until checked)",
 }
 
 

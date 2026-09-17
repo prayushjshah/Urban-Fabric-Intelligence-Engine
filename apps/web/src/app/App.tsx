@@ -6,6 +6,9 @@ import { NotFound } from './NotFound';
 import { ProjectsHome } from './ProjectsHome';
 import { journeyStore } from '@/journey/store';
 import { furthestStep } from '@/journey/machine';
+import { AreaReview } from '@/validate/AreaReview';
+import { QueuePage } from '@/validate/QueuePage';
+import { ValidateGate } from '@/validate/ValidateGate';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -26,6 +29,23 @@ const router = createBrowserRouter([
       { index: true, element: <ProjectsHome /> },
       { path: 'project/:projectId', element: <ProjectIndex /> },
       { path: 'project/:projectId/:step', element: <JourneyPage /> },
+      // Validation window (feature 002): role-gated; others see the not-found page.
+      {
+        path: 'validate',
+        element: (
+          <ValidateGate>
+            <QueuePage />
+          </ValidateGate>
+        ),
+      },
+      {
+        path: 'validate/areas/:areaVersionId',
+        element: (
+          <ValidateGate>
+            <AreaReview />
+          </ValidateGate>
+        ),
+      },
       { path: '*', element: <NotFound /> },
     ],
   },

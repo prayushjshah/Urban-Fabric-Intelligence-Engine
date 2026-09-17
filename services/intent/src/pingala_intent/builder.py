@@ -12,7 +12,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
-from pingala_schema import new_id
+from pingala_schema import UPS_VERSION, new_id
 from pingala_schema.factories import fid
 
 from pingala_intent.signals import BriefSignals
@@ -637,7 +637,7 @@ class Builder:
             "conflicts": [],
             "locks": [],
             "assumptions": list(s.notes),
-            "version_stamp": {"schema": "1.1.0", "intent_model": model_id},
+            "version_stamp": {"schema": UPS_VERSION, "intent_model": model_id},
         }
         return intent
 

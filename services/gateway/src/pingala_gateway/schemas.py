@@ -133,3 +133,7 @@ class DevTokenRequest(BaseModel):
     name: str | None = Field(default=None, max_length=200)
     org: str = Field(default="Dev Studio", min_length=1, max_length=200)
     role: Literal["owner", "editor", "viewer"] = "owner"
+    #: Development only: organisation capabilities granted on sign-in (feature 002).
+    capabilities: list[Literal["validator", "senior_validator", "data_admin"]] = Field(
+        default_factory=list, max_length=3
+    )

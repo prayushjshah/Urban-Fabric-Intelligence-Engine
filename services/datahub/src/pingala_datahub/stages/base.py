@@ -1,12 +1,15 @@
 """Stage contract shared by every collection stage (fast and heavy).
 
-A stage fetches ONE layer from ONE open source for ONE cell and returns immutable results. It must be:
-- idempotent: same (cell, source_version) ⇒ same checksum, and it may use a disk cache;
-- polite: respect ``rate_limit``; network code lives behind ``fetch`` so tests use recorded fixtures;
-- honest: estimated values are flagged, and missing data is returned as ``StageResult(missing=True)``,
-  never faked;
-- responsible: ``licence`` / ``terms_url`` / ``attribution`` must match a row in docs/data-sources.md;
-  imagery-derived stages set ``derived_only=True`` and never return images or personal data.
+A stage fetches ONE layer from ONE open source for ONE cell and returns immutable results.
+It must be:
+- idempotent: same (cell, source_version) => same checksum, and it may use a disk cache;
+- polite: respect ``rate_limit``; network code lives behind ``fetch`` so tests use recorded
+  fixtures;
+- honest: estimated values are flagged, and missing data is returned as
+  ``StageResult(missing=True)``, never faked;
+- responsible: ``licence`` / ``terms_url`` / ``attribution`` must match a row in
+  docs/data-sources.md (mirrored in services/datahub/sources.yaml); imagery-derived stages set
+  ``derived_only=True`` and never return images or personal data.
 """
 
 from __future__ import annotations
@@ -79,3 +82,9 @@ class Stage(ABC):
     @abstractmethod
     def run(self, cell: Cell, *, cache_dir: str, refresh: bool = False) -> StageResult:
         """Collect this stage's layer for one cell."""
+
+    def prefetch(  # noqa: B027 - optional hook with a no-op default
+        self, cells: list[Cell], *, cache_dir: str, refresh: bool = False
+    ) -> None:
+        """Optional: fetch several cells in one polite request before ``run`` is called per cell
+        (e.g. one bbox query for a whole on-demand area). Default: nothing to do."""

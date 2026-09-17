@@ -1,0 +1,8 @@
+{"type": "FeatureCollection", "features": [
+  {"type": "Feature", "properties": {"plan_name": "TEST DP 2017", "zone_code": "R1", "zone_name": "Residential", "sheet": "12", "status": "sanctioned", "remarks_private": "ignored"},
+   "geometry": {"type": "Polygon", "coordinates": [[[73.789, 19.994], [73.7935, 19.994], [73.7935, 20.001], [73.789, 20.001], [73.789, 19.994]]]}},
+  {"type": "Feature", "properties": {"plan_name": "TEST DP 2017", "reservation_code": "RS-45", "reservation_name": "Garden", "sheet": "12", "status": "sanctioned"},
+   "geometry": {"type": "Polygon", "coordinates": [[[73.7935, 19.996], [73.7945, 19.996], [73.7945, 19.997], [73.7935, 19.997], [73.7935, 19.996]]]}},
+  {"type": "Feature", "properties": {"zone_code": "C"},
+   "geometry": {"type": "Polygon", "coordinates": [[[73.791, 19.996], [73.792, 19.996], [73.792, 19.997], [73.791, 19.997], [73.791, 19.996]]]}}
+]}

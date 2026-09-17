@@ -58,6 +58,20 @@ def check_export_compliance(variant: dict[str, Any], bundle: dict[str, Any]) -> 
         raise InvariantViolation("Non-compliant variant exported as compliant")
 
 
+def has_provisional_data(obj: dict[str, Any]) -> bool:
+    """True when a variant (or anything with a ``version_stamp``) used provisional local data."""
+    versions = (obj.get("version_stamp") or {}).get("data_versions") or []
+    return any(str(v.get("version_id", "")).startswith("provisional:") for v in versions)
+
+
+def check_export_data_notice(variant: dict[str, Any], bundle: dict[str, Any]) -> None:
+    """RFC-0002: an export of a design made on provisional local data carries the notice."""
+    if has_provisional_data(variant) and not (
+        bundle.get("provisional_data") is True and bundle.get("data_notice")
+    ):
+        raise InvariantViolation("Export of a design on provisional local data has no data notice")
+
+
 def check_content_hash(variant: dict[str, Any]) -> None:
     """Invariant 4 (per object): stored content_hash matches geometry."""
     if variant["content_hash"] != content_hash(variant):

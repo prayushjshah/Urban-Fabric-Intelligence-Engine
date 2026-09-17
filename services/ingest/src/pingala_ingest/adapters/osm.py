@@ -246,8 +246,12 @@ class OsmOverpassAdapter(SourceAdapter):
         self.refresh = refresh
         self.query_timeout_s = query_timeout_s
 
+    def build_query(self, tile: Tile) -> str:
+        """Overpass QL for one (sub-)tile; subclasses may extend it (the cache key follows)."""
+        return build_query(tile, self.query_timeout_s)
+
     def _fetch_sub(self, parent: Tile, sub: Tile) -> CachedResponse:
-        query = build_query(sub, self.query_timeout_s)
+        query = self.build_query(sub)
         qh = query_hash(query)
         key = f"osm/{parent.key}/{sub.key}-{qh}.json"
         meta_key = f"osm/{parent.key}/{sub.key}-{qh}.meta.json"

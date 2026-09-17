@@ -1,5 +1,6 @@
 import { useEffect, useRef, type ComponentType } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router';
+import { DataNoticeHost } from '@/features/notices/DataNotice';
 import { isStep, resolveStep, type Step } from '@/journey/machine';
 import { journeyStore, sendJourney, useJourney } from '@/journey/store';
 import { DescribeStep } from '@/steps/DescribeStep';
@@ -58,5 +59,10 @@ export function JourneyPage() {
   if (!state) return null;
 
   const Surface = SURFACES[state.step];
-  return <Surface key={state.step} projectId={projectId} />;
+  return (
+    <>
+      <Surface key={state.step} projectId={projectId} />
+      <DataNoticeHost projectId={projectId} />
+    </>
+  );
 }

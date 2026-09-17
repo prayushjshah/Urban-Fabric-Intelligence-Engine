@@ -52,6 +52,20 @@ export type MetricValue1 = {
   [k: string]: unknown;
 };
 /**
+ * Data Hub grid cell (0.005 deg)
+ *
+ * This interface was referenced by `UPS`'s JSON-Schema
+ * via the `definition` "CellKey".
+ */
+export type CellKey = string;
+/**
+ * A merged library version (ULID) or provisional:<collection ULID>
+ *
+ * This interface was referenced by `UPS`'s JSON-Schema
+ * via the `definition` "DataVersionId".
+ */
+export type DataVersionId = string;
+/**
  * This interface was referenced by `UPS`'s JSON-Schema
  * via the `definition` "Metres".
  */
@@ -253,6 +267,18 @@ export interface VersionStamp {
   perception_model?: string;
   intent_model?: string;
   codepack?: string;
+  /**
+   * Local data versions the object was made with (RFC-0002)
+   */
+  data_versions?: DataVersion[];
+}
+/**
+ * This interface was referenced by `UPS`'s JSON-Schema
+ * via the `definition` "DataVersion".
+ */
+export interface DataVersion {
+  cell_key: CellKey;
+  version_id: DataVersionId;
 }
 /**
  * This interface was referenced by `UPS`'s JSON-Schema
@@ -467,6 +493,7 @@ export interface SiteContext {
     footprint: MultiPolygon;
     height_cap_m: number;
   };
+  local_data?: LocalData;
   status: "uploaded" | "repaired" | "awaiting_confirmation" | "confirmed" | "constrained";
 }
 /**
@@ -562,6 +589,23 @@ export interface HardConstraint {
 export interface PrecedentRef {
   sample_id: Id;
   weight: UnitScore;
+}
+/**
+ * Local city data the site and its surroundings use (RFC-0002)
+ *
+ * This interface was referenced by `UPS`'s JSON-Schema
+ * via the `definition` "LocalData".
+ */
+export interface LocalData {
+  status: "collecting" | "provisional" | "verified" | "returned_to_review" | "unavailable";
+  layers: {
+    layer: string;
+    status: "collecting" | "provisional" | "verified" | "returned_to_review" | "missing";
+    version_id?: DataVersionId;
+  }[];
+  cells?: DataVersion[];
+  collection_id?: Id;
+  notice?: string;
 }
 /**
  * This interface was referenced by `UPS`'s JSON-Schema
@@ -1098,6 +1142,14 @@ export interface ExportBundle {
   compliant: boolean;
   violation_label?: string;
   status: "queued" | "building" | "ready" | "failed";
+  /**
+   * Present (true) only when local data used is not yet professionally checked (RFC-0002)
+   */
+  provisional_data?: true;
+  /**
+   * Plain notice carried in the bundle and every file
+   */
+  data_notice?: string;
 }
 /**
  * This interface was referenced by `UPS`'s JSON-Schema

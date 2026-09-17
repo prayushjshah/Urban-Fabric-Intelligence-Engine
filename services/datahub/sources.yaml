@@ -1,0 +1,168 @@
+# Data Hub source register (machine-readable mirror of docs/data-sources.md, Constitution VIII).
+#
+# A stage may only run when its source_id has an entry here with licence, terms_url and
+# attribution filled in, and the entry (or the organisation's switch) is `enabled`.
+# Keep every row in step with the human register in docs/data-sources.md; the licence review there
+# wins. `verify: true` marks entries still awaiting legal review (usable internally, flagged in UI).
+#
+# status: enabled | paused   (paused sources are skipped with a logged reason)
+# `licence` must equal the stage class's `licence` exactly (checked before a stage runs and before
+# anything is stored); heavy-stage entries mirror services/datahub/src/pingala_datahub/stages/.
+version: 1
+updated: 2026-09-17
+sources:
+  osm_overpass:
+    name: OpenStreetMap via Overpass API (development)
+    layers: [streets, buildings, land_use, open_space, trees, pois, transit]
+    access_mode: official_api
+    licence: ODbL-1.0
+    terms_url: https://www.openstreetmap.org/copyright
+    attribution: © OpenStreetMap contributors
+    register_row: "OpenStreetMap via Overpass API (development tiles)"
+    status: enabled
+    rate_limit_setting: rate_osm_per_min
+    verify: false
+    notes: >-
+      Public Overpass for small on-demand cells only (one request at a time, >= 2 s apart, disk
+      cache). Production uses a self-hosted Overpass or planet extracts.
+  overture_buildings:
+    name: Overture Maps buildings theme (GeoParquet, bbox read)
+    layers: [buildings]
+    access_mode: bulk_download
+    licence: ODbL-1.0
+    terms_url: https://docs.overturemaps.org/attribution/
+    attribution: © OpenStreetMap contributors, Overture Maps Foundation
+    register_row: "Overture Maps"
+    status: enabled
+    rate_limit_setting: rate_overture_per_min
+    verify: true
+    notes: >-
+      Buildings theme contains OpenStreetMap data, so it is ODbL 1.0 (per Overture attribution
+      docs). Record the pinned release (OVERTURE_RELEASE) in every dataset.
+  ms_footprints:
+    name: "Microsoft Global ML Building Footprints"
+    layers: [buildings]
+    access_mode: bulk_download
+    licence: "CDLA-Permissive-2.0 (Microsoft Global ML Building Footprints; earlier releases ODbL 1.0)"
+    terms_url: "https://github.com/microsoft/GlobalMLBuildingFootprints"
+    attribution: "Microsoft Global ML Building Footprints (CDLA-Permissive-2.0)"
+    register_row: "Microsoft Global ML Building Footprints"
+    status: enabled
+    rate_limit_setting: rate_default_per_min
+    verify: false
+  google_open_buildings:
+    name: "Google Open Buildings v3"
+    layers: [buildings]
+    access_mode: bulk_download
+    licence: "CC BY 4.0 (Google Open Buildings v3; dual-licensed CC BY 4.0 or ODbL 1.0; CC BY 4.0 chosen)"
+    terms_url: "https://sites.research.google/gr/open-buildings/"
+    attribution: "Google Open Buildings v3 (Sirko et al. 2021), CC BY 4.0"
+    register_row: "Google Open Buildings v3"
+    status: enabled
+    rate_limit_setting: rate_default_per_min
+    verify: true
+  ghsl:
+    name: "GHSL built height and population (JRC)"
+    layers: [heights, population]
+    access_mode: bulk_download
+    licence: "CC BY 4.0 (European Commission JRC, GHSL open data)"
+    terms_url: "https://human-settlement.emergency.copernicus.eu/"
+    attribution: "European Commission, Joint Research Centre (JRC) — GHSL, CC BY 4.0"
+    register_row: "GHSL (JRC) — GHS-BUILT-H R2023A; GHSL (JRC) — GHS-POP R2023A"
+    status: enabled
+    rate_limit_setting: rate_default_per_min
+    verify: true
+  copernicus_dem:
+    name: "Copernicus DEM GLO-30"
+    layers: [terrain]
+    access_mode: bulk_download
+    licence: "Copernicus DEM GLO-30 Public licence (free of charge; ESA/Copernicus terms) — VERIFY at legal review"
+    terms_url: "https://dataspace.copernicus.eu/explore-data/data-collections/copernicus-contributing-missions/collections-description/COP-DEM"
+    attribution: "© DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved"
+    register_row: "Copernicus DEM GLO-30 Public"
+    status: enabled
+    rate_limit_setting: rate_default_per_min
+    verify: true
+  sentinel2:
+    name: "Sentinel-2 L2A via open STAC"
+    layers: [greenery]
+    access_mode: official_api
+    licence: "Copernicus Sentinel data terms (free, full and open access)"
+    terms_url: "https://sentinels.copernicus.eu/documents/247904/690755/Sentinel_Data_Legal_Notice"
+    attribution: "Contains modified Copernicus Sentinel data {year}"
+    register_row: "Sentinel-2 L2A (Copernicus) via Earth Search"
+    status: enabled
+    rate_limit_setting: rate_stac_per_min
+    derived_only: true
+    verify: false
+  climate_onebuilding:
+    name: "Climate.OneBuilding TMYx weather files"
+    layers: [climate]
+    access_mode: bulk_download
+    licence: "No open licence stated (site: 'Copyright Climate.OneBuilding, All Rights Reserved'); TMYx derived from NOAA ISD (public domain) and ERA5 — VERIFY at legal review"
+    terms_url: "https://climate.onebuilding.org/"
+    attribution: "Climate.OneBuilding.Org TMYx (Lawrie & Crawley 2022), from NOAA ISD and Copernicus ERA5 data"
+    register_row: "Climate.OneBuilding.Org TMYx"
+    status: paused
+    pause_reason: "No open licence stated (site says All Rights Reserved); owner requires open sources only — VERIFY at legal review."
+    rate_limit_setting: rate_default_per_min
+    verify: true
+  open_meteo_archive:
+    name: "Open-Meteo historical weather API"
+    layers: [climate]
+    access_mode: official_api
+    licence: "Data CC BY 4.0; free API restricted to non-commercial use (commercial use needs an Open-Meteo subscription) — VERIFY at legal review"
+    terms_url: "https://open-meteo.com/en/terms"
+    attribution: "Weather data by Open-Meteo.com (CC BY 4.0), based on ERA5 reanalysis (Copernicus)"
+    register_row: "Open-Meteo Historical Weather API (ERA5-based)"
+    status: paused
+    pause_reason: "Free API non-commercial; commercial subscription or ERA5 via Copernicus CDS required — VERIFY at legal review"
+    rate_limit_setting: rate_default_per_min
+    verify: true
+  worldpop:
+    name: "WorldPop population grids"
+    layers: [population]
+    access_mode: bulk_download
+    licence: "CC BY 4.0 (WorldPop)"
+    terms_url: "https://www.worldpop.org/sdi/introduction/"
+    attribution: "WorldPop (www.worldpop.org), University of Southampton — Global 100 m constrained population, CC BY 4.0"
+    register_row: "WorldPop"
+    status: enabled
+    rate_limit_setting: rate_default_per_min
+    verify: false
+  mapillary:
+    name: "Mapillary API (derived measurements only)"
+    layers: [imagery_measurements]
+    access_mode: official_api
+    licence: "CC BY-SA 4.0 (Mapillary imagery); API under Mapillary Terms of Use — commercial derived use VERIFY at legal review"
+    terms_url: "https://www.mapillary.com/terms"
+    attribution: "© Mapillary contributors, CC BY-SA 4.0"
+    register_row: "Mapillary"
+    status: enabled
+    rate_limit_setting: rate_mapillary_per_min
+    derived_only: true
+    verify: true
+  maharashtra_igr:
+    name: "Maharashtra IGR Annual Statement of Rates"
+    layers: [land_rates]
+    access_mode: bulk_download
+    licence: "Public government publication — VERIFY terms at legal review"
+    terms_url: "https://igrmaharashtra.gov.in/"
+    attribution: "Annual Statement of Rates, Department of Registration and Stamps, Government of Maharashtra"
+    register_row: "Maharashtra IGR — Annual Statement of Rates (ready reckoner)"
+    status: paused
+    pause_reason: "Terms not yet verified at legal review; collect only after review."
+    rate_limit_setting: rate_default_per_min
+    verify: true
+  dp_maps:
+    name: "Published Development Plan maps"
+    layers: [plan_zones]
+    access_mode: bulk_download
+    licence: "Public government publication — VERIFY terms at legal review"
+    terms_url: "https://mcgm.gov.in/"
+    attribution: "Development Plan, published by the planning authority named in the source record"
+    register_row: "Development Plan zones and reservations"
+    status: paused
+    pause_reason: "Terms not yet verified at legal review; collect only after review."
+    rate_limit_setting: rate_default_per_min
+    verify: true

@@ -11,6 +11,7 @@ import { BuildingMenu } from './refine/BuildingMenu';
 import { WhyDrawer } from './refine/WhyDrawer';
 import { HeadlineControls, type HeadlineKey } from './shared/HeadlineControls';
 import { headlineSentence, summaryNumbers } from './shared/labels';
+import { provisionalOf, useDataStatus } from '@/features/localData/queries';
 
 const errorText = (error: unknown, fallback: string) =>
   error instanceof ApiError ? error.problem.message : fallback;
@@ -36,6 +37,7 @@ export function RefineStep({ projectId }: StepProps) {
   const [status, setStatus] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [pillOpen, setPillOpen] = useDisclosure('refine.headline');
+  const dataStatus = useDataStatus(projectId);
 
   const closeMenu = useCallback(() => {
     setSelection((s) => (s ? { id: s.id, point: null } : s));
@@ -156,6 +158,12 @@ export function RefineStep({ projectId }: StepProps) {
               <dd>{n.value}</dd>
             </div>
           ))}
+          {provisionalOf(dataStatus.data) ? (
+            <div className="summary-strip__item summary-strip__item--note">
+              <dt>Local data</dt>
+              <dd>Provisional</dd>
+            </div>
+          ) : null}
           {violations > 0 ? (
             <div className="summary-strip__item summary-strip__item--warning">
               <dt>Rules</dt>

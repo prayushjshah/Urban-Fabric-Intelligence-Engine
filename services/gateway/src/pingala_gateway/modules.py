@@ -26,6 +26,7 @@ LABELS = {
     "intent": "design intent",
     "site": "site processing",
     "generator": "design generation",
+    "datahub": "local city data",
 }
 
 
@@ -67,6 +68,11 @@ def _mock_factories(settings: Settings) -> dict[str, Callable[[], Any]]:
 
         return create_app(stage_delay_s=delay)
 
+    def datahub() -> Any:
+        from pingala_datahub.mock import create_app
+
+        return create_app()
+
     return {
         "ingest": ingest,
         "fabric": fabric,
@@ -75,6 +81,7 @@ def _mock_factories(settings: Settings) -> dict[str, Callable[[], Any]]:
         "intent": intent,
         "site": site,
         "generator": generator,
+        "datahub": datahub,
     }
 
 
@@ -156,7 +163,11 @@ class ModuleRegistry:
                 )
                 self._clients[name] = ModuleClient(name, http, mocked=True)
             elif settings.module_url(name) == INPROCESS:
-                app = importlib.import_module(f"pingala_{name}.app").create_app()
+                module = importlib.import_module(f"pingala_{name}.app")
+                # A module that other in-process modules also call (the Data Hub) exposes one
+                # shared app per process, so every caller sees the same queue and database.
+                factory = getattr(module, "shared_app", None) or module.create_app
+                app = factory()
                 http = httpx.AsyncClient(
                     transport=httpx.ASGITransport(app=app),
                     base_url=f"http://{name}.local",

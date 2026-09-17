@@ -217,3 +217,254 @@ export class ApiError extends Error {
     this.status = status;
   }
 }
+
+// ---------------------------------------------------------------------------------------------
+// Feature 002: local data status for designers (contracts/datahub-api.md, "Gateway public
+// additions") and the validation window for validators (`/v1/validate/*`).
+
+/** Organisation capabilities (`GET /me/capabilities`). */
+export type Capability = 'validator' | 'senior_validator' | 'data_admin';
+
+/** What a designer is told about the local data under their site. */
+export type LocalDataStatusKind =
+  'none' | 'collecting' | 'provisional' | 'verified' | 'returned_to_review';
+
+export type LocalLayerStatus = 'collecting' | 'provisional' | 'verified' | 'missing';
+
+export interface LocalDataLayer {
+  layer: string;
+  /** Plain name, e.g. "Streets". */
+  label: string;
+  status: LocalLayerStatus;
+}
+
+export interface DataNoticeChange {
+  what: string;
+  old: string;
+  new: string;
+  /** What it affects on the site, e.g. "Permissible FSI". */
+  affects?: string;
+}
+
+export type DataNoticeKind =
+  | 'now_provisional'
+  | 'verified'
+  | 'verified_with_changes'
+  | 'returned_to_review'
+  | 'rolled_back'
+  | 'layer_missing';
+
+export interface DataNotice {
+  id: string;
+  kind: DataNoticeKind;
+  /** One plain sentence. */
+  summary: string;
+  /** Only the changes that affect the site (road width, zone, limits). */
+  changes: DataNoticeChange[];
+  created_at: string;
+  seen_at?: string | null;
+  site_id?: string;
+}
+
+export interface CollectionProgress {
+  id: string;
+  /** 0..1 */
+  progress: number;
+  /** Plain stage label, e.g. "Getting buildings…". */
+  label: string;
+}
+
+/** `GET /projects/{id}/data-status` (designer-facing summary only). */
+export interface DataStatus {
+  project_id: string;
+  status: LocalDataStatusKind;
+  layers: LocalDataLayer[];
+  notices: DataNotice[];
+  collection?: CollectionProgress | null;
+}
+
+/** `POST /sites/{id}/refresh-local-data`. */
+export interface LocalDataRefresh {
+  site_id: string;
+  summary: string;
+  /** New conflicts found on verified data, shown before regenerating. */
+  conflicts: { message: string }[];
+}
+
+export type ReviewLayer = 'streets' | 'buildings' | 'land_use' | 'code';
+
+export type AreaReviewStatus = 'awaiting_first_review' | 'awaiting_reviews' | 'returned' | 'merged';
+
+export interface ReviewPerson {
+  id: string;
+  name: string;
+}
+
+/** One row of `GET /validate/queue`. */
+export interface ReviewQueueArea {
+  area_version_id: string;
+  area_id: string;
+  name: string;
+  status: AreaReviewStatus;
+  flags_by_layer: Record<ReviewLayer, number>;
+  flags_total: number;
+  projects_waiting: number;
+  reviews_done: number;
+  reviews_required: number;
+  /** Reviewers who started or finished a review (at most `max_reviewers`). */
+  reviewers: number;
+  max_reviewers: number;
+  /** The caller started or finished a review of this area. */
+  mine: boolean;
+  /** The caller can review it now (not already reviewed, panel not full). */
+  can_review: boolean;
+  created_at: string;
+}
+
+export interface ReviewQueue {
+  areas: ReviewQueueArea[];
+}
+
+export interface AreaReview {
+  reviewer: ReviewPerson;
+  ordinal: number;
+  outcome: 'approved' | 'flagged' | null;
+  started_at: string;
+  completed_at: string | null;
+  notes?: string;
+}
+
+export interface AreaLayerState {
+  layer: ReviewLayer;
+  label: string;
+  /** The caller's own progress on this layer. */
+  review_state: 'not_started' | 'in_progress' | 'reviewed';
+  lease_holder: ReviewPerson | null;
+  lease_expires_at: string | null;
+  flags: number;
+  items: number;
+}
+
+/** How the caller relates to the area's review panel. */
+export type ReviewerRole =
+  'first_review' | 'later_review' | 'already_reviewed' | 'panel_full' | 'merged';
+
+export type LonLat = [number, number];
+export type ReviewGeometry =
+  | { type: 'LineString'; coordinates: LonLat[] }
+  | { type: 'Polygon'; coordinates: LonLat[][] }
+  | { type: 'Point'; coordinates: LonLat };
+
+/** `GET /validate/areas/{id}`. */
+export interface ReviewAreaDetail {
+  area_version_id: string;
+  area_id: string;
+  number: number;
+  name: string;
+  status: AreaReviewStatus;
+  required_reviews: number;
+  max_reviewers: number;
+  reviews: AreaReview[];
+  layers: AreaLayerState[];
+  my_role: ReviewerRole;
+  /** [minLon, minLat, maxLon, maxLat] */
+  bbox: [number, number, number, number];
+  boundary: { type: 'Polygon'; coordinates: LonLat[][] };
+  projects_waiting: number;
+}
+
+export interface QualityFlag {
+  kind: 'estimated' | 'missing' | 'conflict' | 'outlier' | 'sparse' | 'uncertain_jurisdiction';
+  severity: 'info' | 'warn' | 'high';
+  /** Plain language that says why. */
+  message: string;
+}
+
+export interface ItemValue {
+  /** Attribute name, e.g. `width_m`, `floors`, `zone`. */
+  key: string;
+  label: string;
+  value: number | string;
+  unit: 'm' | 'floors' | null;
+  estimated: boolean;
+  /** Allowed values for text attributes. */
+  options?: string[];
+}
+
+export interface ItemEvidence {
+  sources: { source: string; value: string; licence: string }[];
+  method?: string;
+  conflicting_values?: { source: string; value: string }[];
+  photos: { url: string; caption: string }[];
+}
+
+export interface ItemResolution {
+  action: 'accept' | 'correct' | 'reject';
+  by: ReviewPerson;
+  at: string;
+  value?: number | string;
+  reason?: string;
+}
+
+export interface ReviewItem {
+  id: string;
+  layer: ReviewLayer;
+  external_ref: string;
+  label: string;
+  /** Secondary plain detail, e.g. "Local street" or "about 22 m tall". */
+  detail?: string;
+  geometry: ReviewGeometry;
+  value: ItemValue;
+  flags: QualityFlag[];
+  evidence: ItemEvidence;
+  resolution: ItemResolution | null;
+}
+
+export interface ReviewItemsPage {
+  items: ReviewItem[];
+  next_cursor: string | null;
+}
+
+export interface ValidationActionInput {
+  layer: ReviewLayer;
+  item_ids: string[];
+  action: 'accept' | 'correct' | 'reject';
+  after?: Record<string, number | string>;
+  reason?: string;
+}
+
+export interface ReviewLease {
+  layer: ReviewLayer;
+  holder: ReviewPerson;
+  expires_at: string;
+}
+
+export interface ReviewSubmit {
+  outcome: 'approved' | 'flagged';
+  notes?: string;
+}
+
+export interface ReviewOutcome {
+  review: AreaReview;
+  status: AreaReviewStatus;
+  merged: boolean;
+  /** Plain sentence for the validator. */
+  message: string;
+}
+
+export interface AuditEntry {
+  id: string;
+  at: string;
+  actor: string;
+  /** Plain sentence, e.g. "Corrected the street width". */
+  action: string;
+  entity: string;
+  before?: string;
+  after?: string;
+  reason?: string;
+}
+
+export interface DataSettings {
+  required_reviews: number;
+  context_band_m: number;
+}

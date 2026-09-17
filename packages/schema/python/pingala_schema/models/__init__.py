@@ -256,16 +256,20 @@ class ParamEnum(BaseModel):
     locked: bool | None = False
 
 
-class VersionStamp(BaseModel):
+class DataVersion(BaseModel):
     model_config = ConfigDict(
         extra='forbid',
     )
-    schema_: str = Field(..., alias='schema', pattern='^\\d+\\.\\d+\\.\\d+$')
-    kernel: str | None = Field(None, pattern='^\\d+\\.\\d+\\.\\d+$')
-    analysis_catalogue: str | None = Field(None, pattern='^\\d+\\.\\d+\\.\\d+$')
-    perception_model: str | None = None
-    intent_model: str | None = None
-    codepack: str | None = None
+    cell_key: str = Field(
+        ...,
+        description='Data Hub grid cell (0.005 deg)',
+        pattern='^g5:-?[0-9]+:-?[0-9]+$',
+    )
+    version_id: str = Field(
+        ...,
+        description='A merged library version (ULID) or provisional:<collection ULID>',
+        pattern='^([0-9A-HJKMNP-TV-Z]{26}|provisional:[0-9A-HJKMNP-TV-Z]{26})$',
+    )
 
 
 class Kind(StrEnum):
@@ -1007,41 +1011,6 @@ class FeelTargets(BaseModel):
     liveliness: Liveliness
 
 
-class DesignIntent(BaseModel):
-    model_config = ConfigDict(
-        extra='forbid',
-    )
-    id: str = Field(..., description='ULID', pattern='^[0-9A-HJKMNP-TV-Z]{26}$')
-    project_id: str = Field(..., description='ULID', pattern='^[0-9A-HJKMNP-TV-Z]{26}$')
-    brief_id: str = Field(..., description='ULID', pattern='^[0-9A-HJKMNP-TV-Z]{26}$')
-    site_context_id: str = Field(
-        ..., description='ULID', pattern='^[0-9A-HJKMNP-TV-Z]{26}$'
-    )
-    parent_intent_id: str | None = Field(
-        None, description='ULID', pattern='^[0-9A-HJKMNP-TV-Z]{26}$'
-    )
-    diff: list[DiffItem] | None = None
-    change_summary: str | None = None
-    affected_stages: list[AffectedStage] | None = None
-    status: Status1
-    summary: str = Field(..., min_length=1)
-    headline: Headline
-    precedents: list[Precedent]
-    network: Network
-    mobility: Mobility
-    blocks: Blocks
-    massing: Massing
-    attractors: list[Attractor]
-    street_edge: StreetEdge
-    facade: Facade
-    open_space: OpenSpace
-    feel_targets: FeelTargets
-    conflicts: list[Conflict]
-    locks: list[Lock] | None = None
-    assumptions: list[str]
-    version_stamp: VersionStamp
-
-
 class Group(Enum):
     network = 'network'
     mobility = 'mobility'
@@ -1269,34 +1238,6 @@ class Reanalysis(BaseModel):
     )
 
 
-class DesignVariant(BaseModel):
-    model_config = ConfigDict(
-        extra='forbid',
-    )
-    id: str = Field(..., description='ULID', pattern='^[0-9A-HJKMNP-TV-Z]{26}$')
-    intent_id: str = Field(..., description='ULID', pattern='^[0-9A-HJKMNP-TV-Z]{26}$')
-    site_context_id: str = Field(
-        ..., description='ULID', pattern='^[0-9A-HJKMNP-TV-Z]{26}$'
-    )
-    seed: int = Field(..., ge=0, le=18446744073709551615)
-    version_stamp: VersionStamp
-    status: Status2
-    stage: int | None = Field(None, ge=0, le=8)
-    network: Network1
-    blocks: list[Block]
-    parcels: list[Parcel]
-    buildings: list[Building]
-    open_spaces: list[OpenSpace1]
-    attractors: list[Attractor1]
-    parking: Parking1
-    rules: list[GuidelineRule]
-    scores: Scores
-    metrics: Metrics
-    constraint_report: ConstraintReport
-    reanalysis: Reanalysis | None = None
-    content_hash: str = Field(..., pattern='^sha256:[0-9a-f]{64}$')
-
-
 class Code(StrEnum):
     UNSUPPORTED_SCHEMA_VERSION = 'UNSUPPORTED_SCHEMA_VERSION'
     VALIDATION_FAILED = 'VALIDATION_FAILED'
@@ -1369,6 +1310,15 @@ class ExportBundle(BaseModel):
     )
     violation_label: str | None = None
     status: Status3
+    provisional_data: Literal[True] | None = Field(
+        None,
+        description='Present (true) only when local data used is not yet professionally checked (RFC-0002)',
+    )
+    data_notice: str | None = Field(
+        None,
+        description='Plain notice carried in the bundle and every file',
+        min_length=1,
+    )
 
 
 class HeadlineMetric(BaseModel):
@@ -1413,32 +1363,50 @@ class Facade2(BaseModel):
     ground_floor_activity: float | None = Field(None, ge=0.0, le=1.0)
 
 
-class FeelVector(BaseModel):
-    model_config = ConfigDict(
-        extra='forbid',
-    )
-    subject_id: str = Field(..., description='ULID', pattern='^[0-9A-HJKMNP-TV-Z]{26}$')
-    scores: Scores1
-    facade: Facade2 | None = None
-    description: str = Field(..., min_length=1)
-    embedding: list[float] | None = None
-    confidence: float = Field(..., ge=0.0, le=1.0)
-    version_stamp: VersionStamp
-
-
 class Feature(RootModel[float]):
     root: float = Field(..., ge=0.0, le=1.0)
 
 
-class FormVector(BaseModel):
+class Status4(Enum):
+    collecting = 'collecting'
+    provisional = 'provisional'
+    verified = 'verified'
+    returned_to_review = 'returned_to_review'
+    unavailable = 'unavailable'
+
+
+class Status5(Enum):
+    collecting = 'collecting'
+    provisional = 'provisional'
+    verified = 'verified'
+    returned_to_review = 'returned_to_review'
+    missing = 'missing'
+
+
+class Layer(BaseModel):
     model_config = ConfigDict(
         extra='forbid',
     )
-    subject_id: str = Field(..., description='ULID', pattern='^[0-9A-HJKMNP-TV-Z]{26}$')
-    features: list[Feature] = Field(..., min_length=1)
-    feature_index_version: str = Field(..., pattern='^\\d+\\.\\d+\\.\\d+$')
-    estimated_mask: list[bool] | None = None
-    version_stamp: VersionStamp
+    layer: str = Field(..., min_length=1)
+    status: Status5
+    version_id: str | None = Field(
+        None,
+        description='A merged library version (ULID) or provisional:<collection ULID>',
+        pattern='^([0-9A-HJKMNP-TV-Z]{26}|provisional:[0-9A-HJKMNP-TV-Z]{26})$',
+    )
+
+
+class LocalData(BaseModel):
+    model_config = ConfigDict(
+        extra='forbid',
+    )
+    status: Status4
+    layers: list[Layer]
+    cells: list[DataVersion] | None = None
+    collection_id: str | None = Field(
+        None, description='ULID', pattern='^[0-9A-HJKMNP-TV-Z]{26}$'
+    )
+    notice: str | None = Field(None, min_length=1)
 
 
 class ProgramMix(BaseModel):
@@ -1616,7 +1584,7 @@ class BuildableEnvelope(BaseModel):
     height_cap_m: float = Field(..., gt=0.0)
 
 
-class Status4(Enum):
+class Status6(Enum):
     uploaded = 'uploaded'
     repaired = 'repaired'
     awaiting_confirmation = 'awaiting_confirmation'
@@ -1641,7 +1609,8 @@ class SiteContext(BaseModel):
     user_limits: UserLimits | None = None
     hard_constraints: list[HardConstraint]
     buildable_envelope: BuildableEnvelope | None = None
-    status: Status4
+    local_data: LocalData | None = None
+    status: Status6
 
 
 class Analysis(BaseModel):
@@ -1737,6 +1706,108 @@ class CitySample(BaseModel):
     datasets: list[DatasetRecord] = Field(..., min_length=1)
     coverage: Coverage
     status: Status
+
+
+class VersionStamp(BaseModel):
+    model_config = ConfigDict(
+        extra='forbid',
+    )
+    schema_: str = Field(..., alias='schema', pattern='^\\d+\\.\\d+\\.\\d+$')
+    kernel: str | None = Field(None, pattern='^\\d+\\.\\d+\\.\\d+$')
+    analysis_catalogue: str | None = Field(None, pattern='^\\d+\\.\\d+\\.\\d+$')
+    perception_model: str | None = None
+    intent_model: str | None = None
+    codepack: str | None = None
+    data_versions: list[DataVersion] | None = Field(
+        None, description='Local data versions the object was made with (RFC-0002)'
+    )
+
+
+class DesignIntent(BaseModel):
+    model_config = ConfigDict(
+        extra='forbid',
+    )
+    id: str = Field(..., description='ULID', pattern='^[0-9A-HJKMNP-TV-Z]{26}$')
+    project_id: str = Field(..., description='ULID', pattern='^[0-9A-HJKMNP-TV-Z]{26}$')
+    brief_id: str = Field(..., description='ULID', pattern='^[0-9A-HJKMNP-TV-Z]{26}$')
+    site_context_id: str = Field(
+        ..., description='ULID', pattern='^[0-9A-HJKMNP-TV-Z]{26}$'
+    )
+    parent_intent_id: str | None = Field(
+        None, description='ULID', pattern='^[0-9A-HJKMNP-TV-Z]{26}$'
+    )
+    diff: list[DiffItem] | None = None
+    change_summary: str | None = None
+    affected_stages: list[AffectedStage] | None = None
+    status: Status1
+    summary: str = Field(..., min_length=1)
+    headline: Headline
+    precedents: list[Precedent]
+    network: Network
+    mobility: Mobility
+    blocks: Blocks
+    massing: Massing
+    attractors: list[Attractor]
+    street_edge: StreetEdge
+    facade: Facade
+    open_space: OpenSpace
+    feel_targets: FeelTargets
+    conflicts: list[Conflict]
+    locks: list[Lock] | None = None
+    assumptions: list[str]
+    version_stamp: VersionStamp
+
+
+class DesignVariant(BaseModel):
+    model_config = ConfigDict(
+        extra='forbid',
+    )
+    id: str = Field(..., description='ULID', pattern='^[0-9A-HJKMNP-TV-Z]{26}$')
+    intent_id: str = Field(..., description='ULID', pattern='^[0-9A-HJKMNP-TV-Z]{26}$')
+    site_context_id: str = Field(
+        ..., description='ULID', pattern='^[0-9A-HJKMNP-TV-Z]{26}$'
+    )
+    seed: int = Field(..., ge=0, le=18446744073709551615)
+    version_stamp: VersionStamp
+    status: Status2
+    stage: int | None = Field(None, ge=0, le=8)
+    network: Network1
+    blocks: list[Block]
+    parcels: list[Parcel]
+    buildings: list[Building]
+    open_spaces: list[OpenSpace1]
+    attractors: list[Attractor1]
+    parking: Parking1
+    rules: list[GuidelineRule]
+    scores: Scores
+    metrics: Metrics
+    constraint_report: ConstraintReport
+    reanalysis: Reanalysis | None = None
+    content_hash: str = Field(..., pattern='^sha256:[0-9a-f]{64}$')
+
+
+class FeelVector(BaseModel):
+    model_config = ConfigDict(
+        extra='forbid',
+    )
+    subject_id: str = Field(..., description='ULID', pattern='^[0-9A-HJKMNP-TV-Z]{26}$')
+    scores: Scores1
+    facade: Facade2 | None = None
+    description: str = Field(..., min_length=1)
+    embedding: list[float] | None = None
+    confidence: float = Field(..., ge=0.0, le=1.0)
+    version_stamp: VersionStamp
+
+
+class FormVector(BaseModel):
+    model_config = ConfigDict(
+        extra='forbid',
+    )
+    subject_id: str = Field(..., description='ULID', pattern='^[0-9A-HJKMNP-TV-Z]{26}$')
+    features: list[Feature] = Field(..., min_length=1)
+    feature_index_version: str = Field(..., pattern='^\\d+\\.\\d+\\.\\d+$')
+    estimated_mask: list[bool] | None = None
+    version_stamp: VersionStamp
 
 
 class FabricFingerprint(BaseModel):

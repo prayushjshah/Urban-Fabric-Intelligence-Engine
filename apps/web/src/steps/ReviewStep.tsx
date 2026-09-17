@@ -11,6 +11,7 @@ import { PrecedentCards } from './review/PrecedentCards';
 import { RulesDrawer } from './review/RulesDrawer';
 import { CODE_PACK_SHORT, uncheckedSummary } from '@/journey/siteRules';
 import { codeCheckQuery } from './describe/siteRulesQueries';
+import { provisionalOf, useDataStatus } from '@/features/localData/queries';
 
 const errorText = (error: unknown, fallback: string) =>
   error instanceof ApiError ? error.problem.message : fallback;
@@ -19,7 +20,15 @@ const errorText = (error: unknown, fallback: string) =>
  * Default view: one quiet line about local rules (clashes count, or which code was checked) with a
  * single "Rules that apply" control. The details live in a one-click drawer.
  */
-function RulesBanner({ intent, site }: { intent: DesignIntent; site: SiteContext | null }) {
+function RulesBanner({
+  intent,
+  site,
+  provisional,
+}: {
+  intent: DesignIntent;
+  site: SiteContext | null;
+  provisional: boolean;
+}) {
   const [open, setOpen] = useState(false);
   const count = intent.conflicts.length;
   const pack = site?.code_pack;
@@ -27,7 +36,7 @@ function RulesBanner({ intent, site }: { intent: DesignIntent; site: SiteContext
     ...codeCheckQuery(site?.id ?? '', {}, site?.status ?? ''),
     enabled: !!site && !!pack && pack.id !== 'generic',
   });
-  if (count === 0 && !pack) return null;
+  if (count === 0 && !pack && !provisional) return null;
   const choices = intent.conflicts.filter((c) => c.resolution === 'needs_user_choice').length;
   const code = CODE_PACK_SHORT[pack?.id ?? ''] ?? 'your own limits';
   // Constitution V: a limit that could not be checked is never reported as "checked".
@@ -40,9 +49,13 @@ function RulesBanner({ intent, site }: { intent: DesignIntent; site: SiteContext
         : count > 0
           ? `${count} clash${count === 1 ? '' : 'es'} with local rules, already handled.`
           : `Checked against ${code}.`;
+  // Feature 002 (FR-022): mention provisional local data only when it applies.
+  const text = provisional ? `${label} Based on provisional local data.` : label;
   return (
-    <div className={`rules-banner${choices > 0 || unchecked ? ' rules-banner--attention' : ''}`}>
-      <p className="rules-banner__text">{label}</p>
+    <div
+      className={`rules-banner${choices > 0 || unchecked || provisional ? ' rules-banner--attention' : ''}`}
+    >
+      <p className="rules-banner__text">{text}</p>
       <Button variant="quiet" size="sm" onClick={() => setOpen(true)}>
         {pack ? 'Rules that apply' : 'See the clashes'}
       </Button>
@@ -109,6 +122,7 @@ export function ReviewStep({ projectId }: StepProps) {
   const [status, setStatus] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
+  const dataStatus = useDataStatus(projectId);
 
   if (!intent) return null;
 
@@ -205,7 +219,11 @@ export function ReviewStep({ projectId }: StepProps) {
       }
     >
       <div className="review">
-        <RulesBanner intent={intent} site={journey?.context.site ?? null} />
+        <RulesBanner
+          intent={intent}
+          site={journey?.context.site ?? null}
+          provisional={provisionalOf(dataStatus.data)}
+        />
         {error ? <ErrorNotice title="Something didn't update." message={error} /> : null}
 
         <section aria-labelledby="headline-title" className="review__headline">

@@ -1081,6 +1081,7 @@ dependencies = [
     { name = "pingala-knowledge" },
     { name = "pingala-schema" },
     { name = "pyproj" },
+    { name = "pyyaml" },
     { name = "shapely" },
     { name = "sqlalchemy" },
     { name = "uvicorn" },
@@ -1089,6 +1090,7 @@ dependencies = [
 [package.optional-dependencies]
 heavy = [
     { name = "duckdb" },
+    { name = "pyshp" },
     { name = "pystac-client" },
     { name = "rasterio" },
 ]
@@ -1105,7 +1107,9 @@ requires-dist = [
     { name = "pingala-knowledge", editable = "services/knowledge" },
     { name = "pingala-schema", editable = "packages/schema" },
     { name = "pyproj", specifier = ">=3.6" },
+    { name = "pyshp", marker = "extra == 'heavy'", specifier = ">=2.3" },
     { name = "pystac-client", marker = "extra == 'heavy'", specifier = ">=0.8" },
+    { name = "pyyaml", specifier = ">=6.0" },
     { name = "rasterio", marker = "extra == 'heavy'", specifier = ">=1.4" },
     { name = "shapely", specifier = ">=2.0" },
     { name = "sqlalchemy", specifier = ">=2.0" },
@@ -1145,6 +1149,7 @@ dependencies = [
     { name = "alembic" },
     { name = "fastapi" },
     { name = "pingala-common" },
+    { name = "pingala-datahub" },
     { name = "pingala-fabric" },
     { name = "pingala-generator" },
     { name = "pingala-ingest" },
@@ -1168,6 +1173,7 @@ requires-dist = [
     { name = "alembic", specifier = ">=1.14" },
     { name = "fastapi", specifier = ">=0.115" },
     { name = "pingala-common", editable = "libs/common" },
+    { name = "pingala-datahub", editable = "services/datahub" },
     { name = "pingala-fabric", editable = "services/fabric" },
     { name = "pingala-generator", editable = "services/generator" },
     { name = "pingala-ingest", editable = "services/ingest" },
@@ -1582,6 +1588,15 @@ wheels = [
     { url = "https://files.pythonhosted.org/packages/9a/8c/010481b3629eb70f8c8c433d706207b1ec91fdb76fc10cf4ec1d92f51bdd/pyproj-3.8.0-cp312-cp312-win32.whl", hash = "sha256:7914e83760284e4d8d3b6b2a6845c21270a07f214bfd89344d45f9ab63e1b4b5", size = 6295859, upload-time = "2026-09-05T20:03:24.738Z" },
     { url = "https://files.pythonhosted.org/packages/b7/d7/2c861a429581577a441e03020d27274812d7969748f5951d972f6e34597f/pyproj-3.8.0-cp312-cp312-win_amd64.whl", hash = "sha256:0556ce011e1530aea2084a12e39dc9c6ccd25a16c1db5457f39bf83161e7c301", size = 6714045, upload-time = "2026-09-05T20:03:26.863Z" },
     { url = "https://files.pythonhosted.org/packages/09/bb/2d1ff197922cfe106f204041503fb8039d2cee9c34c2a61a0b65f4121b4c/pyproj-3.8.0-cp312-cp312-win_arm64.whl", hash = "sha256:a792112106471f97c3f74b51639068388c9ad0605cc1ca100f11fd0bf47a004e", size = 6663720, upload-time = "2026-09-05T20:03:28.625Z" },
+]
+
+[[package]]
+name = "pyshp"
+version = "3.1.6"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/68/6e/f6f241fcb57f09c856ae78249d70cf31c576840218226ba7d88eda5ceab8/pyshp-3.1.6.tar.gz", hash = "sha256:4c4b5a4138815c93defd6ebe50bae885b7e58984f431cdb7bb5d00718ac71daf", size = 2227945, upload-time = "2026-07-25T16:53:12.324Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/ac/72/1f79dab76eb7651b5e3622a46b18a7f93f57c3a1317b712986c58810895e/pyshp-3.1.6-py3-none-any.whl", hash = "sha256:be8cd9436dcbde477c63ea789f7dcdea3af19f17ea84f2744bfc12efe9145d1e", size = 73744, upload-time = "2026-07-25T16:53:10.889Z" },
 ]
 
 [[package]]

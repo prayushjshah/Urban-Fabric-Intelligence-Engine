@@ -71,6 +71,32 @@ export const ROUTES: RouteCase[] = [
     },
   },
   { name: 'export', path: '/project/demo/export', budget: 4, primaries: 1, ready: primaryReady },
+  {
+    // contracts/ui-validation.md §B: queue budget 5 + chrome.
+    name: 'validation queue',
+    path: '/validate?as=validator-a',
+    budget: 5,
+    primaries: 1,
+    ready: async (page) => {
+      await expect(page.locator('.queue-row').first()).toBeVisible();
+      await primaryReady(page);
+    },
+  },
+  {
+    // contracts/ui-validation.md §B: area review budget 9 including map controls and chrome.
+    name: 'area review',
+    path: '/validate/areas/nashik-gangapur-v1?as=validator-a',
+    budget: 6,
+    primaries: 1,
+    ready: async (page) => {
+      await expect(page.getByRole('listbox', { name: /Streets items/ })).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Accept all unflagged' })).toBeVisible();
+      await expect(page.locator('.review-map[data-ready], .review-map__fallback')).toBeVisible({
+        timeout: 20_000,
+      });
+      await primaryReady(page);
+    },
+  },
 ];
 
 /**

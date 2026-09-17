@@ -48,6 +48,11 @@ select = ["E", "F", "I", "B", "UP", "SIM", "RUF"]
 # user-facing guideline sentences read better unwrapped
 "libs/kernel/src/pingala_kernel/rules.py" = ["E501", "RUF001"]
 "services/intent/src/pingala_intent/{builder,conflicts,signals,local_llm}.py" = ["E501"]
+# UPS package: dense fixture/factory tables and generator plumbing predate the 100-column rule;
+# fixture strings (e.g. "18–24 m") are data and must not be rewritten.
+"packages/schema/{python,scripts,tests}/**" = ["E501", "RUF001", "SIM114"]
+# generated Alembic migrations keep long CHECK constraint lines
+"services/datahub/src/pingala_datahub/migrations/versions/*.py" = ["E501"]
 
 [tool.mypy]
 python_version = "3.12"

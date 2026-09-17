@@ -2,6 +2,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { api, ApiError, type UserLimits } from '@/api';
 import { fixtures } from '@/api/fixtures';
+import { localDataKeys } from '@/features/localData/queries';
 import type { StepProps } from '@/app/JourneyPage';
 import { Chip, Disclosure, ErrorNotice, PrimaryButton, TextArea } from '@/design-system/components';
 import { canReadBrief } from '@/journey/machine';
@@ -13,6 +14,7 @@ import {
   siteRulesStore,
 } from '@/journey/siteRules';
 import { sendJourney, useJourney } from '@/journey/store';
+import { LocalDataStatus } from './describe/LocalDataStatus';
 import { MapDraw } from './describe/MapDraw';
 import { EXAMPLE_BRIEFS, isAcceptedFile, roadsFromFile } from './describe/boundary';
 import { SiteDropZone, SitePreview } from './describe/SiteInput';
@@ -90,6 +92,7 @@ export function DescribeStep({ projectId }: StepProps) {
         roads.length ? { adjacent_roads: roads } : undefined,
       );
       siteRulesStore.getState().reset(projectId, site.id);
+      void queryClient.invalidateQueries({ queryKey: localDataKeys.status(projectId) });
       setAcknowledged(false);
       sendJourney(projectId, { type: 'SITE_SET', site });
     } catch (error) {
@@ -110,6 +113,7 @@ export function DescribeStep({ projectId }: StepProps) {
     try {
       const site = await api.drawSite(projectId, polygon);
       siteRulesStore.getState().reset(projectId, site.id);
+      void queryClient.invalidateQueries({ queryKey: localDataKeys.status(projectId) });
       setAcknowledged(true);
       setDrawing(false);
       sendJourney(projectId, { type: 'SITE_SET', site });
@@ -200,6 +204,7 @@ export function DescribeStep({ projectId }: StepProps) {
             onAcknowledge={() => setAcknowledged(true)}
             onReplace={() => sendJourney(projectId, { type: 'SITE_CLEARED' })}
             rules={<SiteRules projectId={projectId} site={ctx.site} />}
+            status={<LocalDataStatus key={ctx.site.id} projectId={projectId} />}
           />
         ) : drawing ? (
           <MapDraw busy={siteBusy} onDone={handleDrawn} onCancel={() => setDrawing(false)} />

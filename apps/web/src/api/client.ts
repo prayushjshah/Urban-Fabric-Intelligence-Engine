@@ -1,9 +1,13 @@
 import type {
+  AuditEntry,
   Brief,
+  Capability,
   BriefCreate,
   CodeCheck,
   CodePack,
   ConstraintsInput,
+  DataSettings,
+  DataStatus,
   ConstraintsResult,
   DesignIntent,
   DesignVariant,
@@ -13,15 +17,24 @@ import type {
   GenerationRequest,
   IntentEdit,
   Job,
+  LocalDataRefresh,
   Polygon,
   PrecedentMatch,
   Project,
   ProjectCreate,
   ProjectEvent,
+  ReviewAreaDetail,
+  ReviewItemsPage,
+  ReviewLayer,
+  ReviewLease,
+  ReviewOutcome,
+  ReviewQueue,
+  ReviewSubmit,
   ShareLink,
   SiteContext,
   SiteOptions,
   SiteSuggestions,
+  ValidationActionInput,
 } from './types';
 
 /**
@@ -63,6 +76,30 @@ export interface PingalaApi {
   createShareLink(projectId: string): Promise<ShareLink>;
 
   searchPrecedents(query: string, k?: number): Promise<PrecedentMatch[]>;
+
+  // ---- Feature 002: local data (designers) ----
+
+  /** The caller's organisation capabilities (validator, senior_validator, data_admin). */
+  getCapabilities(): Promise<Capability[]>;
+  /** Local data status for the project's site, with collection progress while collecting. */
+  getDataStatus(projectId: string): Promise<DataStatus>;
+  markDataNoticeSeen(projectId: string, noticeId: string): Promise<void>;
+  /** Re-check the site's rules on verified data; nothing regenerates. */
+  refreshLocalData(siteId: string): Promise<LocalDataRefresh>;
+
+  // ---- Feature 002: validation window (validators) ----
+
+  reviewQueue(): Promise<ReviewQueue>;
+  reviewArea(areaVersionId: string): Promise<ReviewAreaDetail>;
+  claimLayer(areaVersionId: string, layer: ReviewLayer): Promise<ReviewLease>;
+  releaseLayer(areaVersionId: string, layer: ReviewLayer): Promise<void>;
+  layerItems(areaVersionId: string, layer: ReviewLayer): Promise<ReviewItemsPage>;
+  validationAction(areaVersionId: string, input: ValidationActionInput): Promise<void>;
+  completeLayer(areaVersionId: string, layer: ReviewLayer): Promise<void>;
+  submitReview(areaVersionId: string, input: ReviewSubmit): Promise<ReviewOutcome>;
+  areaHistory(areaVersionId: string): Promise<AuditEntry[]>;
+  getDataSettings(): Promise<DataSettings>;
+  updateDataSettings(patch: Partial<DataSettings>): Promise<DataSettings>;
 
   /** Subscribe to the project event stream. Returns an unsubscribe function. */
   subscribe(projectId: string, listener: (event: ProjectEvent) => void): () => void;

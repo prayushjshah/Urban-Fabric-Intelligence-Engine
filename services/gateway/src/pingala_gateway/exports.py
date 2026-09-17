@@ -5,6 +5,11 @@ GeoJSON is written for real. The other formats (3DM, IFC, DXF, glTF, OBJ, PDF bo
 ``simplifications`` so nobody mistakes a placeholder for a model.
 Hard-constraint rule (Principle V / invariant 3): a variant that failed its constraint report is
 only exported with ``allow_violations=true`` and is always labelled non-compliant.
+Provisional-data rule (feature 002, RFC-0002, FR-022/SC-002): a variant whose
+``version_stamp.data_versions`` includes provisional local data is exported with
+``provisional_data: true`` and a ``data_notice``, and the notice is written inside every file
+(GeoJSON top-level ``properties.data_notice``; the first line of text and placeholder files,
+including the guideline book).
 """
 
 from __future__ import annotations
@@ -15,7 +20,11 @@ from typing import Any
 from pingala_common.errors import PingalaError
 from pingala_common.storage import ObjectStorage
 from pingala_schema import iter_errors
-from pingala_schema.invariants import check_export_compliance
+from pingala_schema.invariants import (
+    check_export_compliance,
+    check_export_data_notice,
+    has_provisional_data,
+)
 
 FILE_NAMES = {
     "3dm": ("model.3dm", "application/octet-stream"),
@@ -29,6 +38,23 @@ FILE_NAMES = {
 }
 REAL_WRITERS = frozenset({"geojson"})
 ATTRIBUTION = "© OpenStreetMap contributors"
+DATA_NOTICE = (
+    "Based on provisional local data: the streets, buildings and land use around this site come "
+    "from open sources and have not yet been checked by a professional. Verify before relying on "
+    "them."
+)
+
+
+def data_notice(variant: dict[str, Any]) -> str | None:
+    """The plain notice every export of this variant must carry, or None for checked data."""
+    return DATA_NOTICE if has_provisional_data(variant) else None
+
+
+def _with_notice(bundle: dict[str, Any], notice: str | None) -> dict[str, Any]:
+    if notice:
+        bundle["provisional_data"] = True
+        bundle["data_notice"] = notice
+    return bundle
 
 
 def violation_message(variant: dict[str, Any]) -> str:
@@ -81,12 +107,31 @@ def variant_geojson(variant: dict[str, Any]) -> dict[str, Any]:
                 "properties": {"layer": "open_space", "id": space["id"]},
             }
         )
+    properties: dict[str, Any] = {
+        "attribution": ATTRIBUTION,
+        "content_hash": variant["content_hash"],
+    }
+    notice = data_notice(variant)
+    if notice:
+        properties["data_notice"] = notice
+        properties["data_versions"] = variant["version_stamp"]["data_versions"]
     return {
         "type": "FeatureCollection",
         "name": f"pingala-variant-{variant['id']}",
-        "properties": {"attribution": ATTRIBUTION, "content_hash": variant["content_hash"]},
+        "properties": properties,
         "features": features,
     }
+
+
+def placeholder_text(fmt: str, variant: dict[str, Any]) -> bytes:
+    notice = data_notice(variant)
+    lines = [
+        *([f"NOTICE: {notice}"] if notice else []),
+        f"Pingala placeholder {fmt} export for variant {variant['id']}.",
+        f"The {fmt} writer is not implemented yet; this file contains no geometry.",
+        f"Attribution: {ATTRIBUTION}",
+    ]
+    return ("\n".join(lines) + "\n").encode()
 
 
 def build_bundle(
@@ -103,10 +148,7 @@ def build_bundle(
         if fmt == "geojson":
             data = json.dumps(variant_geojson(variant), indent=2).encode()
         else:
-            data = (
-                f"Pingala placeholder {fmt} export for variant {variant['id']}.\n"
-                f"The {fmt} writer is not implemented yet; this file contains no geometry.\n"
-            ).encode()
+            data = placeholder_text(fmt, variant)
         key = f"exports/{export_id}/{name}"
         stored = storage.put_bytes(key, data, content_type)
         keys[fmt] = key
@@ -139,12 +181,14 @@ def build_bundle(
     if not passed:
         count = len(variant["constraint_report"]["violations"])
         bundle["violation_label"] = f"NOT COMPLIANT: breaks {count} hard constraint(s)"
+    _with_notice(bundle, data_notice(variant))
     errors = [e.message for e in iter_errors("ExportBundle", bundle)]
     if errors:
         raise PingalaError(
             "INTERNAL", "We couldn't package this export. Try again.", detail="; ".join(errors[:3])
         )
     check_export_compliance(variant, bundle)
+    check_export_data_notice(variant, bundle)
     return bundle, keys
 
 
@@ -162,4 +206,4 @@ def pending_bundle(export_id: str, variant: dict[str, Any], formats: list[str]) 
     if not bundle["compliant"]:
         count = len(variant["constraint_report"]["violations"])
         bundle["violation_label"] = f"NOT COMPLIANT: breaks {count} hard constraint(s)"
-    return bundle
+    return _with_notice(bundle, data_notice(variant))

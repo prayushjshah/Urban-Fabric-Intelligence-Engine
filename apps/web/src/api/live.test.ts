@@ -99,4 +99,51 @@ describe('live API', () => {
     await vi.advanceTimersByTimeAsync(3000);
     expect(events).toEqual(['job.progress:2', 'job.progress:8', 'job.succeeded:8']);
   });
+
+  it('calls the local data and validation routes of the gateway', async () => {
+    const calls: string[] = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: RequestInit) => {
+        if (url.endsWith('/dev/token')) return json({ access_token: 't' });
+        calls.push(`${init?.method ?? 'GET'} ${url.replace('http://gw/v1', '')}`);
+        if (url.endsWith('/me/capabilities')) return json({ capabilities: ['validator'] });
+        if (url.includes('/claim/')) return new Response(null, { status: 204 });
+        return json({});
+      }),
+    );
+    const api = createLiveApi('http://gw/v1');
+    expect(await api.getCapabilities()).toEqual(['validator']);
+    await api.getDataStatus('p 1');
+    await api.markDataNoticeSeen('p1', 'n1');
+    await api.refreshLocalData('s1');
+    await api.reviewQueue();
+    await api.reviewArea('a1');
+    await api.claimLayer('a1', 'streets');
+    await api.releaseLayer('a1', 'streets');
+    await api.layerItems('a1', 'buildings');
+    await api.validationAction('a1', { layer: 'streets', item_ids: ['x'], action: 'accept' });
+    await api.completeLayer('a1', 'streets');
+    await api.submitReview('a1', { outcome: 'approved' });
+    await api.areaHistory('a1');
+    await api.getDataSettings();
+    await api.updateDataSettings({ required_reviews: 3 });
+    expect(calls).toEqual([
+      'GET /me/capabilities',
+      'GET /projects/p%201/data-status',
+      'POST /projects/p1/data-notices/n1/seen',
+      'POST /sites/s1/refresh-local-data',
+      'GET /validate/queue',
+      'GET /validate/areas/a1',
+      'POST /validate/areas/a1/claim',
+      'DELETE /validate/areas/a1/claim/streets',
+      'GET /validate/areas/a1/layers/buildings/items?flagged_first=true',
+      'POST /validate/areas/a1/actions',
+      'POST /validate/areas/a1/layers/streets/complete',
+      'POST /validate/areas/a1/reviews',
+      'GET /validate/areas/a1/history',
+      'GET /validate/settings',
+      'PATCH /validate/settings',
+    ]);
+  });
 });

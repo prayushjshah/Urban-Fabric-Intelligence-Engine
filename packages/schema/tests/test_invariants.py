@@ -7,7 +7,6 @@ import json
 from pathlib import Path
 
 import pytest
-
 from pingala_schema import OBJECT_SCHEMAS, iter_errors
 from pingala_schema import factories as f
 from pingala_schema import invariants as inv
@@ -73,6 +72,33 @@ def test_invariant_3_non_compliant_variant_never_exported_as_compliant() -> None
         {"constraint_id": f.fid("hc"), "message": "FSI 2.7 exceeds 2.5", "actual": 2.7, "limit": 2.5}]}
     with pytest.raises(inv.InvariantViolation, match="Non-compliant"):
         inv.check_export_compliance(variant, bundle)
+
+
+def test_rfc0002_provisional_data_needs_export_notice() -> None:
+    variant = f.design_variant("GS-01", 42)
+    bundle = f.export_bundle("GS-01")
+    inv.check_export_data_notice(variant, bundle)  # no local data used: nothing to say
+    variant["version_stamp"]["data_versions"] = f.local_data()["cells"]
+    assert not list(iter_errors("DesignVariant", variant))
+    with pytest.raises(inv.InvariantViolation, match="no data notice"):
+        inv.check_export_data_notice(variant, bundle)
+    bundle.update(provisional_data=True, data_notice=f.PROVISIONAL_NOTICE)
+    assert not list(iter_errors("ExportBundle", bundle))
+    inv.check_export_data_notice(variant, bundle)
+    del bundle["data_notice"]
+    assert list(iter_errors("ExportBundle", bundle)), "schema requires the notice"
+
+
+def test_rfc0002_local_data_notice_required_unless_verified() -> None:
+    site = f.site_context("GS-03", "confirmed")
+    site["local_data"] = f.local_data("verified")
+    assert not list(iter_errors("SiteContext", site))
+    site["local_data"] = {k: v for k, v in f.local_data("unavailable").items() if k != "notice"}
+    assert list(iter_errors("SiteContext", site))
+    site["local_data"]["notice"] = "We couldn't get local data for this place."
+    assert not list(iter_errors("SiteContext", site))
+    site["local_data"]["cells"][0]["version_id"] = "provisional:not-a-ulid"
+    assert list(iter_errors("SiteContext", site))
 
 
 def test_invariant_4_same_seed_same_hash_different_seed_different_hash() -> None:

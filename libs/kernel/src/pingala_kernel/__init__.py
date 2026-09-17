@@ -47,15 +47,20 @@ def generate(
         run(ctx)
 
     m = evaluate.metrics(ctx)
+    stamp: dict[str, Any] = {
+        **intent.get("version_stamp", {"schema": "1.0.0"}),
+        "kernel": KERNEL_VERSION,
+    }
+    stamp.pop("data_versions", None)
+    pinned = rules.data_versions(site)  # the local data this design was made with (FR-024)
+    if pinned:
+        stamp["data_versions"] = pinned
     variant: dict[str, Any] = {
         "id": fid(f"variant:{intent['id']}:{site['id']}:{seed}"),
         "intent_id": intent["id"],
         "site_context_id": site["id"],
         "seed": seed,
-        "version_stamp": {
-            **intent.get("version_stamp", {"schema": "1.0.0"}),
-            "kernel": KERNEL_VERSION,
-        },
+        "version_stamp": stamp,
         "status": "ready",
         "stage": 8,
         "network": {"edges": [e.to_json() for e in ctx.state["edges"]]},

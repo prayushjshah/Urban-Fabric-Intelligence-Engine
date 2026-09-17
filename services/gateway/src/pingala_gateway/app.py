@@ -25,7 +25,7 @@ from sqlalchemy.engine import make_url
 from pingala_gateway.auth.tokens import issue_dev_token, verifier_from_settings
 from pingala_gateway.db.session import Database
 from pingala_gateway.modules import ModuleRegistry
-from pingala_gateway.routes import design, library, projects
+from pingala_gateway.routes import design, library, local_data, projects, validate
 from pingala_gateway.schemas import DevTokenRequest
 from pingala_gateway.state import GatewayState, StateDep
 
@@ -54,7 +54,12 @@ def _dev_router() -> APIRouter:
         if not state.settings.dev_auth_enabled:
             raise PingalaError("NOT_FOUND", "We couldn't find what you were looking for.")
         token = issue_dev_token(
-            state.settings, email=body.email, name=body.name, org=body.org, role=body.role
+            state.settings,
+            email=body.email,
+            name=body.name,
+            org=body.org,
+            role=body.role,
+            capabilities=body.capabilities,
         )
         return {
             "access_token": token,
@@ -119,7 +124,13 @@ def create_app(settings: Settings | None = None, database: Database | None = Non
             "dev_auth": settings.dev_auth_enabled,
         }
 
-    for router in (projects.router, design.router, library.router):
+    for router in (
+        projects.router,
+        design.router,
+        library.router,
+        local_data.router,
+        validate.router,
+    ):
         app.include_router(router, prefix=API_PREFIX)
     if settings.dev_auth_enabled:
         app.include_router(_dev_router(), prefix=API_PREFIX)

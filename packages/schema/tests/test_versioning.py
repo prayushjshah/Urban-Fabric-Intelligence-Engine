@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import pytest
-
 from pingala_schema import SchemaValidationError, make_envelope, negotiate_version
 from pingala_schema import factories as f
 from pingala_schema.envelope import UnsupportedSchemaVersion, open_envelope
@@ -23,7 +22,7 @@ def test_other_major_rejected_with_typed_code(version: str) -> None:
 
 def test_envelope_round_trip() -> None:
     env = make_envelope("DesignIntent", f.design_intent())
-    assert env["schema_version"] == "1.1.0"
+    assert env["schema_version"] == "1.2.0"
     assert open_envelope(env, "DesignIntent")["id"] == f.design_intent()["id"]
 
 

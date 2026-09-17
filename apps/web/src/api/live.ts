@@ -1,6 +1,13 @@
 import { currentUser } from '@/app/identity';
 import type { PingalaApi } from './client';
-import { ApiError, type Job, type Problem, type ProjectEvent, type SiteOptions } from './types';
+import {
+  ApiError,
+  type Capability,
+  type Job,
+  type Problem,
+  type ProjectEvent,
+  type SiteOptions,
+} from './types';
 
 /**
  * Fetch client for the real gateway (contracts/public-api.openapi.yaml).
@@ -39,6 +46,19 @@ const unreachable = () =>
 
 const TERMINAL = new Set(['succeeded', 'failed', 'cancelled']);
 
+const CAPABILITY_NAMES: readonly Capability[] = ['validator', 'senior_validator', 'data_admin'];
+
+/** `VITE_DEV_CAPABILITIES=validator,data_admin` grants capabilities on the development sign-in. */
+function devCapabilities(): Capability[] {
+  const raw = String(import.meta.env.VITE_DEV_CAPABILITIES ?? '');
+  return raw
+    .split(',')
+    .map((c) => c.trim())
+    .filter((c): c is Capability => (CAPABILITY_NAMES as readonly string[]).includes(c));
+}
+
+const enc = encodeURIComponent;
+
 export function createLiveApi(baseUrl: string): PingalaApi {
   const base = baseUrl.replace(/\/$/, '');
   let token: string | null = readToken();
@@ -54,6 +74,8 @@ export function createLiveApi(baseUrl: string): PingalaApi {
           email: currentUser.email,
           name: currentUser.name,
           org: currentUser.organisation,
+          // Development sign-in only: capabilities for the local preview's validation window.
+          ...(devCapabilities().length ? { capabilities: devCapabilities() } : {}),
         }),
       });
     } catch {
@@ -136,6 +158,9 @@ export function createLiveApi(baseUrl: string): PingalaApi {
       method: 'POST',
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
     });
+
+  const patch = <T>(path: string, body: unknown) =>
+    request<T>(path, { method: 'PATCH', body: JSON.stringify(body) });
 
   // ------------------------------------------------------------------------------------------
   // Job progress as project events (polling).
@@ -292,6 +317,31 @@ export function createLiveApi(baseUrl: string): PingalaApi {
       return { ...link, url: link.url.startsWith('/') ? `${origin}${link.url}` : link.url };
     },
     searchPrecedents: (query, k = 20) => post('/precedents/search', { query, k }),
+    getCapabilities: async () =>
+      (await request<{ capabilities: Capability[] }>('/me/capabilities')).capabilities,
+    getDataStatus: (projectId) => request(`/projects/${enc(projectId)}/data-status`),
+    markDataNoticeSeen: async (projectId, noticeId) => {
+      await post(`/projects/${enc(projectId)}/data-notices/${enc(noticeId)}/seen`);
+    },
+    refreshLocalData: (siteId) => post(`/sites/${enc(siteId)}/refresh-local-data`),
+    reviewQueue: () => request('/validate/queue'),
+    reviewArea: (id) => request(`/validate/areas/${enc(id)}`),
+    claimLayer: (id, layer) => post(`/validate/areas/${enc(id)}/claim`, { layer }),
+    releaseLayer: async (id, layer) => {
+      await request(`/validate/areas/${enc(id)}/claim/${layer}`, { method: 'DELETE' });
+    },
+    layerItems: (id, layer) =>
+      request(`/validate/areas/${enc(id)}/layers/${layer}/items?flagged_first=true`),
+    validationAction: async (id, input) => {
+      await post(`/validate/areas/${enc(id)}/actions`, input);
+    },
+    completeLayer: async (id, layer) => {
+      await post(`/validate/areas/${enc(id)}/layers/${layer}/complete`);
+    },
+    submitReview: (id, input) => post(`/validate/areas/${enc(id)}/reviews`, input),
+    areaHistory: (id) => request(`/validate/areas/${enc(id)}/history`),
+    getDataSettings: () => request('/validate/settings'),
+    updateDataSettings: (body) => patch('/validate/settings', body),
     subscribe: (projectId, listener) => {
       let set = listeners.get(projectId);
       if (!set) {

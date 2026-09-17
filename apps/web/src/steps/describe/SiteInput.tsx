@@ -128,12 +128,15 @@ export function SitePreview({
   onAcknowledge,
   onReplace,
   rules,
+  status,
 }: {
   site: SiteContext;
   acknowledged: boolean;
   onAcknowledge: () => void;
   onReplace: () => void;
   rules?: ReactNode;
+  /** Local data status chip, quietly under the site line (feature 002). */
+  status?: ReactNode;
 }) {
   const units = usePreferences((s) => s.units);
   const needsCheck = site.repairs.length > 0 && !acknowledged && !site.confirmed_by_user;
@@ -151,6 +154,7 @@ export function SitePreview({
           Site · {formatSiteArea(site.area_ha, units)}
           {road ? <span className="muted"> · {road}</span> : null}
         </p>
+        {status}
         {needsCheck ? (
           <>
             <p className="site-preview__note">
