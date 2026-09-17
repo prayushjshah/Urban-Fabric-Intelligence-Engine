@@ -46,6 +46,13 @@ CAD_FORMATS = {".dxf": "dxf", ".dwg": "dwg", ".3dm": "3dm"}
 
 CODEPACKS: list[dict[str, Any]] = [
     {
+        "id": "dcpr",
+        "version": "2034.2026-05",
+        "title": "Greater Mumbai DCPR 2034",
+        "required_inputs": ["area_type", "zone", "road_width_m"],
+        "zones": ["residential", "commercial", "industrial"],
+    },
+    {
         "id": "udcpr",
         "version": "2020.1",
         "title": "Maharashtra UDCPR 2020",
@@ -70,6 +77,10 @@ CODEPACKS: list[dict[str, Any]] = [
 
 #: Mock rule tables: kind -> (value, unit, clause). Real packs live in libs/codepacks (T0xx).
 CODE_TABLES: dict[str, dict[str, tuple[float, str, str]]] = {
+    "dcpr": {
+        "fsi_max": (2.4, "ratio", "Reg. 30(A), Table 12, column 7"),
+        "setback_front": (3.0, "m", "Mock value"),
+    },
     "udcpr": {
         "fsi_max": (2.5, "ratio", "Table 6-G (road width 18-24 m)"),
         "height_max": (70.0, "m", "Reg. 9.2"),
@@ -117,7 +128,7 @@ class ConfirmBody(BaseModel):
 
 
 class ConstraintsBody(BaseModel):
-    code_pack: Literal["udcpr", "gdcr", "generic"]
+    code_pack: Literal["dcpr", "udcpr", "gdcr", "generic"]
     zone: str | None = None
     user_limits: dict[str, Any] | None = None
     inputs: dict[str, Any] = Field(default_factory=dict)

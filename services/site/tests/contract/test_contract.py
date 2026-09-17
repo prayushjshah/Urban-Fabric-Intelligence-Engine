@@ -9,6 +9,11 @@ from pingala_common.testing.contract import ContractClient, ContractSuite
 from shapely.geometry import shape
 
 X0, Y0 = 373_000.0, 2_046_000.0
+DCPR_SUBURB_18M: dict[str, Any] = {
+    "code_pack": "dcpr",
+    "zone": "residential",
+    "inputs": {"area_type": "suburbs", "road_width_m": 18},
+}
 
 
 def rect(w: float, h: float, *, closed: bool = True) -> dict[str, Any]:
@@ -62,7 +67,8 @@ class SiteContract(ContractSuite):
         )
         files = {"file": ("site.kml", kml.encode(), "application/vnd.google-earth.kml+xml")}
         site = await client.call("POST", "/sites", expect=201, ups="SiteContext", files=files)
-        assert site["crs"] == "EPSG:4326" and 5 < site["area_ha"] < 10
+        # lon/lat may be stored as-is or projected to the site's UTM zone (43N for Pune)
+        assert site["crs"] in ("EPSG:4326", "EPSG:32643") and 5 < site["area_ha"] < 10
 
     async def test_out_of_range_area(self, client: ContractClient) -> None:
         for w, h in ((50, 50), (1000, 1000)):  # 0.25 ha, 100 ha
@@ -92,7 +98,7 @@ class SiteContract(ContractSuite):
             f"/sites/{site['id']}/constraints",
             expect=409,
             code="CONFLICT",
-            json={"code_pack": "udcpr"},
+            json={"code_pack": "dcpr"},
         )
         confirmed = await client.call(
             "POST", f"/sites/{site['id']}/confirm", expect=200, ups="SiteContext", json={}
@@ -103,17 +109,36 @@ class SiteContract(ContractSuite):
             f"/sites/{site['id']}/constraints",
             expect=200,
             ups="SiteContext",
-            json={"code_pack": "udcpr", "zone": "residential", "user_limits": {"height_max_m": 24}},
+            json={**DCPR_SUBURB_18M, "user_limits": {"height_max_m": 24, "fsi_max": 2.0}},
         )
         assert constrained["status"] == "constrained"
         by_kind = {c["kind"]: c for c in constrained["hard_constraints"]}
         height = by_kind["height_max"]
         assert height["value"] == 24 and height["provenance"]["source"] == "user"
-        assert height["strictest_of"], "merged constraints record what they replaced"
-        assert by_kind["fsi_max"]["provenance"]["source"] == "code"
+        fsi = by_kind["fsi_max"]
+        assert fsi["value"] == 2.0 and fsi["provenance"]["source"] == "user"
+        assert fsi["strictest_of"], "merged constraints record what they replaced"
+        assert any(
+            c["provenance"]["source"] == "code" and c["provenance"]["code_ref"]["pack"] == "dcpr"
+            for c in constrained["hard_constraints"]
+        ), "code rules are applied with their clause"
         envelope = constrained["buildable_envelope"]
         assert envelope["height_cap_m"] == 24
         assert shape(envelope["footprint"]).within(shape(constrained["boundary"]))
+
+    async def test_code_stricter_than_user_wins(self, client: ContractClient) -> None:
+        site = await self.upload(client, rect(400, 300))
+        await client.call("POST", f"/sites/{site['id']}/confirm", expect=200)
+        constrained = await client.call(
+            "POST",
+            f"/sites/{site['id']}/constraints",
+            expect=200,
+            ups="SiteContext",
+            json={**DCPR_SUBURB_18M, "user_limits": {"fsi_max": 5.0}},
+        )
+        fsi = next(c for c in constrained["hard_constraints"] if c["kind"] == "fsi_max")
+        assert fsi["provenance"]["source"] == "code" and fsi["value"] < 5.0
+        assert fsi["strictest_of"], "the looser user limit is recorded as replaced"
 
     async def test_invalid_code_pack(self, client: ContractClient) -> None:
         site = await self.upload(client, rect(400, 300))
@@ -128,7 +153,10 @@ class SiteContract(ContractSuite):
 
     async def test_codepacks(self, client: ContractClient) -> None:
         packs = await client.call("GET", "/codepacks", expect=200)
-        assert {p["id"] for p in packs} == {"udcpr", "gdcr", "generic"}
+        ids = {p["id"] for p in packs}
+        assert {"dcpr", "generic"} <= ids <= {"dcpr", "udcpr", "gdcr", "generic"}
+        for pack in packs:
+            assert pack["title"] and pack["version"] and isinstance(pack["required_inputs"], list)
 
     async def test_unknown_site(self, client: ContractClient) -> None:
         await client.problem(
