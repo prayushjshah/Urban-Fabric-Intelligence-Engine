@@ -247,12 +247,12 @@ npm run -w apps/web dev:live
 10. **Pricing, imagery, satellite and 3D-model sources are not acquired yet;** licence entries marked "VERIFY" need legal review.
 
 ### 8.4 Schema and contracts (RFCs pending)
-11. **Proposed UPS changes:**
-    - a `Brief` object
-    - `PrecedentMatch` and blend results
-    - `CitySample.layers`, source version and vectors provenance
-    - rule kind/clause fields on constraint violations
-    - a DatasetRecord source version
+11. **Proposed UPS changes** (draft RFCs, awaiting owner review):
+    - a `Brief` object: [RFC-0003](docs/rfcs/0003-brief-object.md)
+    - `PrecedentMatch` and blend results: [RFC-0004](docs/rfcs/0004-precedent-match-and-blend.md)
+    - `CitySample.layers`, source version and vectors provenance: [RFC-0005](docs/rfcs/0005-city-sample-layers-and-versions.md)
+    - rule kind/clause fields on constraint violations: [RFC-0006](docs/rfcs/0006-violation-rule-kind-and-clause.md)
+    - a DatasetRecord source version: [RFC-0005](docs/rfcs/0005-city-sample-layers-and-versions.md)
 12. **Public API docs** don't yet list the new site endpoints (code-check, suggestions, codepacks) or error responses.
 
 ### 8.5 Engineering hygiene
