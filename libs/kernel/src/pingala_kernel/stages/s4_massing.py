@@ -12,6 +12,7 @@ import math
 from dataclasses import dataclass, field
 from typing import Any
 
+from shapely import clip_by_rect
 from shapely.geometry import Polygon
 
 from pingala_kernel.core import (
@@ -90,12 +91,17 @@ def _trim_rear(
     """Reduce depth behind the street edge (keeping the full frontage) until area <= max_area."""
     if poly.area <= max_area:
         return poly
+    # Buffer only the road corridor near this plot: buffering the whole district's road union
+    # per iteration made this stage ~20x slower.
+    reach = setback + max_depth + 1.0
+    minx, miny, maxx, maxy = poly.bounds
+    local_roads = clip_by_rect(roads, minx - reach, miny - reach, maxx + reach, maxy + reach)
     lo, hi = 1.0, max_depth
     best: Polygon | None = None
-    for _ in range(16):
+    for _ in range(10):  # ~1.4 cm depth precision over a 14 m range
         mid = (lo + hi) / 2
         cand = max(
-            polygons(poly.intersection(roads.buffer(setback + mid))),
+            polygons(poly.intersection(local_roads.buffer(setback + mid, quad_segs=4))),
             key=lambda p: p.area,
             default=None,
         )

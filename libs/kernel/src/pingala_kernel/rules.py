@@ -41,7 +41,9 @@ def build(ctx: Ctx) -> list[dict[str, Any]]:
     for cls in classes:
         e = next(x for x in ctx.state["edges"] if x.cls == cls)
         widened = ctx.limits.road_width_min_m > float(pval(rows.get(cls), 0.0))
-        noun = {"lane": "Lanes", "pedestrian": "Pedestrian streets"}.get(cls, f"{cls.capitalize()} streets")
+        noun = {"lane": "Lanes", "pedestrian": "Pedestrian streets"}.get(
+            cls, f"{cls.capitalize()} streets"
+        )
         statement = f"{noun} are {_fmt(e.row_width)} m wide" + (
             f", with {_fmt(e.carriageway)} m for vehicles."
             if e.carriageway > 0

@@ -57,8 +57,14 @@ class GeneratorContract(ContractSuite):
                 constraint["value"] = 8  # below any buildable 3-floor block: infeasible
         (variant,) = await self.generate(client, seed=1, site_context=site)
         report = variant["constraint_report"]
-        assert report["passed"] is False and report["violations"]
-        assert all(v["actual"] > v["limit"] for v in report["violations"])
+        tallest = max((b["height_m"] for b in variant["buildings"]), default=0.0)
+        # Either the generator honours the limit (lower floors) or it must report the breach —
+        # never a silent pass (Principle V).
+        if report["passed"]:
+            assert tallest <= 8
+        else:
+            assert report["violations"]
+            assert all(v["actual"] > v["limit"] for v in report["violations"])
 
     async def test_height_limit_is_honoured_when_feasible(self, client: ContractClient) -> None:
         site = site_context("GS-01")

@@ -1016,7 +1016,9 @@ version = "0.1.0"
 source = { editable = "services/generator" }
 dependencies = [
     { name = "fastapi" },
+    { name = "httpx" },
     { name = "pingala-common" },
+    { name = "pingala-kernel" },
     { name = "pingala-schema" },
     { name = "uvicorn" },
 ]
@@ -1024,7 +1026,9 @@ dependencies = [
 [package.metadata]
 requires-dist = [
     { name = "fastapi", specifier = ">=0.115" },
+    { name = "httpx", specifier = ">=0.27" },
     { name = "pingala-common", editable = "libs/common" },
+    { name = "pingala-kernel", editable = "libs/kernel" },
     { name = "pingala-schema", editable = "packages/schema" },
     { name = "uvicorn", specifier = ">=0.32" },
 ]

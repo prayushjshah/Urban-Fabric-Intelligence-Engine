@@ -1,0 +1,135 @@
+"""M7 Generator service (T085): the real ``GenerateWorkflow`` over the own geometry kernel.
+
+Same HTTP contract as ``mock.py`` (contracts/module-interfaces.md M7), so the shared contract suite
+runs against both. Generation runs the eight kernel stages off the event loop and reports each
+stage's plain-language label as progress.
+
+Inputs are resolved in this order: inline ``intent`` / ``site_context`` in the request, then the
+upstream intent and site services (``INTENT_URL`` / ``SITE_URL``), then — in dev only, while those
+modules are mocked — the canonical GS-01 fixtures.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import copy
+from typing import Any
+
+import httpx
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
+from pingala_common.config import get_settings
+from pingala_common.errors import PingalaError, not_found
+from pingala_common.schemas import require_ups
+from pingala_common.service import add_job_routes, create_service_app, respond
+from pingala_common.workflows import LocalJobRunner, Progress
+from pingala_kernel import STAGES, generate
+from pingala_schema import factories
+
+from pingala_generator.mock import MAX_SEED, GenerationRequest, default_seed
+
+
+async def _fetch(module: str, path: str, object_type: str) -> dict[str, Any] | None:
+    base = get_settings().module_url(module)
+    if not base:
+        return None
+    async with httpx.AsyncClient(base_url=base, timeout=10.0) as client:
+        response = await client.get(path)
+    if response.status_code == 404:
+        return None
+    if response.status_code >= 400:
+        raise PingalaError(
+            "UPSTREAM_UNAVAILABLE",
+            f"The {module} service isn't responding right now. Try again in a moment.",
+            retryable=True,
+            detail=f"GET {path} -> {response.status_code}",
+        )
+    payload: dict[str, Any] = response.json()
+    require_ups(object_type, payload, module)
+    return payload
+
+
+def _dev_fixture(module: str, wanted_id: str, fixture: dict[str, Any]) -> dict[str, Any] | None:
+    settings = get_settings()
+    if settings.pingala_env == "production" or not settings.uses_mock(module):
+        return None
+    return fixture if fixture["id"] == wanted_id else None
+
+
+async def resolve_intent(body: GenerationRequest) -> dict[str, Any]:
+    intent = body.intent
+    if intent is None:
+        intent = await _fetch("intent", f"/intents/{body.intent_id}", "DesignIntent")
+    if intent is None:
+        intent = _dev_fixture(
+            "intent", body.intent_id, factories.design_intent("GS-01", "confirmed")
+        )
+    if intent is None:
+        raise not_found("design intent")
+    if intent.get("id") != body.intent_id:
+        raise PingalaError(
+            "VALIDATION_FAILED",
+            "The intent sent doesn't match intent_id. Send the matching intent.",
+        )
+    require_ups("DesignIntent", intent, "intent")
+    if intent.get("status") != "confirmed":
+        raise PingalaError(
+            "INTENT_NOT_CONFIRMED",
+            "Review and confirm the design intent before generating. Open the intent card and "
+            "choose Confirm.",
+        )
+    return intent
+
+
+async def resolve_site(body: GenerationRequest, intent: dict[str, Any]) -> dict[str, Any]:
+    site = body.site_context
+    site_id = body.site_context_id or (site or {}).get("id") or intent["site_context_id"]
+    if site is None:
+        site = await _fetch("site", f"/sites/{site_id}", "SiteContext")
+    if site is None:
+        site = _dev_fixture("site", site_id, factories.site_context("GS-01"))
+    if site is None:
+        raise not_found("site")
+    require_ups("SiteContext", site, "site_context")
+    return site
+
+
+def create_app() -> FastAPI:
+    app = create_service_app(
+        "generator", mock=False, description="Deterministic district generation (own kernel)."
+    )
+    runner = LocalJobRunner()
+    variants: dict[str, dict[str, Any]] = {}
+    add_job_routes(app, runner)
+
+    @app.post("/generations", status_code=202)
+    async def create_generation(body: GenerationRequest) -> dict[str, Any]:
+        for lock in body.locks:
+            require_ups("Lock", lock, "lock")
+        intent = copy.deepcopy(await resolve_intent(body))
+        site = await resolve_site(body, intent)
+        if body.locks:
+            known = {lk["id"] for lk in intent.get("locks", [])}
+            intent["locks"] = [
+                *intent.get("locks", []),
+                *(lk for lk in body.locks if lk["id"] not in known),
+            ]
+        base_seed = body.seed if body.seed is not None else default_seed(body.intent_id)
+        seeds = [(base_seed + i) % (MAX_SEED + 1) for i in range(body.n_variants)]
+
+        async def work(progress: Progress) -> None:
+            for seed in seeds:
+                variant = await asyncio.to_thread(generate, intent, site, seed, progress.stage)
+                variants[variant["id"]] = variant
+                progress.add_result(variant["id"])
+
+        return runner.submit("generation", work, stages=len(STAGES)).to_api()
+
+    @app.get("/variants/{variant_id}")
+    async def get_variant(variant_id: str, request: Request) -> JSONResponse:
+        variant = variants.get(variant_id)
+        if variant is None:
+            raise not_found("design variant")
+        return respond(request, "DesignVariant", variant)
+
+    return app

@@ -155,15 +155,15 @@ story label for team routing: {A} Data M1 · {B} Morphology M2 · {C} Perception
 - [X] T075 [US1] {G} Stage 1 access points + road hierarchy in `libs/kernel/pingala_kernel/stages/s1_network.py`
 - [X] T076 [US1] {G} Stage 2 attractors (location rules, influence fields) in `libs/kernel/pingala_kernel/stages/s2_attractors.py`
 - [X] T077 [US1] {G} Stage 3 blocks + parcel subdivision (offset/skeleton based) in `libs/kernel/pingala_kernel/stages/s3_parcels.py`
-- [ ] T078 [US1] {G} CGAL straight-skeleton + height-field nanobind extension in `libs/kernel/cpp/`
+- [ ] T078 [US1] {G} CGAL straight-skeleton + height-field nanobind extension in `libs/kernel/cpp/` _(not needed yet: pure-Python kernel runs 12 ha in ~0.6 s; revisit for CGAL roofs)_
 - [X] T079 [US1] {G} Stage 4 massing with attractor height fields + stepbacks in `libs/kernel/pingala_kernel/stages/s4_massing.py`
 - [X] T080 [US1] {G} Stage 5 street edge (build-to, setbacks, arcades, wall continuity) in `libs/kernel/pingala_kernel/stages/s5_street_edge.py`
 - [X] T081 [US1] {G} Stage 6 facade parameters (WWR by level, bays, base-middle-top) in `libs/kernel/pingala_kernel/stages/s6_facade.py`
 - [X] T082 [US1] {G} Stage 7 open space + NMT network in `libs/kernel/pingala_kernel/stages/s7_open_space.py`
 - [X] T083 [US1] {G} Stage 8 parking allocation in `libs/kernel/pingala_kernel/stages/s8_parking.py`
 - [X] T084 [US1] {G} GuidelineRule emission with provenance per stage in `libs/kernel/pingala_kernel/rules.py`
-- [ ] T085 [US1] {G} `GenerateWorkflow` (stages as activities, stage events with plain-language labels) in `services/generator/src/workflows/generate.py`
-- [ ] T086 [US1] {G} Variant metrics (FSI achieved, areas by use, open-space %) in `services/generator/src/metrics.py`
+- [X] T085 [US1] {G} `GenerateWorkflow` (stages as activities, stage events with plain-language labels) in `services/generator/src/workflows/generate.py` _(HTTP job API + in-process runner; Temporal activities pending infra)_
+- [X] T086 [US1] {G} Variant metrics (FSI achieved, areas by use, open-space %) in `services/generator/src/metrics.py`
 
 ### Outputs (M8 backend)
 

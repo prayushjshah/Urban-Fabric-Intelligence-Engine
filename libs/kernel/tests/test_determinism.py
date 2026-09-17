@@ -54,3 +54,13 @@ def test_any_seed_reproducible(intent: dict[str, Any], site: dict[str, Any], see
         generate(intent, site, seed=seed)["content_hash"]
         == generate(intent, site, seed=seed)["content_hash"]
     )
+
+
+def test_performance_budget_12ha(intent: dict[str, Any], site: dict[str, Any]) -> None:
+    """Guard against regressions: PRD gate is 25 ha < 90 s; chat edits need < 30 s end to end."""
+    import time
+
+    generate(intent, site, seed=1)  # warm caches
+    start = time.perf_counter()
+    generate(intent, site, seed=2)
+    assert time.perf_counter() - start < 5.0
