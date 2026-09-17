@@ -39,7 +39,13 @@ def test_placeholders_are_honest() -> None:
         assert "not implemented yet" in result.output
 
 
-def test_golden_run_without_benchmarks_explains() -> None:
+def test_golden_run_without_benchmarks_explains(monkeypatch: pytest.MonkeyPatch) -> None:
+    # `python -m pytest` puts the repo root on sys.path, where benchmarks/ is importable; simulate
+    # running outside the repo instead of depending on how pytest was launched.
+    def missing(name: str) -> None:
+        raise ModuleNotFoundError(name)
+
+    monkeypatch.setattr(cli.importlib, "import_module", missing)
     result = runner.invoke(cli.app, ["golden", "run"])
     assert result.exit_code == cli.NOT_IMPLEMENTED_EXIT
     assert "golden" in result.output
