@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schema.pingala.dev/ups/v1/errors.schema.json",
+  "title": "Problem",
+  "type": "object", "additionalProperties": false, "required": ["code", "message", "retryable"],
+  "properties": {
+    "code": {
+      "type": "string",
+      "enum": ["UNSUPPORTED_SCHEMA_VERSION", "VALIDATION_FAILED", "NOT_FOUND", "FORBIDDEN", "UNAUTHENTICATED", "CONFLICT", "INTENT_NOT_CONFIRMED", "SITE_OUT_OF_RANGE", "BOUNDARY_UNREADABLE", "CONSTRAINT_VIOLATION", "GENERATION_FAILED", "TIMEOUT", "UPSTREAM_UNAVAILABLE", "INTERNAL"]
+    },
+    "message": { "type": "string", "minLength": 1, "description": "Plain language: what happened and what to do" },
+    "detail": { "type": "string" },
+    "retryable": { "type": "boolean" }
+  }
+}

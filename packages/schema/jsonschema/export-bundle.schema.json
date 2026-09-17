@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schema.pingala.dev/ups/v1/export-bundle.schema.json",
+  "title": "ExportBundle",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "variant_id", "formats", "files", "attributions", "simplifications", "compliant", "status"],
+  "properties": {
+    "id": { "$ref": "common.schema.json#/$defs/Id" },
+    "variant_id": { "$ref": "common.schema.json#/$defs/Id" },
+    "formats": {
+      "type": "array", "minItems": 1, "uniqueItems": true,
+      "items": { "enum": ["3dm", "ifc", "dxf", "gltf", "obj", "geojson", "pdf_book", "xlsx"] }
+    },
+    "files": {
+      "type": "array",
+      "items": {
+        "type": "object", "additionalProperties": false, "required": ["format", "uri", "size_bytes", "checksum"],
+        "properties": {
+          "format": { "enum": ["3dm", "ifc", "dxf", "gltf", "obj", "geojson", "pdf_book", "xlsx"] },
+          "uri": { "type": "string", "minLength": 1 },
+          "size_bytes": { "type": "integer", "minimum": 0 },
+          "checksum": { "type": "string", "pattern": "^sha256:[0-9a-f]{64}$" }
+        }
+      }
+    },
+    "attributions": { "type": "array", "items": { "type": "string" } },
+    "simplifications": { "type": "array", "items": { "type": "string" } },
+    "compliant": { "type": "boolean", "description": "True only when the source variant passed all hard constraints" },
+    "violation_label": { "type": "string" },
+    "status": { "enum": ["queued", "building", "ready", "failed"] }
+  },
+  "if": { "properties": { "compliant": { "const": false } } },
+  "then": { "required": ["violation_label"] }
+}

@@ -1,0 +1,671 @@
+// GENERATED from packages/schema/jsonschema — do not edit. Run scripts/generate.py.
+syntax = "proto3";
+package pingala.ups.v1;
+import "google/protobuf/struct.proto";
+message Analysis {
+  string id = 1;
+  string version = 2;
+  string category = 3;
+  string title = 4;
+  repeated string inputs = 5;
+  string output_kind = 6;
+  string unit = 7;
+  AnalysisNormalisation normalisation = 8;
+  string cost_class = 9;
+}
+
+message AnalysisNormalisation {
+  string method = 1;
+  google.protobuf.Struct params = 2;
+}
+
+message CitySample {
+  string id = 1;
+  string name = 2;
+  string city = 3;
+  string country = 4;
+  string region = 5;
+  string climate_zone = 6;
+  repeated string era_tags = 7;
+  repeated string style_tags = 8;
+  Polygon tile = 9;
+  string local_crs = 10;
+  double area_ha = 11;
+  repeated DatasetRecord datasets = 12;
+  CitySampleCoverage coverage = 13;
+  string status = 14;
+}
+
+message CitySampleCoverage {
+  double height_pct = 1;
+  double imagery_pct = 2;
+  bool pricing_available = 3;
+  bool heights_estimated_flagged = 4;
+}
+
+message Conflict {
+  string id = 1;
+  string kind = 2;
+  string message = 3;
+  repeated string affected_params = 4;
+  string constraint_ref = 5;
+  string resolution = 6;
+  repeated ConflictOptions options = 7;
+}
+
+message ConflictOptions {
+  string label = 1;
+  repeated google.protobuf.Struct patch = 2;
+}
+
+message DatasetRecord {
+  string id = 1;
+  string source_id = 2;
+  string kind = 3;
+  string access_mode = 4;
+  string licence = 5;
+  string terms_url = 6;
+  string attribution = 7;
+  string acquired_at = 8;
+  string checksum = 9;
+  string storage_uri = 10;
+  bool derived_only = 11;
+}
+
+message DesignIntent {
+  string id = 1;
+  string project_id = 2;
+  string brief_id = 3;
+  string site_context_id = 4;
+  string parent_intent_id = 5;
+  repeated DesignIntentDiff diff = 6;
+  string change_summary = 7;
+  repeated int64 affected_stages = 8;
+  string status = 9;
+  string summary = 10;
+  DesignIntentHeadline headline = 11;
+  repeated DesignIntentPrecedents precedents = 12;
+  DesignIntentNetwork network = 13;
+  DesignIntentMobility mobility = 14;
+  DesignIntentBlocks blocks = 15;
+  DesignIntentMassing massing = 16;
+  repeated DesignIntentAttractors attractors = 17;
+  DesignIntentStreetEdge street_edge = 18;
+  DesignIntentFacade facade = 19;
+  DesignIntentOpenSpace open_space = 20;
+  DesignIntentFeelTargets feel_targets = 21;
+  repeated Conflict conflicts = 22;
+  repeated Lock locks = 23;
+  repeated string assumptions = 24;
+  VersionStamp version_stamp = 25;
+}
+
+message DesignIntentAttractors {
+  string id = 1;
+  string type = 2;
+  string location_rule = 3;
+  Point position = 4;
+  ParamNumber influence_radius = 5;
+  DesignIntentAttractorsFalloffCurve falloff_curve = 6;
+  Provenance provenance = 7;
+  bool locked = 8;
+}
+
+message DesignIntentAttractorsFalloffCurve {
+  string shape = 1;
+  google.protobuf.Struct params = 2;
+}
+
+message DesignIntentBlocks {
+  ParamNumber size_min = 1;
+  ParamNumber size_max = 2;
+  ParamNumber shape_irregularity = 3;
+  ParamNumber parcel_frontage = 4;
+  ParamNumber parcel_depth = 5;
+  ParamEnum grain = 6;
+  ParamNumber courtyard_presence = 7;
+}
+
+message DesignIntentDiff {
+  string op = 1;
+  string path = 2;
+  string from = 3;
+  google.protobuf.Value value = 4;
+}
+
+message DesignIntentFacade {
+  ParamNumber wwr_ground = 1;
+  ParamNumber wwr_middle = 2;
+  ParamNumber wwr_top = 3;
+  ParamNumber bay_width = 4;
+  ParamEnum vertical_rhythm = 5;
+  ParamNumber base_floors = 6;
+  ParamNumber top_floors = 7;
+  ParamEnum roof_form = 8;
+  repeated string material_palette = 9;
+}
+
+message DesignIntentFeelTargets {
+  ParamNumber enclosure = 1;
+  ParamNumber complexity = 2;
+  ParamNumber legibility = 3;
+  ParamNumber human_scale = 4;
+  ParamNumber transparency = 5;
+  ParamNumber liveliness = 6;
+}
+
+message DesignIntentHeadline {
+  ParamEnum density = 1;
+  ParamEnum height = 2;
+  ParamEnum street_character = 3;
+}
+
+message DesignIntentMassing {
+  ParamNumber fsi_target = 1;
+  ParamNumber ground_coverage = 2;
+  ParamNumber height_min = 3;
+  ParamNumber height_max = 4;
+  ParamNumber height_mean = 5;
+  ParamNumber height_variance = 6;
+  ParamEnum height_field_type = 7;
+  repeated DesignIntentMassingStepbackRules stepback_rules = 8;
+  ParamNumber building_depth = 9;
+}
+
+message DesignIntentMassingStepbackRules {
+  double above_m = 1;
+  double depth_m = 2;
+}
+
+message DesignIntentMobility {
+  ParamEnum car_access_level = 1;
+  ParamNumber one_way_ratio = 2;
+  ParamNumber pedestrian_only_share = 3;
+  ParamEnum cycle_network = 4;
+  ParamNumber transit_stops = 5;
+  DesignIntentMobilityParking parking = 6;
+}
+
+message DesignIntentMobilityParking {
+  ParamNumber ratio_per_100m2 = 1;
+  DesignIntentMobilityParkingTypeMix type_mix = 2;
+}
+
+message DesignIntentMobilityParkingTypeMix {
+  ParamNumber on_street = 1;
+  ParamNumber podium = 2;
+  ParamNumber basement = 3;
+}
+
+message DesignIntentNetwork {
+  ParamNumber hierarchy_levels = 1;
+  DesignIntentNetworkRowWidthByLevel row_width_by_level = 2;
+  DesignIntentNetworkCarriagewaySplit carriageway_split = 3;
+  ParamNumber intersection_spacing = 4;
+  ParamNumber block_perimeter_max = 5;
+  ParamNumber connectivity_index = 6;
+  ParamNumber organicness = 7;
+  ParamNumber dead_end_ratio = 8;
+}
+
+message DesignIntentNetworkCarriagewaySplit {
+  ParamNumber arterial = 1;
+  ParamNumber collector = 2;
+  ParamNumber local = 3;
+  ParamNumber lane = 4;
+  ParamNumber pedestrian = 5;
+}
+
+message DesignIntentNetworkRowWidthByLevel {
+  ParamNumber arterial = 1;
+  ParamNumber collector = 2;
+  ParamNumber local = 3;
+  ParamNumber lane = 4;
+  ParamNumber pedestrian = 5;
+}
+
+message DesignIntentOpenSpace {
+  ParamNumber ratio = 1;
+  repeated string hierarchy = 2;
+  ParamNumber tree_cover_target = 3;
+  ParamEnum nmt_network = 4;
+}
+
+message DesignIntentPrecedents {
+  string sample_id = 1;
+  string name = 2;
+  double similarity = 3;
+  double weight = 4;
+  bool locked = 5;
+}
+
+message DesignIntentStreetEdge {
+  ParamNumber wall_continuity = 1;
+  ParamNumber build_to_line = 2;
+  ParamNumber setback = 3;
+  ParamNumber hw_ratio = 4;
+  ParamEnum arcade = 5;
+  ParamNumber active_frontage_share = 6;
+}
+
+message DesignVariant {
+  string id = 1;
+  string intent_id = 2;
+  string site_context_id = 3;
+  int64 seed = 4;
+  VersionStamp version_stamp = 5;
+  string status = 6;
+  int64 stage = 7;
+  DesignVariantNetwork network = 8;
+  repeated DesignVariantBlocks blocks = 9;
+  repeated DesignVariantParcels parcels = 10;
+  repeated DesignVariantBuildings buildings = 11;
+  repeated DesignVariantOpenSpaces open_spaces = 12;
+  repeated DesignVariantAttractors attractors = 13;
+  DesignVariantParking parking = 14;
+  repeated GuidelineRule rules = 15;
+  DesignVariantScores scores = 16;
+  DesignVariantMetrics metrics = 17;
+  DesignVariantConstraintReport constraint_report = 18;
+  DesignVariantReanalysis reanalysis = 19;
+  string content_hash = 20;
+}
+
+message DesignVariantAttractors {
+  string id = 1;
+  string type = 2;
+  Point position = 3;
+  bool locked = 4;
+}
+
+message DesignVariantBlocks {
+  string id = 1;
+  Polygon geometry = 2;
+  bool courtyard = 3;
+}
+
+message DesignVariantBuildings {
+  string id = 1;
+  string parcel_id = 2;
+  Polygon footprint = 3;
+  double height_m = 4;
+  int64 floors = 5;
+  string use = 6;
+  repeated DesignVariantBuildingsStepbacks stepbacks = 7;
+  bool arcade = 8;
+  DesignVariantBuildingsFacade facade = 9;
+  repeated string rule_refs = 10;
+}
+
+message DesignVariantBuildingsFacade {
+  double wwr_ground = 1;
+  double wwr_middle = 2;
+  double wwr_top = 3;
+  double bay_width_m = 4;
+  int64 base_floors = 5;
+  int64 top_floors = 6;
+  string roof_form = 7;
+}
+
+message DesignVariantBuildingsStepbacks {
+  double above_m = 1;
+  double depth_m = 2;
+}
+
+message DesignVariantConstraintReport {
+  bool passed = 1;
+  repeated DesignVariantConstraintReportViolations violations = 2;
+}
+
+message DesignVariantConstraintReportViolations {
+  string constraint_id = 1;
+  string message = 2;
+  double actual = 3;
+  double limit = 4;
+  repeated string element_ids = 5;
+}
+
+message DesignVariantMetrics {
+  double fsi_achieved = 1;
+  double built_area_m2 = 2;
+  google.protobuf.Struct built_area_by_use = 3;
+  double open_space_ratio = 4;
+  int64 parking_provided = 5;
+  google.protobuf.Struct block_metrics = 6;
+}
+
+message DesignVariantNetwork {
+  repeated DesignVariantNetworkEdges edges = 1;
+}
+
+message DesignVariantNetworkEdges {
+  string id = 1;
+  LineString geometry = 2;
+  string class = 3;
+  double row_width_m = 4;
+  double carriageway_m = 5;
+  double footpath_m = 6;
+  bool one_way = 7;
+  bool locked = 8;
+  repeated string rule_refs = 9;
+}
+
+message DesignVariantOpenSpaces {
+  string id = 1;
+  Polygon geometry = 2;
+  string kind = 3;
+}
+
+message DesignVariantParcels {
+  string id = 1;
+  string block_id = 2;
+  Polygon geometry = 3;
+  double frontage_m = 4;
+  double depth_m = 5;
+}
+
+message DesignVariantParking {
+  int64 on_street = 1;
+  int64 podium = 2;
+  int64 basement = 3;
+}
+
+message DesignVariantReanalysis {
+  string form_vector_id = 1;
+  string feel_vector_id = 2;
+}
+
+message DesignVariantScores {
+  double yield = 1;
+  double walkability = 2;
+  double character_match = 3;
+  double daylight_proxy = 4;
+  double overall = 5;
+}
+
+message Envelope {
+  string schema_version = 1;
+  string object_type = 2;
+  string id = 3;
+  string created_at = 4;
+  string trace_id = 5;
+  google.protobuf.Struct payload = 6;
+}
+
+message ExportBundle {
+  string id = 1;
+  string variant_id = 2;
+  repeated string formats = 3;
+  repeated ExportBundleFiles files = 4;
+  repeated string attributions = 5;
+  repeated string simplifications = 6;
+  bool compliant = 7;
+  string violation_label = 8;
+  string status = 9;
+}
+
+message ExportBundleFiles {
+  string format = 1;
+  string uri = 2;
+  int64 size_bytes = 3;
+  string checksum = 4;
+}
+
+message FabricFingerprint {
+  string subject_id = 1;
+  string name = 2;
+  repeated FabricFingerprintHeadlineMetrics headline_metrics = 3;
+  google.protobuf.Struct groups = 4;
+  FormVector form = 5;
+  FeelVector feel = 6;
+}
+
+message FabricFingerprintHeadlineMetrics {
+  string analysis_id = 1;
+  string label = 2;
+  double value = 3;
+  string unit = 4;
+  bool estimated = 5;
+}
+
+message FeelVector {
+  string subject_id = 1;
+  FeelVectorScores scores = 2;
+  FeelVectorFacade facade = 3;
+  string description = 4;
+  repeated double embedding = 5;
+  double confidence = 6;
+  VersionStamp version_stamp = 7;
+}
+
+message FeelVectorFacade {
+  repeated double wwr_by_level = 1;
+  double bay_width = 2;
+  string rhythm = 3;
+  repeated string materials = 4;
+  double ground_floor_activity = 5;
+}
+
+message FeelVectorScores {
+  double enclosure = 1;
+  double complexity = 2;
+  double legibility = 3;
+  double human_scale = 4;
+  double transparency = 5;
+  double imageability = 6;
+  double safety = 7;
+  double liveliness = 8;
+}
+
+message FormVector {
+  string subject_id = 1;
+  repeated double features = 2;
+  string feature_index_version = 3;
+  repeated bool estimated_mask = 4;
+  VersionStamp version_stamp = 5;
+}
+
+message GuidelineRule {
+  string id = 1;
+  string group = 2;
+  string statement = 3;
+  google.protobuf.Struct diagram_spec = 4;
+  string rationale = 5;
+  Provenance provenance = 6;
+  repeated string applies_to = 7;
+}
+
+message HardConstraint {
+  string id = 1;
+  string kind = 2;
+  double value = 3;
+  string unit = 4;
+  HardConstraintAppliesTo applies_to = 5;
+  Provenance provenance = 6;
+  repeated string strictest_of = 7;
+}
+
+message HardConstraintAppliesTo {
+  string scope = 1;
+  google.protobuf.Value geometry = 2;
+  string road_class = 3;
+  string use = 4;
+}
+
+message LineString {
+  string type = 1;
+  repeated double coordinates = 2;
+}
+
+message Lock {
+  string id = 1;
+  string kind = 2;
+  google.protobuf.Value geometry = 3;
+  google.protobuf.Struct values = 4;
+  string created_by = 5;
+}
+
+message MetricValue {
+  string subject_id = 1;
+  string analysis_id = 2;
+  string analysis_version = 3;
+  double scalar = 4;
+  MetricValueDistribution distribution = 5;
+  string raster_uri = 6;
+  bool estimated = 7;
+  double confidence = 8;
+}
+
+message MetricValueDistribution {
+  repeated double bin_edges = 1;
+  repeated double counts = 2;
+}
+
+message MultiPolygon {
+  string type = 1;
+  repeated double coordinates = 2;
+}
+
+message ParamEnum {
+  string value = 1;
+  Provenance provenance = 2;
+  bool locked = 3;
+}
+
+message ParamNumber {
+  double value = 1;
+  double min = 2;
+  double max = 3;
+  string unit = 4;
+  Provenance provenance = 5;
+  bool locked = 6;
+}
+
+message Point {
+  string type = 1;
+  repeated double coordinates = 2;
+}
+
+message Polygon {
+  string type = 1;
+  repeated double coordinates = 2;
+}
+
+message PrecedentRef {
+  string sample_id = 1;
+  double weight = 2;
+}
+
+message Problem {
+  string code = 1;
+  string message = 2;
+  string detail = 3;
+  bool retryable = 4;
+}
+
+message Provenance {
+  string source = 1;
+  repeated PrecedentRef precedent_refs = 2;
+  ProvenanceCodeRef code_ref = 3;
+  ProvenanceUserRef user_ref = 4;
+  string note = 5;
+}
+
+message ProvenanceCodeRef {
+  string pack = 1;
+  string clause = 2;
+}
+
+message ProvenanceUserRef {
+  string user_id = 1;
+  string edit_id = 2;
+}
+
+message SiteContext {
+  string id = 1;
+  string project_id = 2;
+  SiteContextSourceFile source_file = 3;
+  google.protobuf.Value boundary = 4;
+  string crs = 5;
+  double area_ha = 6;
+  repeated SiteContextRepairs repairs = 7;
+  bool confirmed_by_user = 8;
+  SiteContextContext context = 9;
+  SiteContextCodePack code_pack = 10;
+  UserLimits user_limits = 11;
+  repeated HardConstraint hard_constraints = 12;
+  SiteContextBuildableEnvelope buildable_envelope = 13;
+  string status = 14;
+}
+
+message SiteContextBuildableEnvelope {
+  MultiPolygon footprint = 1;
+  double height_cap_m = 2;
+}
+
+message SiteContextCodePack {
+  string id = 1;
+  string version = 2;
+  string zone = 3;
+  google.protobuf.Struct inputs = 4;
+}
+
+message SiteContextContext {
+  repeated SiteContextContextAdjacentRoads adjacent_roads = 1;
+  repeated Point access_points = 2;
+  repeated SiteContextContextNeighbours neighbours = 3;
+  repeated Point trees = 4;
+  google.protobuf.ListValue easements = 5;
+}
+
+message SiteContextContextAdjacentRoads {
+  LineString geometry = 1;
+  double width_m = 2;
+  bool width_estimated = 3;
+  string class = 4;
+  string name = 5;
+}
+
+message SiteContextContextNeighbours {
+  Polygon footprint = 1;
+  double height_m = 2;
+  bool height_estimated = 3;
+}
+
+message SiteContextRepairs {
+  string type = 1;
+  string description = 2;
+}
+
+message SiteContextSourceFile {
+  string format = 1;
+  string uri = 2;
+  string checksum = 3;
+}
+
+message UserLimits {
+  double fsi_max = 1;
+  double height_max_m = 2;
+  double setback_front_m = 3;
+  double setback_side_m = 4;
+  double setback_rear_m = 5;
+  double ground_coverage_max = 6;
+  double parking_min_per_100m2 = 7;
+  UserLimitsProgramMix program_mix = 8;
+}
+
+message UserLimitsProgramMix {
+  double residential = 1;
+  double commercial = 2;
+  double civic = 3;
+  double mixed = 4;
+}
+
+message VersionStamp {
+  string schema = 1;
+  string kernel = 2;
+  string analysis_catalogue = 3;
+  string perception_model = 4;
+  string intent_model = 5;
+  string codepack = 6;
+}

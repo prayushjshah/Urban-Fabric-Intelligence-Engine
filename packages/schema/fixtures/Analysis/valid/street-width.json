@@ -1,0 +1,19 @@
+{
+  "id": "form.street.median_width",
+  "version": "0.1.0",
+  "category": "form",
+  "title": "Mean block area",
+  "inputs": [
+    "blocks"
+  ],
+  "output_kind": "scalar",
+  "unit": "m",
+  "normalisation": {
+    "method": "log_minmax",
+    "params": {
+      "min": 100,
+      "max": 100000
+    }
+  },
+  "cost_class": "cpu_light"
+}

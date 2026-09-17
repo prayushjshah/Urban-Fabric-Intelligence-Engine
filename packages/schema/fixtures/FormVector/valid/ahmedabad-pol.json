@@ -1,0 +1,48 @@
+{
+  "subject_id": "02YQ8835KKA5BR2E4Y1EYV34BR",
+  "features": [
+    0.2036,
+    0.3392,
+    0.6514,
+    0.8569,
+    0.9429,
+    0.7252,
+    0.2534,
+    0.2928,
+    0.982,
+    0.0171,
+    0.589,
+    0.7888,
+    0.7132,
+    0.5726,
+    0.7631,
+    0.1008
+  ],
+  "feature_index_version": "0.1.0",
+  "estimated_mask": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+  ],
+  "version_stamp": {
+    "schema": "1.0.0",
+    "kernel": "0.1.0",
+    "analysis_catalogue": "0.1.0",
+    "perception_model": "mock",
+    "intent_model": "mock",
+    "codepack": "udcpr-2020.1"
+  }
+}

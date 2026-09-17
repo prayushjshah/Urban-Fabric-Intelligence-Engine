@@ -1,0 +1,118 @@
+{
+  "id": "7TT8R336X6DPZW501AZ1MC6PPC",
+  "project_id": "1AFPPM38182SX2RS76QGAGZDPD",
+  "source_file": {
+    "format": "dxf",
+    "uri": "s3://pingala/uploads/GS-02/boundary.dxf",
+    "checksum": "sha256:ea35098f974d350655b056269beba7351f6d0fd8f65042980505f2fbf80f9058"
+  },
+  "boundary": {
+    "type": "Polygon",
+    "coordinates": [
+      [
+        [
+          373000.0,
+          2046000.0
+        ],
+        [
+          373400.0,
+          2046000.0
+        ],
+        [
+          373400.0,
+          2046300.0
+        ],
+        [
+          373000.0,
+          2046300.0
+        ],
+        [
+          373000.0,
+          2046000.0
+        ]
+      ]
+    ]
+  },
+  "crs": "EPSG:32643",
+  "area_ha": 12.0,
+  "repairs": [
+    {
+      "type": "closed_ring",
+      "description": "Closed a 0.4 m gap at the north-east corner."
+    }
+  ],
+  "confirmed_by_user": false,
+  "context": {
+    "adjacent_roads": [
+      {
+        "geometry": {
+          "type": "LineString",
+          "coordinates": [
+            [
+              372950.0,
+              2045991.0
+            ],
+            [
+              373450.0,
+              2045991.0
+            ]
+          ]
+        },
+        "width_m": 18.0,
+        "width_estimated": false,
+        "class": "arterial",
+        "name": "Bajirao Road"
+      },
+      {
+        "geometry": {
+          "type": "LineString",
+          "coordinates": [
+            [
+              372994.0,
+              2046000.0
+            ],
+            [
+              372994.0,
+              2046300.0
+            ]
+          ]
+        },
+        "width_m": 12.0,
+        "width_estimated": true,
+        "class": "collector"
+      }
+    ],
+    "access_points": [
+      {
+        "type": "Point",
+        "coordinates": [
+          373200.0,
+          2046000.0
+        ]
+      },
+      {
+        "type": "Point",
+        "coordinates": [
+          373000.0,
+          2046150.0
+        ]
+      }
+    ],
+    "neighbours": [],
+    "trees": [],
+    "easements": []
+  },
+  "code_pack": {
+    "id": "udcpr",
+    "version": "2020.1",
+    "zone": "residential",
+    "inputs": {
+      "road_width_m": 18
+    }
+  },
+  "user_limits": {
+    "height_max_m": 45
+  },
+  "hard_constraints": [],
+  "status": "awaiting_confirmation"
+}

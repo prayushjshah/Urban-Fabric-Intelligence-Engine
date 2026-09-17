@@ -1,0 +1,34 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schema.pingala.dev/ups/v1/feel-vector.schema.json",
+  "title": "FeelVector",
+  "type": "object", "additionalProperties": false,
+  "required": ["subject_id", "scores", "description", "confidence", "version_stamp"],
+  "properties": {
+    "subject_id": { "$ref": "common.schema.json#/$defs/Id" },
+    "scores": {
+      "type": "object", "additionalProperties": false,
+      "required": ["enclosure", "complexity", "legibility", "human_scale", "transparency", "imageability", "safety", "liveliness"],
+      "properties": {
+        "enclosure": { "$ref": "common.schema.json#/$defs/UnitScore" }, "complexity": { "$ref": "common.schema.json#/$defs/UnitScore" },
+        "legibility": { "$ref": "common.schema.json#/$defs/UnitScore" }, "human_scale": { "$ref": "common.schema.json#/$defs/UnitScore" },
+        "transparency": { "$ref": "common.schema.json#/$defs/UnitScore" }, "imageability": { "$ref": "common.schema.json#/$defs/UnitScore" },
+        "safety": { "$ref": "common.schema.json#/$defs/UnitScore" }, "liveliness": { "$ref": "common.schema.json#/$defs/UnitScore" }
+      }
+    },
+    "facade": {
+      "type": "object", "additionalProperties": false,
+      "properties": {
+        "wwr_by_level": { "type": "array", "items": { "$ref": "common.schema.json#/$defs/UnitScore" } },
+        "bay_width": { "$ref": "common.schema.json#/$defs/Metres" },
+        "rhythm": { "type": "string", "enum": ["regular", "syncopated", "varied"] },
+        "materials": { "type": "array", "items": { "type": "string" } },
+        "ground_floor_activity": { "$ref": "common.schema.json#/$defs/UnitScore" }
+      }
+    },
+    "description": { "type": "string", "minLength": 1 },
+    "embedding": { "type": "array", "items": { "type": "number" } },
+    "confidence": { "$ref": "common.schema.json#/$defs/UnitScore" },
+    "version_stamp": { "$ref": "common.schema.json#/$defs/VersionStamp" }
+  }
+}

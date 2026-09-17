@@ -1,0 +1,5 @@
+{
+  "code": "OOPS",
+  "message": "We couldn't read this file. Try exporting the boundary as DXF or GeoJSON.",
+  "retryable": false
+}

@@ -1,0 +1,33 @@
+# GitHub Actions workflow (copy to .github/workflows/ci.yml when a remote exists)
+name: ci
+on: [push, pull_request]
+jobs:
+  python:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v3
+      - run: uv sync --all-packages
+      - run: uv run ruff check .
+      - run: uv run python packages/schema/scripts/generate.py --check
+      - run: uv run pytest -q
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci
+      - run: npm run -w apps/web lint
+      - run: npm run -w apps/web typecheck
+      - run: npm run -w apps/web test
+      - run: npx -w apps/web playwright install --with-deps chromium
+      - run: npm run -w apps/web e2e   # journey, UX budget, primary action, a11y (blocking)
+  golden:
+    runs-on: ubuntu-latest
+    needs: [python]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v3
+      - run: uv sync --all-packages
+      - run: uv run pingala golden run --suite benchmarks/golden-sites

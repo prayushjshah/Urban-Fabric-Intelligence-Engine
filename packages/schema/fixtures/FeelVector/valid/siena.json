@@ -1,0 +1,38 @@
+{
+  "subject_id": "5ADP5KHJM2XEDG2V7TFSBVKH5D",
+  "scores": {
+    "enclosure": 0.334,
+    "complexity": 0.765,
+    "legibility": 0.3,
+    "human_scale": 0.77,
+    "transparency": 0.848,
+    "imageability": 0.732,
+    "safety": 0.312,
+    "liveliness": 0.385
+  },
+  "facade": {
+    "wwr_by_level": [
+      0.35,
+      0.25,
+      0.2
+    ],
+    "bay_width": 4.5,
+    "rhythm": "syncopated",
+    "materials": [
+      "brick",
+      "stone",
+      "plaster"
+    ],
+    "ground_floor_activity": 0.7
+  },
+  "description": "Tightly enclosed, winding streets with continuous brick street walls and small piazzas.",
+  "confidence": 0.8,
+  "version_stamp": {
+    "schema": "1.0.0",
+    "kernel": "0.1.0",
+    "analysis_catalogue": "0.1.0",
+    "perception_model": "mock",
+    "intent_model": "mock",
+    "codepack": "udcpr-2020.1"
+  }
+}

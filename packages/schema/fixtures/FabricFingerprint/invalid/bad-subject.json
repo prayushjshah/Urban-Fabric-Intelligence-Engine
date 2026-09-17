@@ -1,0 +1,132 @@
+{
+  "subject_id": "x",
+  "name": "Siena — Terzo di Città",
+  "headline_metrics": [
+    {
+      "analysis_id": "form.block.mean_area",
+      "label": "Typical block",
+      "value": 2400,
+      "unit": "m²",
+      "estimated": false
+    },
+    {
+      "analysis_id": "form.street.median_width",
+      "label": "Typical street width",
+      "value": 6.5,
+      "unit": "m",
+      "estimated": false
+    },
+    {
+      "analysis_id": "form.height.mean",
+      "label": "Average height",
+      "value": 14,
+      "unit": "m",
+      "estimated": true
+    },
+    {
+      "analysis_id": "form.fsi",
+      "label": "Built intensity (FSI)",
+      "value": 2.1,
+      "unit": "",
+      "estimated": false
+    }
+  ],
+  "groups": {
+    "form": [
+      {
+        "subject_id": "5ADP5KHJM2XEDG2V7TFSBVKH5D",
+        "analysis_id": "form.block.mean_area",
+        "analysis_version": "0.1.0",
+        "scalar": 2400.0,
+        "estimated": false,
+        "confidence": 0.95
+      }
+    ]
+  },
+  "form": {
+    "subject_id": "5ADP5KHJM2XEDG2V7TFSBVKH5D",
+    "features": [
+      0.1874,
+      0.3428,
+      0.4375,
+      0.7154,
+      0.8208,
+      0.7764,
+      0.7983,
+      0.3246,
+      0.8067,
+      0.3764,
+      0.1293,
+      0.3611,
+      0.659,
+      0.9539,
+      0.7324,
+      0.3593
+    ],
+    "feature_index_version": "0.1.0",
+    "estimated_mask": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false
+    ],
+    "version_stamp": {
+      "schema": "1.0.0",
+      "kernel": "0.1.0",
+      "analysis_catalogue": "0.1.0",
+      "perception_model": "mock",
+      "intent_model": "mock",
+      "codepack": "udcpr-2020.1"
+    }
+  },
+  "feel": {
+    "subject_id": "5ADP5KHJM2XEDG2V7TFSBVKH5D",
+    "scores": {
+      "enclosure": 0.334,
+      "complexity": 0.765,
+      "legibility": 0.3,
+      "human_scale": 0.77,
+      "transparency": 0.848,
+      "imageability": 0.732,
+      "safety": 0.312,
+      "liveliness": 0.385
+    },
+    "facade": {
+      "wwr_by_level": [
+        0.35,
+        0.25,
+        0.2
+      ],
+      "bay_width": 4.5,
+      "rhythm": "syncopated",
+      "materials": [
+        "brick",
+        "stone",
+        "plaster"
+      ],
+      "ground_floor_activity": 0.7
+    },
+    "description": "Tightly enclosed, winding streets with continuous brick street walls and small piazzas.",
+    "confidence": 0.8,
+    "version_stamp": {
+      "schema": "1.0.0",
+      "kernel": "0.1.0",
+      "analysis_catalogue": "0.1.0",
+      "perception_model": "mock",
+      "intent_model": "mock",
+      "codepack": "udcpr-2020.1"
+    }
+  }
+}

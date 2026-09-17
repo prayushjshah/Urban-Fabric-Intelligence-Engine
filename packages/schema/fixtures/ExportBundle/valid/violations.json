@@ -1,0 +1,29 @@
+{
+  "id": "22GF2E8SM6HZ0N1VVJHXF71RJW",
+  "variant_id": "3KPG7HJJEBF2QVGRMG6CT2J4AJ",
+  "formats": [
+    "3dm",
+    "pdf_book"
+  ],
+  "files": [
+    {
+      "format": "3dm",
+      "uri": "s3://pingala/exports/GS-02/model.3dm",
+      "size_bytes": 1204332,
+      "checksum": "sha256:abe3b80273709a48477daaa1bbe4b5e044d97a6ca46e1b4cbcb2c69e6dd10497"
+    },
+    {
+      "format": "pdf_book",
+      "uri": "s3://pingala/exports/GS-02/guidelines.pdf",
+      "size_bytes": 3811020,
+      "checksum": "sha256:c35b21d6ca39aa7cc3b79a705d989f1a6e88b99ab43988d74048799e3db926a3"
+    }
+  ],
+  "attributions": [
+    "© OpenStreetMap contributors"
+  ],
+  "simplifications": [],
+  "compliant": false,
+  "status": "ready",
+  "violation_label": "Exceeds FSI by 0.2"
+}

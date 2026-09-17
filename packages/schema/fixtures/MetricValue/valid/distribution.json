@@ -1,0 +1,18 @@
+{
+  "subject_id": "5ADP5KHJM2XEDG2V7TFSBVKH5D",
+  "analysis_id": "form.block.mean_area",
+  "analysis_version": "0.1.0",
+  "estimated": false,
+  "confidence": 0.95,
+  "distribution": {
+    "bin_edges": [
+      0,
+      5,
+      10
+    ],
+    "counts": [
+      3,
+      7
+    ]
+  }
+}

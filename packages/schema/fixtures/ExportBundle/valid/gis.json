@@ -1,0 +1,15 @@
+{
+  "id": "1A4SMZS3WEHM09Y636ESVSXZ04",
+  "variant_id": "017B50RRD3WH95R07778YFZF67",
+  "formats": [
+    "geojson",
+    "xlsx"
+  ],
+  "files": [],
+  "attributions": [
+    "© OpenStreetMap contributors"
+  ],
+  "simplifications": [],
+  "compliant": true,
+  "status": "building"
+}

@@ -1,0 +1,52 @@
+{
+  "id": "5ADP5KHJM2XEDG2V7TFSBVKH5D",
+  "name": "Siena — Terzo di Città",
+  "city": "Siena",
+  "country": "IT",
+  "region": "europe",
+  "climate_zone": "Csa",
+  "era_tags": [
+    "medieval"
+  ],
+  "style_tags": [
+    "medieval",
+    "organic",
+    "hill-town"
+  ],
+  "tile": {
+    "type": "Polygon",
+    "coordinates": [
+      [
+        [
+          0,
+          0
+        ],
+        [
+          500,
+          0
+        ],
+        [
+          500,
+          500
+        ],
+        [
+          0,
+          500
+        ],
+        [
+          0,
+          0
+        ]
+      ]
+    ]
+  },
+  "local_crs": "EPSG:32643",
+  "area_ha": 25.0,
+  "coverage": {
+    "height_pct": 0.93,
+    "imagery_pct": 0.8,
+    "pricing_available": false,
+    "heights_estimated_flagged": true
+  },
+  "status": "indexed"
+}

@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schema.pingala.dev/ups/v1/fabric-fingerprint.schema.json",
+  "title": "FabricFingerprint",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["subject_id", "name", "headline_metrics", "groups", "form", "feel"],
+  "properties": {
+    "subject_id": { "$ref": "common.schema.json#/$defs/Id" },
+    "name": { "type": "string" },
+    "headline_metrics": {
+      "type": "array", "minItems": 4, "maxItems": 6,
+      "items": {
+        "type": "object", "additionalProperties": false, "required": ["analysis_id", "label", "value", "unit", "estimated"],
+        "properties": { "analysis_id": { "type": "string" }, "label": { "type": "string" }, "value": { "type": "number" }, "unit": { "type": "string" }, "estimated": { "type": "boolean" } }
+      }
+    },
+    "groups": {
+      "type": "object",
+      "propertyNames": { "enum": ["form", "environment", "spatial", "access", "socioeconomic", "perception"] },
+      "additionalProperties": { "type": "array", "items": { "$ref": "analysis.schema.json#/$defs/MetricValue" } }
+    },
+    "form": { "$ref": "form-vector.schema.json" },
+    "feel": { "$ref": "feel-vector.schema.json" }
+  }
+}

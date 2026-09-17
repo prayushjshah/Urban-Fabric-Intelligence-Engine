@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schema.pingala.dev/ups/v1/city-sample.schema.json",
+  "title": "CitySample",
+  "type": "object", "additionalProperties": false,
+  "required": ["id", "name", "city", "country", "region", "climate_zone", "tile", "area_ha", "datasets", "coverage", "status"],
+  "properties": {
+    "id": { "$ref": "common.schema.json#/$defs/Id" },
+    "name": { "type": "string", "minLength": 1 },
+    "city": { "type": "string", "minLength": 1 },
+    "country": { "type": "string", "pattern": "^[A-Z]{2}$" },
+    "region": { "type": "string", "enum": ["south_asia", "east_asia", "southeast_asia", "west_asia", "africa", "europe", "north_america", "latin_america", "oceania"] },
+    "climate_zone": { "type": "string", "pattern": "^[A-E][a-zA-Z]{0,2}$", "description": "Köppen code" },
+    "era_tags": { "type": "array", "items": { "type": "string" } },
+    "style_tags": { "type": "array", "items": { "type": "string" } },
+    "tile": { "$ref": "common.schema.json#/$defs/Polygon" },
+    "local_crs": { "type": "string", "pattern": "^EPSG:\\d+$" },
+    "area_ha": { "type": "number", "exclusiveMinimum": 0 },
+    "datasets": { "type": "array", "minItems": 1, "items": { "$ref": "common.schema.json#/$defs/DatasetRecord" } },
+    "coverage": {
+      "type": "object", "additionalProperties": false, "required": ["height_pct", "imagery_pct", "pricing_available", "heights_estimated_flagged"],
+      "properties": {
+        "height_pct": { "$ref": "common.schema.json#/$defs/UnitScore" },
+        "imagery_pct": { "$ref": "common.schema.json#/$defs/UnitScore" },
+        "pricing_available": { "type": "boolean" },
+        "heights_estimated_flagged": { "type": "boolean", "description": "True when all missing heights are modelled and flagged estimated" }
+      }
+    },
+    "status": { "type": "string", "enum": ["acquiring", "acquired", "analysing", "analysed", "indexed", "failed"] }
+  }
+}

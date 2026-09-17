@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schema.pingala.dev/ups/v1/analysis.schema.json",
+  "title": "Analysis catalogue",
+  "$defs": {
+    "Analysis": {
+      "type": "object", "additionalProperties": false,
+      "required": ["id", "version", "category", "inputs", "output_kind", "unit", "cost_class"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^(form|env|spatial|access|socio|perception)\\.[a-z0-9_]+(\\.[a-z0-9_]+)*$" },
+        "version": { "$ref": "common.schema.json#/$defs/SemVer" },
+        "category": { "type": "string", "enum": ["form", "environment", "spatial", "access", "socioeconomic", "perception"] },
+        "title": { "type": "string" },
+        "inputs": { "type": "array", "minItems": 1, "items": { "type": "string" } },
+        "output_kind": { "type": "string", "enum": ["scalar", "distribution", "raster"] },
+        "unit": { "type": "string" },
+        "normalisation": { "type": "object", "properties": { "method": { "type": "string", "enum": ["minmax", "zscore", "log_minmax", "none"] }, "params": { "type": "object" } } },
+        "cost_class": { "type": "string", "enum": ["cpu_light", "cpu_heavy", "gpu"] }
+      }
+    },
+    "MetricValue": {
+      "type": "object", "additionalProperties": false,
+      "required": ["subject_id", "analysis_id", "analysis_version", "estimated"],
+      "properties": {
+        "subject_id": { "$ref": "common.schema.json#/$defs/Id" },
+        "analysis_id": { "type": "string" },
+        "analysis_version": { "$ref": "common.schema.json#/$defs/SemVer" },
+        "scalar": { "type": "number" },
+        "distribution": {
+          "type": "object", "additionalProperties": false, "required": ["bin_edges", "counts"],
+          "properties": { "bin_edges": { "type": "array", "minItems": 2, "items": { "type": "number" } }, "counts": { "type": "array", "minItems": 1, "items": { "type": "number", "minimum": 0 } } }
+        },
+        "raster_uri": { "type": "string" },
+        "estimated": { "type": "boolean" },
+        "confidence": { "$ref": "common.schema.json#/$defs/UnitScore" }
+      },
+      "oneOf": [ { "required": ["scalar"] }, { "required": ["distribution"] }, { "required": ["raster_uri"] } ]
+    }
+  }
+}

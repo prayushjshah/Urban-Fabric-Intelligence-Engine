@@ -1,0 +1,1785 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schema.pingala.dev/ups/v1/design-intent.schema.json",
+  "title": "DesignIntent",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "project_id",
+    "brief_id",
+    "site_context_id",
+    "status",
+    "summary",
+    "headline",
+    "precedents",
+    "network",
+    "mobility",
+    "blocks",
+    "massing",
+    "attractors",
+    "street_edge",
+    "facade",
+    "open_space",
+    "feel_targets",
+    "conflicts",
+    "assumptions",
+    "version_stamp"
+  ],
+  "properties": {
+    "id": {
+      "$ref": "common.schema.json#/$defs/Id"
+    },
+    "project_id": {
+      "$ref": "common.schema.json#/$defs/Id"
+    },
+    "brief_id": {
+      "$ref": "common.schema.json#/$defs/Id"
+    },
+    "site_context_id": {
+      "$ref": "common.schema.json#/$defs/Id"
+    },
+    "parent_intent_id": {
+      "$ref": "common.schema.json#/$defs/Id"
+    },
+    "diff": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "op",
+          "path"
+        ],
+        "properties": {
+          "op": {
+            "enum": [
+              "add",
+              "remove",
+              "replace",
+              "move",
+              "copy",
+              "test"
+            ]
+          },
+          "path": {
+            "type": "string"
+          },
+          "from": {
+            "type": "string"
+          },
+          "value": {}
+        }
+      }
+    },
+    "change_summary": {
+      "type": "string"
+    },
+    "affected_stages": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 8
+      }
+    },
+    "status": {
+      "enum": [
+        "draft",
+        "awaiting_review",
+        "confirmed",
+        "superseded"
+      ]
+    },
+    "summary": {
+      "type": "string",
+      "minLength": 1
+    },
+    "headline": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "density",
+        "height",
+        "street_character"
+      ],
+      "properties": {
+        "density": {
+          "allOf": [
+            {
+              "$ref": "common.schema.json#/$defs/ParamEnum"
+            },
+            {
+              "properties": {
+                "value": {
+                  "enum": [
+                    "low",
+                    "medium",
+                    "high"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        "height": {
+          "allOf": [
+            {
+              "$ref": "common.schema.json#/$defs/ParamEnum"
+            },
+            {
+              "properties": {
+                "value": {
+                  "enum": [
+                    "low",
+                    "mid",
+                    "high"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        "street_character": {
+          "allOf": [
+            {
+              "$ref": "common.schema.json#/$defs/ParamEnum"
+            },
+            {
+              "properties": {
+                "value": {
+                  "enum": [
+                    "intimate",
+                    "balanced",
+                    "generous"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "precedents": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "sample_id",
+          "similarity",
+          "weight"
+        ],
+        "properties": {
+          "sample_id": {
+            "$ref": "common.schema.json#/$defs/Id"
+          },
+          "name": {
+            "type": "string"
+          },
+          "similarity": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "weight": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "locked": {
+            "type": "boolean",
+            "default": false
+          }
+        }
+      }
+    },
+    "network": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "hierarchy_levels",
+        "row_width_by_level",
+        "carriageway_split",
+        "intersection_spacing",
+        "block_perimeter_max",
+        "connectivity_index",
+        "organicness",
+        "dead_end_ratio"
+      ],
+      "properties": {
+        "hierarchy_levels": {
+          "allOf": [
+            {
+              "$ref": "common.schema.json#/$defs/ParamNumber"
+            },
+            {
+              "properties": {
+                "value": {
+                  "type": "number",
+                  "minimum": 1,
+                  "maximum": 5
+                },
+                "unit": {
+                  "const": "count"
+                }
+              }
+            }
+          ]
+        },
+        "row_width_by_level": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [],
+          "properties": {
+            "arterial": {
+              "allOf": [
+                {
+                  "$ref": "common.schema.json#/$defs/ParamNumber"
+                },
+                {
+                  "properties": {
+                    "value": {
+                      "type": "number",
+                      "minimum": 3,
+                      "maximum": 60
+                    },
+                    "unit": {
+                      "const": "m"
+                    }
+                  }
+                }
+              ]
+            },
+            "collector": {
+              "allOf": [
+                {
+                  "$ref": "common.schema.json#/$defs/ParamNumber"
+                },
+                {
+                  "properties": {
+                    "value": {
+                      "type": "number",
+                      "minimum": 3,
+                      "maximum": 60
+                    },
+                    "unit": {
+                      "const": "m"
+                    }
+                  }
+                }
+              ]
+            },
+            "local": {
+              "allOf": [
+                {
+                  "$ref": "common.schema.json#/$defs/ParamNumber"
+                },
+                {
+                  "properties": {
+                    "value": {
+                      "type": "number",
+                      "minimum": 3,
+                      "maximum": 60
+                    },
+                    "unit": {
+                      "const": "m"
+                    }
+                  }
+                }
+              ]
+            },
+            "lane": {
+              "allOf": [
+                {
+                  "$ref": "common.schema.json#/$defs/ParamNumber"
+                },
+                {
+                  "properties": {
+                    "value": {
+                      "type": "number",
+                      "minimum": 3,
+                      "maximum": 60
+                    },
+                    "unit": {
+                      "const": "m"
+                    }
+                  }
+                }
+              ]
+            },
+            "pedestrian": {
+              "allOf": [
+                {
+                  "$ref": "common.schema.json#/$defs/ParamNumber"
+                },
+                {
+                  "properties": {
+                    "value": {
+                      "type": "number",
+                      "minimum": 3,
+                      "maximum": 60
+                    },
+                    "unit": {
+                      "const": "m"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        },
+        "carriageway_split": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [],
+          "properties": {
+            "arterial": {
+              "allOf": [
+                {
+                  "$ref": "common.schema.json#/$defs/ParamNumber"
+                },
+                {
+                  "properties": {
+                    "value": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    },
+                    "unit": {
+                      "const": "share"
+                    }
+                  }
+                }
+              ]
+            },
+            "collector": {
+              "allOf": [
+                {
+                  "$ref": "common.schema.json#/$defs/ParamNumber"
+                },
+                {
+                  "properties": {
+                    "value": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    },
+                    "unit": {
+                      "const": "share"
+                    }
+                  }
+                }
+              ]
+            },
+            "local": {
+              "allOf": [
+                {
+                  "$ref": "common.schema.json#/$defs/ParamNumber"
+                },
+                {
+                  "properties": {
+                    "value": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    },
+                    "unit": {
+                      "const": "share"
+                    }
+                  }
+                }
+              ]
+            },
+            "lane": {
+              "allOf": [
+                {
+                  "$ref": "common.schema.json#/$defs/ParamNumber"
+                },
+                {
+                  "properties": {
+                    "value": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    },
+                    "unit": {
+                      "const": "share"
+                    }
+                  }
+                }
+              ]
+            },
+            "pedestrian": {
+              "allOf": [
+                {
+                  "$ref": "common.schema.json#/$defs/ParamNumber"
+                },
+                {
+                  "properties": {
+                    "value": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    },
+                    "unit": {
+                      "const": "share"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        },
+        "intersection_spacing": {
+          "allOf": [
+            {
+              "$ref": "common.schema.json#/$defs/ParamNumber"
+            },
+            {
+              "properties": {
+                "value": {
+                  "type": "number",
+                  "minimum": 20,
+                  "maximum": 400
+                },
+                "unit": {
+                  "const": "m"
+                }
+              }
+            }
+          ]
+        },
+        "block_perimeter_max": {
+          "allOf": [
+            {
+              "$ref": "common.schema.json#/$defs/ParamNumber"
+            },
+            {
+              "properties": {
+                "value": {
+                  "type": "number",
+                  "minimum": 80,
+                  "maximum": 1600
+                },
+                "unit": {
+                  "const": "m"
+                }
+              }
+            }
+          ]
+        },
+        "connectivity_index": {
+          "allOf": [
+            {
+              "$ref": "common.schema.json#/$defs/ParamNumber"
+            },
+            {
+              "properties": {
+                "value": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "unit": {
+                  "const": "share"
+                }
+              }
+            }
+          ]
+        },
+        "organicness": {
+          "allOf": [
+            {
+              "$ref": "common.schema.json#/$defs/ParamNumber"
+            },
+            {
+              "properties": {
+                "value": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "unit": {
+                  "const": "share"
+                }
+              }
+            }
+          ]
+        },
+        "dead_end_ratio": {
+          "allOf": [
+            {
+              "$ref": "common.schema.json#/$defs/ParamNumber"
+            },
+            {
+              "properties": {
+                "value": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "unit": {
+                  "const": "share"
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "mobility": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "car_access_level",
+        "one_way_ratio",
+        "pedestrian_only_share",
+        "cycle_network",
+        "transit_stops",
+        "parking"
+      ],
+      "properties": {
+        "car_access_level": {
+          "allOf": [
+            {
+              "$ref": "common.schema.json#/$defs/ParamEnum"
+            },
+            {
+              "properties": {
+                "value": {
+                  "enum": [
+                    "none",
+                    "limited",
+                    "full"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        "one_way_ratio": {
+          "allOf": [
+            {
+              "$ref": "common.schema.json#/$defs/ParamNumber"
+            },
+            {
+              "properties": {
+                "value": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "unit": {
+                  "const": "share"
+                }
+              }
+            }
+          ]
+        },
+        "pedestrian_only_share": {
+          "allOf": [
+            {
+              "$ref": "common.schema.json#/$defs/ParamNumber"
+            },
+            {
+              "properties": {
+                "value": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "unit": {
+                  "const": "share"
+                }
+              }
+            }
+          ]
+        },
+        "cycle_network": {
+          "allOf": [
+            {
+              "$ref": "common.schema.json#/$defs/ParamEnum"
+            },
+            {
+              "properties": {
+                "value": {
+                  "enum": [
+                    "none",
+                    "shared",
+                    "segregated"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        "transit_stops": {
+          "allOf": [
+            {
+              "$ref": "common.schema.json#/$defs/ParamNumber"
+            },
+            {
+              "properties": {
+                "value": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "unit": {
+                  "const": "count"
+                }
+              }
+            }
+          ]
+        },
+        "parking": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "ratio_per_100m2",
+            "type_mix"
+          ],
+          "properties": {
+            "ratio_per_100m2": {
+              "allOf": [
+                {
+                  "$ref": "common.schema.json#/$defs/ParamNumber"
+                },
+                {
+                  "properties": {
+                    "value": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 10
+                    },
+                    "unit": {
+                      "const": "spaces_per_100m2"
+                    }
+                  }
+                }
+              ]
+            },
+            "type_mix": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "on_street",
+                "podium",
+                "basement"
+              ],
+              "properties": {
+                "on_street": {
+                  "allOf": [
+                    {
+                      "$ref": "common.schema.json#/$defs/ParamNumber"
+                    },
+                    {
+                      "properties": {
+                        "value": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 1
+                        },
+                        "unit": {
+                          "const": "share"
+                        }
+                      }
+                    }
+                  ]
+                },
+                "podium": {
+                  "allOf": [
+                    {
+                      "$ref": "common.schema.json#/$defs/ParamNumber"
+                    },
+                    {
+                      "properties": {
+                        "value": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 1
+                        },
+                        "unit": {
+                          "const": "share"
+                        }
+                      }
+                    }
+                  ]
+                },
+                "basement": {
+                  "allOf": [
+                    {
+                      "$ref": "common.schema.json#/$defs/ParamNumber"
+                    },
+                    {
+                      "properties": {
+                        "value": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 1
+                        },
+                        "unit": {
+                          "const": "share"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "blocks": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "size_min",
+        "size_max",
+        "shape_irregularity",
+        "parcel_frontage",
+        "parcel_depth",
+        "grain",
+        "courtyard_presence"
+      ],
+      "properties": {
+        "size_min": {
+          "allOf": [
+            {
+              "$ref": "common.schema.json#/$defs/ParamNumber"
+            },
+            {
+              "properties": {
+                "value": {
+                  "type": "number",
+                  "minimum": 200,
+                  "maximum": 40000
+                },
+                "unit": {
+                  "const": "m2"
+                }
+              }
+            }
+          ]
+        },
+        "size_max": {
+          "allOf": [
+            {
+              "$ref": "common.schema.json#/$defs/ParamNumber"
+            },
+            {
+              "properties": {
+                "value": {
+                  "type": "number",
+                  "minimum": 200,
+                  "maximum": 40000
+                },
+                "unit": {
+                  "const": "m2"
+                }
+              }
+            }
+          ]
+        },
+        "shape_irregularity": {
+          "allOf": [
+            {
+              "$ref": "common.schema.json#/$defs/ParamNumber"
+            },
+            {
+              "properties": {
+                "value": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "unit": {
+                  "const": "share"
+                }
+              }
+            }
+          ]
+        },
+        "parcel_frontage": {
+          "allOf": [
+            {
+              "$ref": "common.schema.json#/$defs/ParamNumber"
+            },
+            {
+              "properties": {
+                "value": {
+                  "type": "number",
+                  "minimum": 4,
+                  "maximum": 200
+                },
+                "unit": {
+                  "const": "m"
+                }
+              }
+            }
+          ]
+        },
+        "parcel_depth": {
+          "allOf": [
+            {
+              "$ref": "common.schema.json#/$defs/ParamNumber"
+            },
+            {
+              "properties": {
+                "value": {
+                  "type": "number",
+                  "minimum": 4,
+                  "maximum": 200
+                },
+                "unit": {
+                  "const": "m"
+                }
+              }
+            }
+          ]
+        },
+        "grain": {
+          "allOf": [
+            {
+              "$ref": "common.schema.json#/$defs/ParamEnum"
+            },
+            {
+              "properties": {
+                "value": {
+                  "enum": [
+                    "fine",
+                    "medium",
+                    "coarse"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        "courtyard_presence": {
+          "allOf": [
+            {
+              "$ref": "common.schema.json#/$defs/ParamNumber"
+            },
+            {
+              "properties": {
+                "value": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "unit": {
+                  "const": "share"
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "massing": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "fsi_target",
+        "ground_coverage",
+        "height_min",
+        "height_max",
+        "height_mean",
+        "height_variance",
+        "height_field_type",
+        "building_depth"
+      ],
+      "properties": {
+        "fsi_target": {
+          "allOf": [
+            {
+              "$ref": "common.schema.json#/$defs/ParamNumber"
+            },
+            {
+              "properties": {
+                "value": {
+                  "type": "number",
+                  "minimum": 0.1,
+                  "maximum": 10
+                },
+                "unit": {
+                  "const": "ratio"
+                }
+              }
+            }
+          ]
+        },
+        "ground_coverage": {
+          "allOf": [
+            {
+              "$ref": "common.schema.json#/$defs/ParamNumber"
+            },
+            {
+              "properties": {
+                "value": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "unit": {
+                  "const": "share"
+                }
+              }
+            }
+          ]
+        },
+        "height_min": {
+          "allOf": [
+            {
+              "$ref": "common.schema.json#/$defs/ParamNumber"
+            },
+            {
+              "properties": {
+                "value": {
+                  "type": "number",
+                  "minimum": 3,
+                  "maximum": 300
+                },
+                "unit": {
+                  "const": "m"
+                }
+              }
+            }
+          ]
+        },
+        "height_max": {
+          "allOf": [
+            {
+              "$ref": "common.schema.json#/$defs/ParamNumber"
+            },
+            {
+              "properties": {
+                "value": {
+                  "type": "number",
+                  "minimum": 3,
+                  "maximum": 300
+                },
+                "unit": {
+                  "const": "m"
+                }
+              }
+            }
+          ]
+        },
+        "height_mean": {
+          "allOf": [
+            {
+              "$ref": "common.schema.json#/$defs/ParamNumber"
+            },
+            {
+              "properties": {
+                "value": {
+                  "type": "number",
+                  "minimum": 3,
+                  "maximum": 300
+                },
+                "unit": {
+                  "const": "m"
+                }
+              }
+            }
+          ]
+        },
+        "height_variance": {
+          "allOf": [
+            {
+              "$ref": "common.schema.json#/$defs/ParamNumber"
+            },
+            {
+              "properties": {
+                "value": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 300
+                },
+                "unit": {
+                  "const": "m"
+                }
+              }
+            }
+          ]
+        },
+        "height_field_type": {
+          "allOf": [
+            {
+              "$ref": "common.schema.json#/$defs/ParamEnum"
+            },
+            {
+              "properties": {
+                "value": {
+                  "enum": [
+                    "uniform",
+                    "attractor",
+                    "gradient",
+                    "painted"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        "stepback_rules": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "above_m",
+              "depth_m"
+            ],
+            "properties": {
+              "above_m": {
+                "type": "number",
+                "minimum": 0
+              },
+              "depth_m": {
+                "type": "number",
+                "minimum": 0
+              }
+            }
+          }
+        },
+        "building_depth": {
+          "allOf": [
+            {
+              "$ref": "common.schema.json#/$defs/ParamNumber"
+            },
+            {
+              "properties": {
+                "value": {
+                  "type": "number",
+                  "minimum": 6,
+                  "maximum": 40
+                },
+                "unit": {
+                  "const": "m"
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "attractors": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "type",
+          "location_rule",
+          "influence_radius",
+          "falloff_curve",
+          "provenance"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "common.schema.json#/$defs/Id"
+          },
+          "type": {
+            "enum": [
+              "plaza",
+              "landmark",
+              "transit",
+              "water",
+              "view_axis"
+            ]
+          },
+          "location_rule": {
+            "enum": [
+              "centroid",
+              "access",
+              "edge",
+              "explicit",
+              "axis"
+            ]
+          },
+          "position": {
+            "$ref": "common.schema.json#/$defs/Point"
+          },
+          "influence_radius": {
+            "allOf": [
+              {
+                "$ref": "common.schema.json#/$defs/ParamNumber"
+              },
+              {
+                "properties": {
+                  "value": {
+                    "type": "number",
+                    "minimum": 20,
+                    "maximum": 1000
+                  },
+                  "unit": {
+                    "const": "m"
+                  }
+                }
+              }
+            ]
+          },
+          "falloff_curve": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "shape"
+            ],
+            "properties": {
+              "shape": {
+                "enum": [
+                  "linear",
+                  "gaussian",
+                  "step"
+                ]
+              },
+              "params": {
+                "type": "object"
+              }
+            }
+          },
+          "provenance": {
+            "$ref": "common.schema.json#/$defs/Provenance"
+          },
+          "locked": {
+            "type": "boolean",
+            "default": false
+          }
+        }
+      }
+    },
+    "street_edge": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "wall_continuity",
+        "build_to_line",
+        "setback",
+        "hw_ratio",
+        "arcade",
+        "active_frontage_share"
+      ],
+      "properties": {
+        "wall_continuity": {
+          "allOf": [
+            {
+              "$ref": "common.schema.json#/$defs/ParamNumber"
+            },
+            {
+              "properties": {
+                "value": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "unit": {
+                  "const": "share"
+                }
+              }
+            }
+          ]
+        },
+        "build_to_line": {
+          "allOf": [
+            {
+              "$ref": "common.schema.json#/$defs/ParamNumber"
+            },
+            {
+              "properties": {
+                "value": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 30
+                },
+                "unit": {
+                  "const": "m"
+                }
+              }
+            }
+          ]
+        },
+        "setback": {
+          "allOf": [
+            {
+              "$ref": "common.schema.json#/$defs/ParamNumber"
+            },
+            {
+              "properties": {
+                "value": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 30
+                },
+                "unit": {
+                  "const": "m"
+                }
+              }
+            }
+          ]
+        },
+        "hw_ratio": {
+          "allOf": [
+            {
+              "$ref": "common.schema.json#/$defs/ParamNumber"
+            },
+            {
+              "properties": {
+                "value": {
+                  "type": "number",
+                  "minimum": 0.1,
+                  "maximum": 5
+                },
+                "unit": {
+                  "const": "ratio"
+                }
+              }
+            }
+          ]
+        },
+        "arcade": {
+          "allOf": [
+            {
+              "$ref": "common.schema.json#/$defs/ParamEnum"
+            },
+            {
+              "properties": {
+                "value": {
+                  "enum": [
+                    "none",
+                    "partial",
+                    "continuous"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        "active_frontage_share": {
+          "allOf": [
+            {
+              "$ref": "common.schema.json#/$defs/ParamNumber"
+            },
+            {
+              "properties": {
+                "value": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "unit": {
+                  "const": "share"
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "facade": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "wwr_ground",
+        "wwr_middle",
+        "wwr_top",
+        "bay_width",
+        "vertical_rhythm",
+        "base_floors",
+        "top_floors",
+        "roof_form"
+      ],
+      "properties": {
+        "wwr_ground": {
+          "allOf": [
+            {
+              "$ref": "common.schema.json#/$defs/ParamNumber"
+            },
+            {
+              "properties": {
+                "value": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "unit": {
+                  "const": "share"
+                }
+              }
+            }
+          ]
+        },
+        "wwr_middle": {
+          "allOf": [
+            {
+              "$ref": "common.schema.json#/$defs/ParamNumber"
+            },
+            {
+              "properties": {
+                "value": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "unit": {
+                  "const": "share"
+                }
+              }
+            }
+          ]
+        },
+        "wwr_top": {
+          "allOf": [
+            {
+              "$ref": "common.schema.json#/$defs/ParamNumber"
+            },
+            {
+              "properties": {
+                "value": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "unit": {
+                  "const": "share"
+                }
+              }
+            }
+          ]
+        },
+        "bay_width": {
+          "allOf": [
+            {
+              "$ref": "common.schema.json#/$defs/ParamNumber"
+            },
+            {
+              "properties": {
+                "value": {
+                  "type": "number",
+                  "minimum": 2,
+                  "maximum": 15
+                },
+                "unit": {
+                  "const": "m"
+                }
+              }
+            }
+          ]
+        },
+        "vertical_rhythm": {
+          "allOf": [
+            {
+              "$ref": "common.schema.json#/$defs/ParamEnum"
+            },
+            {
+              "properties": {
+                "value": {
+                  "enum": [
+                    "regular",
+                    "syncopated",
+                    "varied"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        "base_floors": {
+          "allOf": [
+            {
+              "$ref": "common.schema.json#/$defs/ParamNumber"
+            },
+            {
+              "properties": {
+                "value": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 10
+                },
+                "unit": {
+                  "const": "floors"
+                }
+              }
+            }
+          ]
+        },
+        "top_floors": {
+          "allOf": [
+            {
+              "$ref": "common.schema.json#/$defs/ParamNumber"
+            },
+            {
+              "properties": {
+                "value": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 10
+                },
+                "unit": {
+                  "const": "floors"
+                }
+              }
+            }
+          ]
+        },
+        "roof_form": {
+          "allOf": [
+            {
+              "$ref": "common.schema.json#/$defs/ParamEnum"
+            },
+            {
+              "properties": {
+                "value": {
+                  "enum": [
+                    "flat",
+                    "pitched",
+                    "terrace",
+                    "mixed"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        "material_palette": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "open_space": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "ratio",
+        "tree_cover_target",
+        "nmt_network"
+      ],
+      "properties": {
+        "ratio": {
+          "allOf": [
+            {
+              "$ref": "common.schema.json#/$defs/ParamNumber"
+            },
+            {
+              "properties": {
+                "value": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "unit": {
+                  "const": "share"
+                }
+              }
+            }
+          ]
+        },
+        "hierarchy": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "plaza",
+              "square",
+              "pocket",
+              "green"
+            ]
+          }
+        },
+        "tree_cover_target": {
+          "allOf": [
+            {
+              "$ref": "common.schema.json#/$defs/ParamNumber"
+            },
+            {
+              "properties": {
+                "value": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "unit": {
+                  "const": "share"
+                }
+              }
+            }
+          ]
+        },
+        "nmt_network": {
+          "allOf": [
+            {
+              "$ref": "common.schema.json#/$defs/ParamEnum"
+            },
+            {
+              "properties": {
+                "value": {
+                  "enum": [
+                    "none",
+                    "partial",
+                    "continuous"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "feel_targets": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "enclosure",
+        "complexity",
+        "legibility",
+        "human_scale",
+        "transparency",
+        "liveliness"
+      ],
+      "properties": {
+        "enclosure": {
+          "allOf": [
+            {
+              "$ref": "common.schema.json#/$defs/ParamNumber"
+            },
+            {
+              "properties": {
+                "value": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "unit": {
+                  "const": "score"
+                }
+              }
+            }
+          ]
+        },
+        "complexity": {
+          "allOf": [
+            {
+              "$ref": "common.schema.json#/$defs/ParamNumber"
+            },
+            {
+              "properties": {
+                "value": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "unit": {
+                  "const": "score"
+                }
+              }
+            }
+          ]
+        },
+        "legibility": {
+          "allOf": [
+            {
+              "$ref": "common.schema.json#/$defs/ParamNumber"
+            },
+            {
+              "properties": {
+                "value": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "unit": {
+                  "const": "score"
+                }
+              }
+            }
+          ]
+        },
+        "human_scale": {
+          "allOf": [
+            {
+              "$ref": "common.schema.json#/$defs/ParamNumber"
+            },
+            {
+              "properties": {
+                "value": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "unit": {
+                  "const": "score"
+                }
+              }
+            }
+          ]
+        },
+        "transparency": {
+          "allOf": [
+            {
+              "$ref": "common.schema.json#/$defs/ParamNumber"
+            },
+            {
+              "properties": {
+                "value": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "unit": {
+                  "const": "score"
+                }
+              }
+            }
+          ]
+        },
+        "liveliness": {
+          "allOf": [
+            {
+              "$ref": "common.schema.json#/$defs/ParamNumber"
+            },
+            {
+              "properties": {
+                "value": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "unit": {
+                  "const": "score"
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "conflicts": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Conflict"
+      }
+    },
+    "locks": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Lock"
+      }
+    },
+    "assumptions": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "version_stamp": {
+      "$ref": "common.schema.json#/$defs/VersionStamp"
+    }
+  },
+  "$defs": {
+    "Conflict": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "kind",
+        "message",
+        "affected_params",
+        "resolution"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "common.schema.json#/$defs/Id"
+        },
+        "kind": {
+          "enum": [
+            "brief_vs_code",
+            "brief_vs_user_limit",
+            "brief_vs_site",
+            "precedent_vs_precedent"
+          ]
+        },
+        "message": {
+          "type": "string",
+          "minLength": 1
+        },
+        "affected_params": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "pattern": "^/"
+          }
+        },
+        "constraint_ref": {
+          "$ref": "common.schema.json#/$defs/Id"
+        },
+        "resolution": {
+          "enum": [
+            "auto_resolved_by_constraint",
+            "needs_user_choice"
+          ]
+        },
+        "options": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "label",
+              "patch"
+            ],
+            "properties": {
+              "label": {
+                "type": "string"
+              },
+              "patch": {
+                "type": "array",
+                "items": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Lock": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "kind",
+        "geometry",
+        "created_by"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "common.schema.json#/$defs/Id"
+        },
+        "kind": {
+          "enum": [
+            "road",
+            "attractor",
+            "height_zone",
+            "parcel"
+          ]
+        },
+        "geometry": {
+          "$ref": "common.schema.json#/$defs/Geometry"
+        },
+        "values": {
+          "type": "object"
+        },
+        "created_by": {
+          "$ref": "common.schema.json#/$defs/Id"
+        }
+      }
+    }
+  }
+}

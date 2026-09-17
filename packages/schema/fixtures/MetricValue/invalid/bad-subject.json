@@ -1,0 +1,8 @@
+{
+  "subject_id": "abc",
+  "analysis_id": "form.block.mean_area",
+  "analysis_version": "0.1.0",
+  "scalar": 2400.0,
+  "estimated": false,
+  "confidence": 0.95
+}

@@ -1,0 +1,93 @@
+{
+  "id": "1SMV190KKZGH6X3M6DNMAKYFX5",
+  "name": "Marrakech — Medina",
+  "city": "Marrakech",
+  "country": "MA",
+  "region": "africa",
+  "climate_zone": "BSh",
+  "era_tags": [
+    "medieval"
+  ],
+  "style_tags": [
+    "medina",
+    "courtyard",
+    "organic"
+  ],
+  "tile": {
+    "type": "Polygon",
+    "coordinates": [
+      [
+        [
+          0,
+          0
+        ],
+        [
+          500,
+          0
+        ],
+        [
+          500,
+          500
+        ],
+        [
+          0,
+          500
+        ],
+        [
+          0,
+          0
+        ]
+      ]
+    ]
+  },
+  "local_crs": "EPSG:32643",
+  "area_ha": 25.0,
+  "datasets": [
+    {
+      "id": "1MMRKQW8N01CQD4SGGZXG0MCG2",
+      "source_id": "osm",
+      "kind": "streets",
+      "access_mode": "bulk_download",
+      "licence": "ODbL-1.0",
+      "terms_url": "https://www.openstreetmap.org/copyright",
+      "attribution": "© OpenStreetMap contributors",
+      "acquired_at": "2026-09-01T00:00:00Z",
+      "checksum": "sha256:34a6277e22a00b2ed26610ff600a320241010721e3ab625e1eb594c9a0b5100b",
+      "storage_uri": "s3://pingala/raw/marrakech-medina/streets.parquet",
+      "derived_only": false
+    },
+    {
+      "id": "5KPEJD21797AX5TEHEXF24TG13",
+      "source_id": "osm",
+      "kind": "footprints",
+      "access_mode": "bulk_download",
+      "licence": "ODbL-1.0",
+      "terms_url": "https://www.openstreetmap.org/copyright",
+      "attribution": "© OpenStreetMap contributors",
+      "acquired_at": "2026-09-01T00:00:00Z",
+      "checksum": "sha256:b3b3a4d104e93aba5d3a2eebc44d40231a3a7ceb6446bae8073ec821f15a64b3",
+      "storage_uri": "s3://pingala/raw/marrakech-medina/footprints.parquet",
+      "derived_only": false
+    },
+    {
+      "id": "21AFR30SS4KKNK98ZX740KFX1C",
+      "source_id": "osm",
+      "kind": "heights",
+      "access_mode": "bulk_download",
+      "licence": "ODbL-1.0",
+      "terms_url": "https://www.openstreetmap.org/copyright",
+      "attribution": "© OpenStreetMap contributors",
+      "acquired_at": "2026-09-01T00:00:00Z",
+      "checksum": "sha256:4153f03067249ceb34a3fd390137f42c7c9271518df909c9fc568755484cb0fc",
+      "storage_uri": "s3://pingala/raw/marrakech-medina/heights.parquet",
+      "derived_only": false
+    }
+  ],
+  "coverage": {
+    "height_pct": 0.93,
+    "imagery_pct": 0.8,
+    "pricing_available": false,
+    "heights_estimated_flagged": true
+  },
+  "status": "indexed"
+}

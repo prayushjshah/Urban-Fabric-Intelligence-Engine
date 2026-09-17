@@ -1,0 +1,121 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schema.pingala.dev/ups/v1/site-context.schema.json",
+  "title": "SiteContext",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "project_id", "boundary", "crs", "area_ha", "repairs", "confirmed_by_user", "context", "hard_constraints", "status"],
+  "properties": {
+    "id": { "$ref": "common.schema.json#/$defs/Id" },
+    "project_id": { "$ref": "common.schema.json#/$defs/Id" },
+    "source_file": {
+      "type": "object", "additionalProperties": false, "required": ["format", "uri", "checksum"],
+      "properties": {
+        "format": { "enum": ["dxf", "dwg", "3dm", "kml", "geojson", "map_pick"] },
+        "uri": { "type": "string" },
+        "checksum": { "type": "string", "pattern": "^sha256:[0-9a-f]{64}$" }
+      }
+    },
+    "boundary": { "oneOf": [ { "$ref": "common.schema.json#/$defs/Polygon" }, { "$ref": "common.schema.json#/$defs/MultiPolygon" } ] },
+    "crs": { "type": "string", "pattern": "^EPSG:[0-9]+$" },
+    "area_ha": { "type": "number", "minimum": 0.5, "maximum": 50 },
+    "repairs": {
+      "type": "array",
+      "items": {
+        "type": "object", "additionalProperties": false, "required": ["type", "description"],
+        "properties": {
+          "type": { "enum": ["snapped_vertices", "closed_ring", "made_valid", "merged_parts", "unit_converted", "reprojected", "georeferenced_by_user"] },
+          "description": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "confirmed_by_user": { "type": "boolean" },
+    "context": {
+      "type": "object", "additionalProperties": false, "required": ["adjacent_roads", "access_points"],
+      "properties": {
+        "adjacent_roads": {
+          "type": "array",
+          "items": {
+            "type": "object", "additionalProperties": false, "required": ["geometry", "width_m", "class"],
+            "properties": {
+              "geometry": { "$ref": "common.schema.json#/$defs/LineString" },
+              "width_m": { "type": "number", "exclusiveMinimum": 0 },
+              "width_estimated": { "type": "boolean" },
+              "class": { "enum": ["arterial", "collector", "local", "lane", "pedestrian"] },
+              "name": { "type": "string" }
+            }
+          }
+        },
+        "access_points": { "type": "array", "items": { "$ref": "common.schema.json#/$defs/Point" } },
+        "neighbours": {
+          "type": "array",
+          "items": {
+            "type": "object", "additionalProperties": false, "required": ["footprint"],
+            "properties": { "footprint": { "$ref": "common.schema.json#/$defs/Polygon" }, "height_m": { "type": "number", "minimum": 0 }, "height_estimated": { "type": "boolean" } }
+          }
+        },
+        "trees": { "type": "array", "items": { "$ref": "common.schema.json#/$defs/Point" } },
+        "easements": { "type": "array", "items": { "$ref": "common.schema.json#/$defs/Geometry" } }
+      }
+    },
+    "code_pack": {
+      "type": "object", "additionalProperties": false, "required": ["id", "version"],
+      "properties": {
+        "id": { "enum": ["udcpr", "gdcr", "generic"] },
+        "version": { "type": "string" },
+        "zone": { "type": "string" },
+        "inputs": { "type": "object" }
+      }
+    },
+    "user_limits": { "$ref": "#/$defs/UserLimits" },
+    "hard_constraints": { "type": "array", "items": { "$ref": "#/$defs/HardConstraint" } },
+    "buildable_envelope": {
+      "type": "object", "additionalProperties": false, "required": ["footprint", "height_cap_m"],
+      "properties": { "footprint": { "$ref": "common.schema.json#/$defs/MultiPolygon" }, "height_cap_m": { "type": "number", "exclusiveMinimum": 0 } }
+    },
+    "status": { "enum": ["uploaded", "repaired", "awaiting_confirmation", "confirmed", "constrained"] }
+  },
+  "$defs": {
+    "UserLimits": {
+      "type": "object", "additionalProperties": false,
+      "properties": {
+        "fsi_max": { "type": "number", "exclusiveMinimum": 0 },
+        "height_max_m": { "type": "number", "exclusiveMinimum": 0 },
+        "setback_front_m": { "type": "number", "minimum": 0 },
+        "setback_side_m": { "type": "number", "minimum": 0 },
+        "setback_rear_m": { "type": "number", "minimum": 0 },
+        "ground_coverage_max": { "type": "number", "minimum": 0, "maximum": 1 },
+        "parking_min_per_100m2": { "type": "number", "minimum": 0 },
+        "program_mix": {
+          "type": "object", "additionalProperties": false,
+          "properties": {
+            "residential": { "type": "number", "minimum": 0, "maximum": 1 },
+            "commercial": { "type": "number", "minimum": 0, "maximum": 1 },
+            "civic": { "type": "number", "minimum": 0, "maximum": 1 },
+            "mixed": { "type": "number", "minimum": 0, "maximum": 1 }
+          }
+        }
+      }
+    },
+    "HardConstraint": {
+      "type": "object", "additionalProperties": false, "required": ["id", "kind", "value", "applies_to", "provenance"],
+      "properties": {
+        "id": { "$ref": "common.schema.json#/$defs/Id" },
+        "kind": { "enum": ["fsi_max", "coverage_max", "height_max", "setback_front", "setback_side", "setback_rear", "road_width_min", "parking_min", "use_restriction", "open_space_min"] },
+        "value": { "type": "number" },
+        "unit": { "enum": ["ratio", "share", "m", "spaces_per_100m2", "none"] },
+        "applies_to": {
+          "type": "object", "additionalProperties": false, "required": ["scope"],
+          "properties": {
+            "scope": { "enum": ["site", "zone", "road_class", "use"] },
+            "geometry": { "$ref": "common.schema.json#/$defs/Geometry" },
+            "road_class": { "enum": ["arterial", "collector", "local", "lane", "pedestrian"] },
+            "use": { "type": "string" }
+          }
+        },
+        "provenance": { "$ref": "common.schema.json#/$defs/Provenance" },
+        "strictest_of": { "type": "array", "items": { "$ref": "common.schema.json#/$defs/Id" } }
+      }
+    }
+  }
+}

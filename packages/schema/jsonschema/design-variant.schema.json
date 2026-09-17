@@ -1,0 +1,160 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schema.pingala.dev/ups/v1/design-variant.schema.json",
+  "title": "DesignVariant",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "intent_id", "site_context_id", "seed", "version_stamp", "status", "network", "blocks", "parcels", "buildings", "open_spaces", "attractors", "parking", "rules", "scores", "metrics", "constraint_report", "content_hash"],
+  "properties": {
+    "id": { "$ref": "common.schema.json#/$defs/Id" },
+    "intent_id": { "$ref": "common.schema.json#/$defs/Id" },
+    "site_context_id": { "$ref": "common.schema.json#/$defs/Id" },
+    "seed": { "type": "integer", "minimum": 0, "maximum": 18446744073709551615 },
+    "version_stamp": { "$ref": "common.schema.json#/$defs/VersionStamp" },
+    "status": { "enum": ["queued", "generating", "scoring", "ready", "failed", "promoted"] },
+    "stage": { "type": "integer", "minimum": 0, "maximum": 8 },
+    "network": {
+      "type": "object", "additionalProperties": false, "required": ["edges"],
+      "properties": {
+        "edges": {
+          "type": "array",
+          "items": {
+            "type": "object", "additionalProperties": false, "required": ["id", "geometry", "class", "row_width_m", "carriageway_m", "footpath_m"],
+            "properties": {
+              "id": { "type": "string", "minLength": 1 },
+              "geometry": { "$ref": "common.schema.json#/$defs/LineString" },
+              "class": { "enum": ["arterial", "collector", "local", "lane", "pedestrian"] },
+              "row_width_m": { "type": "number", "exclusiveMinimum": 0 },
+              "carriageway_m": { "type": "number", "minimum": 0 },
+              "footpath_m": { "type": "number", "minimum": 0 },
+              "one_way": { "type": "boolean" },
+              "locked": { "type": "boolean" },
+              "rule_refs": { "type": "array", "items": { "type": "string" } }
+            }
+          }
+        }
+      }
+    },
+    "blocks": {
+      "type": "array",
+      "items": {
+        "type": "object", "additionalProperties": false, "required": ["id", "geometry"],
+        "properties": { "id": { "type": "string" }, "geometry": { "$ref": "common.schema.json#/$defs/Polygon" }, "courtyard": { "type": "boolean" } }
+      }
+    },
+    "parcels": {
+      "type": "array",
+      "items": {
+        "type": "object", "additionalProperties": false, "required": ["id", "block_id", "geometry"],
+        "properties": {
+          "id": { "type": "string" }, "block_id": { "type": "string" },
+          "geometry": { "$ref": "common.schema.json#/$defs/Polygon" },
+          "frontage_m": { "type": "number", "minimum": 0 }, "depth_m": { "type": "number", "minimum": 0 }
+        }
+      }
+    },
+    "buildings": {
+      "type": "array",
+      "items": {
+        "type": "object", "additionalProperties": false, "required": ["id", "parcel_id", "footprint", "height_m", "floors", "use"],
+        "properties": {
+          "id": { "type": "string" }, "parcel_id": { "type": "string" },
+          "footprint": { "$ref": "common.schema.json#/$defs/Polygon" },
+          "height_m": { "type": "number", "exclusiveMinimum": 0 },
+          "floors": { "type": "integer", "minimum": 1 },
+          "use": { "enum": ["residential", "commercial", "civic", "mixed", "parking"] },
+          "stepbacks": { "type": "array", "items": { "type": "object", "properties": { "above_m": { "type": "number" }, "depth_m": { "type": "number" } } } },
+          "arcade": { "type": "boolean" },
+          "facade": {
+            "type": "object", "additionalProperties": false,
+            "properties": {
+              "wwr_ground": { "type": "number", "minimum": 0, "maximum": 1 },
+              "wwr_middle": { "type": "number", "minimum": 0, "maximum": 1 },
+              "wwr_top": { "type": "number", "minimum": 0, "maximum": 1 },
+              "bay_width_m": { "type": "number", "minimum": 0 },
+              "base_floors": { "type": "integer", "minimum": 0 },
+              "top_floors": { "type": "integer", "minimum": 0 },
+              "roof_form": { "enum": ["flat", "pitched", "terrace", "mixed"] }
+            }
+          },
+          "rule_refs": { "type": "array", "items": { "type": "string" } }
+        }
+      }
+    },
+    "open_spaces": {
+      "type": "array",
+      "items": {
+        "type": "object", "additionalProperties": false, "required": ["id", "geometry", "kind"],
+        "properties": { "id": { "type": "string" }, "geometry": { "$ref": "common.schema.json#/$defs/Polygon" }, "kind": { "enum": ["plaza", "square", "pocket", "green"] } }
+      }
+    },
+    "attractors": {
+      "type": "array",
+      "items": {
+        "type": "object", "additionalProperties": false, "required": ["id", "type", "position"],
+        "properties": { "id": { "type": "string" }, "type": { "enum": ["plaza", "landmark", "transit", "water", "view_axis"] }, "position": { "$ref": "common.schema.json#/$defs/Point" }, "locked": { "type": "boolean" } }
+      }
+    },
+    "parking": {
+      "type": "object", "additionalProperties": false, "required": ["on_street", "podium", "basement"],
+      "properties": { "on_street": { "type": "integer", "minimum": 0 }, "podium": { "type": "integer", "minimum": 0 }, "basement": { "type": "integer", "minimum": 0 } }
+    },
+    "rules": { "type": "array", "items": { "$ref": "#/$defs/GuidelineRule" } },
+    "scores": {
+      "type": "object", "additionalProperties": false, "required": ["yield", "walkability", "character_match", "daylight_proxy", "overall"],
+      "properties": {
+        "yield": { "type": "number", "minimum": 0, "maximum": 1 },
+        "walkability": { "type": "number", "minimum": 0, "maximum": 1 },
+        "character_match": { "type": "number", "minimum": 0, "maximum": 1 },
+        "daylight_proxy": { "type": "number", "minimum": 0, "maximum": 1 },
+        "overall": { "type": "number", "minimum": 0, "maximum": 1 }
+      }
+    },
+    "metrics": {
+      "type": "object", "additionalProperties": false, "required": ["fsi_achieved", "built_area_m2", "built_area_by_use", "open_space_ratio", "parking_provided"],
+      "properties": {
+        "fsi_achieved": { "type": "number", "minimum": 0 },
+        "built_area_m2": { "type": "number", "minimum": 0 },
+        "built_area_by_use": { "type": "object", "additionalProperties": { "type": "number", "minimum": 0 } },
+        "open_space_ratio": { "type": "number", "minimum": 0, "maximum": 1 },
+        "parking_provided": { "type": "integer", "minimum": 0 },
+        "block_metrics": { "type": "object" }
+      }
+    },
+    "constraint_report": {
+      "type": "object", "additionalProperties": false, "required": ["passed", "violations"],
+      "properties": {
+        "passed": { "type": "boolean" },
+        "violations": {
+          "type": "array",
+          "items": {
+            "type": "object", "additionalProperties": false, "required": ["constraint_id", "message", "actual", "limit"],
+            "properties": { "constraint_id": { "$ref": "common.schema.json#/$defs/Id" }, "message": { "type": "string" }, "actual": { "type": "number" }, "limit": { "type": "number" }, "element_ids": { "type": "array", "items": { "type": "string" } } }
+          }
+        }
+      },
+      "if": { "properties": { "passed": { "const": true } } },
+      "then": { "properties": { "violations": { "maxItems": 0 } } },
+      "else": { "properties": { "violations": { "minItems": 1 } } }
+    },
+    "reanalysis": {
+      "type": "object", "additionalProperties": false,
+      "properties": { "form_vector_id": { "$ref": "common.schema.json#/$defs/Id" }, "feel_vector_id": { "$ref": "common.schema.json#/$defs/Id" } }
+    },
+    "content_hash": { "type": "string", "pattern": "^sha256:[0-9a-f]{64}$" }
+  },
+  "$defs": {
+    "GuidelineRule": {
+      "type": "object", "additionalProperties": false, "required": ["id", "group", "statement", "rationale", "provenance"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "group": { "enum": ["network", "mobility", "blocks", "massing", "attractors", "street_edge", "facade", "open_space"] },
+        "statement": { "type": "string", "minLength": 1 },
+        "diagram_spec": { "type": "object" },
+        "rationale": { "type": "string", "minLength": 1 },
+        "provenance": { "$ref": "common.schema.json#/$defs/Provenance" },
+        "applies_to": { "type": "array", "items": { "type": "string" } }
+      }
+    }
+  }
+}

@@ -11,3 +11,14 @@ dist/
 # Data (large, licence-bound — tracked via manifests, not git)
 data/raw/
 data/cache/
+# Python build
+*.egg-info/
+build/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+# Web
+coverage/
+playwright-report/
+test-results/
+*.log
