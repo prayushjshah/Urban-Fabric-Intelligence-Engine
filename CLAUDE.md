@@ -26,3 +26,9 @@ Spec-driven project (GitHub Spec Kit). Read before working:
 Windows 11; Python via `uv` (3.12); Node 24 + npm installed per-user via `uv tool install nodejs-wheel`
 (`~/.local/bin`); GPU RTX 5070 12 GB; Docker not installed (dev runs on SQLite + in-process jobs).
 DCPR source text: `docs/codes/DCPR-2034-clean.md`. Gemma files under `D:\P1_QWIT\`.
+
+## Testing
+
+Run `uv run python scripts/test_all.py` (one package per process). Don't run all Python suites in a
+single pytest process on Windows: rasterio's GDAL/GEOS and Shapely's GEOS can crash together.
+Sync with `uv sync --all-packages --all-extras` so heavy data extras stay installed.

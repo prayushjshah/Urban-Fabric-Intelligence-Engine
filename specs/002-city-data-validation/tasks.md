@@ -170,7 +170,7 @@ description: "Task list for 002: On-demand City Data with Professional Validatio
 - [ ] T069 Performance check SC-001 (fast layers ≤ 2 min p95 on 20 recorded + 5 live sites) and SC-008 in `services/datahub/tests/live/test_performance.py`
 - [ ] T070 Run quickstart V1–V9 and record results in `specs/002-city-data-validation/quickstart.md`
 - [ ] T071 Update `STATUS.md` with feature 002 progress
-- [ ] T072 Isolate raster (rasterio/GDAL) tests from Shapely/GEOS tests in separate processes (Windows native crash when both DLL sets load in one pytest run); add a `pingala test` runner that runs suites per package
+- [X] T072 Isolate raster (rasterio/GDAL) tests from Shapely/GEOS tests in separate processes (Windows native crash when both DLL sets load in one pytest run); add a runner that runs suites per package _(done: `scripts/test_all.py`; documented in CLAUDE.md)_
 
 ---
 
