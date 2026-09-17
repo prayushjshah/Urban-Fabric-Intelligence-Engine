@@ -72,6 +72,7 @@ export function summaryNumbers(variant: DesignVariant, units: Units) {
 }
 
 export const CODE_PACK_NAMES: Record<string, string> = {
+  dcpr: 'Mumbai code (DCPR 2034)',
   udcpr: 'Maharashtra code (UDCPR)',
   gdcr: 'Gujarat code (GDCR)',
   generic: 'No local code applied',

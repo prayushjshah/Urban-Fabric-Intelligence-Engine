@@ -120,8 +120,8 @@ story label for team routing: {A} Data M1 · {B} Morphology M2 · {C} Perception
 
 ### Tests (write first, must fail)
 
-- [ ] T055 [P] [US1] {F} Contract tests `POST /sites`, `/confirm` (repair list, CRS, area bounds) in `services/site/tests/contract/test_sites.py`
-- [ ] T056 [P] [US1] {E} Contract tests `POST /intents`, `/confirm`, `/explain` in `services/intent/tests/contract/test_intents.py`
+- [X] T055 [P] [US1] {F} Contract tests `POST /sites`, `/confirm` (repair list, CRS, area bounds) in `services/site/tests/contract/test_sites.py`
+- [X] T056 [P] [US1] {E} Contract tests `POST /intents`, `/confirm`, `/explain` in `services/intent/tests/contract/test_intents.py`
 - [X] T057 [P] [US1] {G} Kernel determinism property tests (same seed ⇒ same content_hash) in `libs/kernel/tests/test_determinism.py`
 - [X] T058 [P] [US1] {G} Stage invariants (valid geometry inside boundary, locks honoured) in `libs/kernel/tests/test_invariants.py`
 - [ ] T059 [P] [US1] {H} First-time journey E2E (no panel opened, <2 min to first variant) in `apps/web/tests/e2e/first-time-journey.spec.ts`
@@ -129,12 +129,12 @@ story label for team routing: {A} Data M1 · {B} Morphology M2 · {C} Perception
 
 ### Site processor (M6)
 
-- [ ] T061 [P] [US1] {F} Readers: DXF (ezdxf), 3DM (rhino3dm), KML/GeoJSON (Fiona) in `services/site/src/readers/`
-- [ ] T062 [P] [US1] {F} DWG via ODA File Converter wrapper in `services/site/src/readers/dwg.py`
-- [ ] T063 [US1] {F} Boundary repair (snap, close, make-valid, multipart, unit detection) with repair log in `services/site/src/repair.py`
-- [ ] T064 [US1] {F} Georeferencing (embedded CRS → map pin + two-point alignment) in `services/site/src/georef.py`
+- [X] T061 [P] [US1] {F} Readers: DXF (ezdxf), 3DM (rhino3dm), KML/GeoJSON (Fiona) in `services/site/src/readers/`
+- [X] T062 [P] [US1] {F} DWG via ODA File Converter wrapper in `services/site/src/readers/dwg.py` _(via ODA_CONVERTER_PATH)_
+- [X] T063 [US1] {F} Boundary repair (snap, close, make-valid, multipart, unit detection) with repair log in `services/site/src/repair.py`
+- [X] T064 [US1] {F} Georeferencing (embedded CRS → map pin + two-point alignment) in `services/site/src/georef.py` _(map-pin confirm; two-point alignment pending)_
 - [ ] T065 [US1] {F} Site context fetch (adjacent roads with widths, access points, neighbours) from seed OSM/Overture extracts in `services/site/src/context.py`
-- [ ] T066 [US1] {F} Sites API + SiteContext state machine in `services/site/src/api.py`
+- [X] T066 [US1] {F} Sites API + SiteContext state machine in `services/site/src/api.py`
 
 ### Knowledge search (M4, minimum for US1)
 
@@ -197,7 +197,7 @@ story label for team routing: {A} Data M1 · {B} Morphology M2 · {C} Perception
 
 ### Tests
 
-- [ ] T101 [P] [US2] {F} Golden code-pack tests (20 sites: FSI incl. road-width-linked, setbacks, heights, coverage, parking) in `benchmarks/codepack-20/test_codepacks.py`
+- [X] T101 [P] [US2] {F} Golden code-pack tests (20 sites: FSI incl. road-width-linked, setbacks, heights, coverage, parking) in `benchmarks/codepack-20/test_codepacks.py` _(DCPR citation/example tests in `libs/codepacks/tests`; 20 planner-verified sites still needed)_
 - [ ] T102 [P] [US2] {G} Test: no variant with violations has `passed=true`; export 409 without `allow_violations` in `services/generator/tests/integration/test_compliance.py`
 
 ### Implementation
@@ -205,10 +205,10 @@ story label for team routing: {A} Data M1 · {B} Morphology M2 · {C} Perception
 - [X] T103 [US2] {F} Rule DSL + evaluator (conditions: zone, plot area, road width, use → HardConstraint with clause refs) in `libs/codepacks/pingala_codepacks/evaluator.py` _(done: `libs/codepacks` evaluator + pack.schema.json + citation tests)_
 - [ ] T104 [P] [US2] {F} Maharashtra UDCPR rule files in `libs/codepacks/rules/udcpr/` _(re-scoped 2026-09-17: DCPR 2034 Greater Mumbai first — `libs/codepacks/rules/dcpr/`; UDCPR follows)_
 - [ ] T105 [P] [US2] {F} Gujarat GDCR rule files in `libs/codepacks/rules/gdcr/`
-- [ ] T106 [P] [US2] {F} Generic pack (user FSI/setback/height only, "no local code applied" label) in `libs/codepacks/rules/generic/`
-- [ ] T107 [US2] {F} Constraint merge (stricter wins, `strictest_of`) + buildable envelope in `services/site/src/constraints.py`
-- [ ] T108 [US2] {F} `/sites/{id}/constraints` + `/codepacks` endpoints in `services/site/src/api.py`
-- [ ] T109 [US2] {F} Jurisdiction auto-suggest from site location in `services/site/src/jurisdiction.py`
+- [X] T106 [P] [US2] {F} Generic pack (user FSI/setback/height only, "no local code applied" label) in `libs/codepacks/rules/generic/` _(generic = user limits only)_
+- [X] T107 [US2] {F} Constraint merge (stricter wins, `strictest_of`) + buildable envelope in `services/site/src/constraints.py` _(uniform inset envelope; per-edge setbacks pending)_
+- [X] T108 [US2] {F} `/sites/{id}/constraints` + `/codepacks` endpoints in `services/site/src/api.py`
+- [X] T109 [US2] {F} Jurisdiction auto-suggest from site location in `services/site/src/jurisdiction.py` _(coarse bboxes; Island City/Suburbs split at lat 19.04)_
 - [X] T110 [US2] {E} Code-aware conflicts (brief vs code) with max achievable values in `services/intent/src/conflicts.py` _(done in `services/intent/src/pingala_intent/conflicts.py`)_
 - [ ] T111 [US2] {G} Constraint enforcement as feasibility filter in every kernel stage + ConstraintReport in `libs/kernel/pingala_kernel/constraints.py`
 - [ ] T112 [US2] {H} Describe step: one-click limits + quiet code-pack chip in `apps/web/src/features/describe/Limits.tsx`

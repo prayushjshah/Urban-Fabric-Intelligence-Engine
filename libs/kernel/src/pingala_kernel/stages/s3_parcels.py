@@ -18,6 +18,7 @@ from pingala_kernel.core import (
     MIN_PARCEL_AREA_M2,
     Ctx,
     geom_key,
+    overlay,
     polygon_json,
     polygons,
     pval,
@@ -70,7 +71,7 @@ class OpenSpace:
 
 def _blocks(ctx: Ctx) -> list[Block]:
     min_area = float(pval(ctx.intent["blocks"].get("size_min"), 800.0)) * 0.25
-    raw = [snap(p) for p in polygons(ctx.boundary.difference(ctx.state["road_union"]))]
+    raw = [snap(p) for p in polygons(overlay("difference", ctx.boundary, ctx.state["road_union"]))]
     raw = [p for g in raw for p in polygons(g) if p.area >= min_area and p.is_valid]
     raw.sort(key=geom_key)
     return [Block(f"b-{i:03d}", p) for i, p in enumerate(raw)]
@@ -104,14 +105,16 @@ def _reserve_open_space(ctx: Ctx, blocks: list[Block]) -> list[OpenSpace]:
                 box(lp.x - side / 2, lp.y - side / 2, lp.x + side / 2, lp.y + side / 2)
             )
             piece = max(
-                polygons(snap(host.geom.intersection(square))), key=lambda p: p.area, default=None
+                polygons(snap(overlay("intersection", host.geom, square))),
+                key=lambda p: p.area,
+                default=None,
             )
             if piece is None or piece.area < MIN_PARCEL_AREA_M2:
                 continue
             spaces.append(OpenSpace("", piece, kind))
             host.buildable = [
                 p
-                for p in polygons(snap(host.geom.difference(piece.buffer(0.5))))
+                for p in polygons(snap(overlay("difference", host.geom, piece.buffer(0.5))))
                 if p.area >= MIN_PARCEL_AREA_M2
             ]
 
@@ -180,7 +183,7 @@ def _subdivide(ctx: Ctx, block: Block, rng: Any, counter: list[int]) -> list[Par
                 cells.append((box(x, y0, x1, y1), x1 - x, y1 - y0))
                 x = x1
         for cell, w, h in cells:
-            for part in polygons(snap(ctx.frame.to_world(cell).intersection(piece))):
+            for part in polygons(snap(overlay("intersection", ctx.frame.to_world(cell), piece))):
                 if part.area < MIN_PARCEL_AREA_M2 or not part.is_valid:
                     continue
                 parcels.append(Parcel(f"p-{counter[0]:04d}", block.id, part, w, h))

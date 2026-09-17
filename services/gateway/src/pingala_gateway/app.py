@@ -102,7 +102,12 @@ def create_app(settings: Settings | None = None, database: Database | None = Non
         allow_credentials=True,
         allow_methods=["*"],
         allow_headers=["*"],
-        expose_headers=["traceparent", "x-trace-id", "x-ups-version"],
+        expose_headers=[
+            "traceparent",
+            "x-trace-id",
+            "x-ups-version",
+            "x-pingala-missing-inputs",
+        ],
     )
 
     @app.get("/healthz", include_in_schema=False)

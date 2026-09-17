@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { api, ApiError, type DesignIntent } from '@/api';
+import { api, ApiError, type DesignIntent, type SiteContext } from '@/api';
 import type { StepProps } from '@/app/JourneyPage';
 import { Button, Disclosure, ErrorNotice, PrimaryButton } from '@/design-system/components';
 import { sendJourney, useJourney } from '@/journey/store';
@@ -7,35 +7,36 @@ import { HeadlineControls, type HeadlineKey } from './shared/HeadlineControls';
 import { StepSurface } from './shared/StepSurface';
 import { parameterGroups } from './review/parameterGroups';
 import { PrecedentCards } from './review/PrecedentCards';
+import { RulesDrawer } from './review/RulesDrawer';
+import { CODE_PACK_SHORT } from '@/journey/siteRules';
 
 const errorText = (error: unknown, fallback: string) =>
   error instanceof ApiError ? error.problem.message : fallback;
 
-function ConflictsBanner({ intent }: { intent: DesignIntent }) {
+/**
+ * Default view: one quiet line about local rules (clashes count, or which code was checked) with a
+ * single "Rules that apply" control. The details live in a one-click drawer.
+ */
+function RulesBanner({ intent, site }: { intent: DesignIntent; site: SiteContext | null }) {
+  const [open, setOpen] = useState(false);
   const count = intent.conflicts.length;
-  if (count === 0) return null;
-  const open = intent.conflicts.filter((c) => c.resolution === 'needs_user_choice').length;
+  const pack = site?.code_pack;
+  if (count === 0 && !pack) return null;
+  const choices = intent.conflicts.filter((c) => c.resolution === 'needs_user_choice').length;
   const label =
-    open > 0
-      ? `${open} choice${open === 1 ? '' : 's'} to make before generating`
-      : `${count} clash${count === 1 ? '' : 'es'} with local rules, already handled`;
+    choices > 0
+      ? `${choices} choice${choices === 1 ? '' : 's'} to make before generating.`
+      : count > 0
+        ? `${count} clash${count === 1 ? '' : 'es'} with local rules, already handled.`
+        : `Checked against ${CODE_PACK_SHORT[pack?.id ?? ''] ?? 'your own limits'}.`;
   return (
-    <Disclosure id="review.conflicts" label={label} variant="group" className="conflicts">
-      <ul className="conflict-list">
-        {intent.conflicts.map((c) => (
-          <li key={c.id} className="conflict">
-            <p>{c.message}</p>
-            {c.resolution === 'auto_resolved_by_constraint' ? (
-              <p className="conflict__resolution">The local rule wins.</p>
-            ) : (
-              <p className="conflict__resolution">
-                {c.options?.map((o) => o.label).join(' or ') ?? 'Choose how to resolve this.'}
-              </p>
-            )}
-          </li>
-        ))}
-      </ul>
-    </Disclosure>
+    <div className={`rules-banner${choices > 0 ? ' rules-banner--attention' : ''}`}>
+      <p className="rules-banner__text">{label}</p>
+      <Button variant="quiet" size="sm" onClick={() => setOpen(true)}>
+        {pack ? 'Rules that apply' : 'See the clashes'}
+      </Button>
+      <RulesDrawer open={open} onOpenChange={setOpen} intent={intent} site={site} />
+    </div>
   );
 }
 
@@ -86,7 +87,8 @@ function AllParameters({ intent }: { intent: DesignIntent }) {
 
 /**
  * Step 2 — Review. Default (budget 6 + chrome): character summary, 3 headline controls, top-3
- * precedent cards, conflicts banner (only if any), "Edit by typing", primary "Generate".
+ * precedent cards, rules banner (clashes count + one "Rules that apply" control; only when there
+ * are clashes or a code was applied), "Edit by typing", primary "Generate".
  */
 export function ReviewStep({ projectId }: StepProps) {
   const journey = useJourney(projectId);
@@ -192,7 +194,7 @@ export function ReviewStep({ projectId }: StepProps) {
       }
     >
       <div className="review">
-        <ConflictsBanner intent={intent} />
+        <RulesBanner intent={intent} site={journey?.context.site ?? null} />
         {error ? <ErrorNotice title="Something didn't update." message={error} /> : null}
 
         <section aria-labelledby="headline-title" className="review__headline">

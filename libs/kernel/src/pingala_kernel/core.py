@@ -14,7 +14,9 @@ from dataclasses import dataclass, field
 from typing import Any
 
 import numpy as np
-from shapely import affinity, set_precision
+import shapely
+import shapely.errors
+from shapely import affinity, make_valid, set_precision
 from shapely.geometry import LineString, MultiPolygon, Point, Polygon, shape
 from shapely.geometry.base import BaseGeometry
 from shapely.geometry.polygon import orient
@@ -40,6 +42,24 @@ def r3(value: float) -> float:
 
 def snap(geom: BaseGeometry) -> BaseGeometry:
     return set_precision(geom, PRECISION_M)
+
+
+def overlay(op: str, a: BaseGeometry, b: BaseGeometry) -> BaseGeometry:
+    """Robust ``intersection``/``difference``/``union``.
+
+    Floating-point overlays occasionally raise GEOS ``TopologyException`` on near-coincident
+    edges. Retry deterministically on the millimetre grid with repaired inputs, so generation never
+    fails on numerical noise (results are identical for every run with the same inputs).
+    """
+    fn = {
+        "intersection": shapely.intersection,
+        "difference": shapely.difference,
+        "union": shapely.union,
+    }[op]
+    try:
+        return fn(a, b)
+    except shapely.errors.GEOSException:
+        return fn(make_valid(snap(a)), make_valid(snap(b)), grid_size=PRECISION_M)
 
 
 def polygon_json(poly: Polygon) -> dict[str, Any]:

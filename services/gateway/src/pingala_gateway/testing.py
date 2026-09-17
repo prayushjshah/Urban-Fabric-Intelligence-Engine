@@ -111,7 +111,11 @@ async def run_journey(
     )
     await client.call("POST", f"/v1/sites/{site['id']}/confirm", expect=200, ups="SiteContext")
     limits = {"height_max_m": height_limit_m} if height_limit_m is not None else None
-    constraints: dict[str, Any] = {"code_pack": "udcpr", "zone": "residential"}
+    constraints: dict[str, Any] = {
+        "code_pack": "dcpr",
+        "zone": "residential",
+        "inputs": {"area_type": "suburbs", "road_width_m": 18},
+    }
     if limits:
         constraints["user_limits"] = limits
     world["site"] = await client.call(

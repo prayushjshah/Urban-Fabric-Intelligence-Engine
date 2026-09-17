@@ -1,8 +1,8 @@
-import { useRef, useState, type DragEvent } from 'react';
+import { useRef, useState, type DragEvent, type ReactNode } from 'react';
 import type { SiteContext } from '@pingala/schema';
-import { Button, Chip } from '@/design-system/components';
+import { Button } from '@/design-system/components';
 import { usePreferences } from '@/state/preferences';
-import { CODE_PACK_NAMES, formatSiteArea } from '../shared/labels';
+import { formatSiteArea } from '../shared/labels';
 import { ACCEPTED_EXTENSIONS } from './boundary';
 
 /** Site drop zone: one focusable zone (click or drop) plus a quiet "or draw on map" link. */
@@ -119,33 +119,38 @@ function Outline({ site }: { site: SiteContext }) {
 
 /**
  * Inline site confirmation. "Looks right" / "Adjust" only appear when the boundary was repaired
- * (ui-disclosure.md, Step 1).
+ * (ui-disclosure.md, Step 1). The building rules (`rules`) appear once the boundary is accepted, so
+ * the designer settles one thing at a time.
  */
 export function SitePreview({
   site,
   acknowledged,
   onAcknowledge,
   onReplace,
+  rules,
 }: {
   site: SiteContext;
   acknowledged: boolean;
   onAcknowledge: () => void;
   onReplace: () => void;
+  rules?: ReactNode;
 }) {
   const units = usePreferences((s) => s.units);
   const needsCheck = site.repairs.length > 0 && !acknowledged && !site.confirmed_by_user;
-  const road = site.context.adjacent_roads[0]?.name;
+  const widest = [...site.context.adjacent_roads].sort((a, b) => b.width_m - a.width_m)[0];
+  const road = widest
+    ? widest.name
+      ? `along ${widest.name}`
+      : `${Math.round(widest.width_m)} m road alongside`
+    : null;
   return (
     <div className="site-preview" role="group" aria-label="Your site">
       <Outline site={site} />
       <div className="site-preview__body">
         <p className="site-preview__title">
           Site · {formatSiteArea(site.area_ha, units)}
-          {road ? <span className="muted"> · along {road}</span> : null}
+          {road ? <span className="muted"> · {road}</span> : null}
         </p>
-        {site.code_pack ? (
-          <Chip tone="accent">{CODE_PACK_NAMES[site.code_pack.id] ?? site.code_pack.id}</Chip>
-        ) : null}
         {needsCheck ? (
           <>
             <p className="site-preview__note">
@@ -162,11 +167,14 @@ export function SitePreview({
             </div>
           </>
         ) : (
-          <div className="site-preview__actions">
-            <Button size="sm" variant="quiet" onClick={onReplace}>
-              Replace site
-            </Button>
-          </div>
+          <>
+            {rules}
+            <div className="site-preview__actions">
+              <Button size="sm" variant="quiet" onClick={onReplace}>
+                Replace site
+              </Button>
+            </div>
+          </>
         )}
       </div>
     </div>

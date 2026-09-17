@@ -36,3 +36,36 @@ test('no parameter panel, metric table or settings are open on arrival', async (
     await expect(page.getByRole('dialog'), route.name).toHaveCount(0);
   }
 });
+
+test('describe with a known site keeps building rules quiet and within the screen maximum', async ({
+  page,
+}, testInfo) => {
+  await page.goto('/project/budget-site/describe');
+  await page.getByRole('textbox', { name: 'Your brief' }).fill('A calm waterfront district');
+  await page.getByTestId('site-file-input').setInputFiles({
+    name: 'site.geojson',
+    mimeType: 'application/geo+json',
+    buffer: Buffer.from(
+      JSON.stringify({
+        type: 'Feature',
+        properties: { adjacent_road_width_m: 18 },
+        geometry: { type: 'Polygon', coordinates: [] },
+      }),
+    ),
+  });
+  const site = page.getByRole('group', { name: 'Your site' });
+  await site.getByRole('button', { name: 'Looks right' }).click();
+  await expect(site.getByRole('button', { name: /Mumbai DCPR 2034 · Suburbs/ })).toBeVisible();
+  await expect(site.getByRole('button', { name: /Site details/ })).toBeVisible();
+
+  const chrome = await countControls(page, '[data-chrome]');
+  const surface = await countControls(page, '[data-surface]');
+  testInfo.annotations.push({
+    type: 'controls',
+    description: `chrome ${chrome.count}; surface ${surface.count} [${surface.labels.join(' | ')}]`,
+  });
+  // ui-disclosure.md budgets Describe at 4 + chrome on arrival; once a site is known the screen
+  // may use the site's own controls but never more than the constitutional maximum.
+  expect(chrome.count + surface.count).toBeLessThanOrEqual(MAX_CONTROLS_PER_SCREEN);
+  await expect(page.locator('[data-surface] [aria-expanded="true"]')).toHaveCount(0);
+});

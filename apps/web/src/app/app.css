@@ -384,6 +384,49 @@
   color: var(--color-text-muted);
 }
 
+.site-rules {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+  width: 100%;
+}
+
+.site-rules__chip {
+  border: 0;
+}
+
+.site-rules__change {
+  color: var(--color-text-muted);
+}
+
+.site-rules__panel,
+.site-rules__details {
+  width: 100%;
+}
+
+.site-rules__panel:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-3) 0;
+}
+
+.site-rules__hint,
+.site-rules__status {
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+}
+
+.site-rules__details .field-row {
+  margin-top: var(--space-3);
+}
+
+.site-preview__body {
+  flex: 1;
+  min-width: 0;
+}
+
 .site-preview__actions {
   display: flex;
   gap: var(--space-2);
@@ -546,13 +589,69 @@
   font-weight: var(--weight-semibold);
 }
 
-.conflicts {
-  background: var(--color-warning-soft);
-  border-color: transparent;
+/* Review: one quiet line about local rules; details in the "Rules that apply" drawer. */
+.rules-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-sunken);
+  font-size: var(--text-sm);
 }
 
-.conflicts > .ds-disclosure__trigger {
-  color: var(--color-text);
+.rules-banner--attention {
+  background: var(--color-warning-soft);
+}
+
+.rules {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.rules__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  font-size: var(--text-sm);
+}
+
+.rules__item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.rules__clause {
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+}
+
+.rules__review {
+  align-self: flex-start;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--color-warning-soft);
+  color: var(--color-warning);
+  font-size: var(--text-xs);
+}
+
+.rules__missing {
+  margin-top: var(--space-3);
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+.rules__note {
+  margin-top: var(--space-3);
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
 }
 
 .conflict-list {

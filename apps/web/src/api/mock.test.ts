@@ -77,4 +77,41 @@ describe('mock API', () => {
     expect(why.statement).toBeTruthy();
     expect(why.provenance.source).toBeDefined();
   });
+
+  it('suggests building rules, lists what the code still needs and applies them', async () => {
+    const api = createMockApi();
+    const site = await settle(
+      api.uploadSite('p', new File(['x'], 'site.geojson'), {
+        adjacent_roads: [{ width_m: 18, side: 'south' }],
+      }),
+    );
+    const suggestions = await settle(api.siteSuggestions(site.id));
+    expect(suggestions.code_pack).toMatchObject({ id: 'dcpr', available: true });
+    const before = await settle(api.codeCheck(site.id, { code_pack: 'dcpr' }));
+    expect(before.missing_inputs.map((m) => m.name)).toContain('zone');
+    expect(before.inputs_used.road_width_m).toBe(18);
+
+    const early = expect(
+      api.applyConstraints(site.id, { code_pack: 'dcpr' }),
+    ).rejects.toMatchObject({ problem: { code: 'CONFLICT' } });
+    await vi.runAllTimersAsync();
+    await early;
+
+    await settle(api.confirmSite(site.id));
+    const { site: constrained, missing_inputs } = await settle(
+      api.applyConstraints(site.id, {
+        code_pack: 'dcpr',
+        zone: 'residential',
+        inputs: { area_type: 'suburbs' },
+      }),
+    );
+    expect(constrained.status).toBe('constrained');
+    expect(constrained.code_pack).toMatchObject({ id: 'dcpr', zone: 'residential' });
+    expect(missing_inputs).not.toContain('zone');
+    const after = await settle(api.codeCheck(site.id));
+    expect(after.applied).toBe(true);
+    expect(after.advisories.length).toBeGreaterThan(0);
+    const packs = await settle(api.listCodePacks());
+    expect(packs.map((p) => p.id)).toEqual(['dcpr', 'generic']);
+  });
 });

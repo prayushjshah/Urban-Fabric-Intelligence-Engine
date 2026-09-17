@@ -54,16 +54,21 @@ Analysis plugin interface: `id`, `version`, `category`, `inputs`, `output_kind`,
 | `POST /intents/{id}/confirm` | HTTP | — | status `confirmed` |
 | `GET /intents/{id}/explain?path=` | HTTP | UPS JSON pointer | plain-language explanation + provenance |
 
-LLM tools: `search_precedents` (→ M4), `get_site_limits` (→ M6), `propose_intent` (strict UPS schema). Conflict detection runs deterministically after proposal.
+Brief reading: self-hosted Gemma 4 via a local OpenAI-compatible server (`LOCAL_LLM_URL`, loopback/private hosts only) producing `BriefSignals` JSON, with a deterministic rule reader as fallback — no external AI APIs. Precedents come from M4; the DesignIntent is built deterministically from precedent archetypes + signals; conflict detection (incl. code-pack limits) is deterministic.
 
 ## M6 Site (`services/site` + `libs/codepacks`)
 
 | Interface | Kind | Input | Output |
 |---|---|---|---|
-| `POST /sites` | HTTP multipart | file (DXF/DWG/3DM/KML/GeoJSON) or `{geometry}` | `SiteContext` (`awaiting_confirmation`, repairs listed) |
-| `POST /sites/{id}/confirm` | HTTP | `{adjustments?}` | `SiteContext` (`confirmed`) |
-| `POST /sites/{id}/constraints` | HTTP | `{code_pack, zone?, user_limits}` | `SiteContext` (`constrained`, `hard_constraints`, `buildable_envelope`) |
-| `GET /codepacks` | HTTP | — | available packs + required inputs |
+| `POST /sites` | HTTP multipart or JSON | file (DXF/DWG/3DM/KML/KMZ/GeoJSON) or `{geometry, crs?, units?, adjacent_roads?}` | `SiteContext` (`awaiting_confirmation`, repairs listed) |
+| `POST /sites/{id}/confirm` | HTTP | `{adjustments?: {geometry?, crs?, units?, map_pin?: {lon, lat, rotation_deg?, reference_point?}, adjacent_roads?}}` | `SiteContext` (`confirmed`) |
+| `POST /sites/{id}/constraints` | HTTP | `{code_pack: dcpr\|generic (\|udcpr\|gdcr when rule files exist), zone?, inputs?, user_limits?, actor_user_id?}` | `SiteContext` (`constrained`, `hard_constraints` with `strictest_of`, `buildable_envelope`); header `X-Pingala-Missing-Inputs` |
+| `GET /sites/{id}/code-check?code_pack=&zone=` | HTTP | — | `{site_id, pack, title, version, applied, complete, inputs_used, derived_inputs, missing_inputs[{name, description, rule_ids, type?, enum?, labels?, derived_from_site?}], advisories[{rule_id, clause, kind, value, unit, message}], needs_review[], unmatched[], notice?}` |
+| `GET /sites/{id}/suggestions` | HTTP | — | `{site_id, location\|null, needs_map_pin, code_pack{id, title, available, reason}, inputs{area_type?}, reading_notes[], message}` (suggestions only; user confirms) |
+| `GET /codepacks` | HTTP | — | `[{id, title, version, jurisdiction, required_inputs, inputs[], authority?, disclaimer?, label?}]` (`generic` = "No local code applied") |
+
+Code packs are declarative decision tables (`libs/codepacks/src/pingala_codepacks/pack.schema.json`);
+every value cites its clause and source lines, and unverified rules are reported in `needs_review`.
 
 ## M7 Generator (`services/generator` + `libs/kernel`)
 

@@ -1,15 +1,94 @@
+import { currentUser } from '@/app/identity';
 import type { PingalaApi } from './client';
-import { ApiError, type Problem, type ProjectEvent } from './types';
+import { ApiError, type Job, type Problem, type ProjectEvent, type SiteOptions } from './types';
 
-/** Fetch client for the real gateway (contracts/public-api.openapi.yaml). */
+/**
+ * Fetch client for the real gateway (contracts/public-api.openapi.yaml).
+ *
+ * Sign-in: the local preview (`uv run pingala preview`) enables the development sign-in
+ * (`POST /dev/token`). The token lives in memory and, when available, sessionStorage.
+ * Job progress: the gateway's event stream needs an `Authorization` header, which `EventSource`
+ * cannot send, so jobs started from this client are polled and turned into project events.
+ */
+
+const TOKEN_KEY = 'pingala.devToken';
+const POLL_MS = 500;
+
+export const NOT_RUNNING_MESSAGE =
+  "We couldn't reach the Pingala server. Start the preview server with `uv run pingala preview`, then try again.";
+
+function readToken(): string | null {
+  try {
+    return globalThis.sessionStorage?.getItem(TOKEN_KEY) ?? null;
+  } catch {
+    return null;
+  }
+}
+
+function writeToken(token: string | null): void {
+  try {
+    if (token) globalThis.sessionStorage?.setItem(TOKEN_KEY, token);
+    else globalThis.sessionStorage?.removeItem(TOKEN_KEY);
+  } catch {
+    // storage unavailable: keep the token in memory only
+  }
+}
+
+const unreachable = () =>
+  new ApiError({ code: 'UPSTREAM_UNAVAILABLE', message: NOT_RUNNING_MESSAGE, retryable: true }, 0);
+
+const TERMINAL = new Set(['succeeded', 'failed', 'cancelled']);
+
 export function createLiveApi(baseUrl: string): PingalaApi {
   const base = baseUrl.replace(/\/$/, '');
+  let token: string | null = readToken();
+  let signingIn: Promise<string> | null = null;
 
-  async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+  async function signIn(): Promise<string> {
+    let response: Response;
+    try {
+      response = await fetch(`${base}/dev/token`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({
+          email: currentUser.email,
+          name: currentUser.name,
+          org: currentUser.organisation,
+        }),
+      });
+    } catch {
+      throw unreachable();
+    }
+    if (!response.ok) {
+      throw new ApiError(
+        {
+          code: 'UNAUTHENTICATED',
+          message:
+            "This server doesn't offer the development sign-in. Start the local preview with `uv run pingala preview`.",
+          retryable: false,
+        },
+        response.status,
+      );
+    }
+    const body = (await response.json()) as { access_token: string };
+    token = body.access_token;
+    writeToken(token);
+    return token;
+  }
+
+  function ensureToken(): Promise<string> {
+    if (token) return Promise.resolve(token);
+    signingIn ??= signIn().finally(() => {
+      signingIn = null;
+    });
+    return signingIn;
+  }
+
+  async function send(path: string, init: RequestInit, retried = false): Promise<Response> {
+    const bearer = await ensureToken();
     let response: Response;
     try {
       response = await fetch(`${base}${path}`, {
-        credentials: 'include',
         ...init,
         headers: {
           Accept: 'application/json',
@@ -17,17 +96,17 @@ export function createLiveApi(baseUrl: string): PingalaApi {
             ? { 'Content-Type': 'application/json' }
             : {}),
           ...init.headers,
+          Authorization: `Bearer ${bearer}`,
         },
       });
     } catch {
-      throw new ApiError(
-        {
-          code: 'UPSTREAM_UNAVAILABLE',
-          message: "We couldn't reach Pingala. Check your connection and try again.",
-          retryable: true,
-        },
-        0,
-      );
+      throw unreachable();
+    }
+    if (response.status === 401 && !retried) {
+      // Expired or from an earlier server run: sign in again once.
+      token = null;
+      writeToken(null);
+      return send(path, init, true);
     }
     if (!response.ok) {
       let problem: Problem = {
@@ -43,6 +122,11 @@ export function createLiveApi(baseUrl: string): PingalaApi {
       }
       throw new ApiError(problem, response.status);
     }
+    return response;
+  }
+
+  async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+    const response = await send(path, init);
     if (response.status === 204) return undefined as T;
     return (await response.json()) as T;
   }
@@ -53,23 +137,133 @@ export function createLiveApi(baseUrl: string): PingalaApi {
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
     });
 
+  // ------------------------------------------------------------------------------------------
+  // Job progress as project events (polling).
+
+  const listeners = new Map<string, Set<(event: ProjectEvent) => void>>();
+  const watched = new Map<string, { projectId: string; stop: boolean }>();
+
+  const emit = (projectId: string, event: ProjectEvent) => {
+    listeners.get(projectId)?.forEach((listener) => listener(event));
+  };
+
+  function watchJob(projectId: string, job: Job): void {
+    const watch = { projectId, stop: false };
+    watched.set(job.id, watch);
+    let lastStage = -1;
+    let failures = 0;
+    const tick = async () => {
+      if (watch.stop) return;
+      let current: Job;
+      try {
+        current = await request<Job>(`/jobs/${job.id}`);
+        failures = 0;
+      } catch (error) {
+        failures += 1;
+        if (failures >= 5) {
+          watched.delete(job.id);
+          const problem = error instanceof ApiError ? error.problem : unreachable().problem;
+          emit(projectId, { type: 'job.failed', job: { ...job, status: 'failed' }, problem });
+          return;
+        }
+        setTimeout(tick, POLL_MS * 2);
+        return;
+      }
+      if (watch.stop) return;
+      const stage = current.progress?.stage ?? 0;
+      if (current.status === 'running' && stage !== lastStage && stage > 0) {
+        lastStage = stage;
+        emit(projectId, { type: 'job.progress', job: current });
+      }
+      if (!TERMINAL.has(current.status)) {
+        setTimeout(tick, POLL_MS);
+        return;
+      }
+      watched.delete(job.id);
+      if (current.status === 'succeeded') {
+        if (current.progress && current.progress.stage !== lastStage && current.kind !== 'export') {
+          emit(projectId, { type: 'job.progress', job: current });
+        }
+        emit(projectId, { type: 'job.succeeded', job: current });
+      } else if (current.status === 'failed') {
+        emit(projectId, {
+          type: 'job.failed',
+          job: current,
+          problem: {
+            code: current.kind === 'export' ? 'INTERNAL' : 'GENERATION_FAILED',
+            message:
+              current.progress?.label ||
+              'This stopped partway through. Your brief and settings are safe — try again.',
+            retryable: true,
+          },
+        });
+      } else {
+        emit(projectId, { type: 'job.cancelled', job: current });
+      }
+    };
+    setTimeout(tick, POLL_MS / 2);
+  }
+
+  function siteForm(file: File, options?: SiteOptions): FormData {
+    const form = new FormData();
+    form.append('file', file);
+    if (options?.adjacent_roads?.length) {
+      form.append('adjacent_roads', JSON.stringify(options.adjacent_roads));
+    }
+    if (options?.crs) form.append('crs', options.crs);
+    if (options?.units) form.append('units', options.units);
+    return form;
+  }
+
   return {
     mode: 'live',
     listProjects: () => request('/projects'),
     createProject: (input) => post('/projects', input),
     submitBrief: (projectId, input) => post(`/projects/${projectId}/briefs`, input),
-    uploadSite: (projectId, file) => {
-      const form = new FormData();
-      form.append('file', file);
-      return request(`/projects/${projectId}/sites`, { method: 'POST', body: form });
-    },
-    drawSite: (projectId, geometry) => post(`/projects/${projectId}/sites`, { geometry }),
+    uploadSite: (projectId, file, options) =>
+      request(`/projects/${projectId}/sites`, { method: 'POST', body: siteForm(file, options) }),
+    drawSite: (projectId, geometry, options) =>
+      post(`/projects/${projectId}/sites`, { geometry, ...options }),
     confirmSite: (siteId) => post(`/sites/${siteId}/confirm`),
+    siteSuggestions: (siteId) => request(`/sites/${siteId}/suggestions`),
+    codeCheck: (siteId, query = {}) => {
+      const params = new URLSearchParams();
+      if (query.code_pack) params.set('code_pack', query.code_pack);
+      if (query.zone) params.set('zone', query.zone);
+      const qs = params.toString();
+      return request(`/sites/${siteId}/code-check${qs ? `?${qs}` : ''}`);
+    },
+    applyConstraints: async (siteId, input) => {
+      const response = await send(`/sites/${siteId}/constraints`, {
+        method: 'POST',
+        body: JSON.stringify(input),
+      });
+      const header = response.headers.get('X-Pingala-Missing-Inputs') ?? '';
+      return {
+        site: await response.json(),
+        missing_inputs: header.split(',').filter(Boolean),
+      };
+    },
+    listCodePacks: () => request('/codepacks'),
     interpretIntent: (input) => post('/intents', input),
     editIntent: (intentId, edit) => post(`/intents/${intentId}/edits`, edit),
     confirmIntent: (intentId) => post(`/intents/${intentId}/confirm`),
-    startGeneration: (_projectId, input) => post('/generations', input),
-    cancelJob: (jobId) => post(`/jobs/${jobId}/cancel`),
+    startGeneration: async (projectId, input) => {
+      const job = await post<Job>('/generations', input);
+      watchJob(projectId, job);
+      return job;
+    },
+    cancelJob: async (jobId) => {
+      // The gateway has no cancel route yet: stop following the job and tell listeners.
+      const watch = watched.get(jobId);
+      if (!watch) return;
+      watch.stop = true;
+      watched.delete(jobId);
+      emit(watch.projectId, {
+        type: 'job.cancelled',
+        job: { id: jobId, kind: 'generation', status: 'cancelled' },
+      });
+    },
     getJob: (jobId) => request(`/jobs/${jobId}`),
     getVariant: (variantId) => request(`/variants/${variantId}`),
     explain: (variantId, query) => {
@@ -78,22 +272,36 @@ export function createLiveApi(baseUrl: string): PingalaApi {
       if (query.path) params.set('path', query.path);
       return request(`/variants/${variantId}/explain?${params.toString()}`);
     },
-    createExport: (_projectId, variantId, input) => post(`/variants/${variantId}/exports`, input),
+    createExport: async (projectId, variantId, input) => {
+      const job = await post<Job>(`/variants/${variantId}/exports`, input);
+      watchJob(projectId, job);
+      return job;
+    },
     getExport: (exportId) => request(`/exports/${exportId}`),
-    createShareLink: (projectId) => post(`/projects/${projectId}/share-links`),
+    downloadExportFile: async (exportId, format) => {
+      const response = await send(`/exports/${exportId}/files/${format}`, {
+        headers: { Accept: '*/*' },
+      });
+      return response.blob();
+    },
+    createShareLink: async (projectId) => {
+      const link = await post<{ id: string; url: string; permission: 'view' }>(
+        `/projects/${projectId}/share-links`,
+      );
+      const origin = globalThis.location?.origin ?? '';
+      return { ...link, url: link.url.startsWith('/') ? `${origin}${link.url}` : link.url };
+    },
     searchPrecedents: (query, k = 20) => post('/precedents/search', { query, k }),
     subscribe: (projectId, listener) => {
-      const source = new EventSource(`${base}/projects/${projectId}/events`, {
-        withCredentials: true,
-      });
-      source.onmessage = (message: MessageEvent<string>) => {
-        try {
-          listener(JSON.parse(message.data) as ProjectEvent);
-        } catch {
-          // ignore malformed events
-        }
+      let set = listeners.get(projectId);
+      if (!set) {
+        set = new Set();
+        listeners.set(projectId, set);
+      }
+      set.add(listener);
+      return () => {
+        set.delete(listener);
       };
-      return () => source.close();
     },
   };
 }

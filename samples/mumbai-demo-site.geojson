@@ -1,0 +1,29 @@
+{
+  "type": "FeatureCollection",
+  "name": "pingala-mumbai-demo-site",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Pingala demo site, Mumbai western suburbs",
+        "note": "Fictitious demo boundary for trying Pingala. It is not a real plot and has no legal standing.",
+        "adjacent_road_width_m": 18,
+        "adjacent_road_side": "south",
+        "crs": "EPSG:4326 (longitude, latitude)"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [72.8385, 19.1185],
+            [72.8418, 19.1183],
+            [72.842, 19.1202],
+            [72.8405, 19.1216],
+            [72.8384, 19.1214],
+            [72.8385, 19.1185]
+          ]
+        ]
+      }
+    }
+  ]
+}

@@ -23,6 +23,7 @@ from pingala_kernel.core import (
     geom_key,
     line_json,
     lines,
+    overlay,
     pval,
     r3,
     snap,
@@ -139,7 +140,7 @@ def run(ctx: Ctx) -> None:
 
     candidates: list[tuple[str, LineString]] = []
     for axis, ln in _grid_lines(ctx, rng):
-        for part in lines(ln.intersection(ctx.boundary)):
+        for part in lines(overlay("intersection", ln, ctx.boundary)):
             if part.length < MIN_EDGE_LENGTH_M:
                 continue
             if any(z.intersection(part).length > 0.5 * part.length for z in locked_zone):

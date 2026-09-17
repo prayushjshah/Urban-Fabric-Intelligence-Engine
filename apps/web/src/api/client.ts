@@ -1,6 +1,10 @@
 import type {
   Brief,
   BriefCreate,
+  CodeCheck,
+  CodePack,
+  ConstraintsInput,
+  ConstraintsResult,
   DesignIntent,
   DesignVariant,
   Explanation,
@@ -16,6 +20,8 @@ import type {
   ProjectEvent,
   ShareLink,
   SiteContext,
+  SiteOptions,
+  SiteSuggestions,
 } from './types';
 
 /**
@@ -29,9 +35,16 @@ export interface PingalaApi {
   createProject(input: ProjectCreate): Promise<Project>;
 
   submitBrief(projectId: string, input: BriefCreate): Promise<Brief>;
-  uploadSite(projectId: string, file: File): Promise<SiteContext>;
-  drawSite(projectId: string, geometry: Polygon): Promise<SiteContext>;
+  uploadSite(projectId: string, file: File, options?: SiteOptions): Promise<SiteContext>;
+  drawSite(projectId: string, geometry: Polygon, options?: SiteOptions): Promise<SiteContext>;
   confirmSite(siteId: string): Promise<SiteContext>;
+
+  /** Location-based code pack suggestion for a site. */
+  siteSuggestions(siteId: string): Promise<SiteSuggestions>;
+  /** What a code pack still needs for a site, and its advisories. */
+  codeCheck(siteId: string, query?: { code_pack?: string; zone?: string }): Promise<CodeCheck>;
+  applyConstraints(siteId: string, input: ConstraintsInput): Promise<ConstraintsResult>;
+  listCodePacks(): Promise<CodePack[]>;
 
   interpretIntent(input: { brief_id: string; site_id: string }): Promise<DesignIntent>;
   editIntent(intentId: string, edit: IntentEdit): Promise<DesignIntent>;
@@ -45,6 +58,8 @@ export interface PingalaApi {
 
   createExport(projectId: string, variantId: string, input: ExportRequest): Promise<Job>;
   getExport(exportId: string): Promise<ExportBundle>;
+  /** The bytes of one exported file, ready to save. */
+  downloadExportFile(exportId: string, format: string): Promise<Blob>;
   createShareLink(projectId: string): Promise<ShareLink>;
 
   searchPrecedents(query: string, k?: number): Promise<PrecedentMatch[]>;

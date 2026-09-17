@@ -30,3 +30,36 @@ test('"/" focuses the brief box from anywhere on the page', async ({ page }) => 
   await page.keyboard.press('/');
   await expect(page.getByRole('textbox', { name: 'Your brief' })).toBeFocused();
 });
+
+test('building rules on Describe and the Review rules drawer have no serious violations', async ({
+  page,
+}) => {
+  const scan = async (label: string) => {
+    const results = await new AxeBuilder({ page })
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+      .analyze();
+    const blocking = results.violations
+      .filter((v) => v.impact === 'serious' || v.impact === 'critical')
+      .map((v) => `${label}: ${v.id} — ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`);
+    expect(blocking).toEqual([]);
+  };
+  await page.goto('/project/a11y-rules/describe');
+  await page.getByRole('textbox', { name: 'Your brief' }).fill('Homes around a square');
+  await page.getByTestId('site-file-input').setInputFiles({
+    name: 'site.geojson',
+    mimeType: 'application/geo+json',
+    buffer: Buffer.from('{"type":"Feature","properties":{"road_width_m":18}}'),
+  });
+  const site = page.getByRole('group', { name: 'Your site' });
+  await site.getByRole('button', { name: 'Looks right' }).click();
+  await site.getByRole('button', { name: /Mumbai DCPR 2034/ }).click();
+  await expect(site.getByRole('combobox', { name: 'Building rules' })).toBeVisible();
+  await site.getByRole('button', { name: /Site details/ }).click();
+  await site.getByRole('button', { name: 'More details' }).click();
+  await scan('describe site rules');
+
+  await page.getByRole('button', { name: 'Read my brief' }).click();
+  await page.getByRole('button', { name: 'Rules that apply' }).click();
+  await expect(page.getByRole('dialog', { name: 'Rules that apply' })).toContainText('Reg.');
+  await scan('rules drawer');
+});

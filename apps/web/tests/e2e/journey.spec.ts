@@ -121,3 +121,40 @@ test('disclosure choices are remembered across visits', async ({ page }) => {
     'true',
   );
 });
+
+test('building rules: suggested as a chip, details one click away, advisories only in Review', async ({
+  page,
+}) => {
+  await page.goto('/project/rules/describe');
+  await page.getByRole('textbox', { name: 'Your brief' }).fill('Homes around a small square');
+  await page.getByTestId('site-file-input').setInputFiles({
+    name: 'site.geojson',
+    mimeType: 'application/geo+json',
+    buffer: Buffer.from(JSON.stringify({ type: 'Feature', properties: { road_width_m: 18 } })),
+  });
+  const site = page.getByRole('group', { name: 'Your site' });
+  await expect(site).toContainText('18 m road');
+  await site.getByRole('button', { name: 'Looks right' }).click();
+
+  // Default: a quiet chip, no form and no advisories.
+  await expect(site.getByRole('button', { name: /Mumbai DCPR 2034 · Suburbs/ })).toBeVisible();
+  await expect(page.getByText('Machine-read, verify with a planner')).toHaveCount(0);
+  await expect(page.getByRole('combobox')).toHaveCount(0);
+
+  // One click: at most three plain questions, the rest behind "More details".
+  await site.getByRole('button', { name: /Site details/ }).click();
+  const questions = site.locator('.site-rules__details > .ds-disclosure__panel > .field-row');
+  await expect(questions.locator('select, input')).toHaveCount(3);
+  await expect(site.getByRole('combobox', { name: 'Land-use zone' })).toBeVisible();
+  await site.getByRole('combobox', { name: 'Land-use zone' }).selectOption('residential');
+  await expect(site.getByRole('button', { name: 'More details' })).toBeVisible();
+  await expect(site.getByRole('combobox', { name: 'Land-use zone' })).toHaveValue('residential');
+
+  await page.getByRole('button', { name: 'Read my brief' }).click();
+  await expect(page).toHaveURL(/\/review$/);
+  await page.getByRole('button', { name: 'Rules that apply' }).click();
+  const drawer = page.getByRole('dialog', { name: 'Rules that apply' });
+  await expect(drawer).toContainText('Mumbai DCPR 2034 · Suburbs · residential');
+  await expect(drawer).toContainText('Reg. 27(1)(b)');
+  await expect(drawer.getByText('Machine-read, verify with a planner')).toHaveCount(1);
+});

@@ -1,0 +1,17 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "pingala-api",
+      "runtimeExecutable": "uv",
+      "runtimeArgs": ["run", "pingala", "preview"],
+      "port": 8000
+    },
+    {
+      "name": "pingala-web",
+      "runtimeExecutable": "C:\Users\Prayush\.local\bin\npm.exe",
+      "runtimeArgs": ["run", "-w", "apps/web", "dev:live"],
+      "port": 5391
+    }
+  ]
+}

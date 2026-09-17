@@ -1,12 +1,6 @@
 import { disclosureStore } from '@/state/disclosure';
+import { currentUser } from './identity';
 
-/** Signed-in user. Mocked until the gateway's OIDC session exists. */
-export const currentUser = {
-  id: 'usr-demo',
-  name: 'Asha Rao',
-  email: 'asha@studio.example',
-  organisation: 'Rao Urban Studio',
-  initials: 'AR',
-} as const;
+export { currentUser };
 
 disclosureStore.getState().load(currentUser.id);

@@ -127,3 +127,18 @@ def test_heights_rise_towards_the_attractor(intent: dict, site: dict) -> None:
     far = [b["height_m"] for b in v["buildings"] if shape(b["footprint"]).distance(a) > 180]
     assert near and far
     assert sum(near) / len(near) > sum(far) / len(far)
+
+
+@pytest.mark.parametrize("seed", [122801817285787, 37484092515629, 44675826447161])
+def test_regression_topology_exceptions_on_real_site(seed: int) -> None:
+    """These seeds raised GEOS TopologyException on the Mumbai demo site before robust overlays."""
+    import json
+    from pathlib import Path
+
+    here = Path(__file__).parent / "fixtures"
+    site = json.loads((here / "mumbai_demo_site.json").read_text(encoding="utf-8"))
+    intent = json.loads((here / "mumbai_demo_intent.json").read_text(encoding="utf-8"))
+    variant = generate(intent, site, seed=seed)
+    assert _errors(variant) == []
+    inv.check_variant_geometry(variant, site)
+    assert variant["constraint_report"]["passed"] is True

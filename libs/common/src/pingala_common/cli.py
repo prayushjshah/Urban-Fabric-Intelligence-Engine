@@ -1,21 +1,22 @@
 """``pingala`` command line (T009).
 
-Implemented: ``db migrate``, ``db check``, ``serve``, ``auth dev-token``, ``golden run``
-(delegates to ``benchmarks.runner.golden``). Placeholders say plainly what is not built yet
-and exit with code 2:
+Implemented: ``db migrate``, ``db check``, ``serve``, ``preview``, ``auth dev-token``,
+``golden run`` (delegates to ``benchmarks.runner.golden``). Placeholders say plainly what is not
+built yet and exit with code 2:
 ``seed``, ``ingest``, ``analyses``, ``bench``.
 """
 
 from __future__ import annotations
 
 import importlib
+import os
 import sys
 from pathlib import Path
 from typing import Annotated, NoReturn
 
 import typer
 
-from pingala_common.config import get_settings
+from pingala_common.config import MODULES, get_settings, reset_settings
 
 app = typer.Typer(help="Pingala 1 developer and operations commands.", no_args_is_help=True)
 db_app = typer.Typer(help="Database migrations.", no_args_is_help=True)
@@ -115,6 +116,124 @@ def serve(
         f"mocks={settings.pingala_mocks}  dev_auth={settings.dev_auth_enabled}"
     )
     uvicorn.run("pingala_gateway.app:create_app", factory=True, host=host, port=port, reload=reload)
+
+
+# ---------------------------------------------------------------------------------------------
+# preview
+
+#: Safe single-machine defaults for ``pingala preview``; anything already set in the environment
+#: (or ``.env``) wins.
+PREVIEW_DEFAULTS: dict[str, str] = {
+    "PINGALA_ENV": "dev",
+    "DEV_AUTH": "true",
+    "DATABASE_URL": "sqlite+aiosqlite:///data/cache/preview.db",
+    "PINGALA_MOCKS": "ingest,fabric,perception,knowledge",
+    "INTENT_URL": "inprocess",
+    "SITE_URL": "inprocess",
+    "GENERATOR_URL": "inprocess",
+    "CORS_ORIGINS": ",".join(
+        f"http://{host}:{port}"
+        for port in (5391, 5173, 4391)
+        for host in ("localhost", "127.0.0.1")
+    ),
+}
+
+PLAIN_NAMES = {
+    "ingest": "Public data download",
+    "fabric": "Street-pattern analysis",
+    "perception": "Street-view perception",
+    "knowledge": "City library search (Explore cities)",
+    "intent": "Brief reading and precedents",
+    "site": "Site boundary and building rules (Mumbai DCPR 2034)",
+    "generator": "Design generation (own geometry kernel)",
+}
+
+
+def _env_file_value(key: str) -> str | None:
+    """A value from ``.env`` in the working directory (pydantic reads it too; we must not override
+    it with a preview default)."""
+    path = Path(".env")
+    if not path.is_file():
+        return None
+    for line in path.read_text(encoding="utf-8").splitlines():
+        name, sep, value = line.strip().partition("=")
+        if sep and name.strip().upper() == key:
+            return value.strip().strip("'\"")
+    return None
+
+
+def apply_preview_defaults() -> dict[str, str]:
+    """Set preview defaults for unset variables; returns the ones applied."""
+    applied: dict[str, str] = {}
+    for key, value in PREVIEW_DEFAULTS.items():
+        if os.environ.get(key) or _env_file_value(key):
+            continue
+        os.environ[key] = value
+        applied[key] = value
+    url = os.environ.get("DATABASE_URL", "")
+    if url.startswith("sqlite:///"):  # the gateway needs the async SQLite driver
+        os.environ["DATABASE_URL"] = "sqlite+aiosqlite:///" + url.removeprefix("sqlite:///")
+    reset_settings()
+    return applied
+
+
+def preview_banner(host: str, port: int) -> str:
+    settings = get_settings()
+    real, sample = [], []
+    for module in MODULES:
+        if settings.uses_mock(module):
+            sample.append(PLAIN_NAMES[module])
+        elif settings.module_url(module):
+            where = "in this process" if settings.module_url(module) == "inprocess" else "remote"
+            real.append(f"{PLAIN_NAMES[module]} ({where})")
+        else:
+            sample.append(f"{PLAIN_NAMES[module]} (not configured)")
+    reader = (
+        f"local model at {settings.local_llm_url}"
+        if settings.local_llm_url
+        else "rule-based (set LOCAL_LLM_URL to use a self-hosted model)"
+    )
+    lines = [
+        "",
+        "Pingala 1 preview",
+        f"  API        http://{host}:{port}/v1   (health: http://{host}:{port}/healthz)",
+        "  Web app    npm run -w apps/web dev:live   then open http://localhost:5391",
+        f"  Database   {_redact(settings.database_url)}",
+        "",
+        "  Real engines:",
+        *(f"    - {name}" for name in real),
+        "  Sample data (not real yet):",
+        *(f"    - {name}" for name in sample or ["none"]),
+        f"  Brief reader: {reader}",
+        "  Sign-in: development sign-in only (DEV_AUTH). Never expose this server publicly.",
+        "  Try it with samples/mumbai-demo-site.geojson (a fictitious site).",
+        "",
+    ]
+    return "\n".join(lines)
+
+
+@app.command()
+def preview(
+    host: Annotated[str, typer.Option(help="Keep 127.0.0.1: dev sign-in is enabled")] = "127.0.0.1",
+    port: Annotated[int, typer.Option()] = 8000,
+) -> None:
+    """Run the whole product locally on real engines (site, brief reading, generation) with SQLite
+    and development sign-in. Run from the repository root."""
+    try:
+        import uvicorn
+        from pingala_gateway.db.migrate import check_connection, upgrade
+    except ImportError:
+        _fail("The gateway package is not installed. Run `uv sync --all-packages` first.")
+    apply_preview_defaults()
+    settings = get_settings()
+    if settings.is_production:
+        _fail("`pingala preview` is for local use only. Unset PINGALA_ENV=production.")
+    reason = check_connection(settings.database_url)
+    if reason is not None:
+        _fail(f"Can't open the preview database at {_redact(settings.database_url)}: {reason}")
+    upgrade(settings.database_url)
+    typer.secho(preview_banner(host, port), fg=typer.colors.GREEN)
+    uvicorn.run("pingala_gateway.app:create_app", factory=True, host=host, port=port)
 
 
 # ---------------------------------------------------------------------------------------------

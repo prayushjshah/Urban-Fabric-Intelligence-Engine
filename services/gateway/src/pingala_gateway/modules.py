@@ -94,6 +94,22 @@ class ModuleClient:
         files: dict[str, Any] | None = None,
         data: dict[str, Any] | None = None,
     ) -> Any:
+        body, _ = await self.request_with_headers(
+            method, path, json=json, params=params, files=files, data=data
+        )
+        return body
+
+    async def request_with_headers(
+        self,
+        method: str,
+        path: str,
+        *,
+        json: Any = None,
+        params: dict[str, Any] | None = None,
+        files: dict[str, Any] | None = None,
+        data: dict[str, Any] | None = None,
+    ) -> tuple[Any, httpx.Headers]:
+        """Like :meth:`request`, but also returns the upstream response headers."""
         if self._http is None:
             raise PingalaError(
                 "UPSTREAM_UNAVAILABLE",
@@ -115,7 +131,7 @@ class ModuleClient:
             body = response.text
         if response.status_code >= 400:
             raise error_from_problem(body, response.status_code)
-        return body
+        return body, response.headers
 
     async def get(self, path: str, **kwargs: Any) -> Any:
         return await self.request("GET", path, **kwargs)

@@ -30,13 +30,26 @@ class BriefCreate(BaseModel):
         return value
 
 
+class RoadInput(BaseModel):
+    """An adjacent road the designer knows about (passed to the site processor unchanged)."""
+
+    model_config = {"extra": "allow"}
+
+    width_m: float = Field(gt=0, le=200)
+
+
 class SiteGeometry(BaseModel):
     geometry: dict[str, Any]
+    crs: str | None = Field(default=None, max_length=64)
+    units: str | None = Field(default=None, max_length=8)
+    adjacent_roads: list[RoadInput] | None = Field(default=None, max_length=20)
 
 
 class ConstraintsRequest(BaseModel):
     code_pack: Literal["dcpr", "udcpr", "gdcr", "generic"]
     zone: str | None = Field(default=None, max_length=64)
+    #: Code-pack inputs (e.g. DCPR ``area_type``, ``road_width_m``); see ``GET /v1/codepacks``.
+    inputs: dict[str, str | float | int | bool | None] = Field(default_factory=dict, max_length=40)
     user_limits: dict[str, Any] | None = None
 
     @field_validator("user_limits")

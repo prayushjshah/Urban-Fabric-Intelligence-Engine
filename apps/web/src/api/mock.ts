@@ -1,4 +1,5 @@
 import type { PingalaApi } from './client';
+import { MOCK_CODE_PACKS, mockCodeCheck, mockSuggestions } from './codeFixtures';
 import { fixtures } from './fixtures';
 import { STAGE_COUNT, stageLabel } from './stages';
 import {
@@ -13,6 +14,7 @@ import {
   type Problem,
   type Project,
   type ProjectEvent,
+  type RoadInput,
   type SiteContext,
 } from './types';
 
@@ -242,16 +244,82 @@ export function createMockApi(): MockApi {
     return intent;
   };
 
-  const registerSite = (projectId: string, format: SiteFormat) => {
+  const registerSite = (projectId: string, format: SiteFormat, roads: RoadInput[] = []) => {
     const site = fixtures.site.awaitingConfirmation();
     site.id = ulid();
     site.project_id = projectId;
     if (site.source_file) site.source_file.format = format;
     if (format === 'map_pick') site.repairs = [];
+    if (roads.length) {
+      site.context.adjacent_roads = roads.map((r) => ({
+        geometry: {
+          type: 'LineString',
+          coordinates: [
+            [373000, 2046000],
+            [373400, 2046000],
+          ],
+        },
+        width_m: r.width_m,
+        width_estimated: false,
+        class: r.width_m >= 12 ? 'collector' : 'local',
+        ...(r.name ? { name: r.name } : {}),
+      }));
+    }
     sites.set(site.id, site);
     touch(projectId);
     return site;
   };
+
+  const requireSite = (siteId: string) => {
+    const site = sites.get(siteId);
+    if (!site)
+      throw new ApiError(
+        problem('NOT_FOUND', 'That site is no longer available. Add the site again.'),
+        404,
+      );
+    return site;
+  };
+
+  /** Apply sample code constraints to a site, as the site processor would. */
+  const constrain = (
+    site: SiteContext,
+    codePack: string,
+    zone: string | undefined,
+    given: Record<string, unknown> = {},
+  ) => {
+    const template = fixtures.site.constrained();
+    const inputs = { ...given, ...(zone ? { zone } : {}) };
+    // The sample limits come from a fixture; label code limits with the pack being applied.
+    site.hard_constraints = template.hard_constraints.map((c) =>
+      c.provenance.code_ref
+        ? {
+            ...c,
+            provenance: {
+              ...c.provenance,
+              code_ref: {
+                ...c.provenance.code_ref,
+                pack: codePack as NonNullable<typeof c.provenance.code_ref>['pack'],
+              },
+            },
+          }
+        : c,
+    );
+    if (template.buildable_envelope) site.buildable_envelope = template.buildable_envelope;
+    site.code_pack = {
+      id: codePack as NonNullable<SiteContext['code_pack']>['id'],
+      version: codePack === 'dcpr' ? '2034.2026-05' : '1.0.0',
+      ...(zone ? { zone } : {}),
+      inputs,
+    };
+    site.status = 'constrained';
+    return inputs;
+  };
+
+  const widestRoad = (site: SiteContext) =>
+    site.context.adjacent_roads.reduce<number | null>(
+      (widest, r) => (widest === null || r.width_m > widest ? r.width_m : widest),
+      null,
+    );
 
   const api: MockApi = {
     mode: 'mock',
@@ -266,7 +334,7 @@ export function createMockApi(): MockApi {
       briefs.set(brief.id, brief);
       const site = registerSite(projectId, 'dxf');
       site.confirmed_by_user = true;
-      site.status = 'confirmed';
+      constrain(site, 'dcpr', 'residential', { area_type: 'suburbs' });
       const intent = fixtures.intent.awaitingReview();
       intent.id = ulid();
       intent.project_id = projectId;
@@ -326,7 +394,7 @@ export function createMockApi(): MockApi {
       return brief;
     },
 
-    async uploadSite(projectId, file) {
+    async uploadSite(projectId, file, options) {
       await latency();
       const ext = file.name.split('.').pop()?.toLowerCase() ?? '';
       if (!ACCEPTED.includes(ext as AcceptedFormat)) {
@@ -341,27 +409,65 @@ export function createMockApi(): MockApi {
       if (/broken|corrupt/i.test(file.name)) {
         throw new ApiError(fixtures.problems.boundary(), 422);
       }
-      return registerSite(projectId, ext as AcceptedFormat);
+      return registerSite(projectId, ext as AcceptedFormat, options?.adjacent_roads);
     },
 
-    async drawSite(projectId, geometry: Polygon) {
+    async drawSite(projectId, geometry: Polygon, options) {
       await latency();
-      const site = registerSite(projectId, 'map_pick');
+      const site = registerSite(projectId, 'map_pick', options?.adjacent_roads);
       site.boundary = geometry;
       return site;
     },
 
     async confirmSite(siteId) {
       await latency();
-      const site = sites.get(siteId);
-      if (!site)
-        throw new ApiError(
-          problem('NOT_FOUND', 'That site is no longer available. Add the site again.'),
-          404,
-        );
+      const site = requireSite(siteId);
       site.confirmed_by_user = true;
-      site.status = 'confirmed';
+      if (site.status !== 'constrained') site.status = 'confirmed';
       return site;
+    },
+
+    async siteSuggestions(siteId) {
+      await latency();
+      requireSite(siteId);
+      return mockSuggestions(siteId);
+    },
+
+    async codeCheck(siteId, query = {}) {
+      await latency();
+      const site = requireSite(siteId);
+      const applied = site.code_pack;
+      const pack = query.code_pack ?? applied?.id ?? 'dcpr';
+      const given: Record<string, unknown> =
+        applied && applied.id === pack ? { ...(applied.inputs as Record<string, unknown>) } : {};
+      if (query.zone) given.zone = query.zone;
+      const isApplied = !!applied && applied.id === pack && !query.zone;
+      return mockCodeCheck(siteId, pack, given, isApplied, widestRoad(site));
+    },
+
+    async applyConstraints(siteId, input) {
+      await latency();
+      const site = requireSite(siteId);
+      if (site.status !== 'confirmed' && site.status !== 'constrained') {
+        throw new ApiError(
+          problem(
+            'CONFLICT',
+            'Confirm the site boundary before applying code rules. Review the boundary and choose Confirm.',
+          ),
+          409,
+        );
+      }
+      const inputs = constrain(site, input.code_pack, input.zone, input.inputs);
+      const check = mockCodeCheck(siteId, input.code_pack, inputs, true, widestRoad(site));
+      return {
+        site: structuredClone(site),
+        missing_inputs: check.missing_inputs.map((m) => m.name),
+      };
+    },
+
+    async listCodePacks() {
+      await latency();
+      return structuredClone(MOCK_CODE_PACKS);
     },
 
     async interpretIntent({ brief_id, site_id }) {
@@ -631,6 +737,19 @@ export function createMockApi(): MockApi {
         }, LATENCY_MS * 3),
       );
       return { id: job.id, kind: 'export', status: 'running' };
+    },
+
+    async downloadExportFile(exportId, format) {
+      await latency();
+      if (!exports.has(exportId))
+        throw new ApiError(
+          problem('NOT_FOUND', 'That download has expired. Create it again.'),
+          404,
+        );
+      return new Blob(
+        [`Pingala demo export (${format}). Real files come from the export service.\n`],
+        { type: 'text/plain' },
+      );
     },
 
     async getExport(exportId) {

@@ -3,10 +3,10 @@
 from __future__ import annotations
 
 import json
-from typing import Any
+from typing import Annotated, Any
 
-from fastapi import APIRouter, Request
-from fastapi.responses import Response
+from fastapi import APIRouter, Query, Request
+from fastapi.responses import JSONResponse, Response
 from pingala_common.errors import PingalaError, not_found
 from pingala_common.workflows import Progress
 from pingala_schema import new_id
@@ -31,6 +31,9 @@ from pingala_gateway.state import ActorDep, GatewayState, SessionDep, StateDep
 router = APIRouter(tags=["design"])
 
 MAX_UPLOAD_BYTES = 50 * 1024 * 1024
+MISSING_INPUTS_HEADER = "X-Pingala-Missing-Inputs"
+#: Optional multipart form fields relayed to the site processor with an uploaded boundary.
+SITE_FORM_FIELDS = ("crs", "units", "adjacent_roads")
 
 
 # ---------------------------------------------------------------------------------------------
@@ -58,6 +61,11 @@ async def upload_site(
                 "VALIDATION_FAILED",
                 "That file is larger than 50 MB. Export only the site boundary.",
             )
+        fields: dict[str, Any] = {"project_id": project.id}
+        for key in SITE_FORM_FIELDS:
+            value = form.get(key)
+            if isinstance(value, str) and value.strip():
+                fields[key] = value.strip()
         site = await site_module.post(
             "/sites",
             files={
@@ -67,7 +75,7 @@ async def upload_site(
                     upload.content_type or "application/octet-stream",
                 )
             },
-            data={"project_id": project.id},
+            data=fields,
         )
     else:
         try:
@@ -79,7 +87,7 @@ async def upload_site(
                 detail=str(exc)[:300],
             ) from exc
         site = await site_module.post(
-            "/sites", json={"geometry": payload.geometry, "project_id": project.id}
+            "/sites", json={**payload.model_dump(exclude_none=True), "project_id": project.id}
         )
     await register_resource(
         session,
@@ -123,13 +131,53 @@ async def confirm_site(
 @router.post("/sites/{site_id}/constraints")
 async def apply_constraints(
     site_id: str, body: ConstraintsRequest, actor: ActorDep, session: SessionDep, state: StateDep
-) -> dict[str, Any]:
+) -> JSONResponse:
     await require_resource(session, actor, site_id, ["site"], "editor")
-    site: dict[str, Any] = await state.modules["site"].post(
+    site, headers = await state.modules["site"].request_with_headers(
+        "POST",
         f"/sites/{site_id}/constraints",
         json={**body.model_dump(exclude_none=True), "actor_user_id": actor.user_id},
     )
-    return site
+    response = JSONResponse(site)
+    missing = headers.get(MISSING_INPUTS_HEADER)
+    if missing is not None:
+        response.headers[MISSING_INPUTS_HEADER] = missing
+    return response
+
+
+@router.get("/sites/{site_id}/code-check")
+async def site_code_check(
+    site_id: str,
+    actor: ActorDep,
+    session: SessionDep,
+    state: StateDep,
+    code_pack: Annotated[str | None, Query(max_length=40)] = None,
+    zone: Annotated[str | None, Query(max_length=64)] = None,
+) -> dict[str, Any]:
+    """What a code pack still needs for this site, and its advisories (site processor extra)."""
+    await require_resource(session, actor, site_id, ["site"], "viewer")
+    params = {k: v for k, v in (("code_pack", code_pack), ("zone", zone)) if v is not None}
+    check: dict[str, Any] = await state.modules["site"].get(
+        f"/sites/{site_id}/code-check", params=params
+    )
+    return check
+
+
+@router.get("/sites/{site_id}/suggestions")
+async def site_suggestions(
+    site_id: str, actor: ActorDep, session: SessionDep, state: StateDep
+) -> dict[str, Any]:
+    """Location-based code pack and input suggestions the designer confirms."""
+    await require_resource(session, actor, site_id, ["site"], "viewer")
+    suggestions: dict[str, Any] = await state.modules["site"].get(f"/sites/{site_id}/suggestions")
+    return suggestions
+
+
+@router.get("/codepacks")
+async def list_codepacks(actor: ActorDep, state: StateDep) -> list[dict[str, Any]]:
+    """Code packs the site processor can apply, with their inputs (any signed-in user)."""
+    packs: list[dict[str, Any]] = await state.modules["site"].get("/codepacks")
+    return packs
 
 
 # ---------------------------------------------------------------------------------------------

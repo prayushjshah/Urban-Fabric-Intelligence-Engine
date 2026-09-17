@@ -38,22 +38,10 @@ function waitForExport(projectId: string, jobId: string): Promise<string> {
   });
 }
 
-function saveFiles(bundle: ExportBundle) {
+async function saveFiles(bundle: ExportBundle) {
   for (const file of bundle.files) {
     const name = file.uri.split('/').pop() ?? `export.${file.format}`;
-    if (api.mode === 'live') {
-      const a = document.createElement('a');
-      a.href = file.uri;
-      a.download = name;
-      a.click();
-      continue;
-    }
-    const blob = new Blob(
-      [`Pingala demo export (${file.format}). Real files come from the export service.\n`],
-      {
-        type: 'text/plain',
-      },
-    );
+    const blob = await api.downloadExportFile(bundle.id, file.format);
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
@@ -98,7 +86,7 @@ export function ExportStep({ projectId }: StepProps) {
       const exportId = await waitForExport(projectId, job.id);
       const ready = await api.getExport(exportId);
       setBundle(ready);
-      saveFiles(ready);
+      await saveFiles(ready);
     } catch (e) {
       setError(
         e instanceof ApiError

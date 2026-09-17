@@ -1,13 +1,23 @@
+import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { api, ApiError, type UserLimits } from '@/api';
 import { fixtures } from '@/api/fixtures';
 import type { StepProps } from '@/app/JourneyPage';
 import { Chip, Disclosure, ErrorNotice, PrimaryButton, TextArea } from '@/design-system/components';
 import { canReadBrief } from '@/journey/machine';
+import {
+  constraintsRequest,
+  effectiveInputs,
+  effectivePack,
+  getSiteRules,
+  siteRulesStore,
+} from '@/journey/siteRules';
 import { sendJourney, useJourney } from '@/journey/store';
 import { MapDraw } from './describe/MapDraw';
-import { EXAMPLE_BRIEFS, isAcceptedFile } from './describe/boundary';
+import { EXAMPLE_BRIEFS, isAcceptedFile, roadsFromFile } from './describe/boundary';
 import { SiteDropZone, SitePreview } from './describe/SiteInput';
+import { SiteRules } from './describe/SiteRules';
+import { suggestionsQuery } from './describe/siteRulesQueries';
 import { usePrefersReducedMotion } from '@/viewer/useSceneColors';
 import { StepSurface } from './shared/StepSurface';
 
@@ -40,6 +50,7 @@ export function DescribeStep({ projectId }: StepProps) {
   const journey = useJourney(projectId);
   const ctx = journey?.context;
   const reducedMotion = usePrefersReducedMotion();
+  const queryClient = useQueryClient();
 
   const [exampleIndex, setExampleIndex] = useState(0);
   const [briefFocused, setBriefFocused] = useState(false);
@@ -72,7 +83,13 @@ export function DescribeStep({ projectId }: StepProps) {
     }
     setSiteBusy(true);
     try {
-      const site = await api.uploadSite(projectId, file);
+      const roads = await roadsFromFile(file);
+      const site = await api.uploadSite(
+        projectId,
+        file,
+        roads.length ? { adjacent_roads: roads } : undefined,
+      );
+      siteRulesStore.getState().reset(projectId, site.id);
       setAcknowledged(false);
       sendJourney(projectId, { type: 'SITE_SET', site });
     } catch (error) {
@@ -92,6 +109,7 @@ export function DescribeStep({ projectId }: StepProps) {
     setSiteError(null);
     try {
       const site = await api.drawSite(projectId, polygon);
+      siteRulesStore.getState().reset(projectId, site.id);
       setAcknowledged(true);
       setDrawing(false);
       sendJourney(projectId, { type: 'SITE_SET', site });
@@ -109,8 +127,18 @@ export function DescribeStep({ projectId }: StepProps) {
     setReading(true);
     setReadError(null);
     try {
-      const site = ctx.site.confirmed_by_user ? ctx.site : await api.confirmSite(ctx.site.id);
+      const confirmed = ctx.site.confirmed_by_user ? ctx.site : await api.confirmSite(ctx.site.id);
       const userLimits = toUserLimits(limits);
+      // Apply the building rules the designer accepted (suggested from the site's location).
+      const suggestions = await queryClient
+        .fetchQuery(suggestionsQuery(confirmed.id))
+        .catch(() => undefined);
+      const choice = getSiteRules(projectId, confirmed.id);
+      const pack = effectivePack(choice, suggestions) ?? 'generic';
+      const { site } = await api.applyConstraints(
+        confirmed.id,
+        constraintsRequest(pack, effectiveInputs(choice, suggestions, pack), userLimits),
+      );
       const brief = await api.submitBrief(projectId, {
         text: ctx.briefText,
         ...(references.length ? { reference_sample_ids: references } : {}),
@@ -171,6 +199,7 @@ export function DescribeStep({ projectId }: StepProps) {
             acknowledged={acknowledged}
             onAcknowledge={() => setAcknowledged(true)}
             onReplace={() => sendJourney(projectId, { type: 'SITE_CLEARED' })}
+            rules={<SiteRules projectId={projectId} site={ctx.site} />}
           />
         ) : drawing ? (
           <MapDraw busy={siteBusy} onDone={handleDrawn} onCancel={() => setDrawing(false)} />

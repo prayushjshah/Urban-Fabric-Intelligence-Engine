@@ -54,3 +54,38 @@ def test_dev_token(monkeypatch: pytest.MonkeyPatch) -> None:
     reset_settings()
     refused = runner.invoke(cli.app, ["auth", "dev-token", "--email", "a@b.test"])
     assert refused.exit_code == 1 and "turned off" in refused.output
+
+
+def test_preview_sets_safe_defaults_migrates_and_serves(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    import uvicorn
+
+    for key in (*cli.PREVIEW_DEFAULTS, "LOCAL_LLM_URL"):
+        monkeypatch.setenv(key, "")  # recorded, so the test leaves the environment as it was
+    monkeypatch.setenv("SITE_URL", "http://site.internal:9000")  # an explicit value wins
+    calls: list[dict[str, object]] = []
+    monkeypatch.setattr(uvicorn, "run", lambda target, **kw: calls.append({"target": target, **kw}))
+
+    result = runner.invoke(cli.app, ["preview"])
+
+    assert result.exit_code == 0, result.output
+    assert calls and calls[0]["target"] == "pingala_gateway.app:create_app"
+    assert calls[0]["host"] == "127.0.0.1" and calls[0]["port"] == 8000
+    assert (tmp_path / "data" / "cache" / "preview.db").exists(), "migrations ran"
+    settings = cli.get_settings()
+    assert settings.dev_auth_enabled and settings.intent_url == "inprocess"
+    assert settings.site_url == "http://site.internal:9000"
+    assert "http://localhost:5391" in settings.cors_origins
+    assert "Real engines" in result.output and "Sample data" in result.output
+    assert "rule-based" in result.output
+    reset_settings()
+
+
+def test_preview_refuses_production(monkeypatch: pytest.MonkeyPatch) -> None:
+    for key in cli.PREVIEW_DEFAULTS:
+        monkeypatch.setenv(key, "")
+    monkeypatch.setenv("PINGALA_ENV", "production")
+    result = runner.invoke(cli.app, ["preview"])
+    assert result.exit_code != 0
+    reset_settings()

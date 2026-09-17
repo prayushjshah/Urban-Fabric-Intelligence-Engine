@@ -18,6 +18,7 @@ from shapely.geometry import Polygon
 from pingala_kernel.core import (
     FLOOR_HEIGHT_M,
     Ctx,
+    overlay,
     polygon_json,
     polygons,
     pval,
@@ -101,7 +102,7 @@ def _trim_rear(
     for _ in range(10):  # ~1.4 cm depth precision over a 14 m range
         mid = (lo + hi) / 2
         cand = max(
-            polygons(poly.intersection(local_roads.buffer(setback + mid, quad_segs=4))),
+            polygons(overlay("intersection", poly, local_roads.buffer(setback + mid, quad_segs=4))),
             key=lambda p: p.area,
             default=None,
         )
@@ -139,10 +140,10 @@ def run(ctx: Ctx) -> None:
     buildings: list[Building] = []
     for parcel in ctx.state["parcels"]:
         geom = snap(parcel.geom.buffer(-WALL_GAP_M, join_style="mitre"))
-        geom = snap(geom.difference(front_zone))
+        geom = snap(overlay("difference", geom, front_zone))
         fclass = _frontage_class(ctx, parcel.geom)
         if fclass is not None:
-            geom = snap(geom.intersection(depth_zone))
+            geom = snap(overlay("intersection", geom, depth_zone))
         part = max(polygons(geom), key=lambda p: (p.area, p.centroid.x, p.centroid.y), default=None)
         if part is None or part.area < MIN_FOOTPRINT_M2:
             continue

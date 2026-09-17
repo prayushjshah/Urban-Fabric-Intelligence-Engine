@@ -28,6 +28,8 @@ export const messageFor = (error: unknown) =>
 interface RunOptions {
   projectId: string;
   intent: DesignIntent;
+  /** Omit for the design's own repeatable seed; a retry asks for a fresh one. */
+  seed?: number;
   onProgress?: (job: Job) => void;
   onJob?: (jobId: string) => void;
 }
@@ -36,6 +38,7 @@ interface RunOptions {
 export function runJob({
   projectId,
   intent,
+  seed,
   onProgress,
   onJob,
 }: RunOptions): Promise<DesignVariant> {
@@ -73,24 +76,30 @@ export function runJob({
       else handle(event);
     });
 
-    api.startGeneration(projectId, { intent_id: intent.id, n_variants: 1 }).then(
-      (job) => {
-        id = job.id;
-        onJob?.(job.id);
-        buffered.splice(0).forEach(handle);
-      },
-      (error: unknown) => {
-        unsubscribe();
-        reject(error);
-      },
-    );
+    api
+      .startGeneration(projectId, {
+        intent_id: intent.id,
+        n_variants: 1,
+        ...(seed === undefined ? {} : { seed }),
+      })
+      .then(
+        (job) => {
+          id = job.id;
+          onJob?.(job.id);
+          buffered.splice(0).forEach(handle);
+        },
+        (error: unknown) => {
+          unsubscribe();
+          reject(error);
+        },
+      );
   });
 }
 
 const activeJobs = new Map<string, string | null>();
 
 /** Start the journey's generation once; a no-op while one is already running for the project. */
-export function ensureGeneration(projectId: string): void {
+export function ensureGeneration(projectId: string, seed?: number): void {
   const state = getJourney(projectId);
   const intent = state?.context.intent;
   if (!state || !intent || state.step !== 'generate') return;
@@ -102,6 +111,7 @@ export function ensureGeneration(projectId: string): void {
   runJob({
     projectId,
     intent,
+    ...(seed === undefined ? {} : { seed }),
     onJob: (jobId) => {
       if (activeJobs.has(projectId)) activeJobs.set(projectId, jobId);
       else void api.cancelJob(jobId); // cancelled before the job id arrived
@@ -131,5 +141,6 @@ export function cancelGeneration(projectId: string): void {
 
 export function retryGeneration(projectId: string): void {
   sendJourney(projectId, { type: 'GENERATION_RETRY' });
-  ensureGeneration(projectId);
+  // A fresh seed: the same seed would repeat the same result (Principle IV), including a failure.
+  ensureGeneration(projectId, Math.floor(Math.random() * 2 ** 31));
 }
