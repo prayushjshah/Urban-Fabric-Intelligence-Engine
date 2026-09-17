@@ -16,6 +16,7 @@ import { HistoryDrawer } from './HistoryDrawer';
 import { ItemCard, type Decision } from './ItemCard';
 import { formatItemValue, plural, useLayerItems, useReviewArea, validateKeys } from './queries';
 import type { Imagery } from './ReviewMap';
+import { needsDecision } from '@/api/validation/flags';
 
 const ReviewMap = lazy(() => import('./ReviewMap'));
 
@@ -67,7 +68,7 @@ function ItemOption({
 }) {
   const state = item.resolution
     ? { accept: 'Accepted', correct: 'Corrected', reject: 'Rejected' }[item.resolution.action]
-    : item.flags.length
+    : needsDecision(item)
       ? 'Flagged'
       : '';
   return (
@@ -78,7 +79,7 @@ function ItemOption({
       data-roving-item=""
       tabIndex={-1}
       data-state={selected ? 'checked' : undefined}
-      className={`item-option${selected ? ' is-selected' : ''}${item.flags.length ? ' is-flagged' : ''}${item.resolution ? ' is-resolved' : ''}`}
+      className={`item-option${selected ? ' is-selected' : ''}${needsDecision(item) ? ' is-flagged' : ''}${item.resolution ? ' is-resolved' : ''}`}
       onClick={onSelect}
       onKeyDown={(e) => {
         if (e.key === 'Enter' || e.key === ' ') {
@@ -181,9 +182,9 @@ export function AreaReview() {
   const items = useLayerItems(areaVersionId, layer ?? 'streets', !!layer && !!area.data);
   const list = useMemo(() => items.data?.items ?? [], [items.data]);
   const selected = list.find((i) => i.id === selectedId) ?? list[0] ?? null;
-  const flagged = list.filter((i) => i.flags.length > 0);
+  const flagged = list.filter(needsDecision);
   const openFlags = flagged.filter((i) => !i.resolution).length;
-  const unflaggedOpen = list.filter((i) => i.flags.length === 0 && !i.resolution);
+  const unflaggedOpen = list.filter((i) => !needsDecision(i) && !i.resolution);
   const layerState = area.data?.layers.find((l) => l.layer === layer);
   const readOnly = !reviewing || !lease?.ok || lease.layer !== layer || !!outcome;
   const isLast = layer === LAYERS[LAYERS.length - 1];
@@ -247,7 +248,7 @@ export function AreaReview() {
       const verb = { accept: 'Accepted', correct: 'Corrected', reject: 'Rejected' }[decision];
       setStatus(`${verb} ${target.label}.`);
       // Move on to the next flagged item still waiting for a decision.
-      const next = list.find((i) => i.id !== target.id && i.flags.length > 0 && !i.resolution);
+      const next = list.find((i) => i.id !== target.id && needsDecision(i) && !i.resolution);
       if (next) select(next.id);
     }, "That decision wasn't saved. Try again.");
   };

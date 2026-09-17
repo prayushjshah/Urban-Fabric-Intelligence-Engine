@@ -9,6 +9,7 @@ import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import { useEffect, useRef, useState } from 'react';
 import type { ReviewAreaDetail, ReviewItem } from '@/api';
 import { satellitePlaceholder } from '@/api/validation/fixtures';
+import { needsDecision } from '@/api/validation/flags';
 
 setWorkerUrl(workerUrl);
 
@@ -57,7 +58,7 @@ function featureCollection(items: ReviewItem[]) {
             ? item.resolution.action === 'reject'
               ? 'rejected'
               : 'resolved'
-            : item.flags.length
+            : needsDecision(item)
               ? 'flagged'
               : 'plain',
           width:

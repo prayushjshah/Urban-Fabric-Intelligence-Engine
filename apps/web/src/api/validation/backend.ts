@@ -29,6 +29,7 @@ import {
   type AreaFixture,
 } from './fixtures';
 import { LAYER_LABELS, LAYERS } from './layers';
+import { needsDecision } from '@/api/validation/flags';
 
 /**
  * In-browser stand-in for the Data Hub review routes (contracts/datahub-api.md, "Validation"),
@@ -340,7 +341,7 @@ export function createValidationBackend(options: ValidationBackendOptions = {}) 
     const flags = Object.fromEntries(
       LAYERS.map((layer) => [
         layer,
-        items.filter((i) => i.layer === layer && i.flags.length && !i.resolution).length,
+        items.filter((i) => i.layer === layer && needsDecision(i) && !i.resolution).length,
       ]),
     ) as Record<ReviewLayer, number>;
     return {
@@ -374,7 +375,7 @@ export function createValidationBackend(options: ValidationBackendOptions = {}) 
         review_state: area.progress[user.id]?.[layer] ?? 'not_started',
         lease_holder: lease?.holder ?? null,
         lease_expires_at: lease?.expires_at ?? null,
-        flags: inLayer.filter((i) => i.flags.length && !i.resolution).length,
+        flags: inLayer.filter((i) => needsDecision(i) && !i.resolution).length,
         items: inLayer.length,
       };
     });
@@ -565,7 +566,7 @@ export function createValidationBackend(options: ValidationBackendOptions = {}) 
         requireOpenForMe(area, user);
         requireLease(area, layer, user);
         const open = itemsWithResolutions(area).filter(
-          (i) => i.layer === layer && i.flags.length > 0 && !i.resolution,
+          (i) => i.layer === layer && needsDecision(i) && !i.resolution,
         ).length;
         if (open > 0) {
           throw conflict(
