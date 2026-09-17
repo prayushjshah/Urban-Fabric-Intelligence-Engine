@@ -39,8 +39,10 @@ export function Button({
   );
 }
 
-export interface PrimaryButtonProps
-  extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'disabled'> {
+export interface PrimaryButtonProps extends Omit<
+  ButtonHTMLAttributes<HTMLButtonElement>,
+  'disabled'
+> {
   /** Uses aria-disabled so the action stays discoverable by keyboard and screen readers. */
   disabled?: boolean;
   busy?: boolean;

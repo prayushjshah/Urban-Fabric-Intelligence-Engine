@@ -130,7 +130,9 @@ class TraceMiddleware:
         parent_ctx = _propagator.extract(headers) if parsed else otel_context.Context()
         name = f"{scope.get('method', 'HTTP')} {scope.get('path', '')}"
 
-        with self.tracer.start_as_current_span(name, context=parent_ctx, kind=SpanKind.SERVER) as span:
+        with self.tracer.start_as_current_span(
+            name, context=parent_ctx, kind=SpanKind.SERVER
+        ) as span:
             span_ctx = span.get_span_context()
             if span_ctx.is_valid:
                 trace_id, span_id = f"{span_ctx.trace_id:032x}", f"{span_ctx.span_id:016x}"

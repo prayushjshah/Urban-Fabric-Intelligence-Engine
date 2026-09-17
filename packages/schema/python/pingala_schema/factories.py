@@ -395,7 +395,7 @@ def design_variant(label: str = "GS-01", seed: int = 42) -> dict[str, Any]:
                 parcels.append({"id": pid, "block_id": bid, "geometry": _rect(px, py, pw, ph),
                                 "frontage_m": round(pw, 2), "depth_m": round(ph, 2)})
                 dist = abs(i - plaza_cell[0]) + abs(j - plaza_cell[1])
-                floors = max(3, 7 - dist + rng.randint(-1, 1))
+                floors = max(2, 6 - dist + rng.randint(-1, 1))
                 use = "mixed" if j == 0 else "residential"
                 fw, fh = pw - 4, ph - 4
                 buildings.append({
@@ -453,6 +453,11 @@ def design_variant(label: str = "GS-01", seed: int = 42) -> dict[str, Any]:
         "constraint_report": {"passed": True, "violations": []},
         "content_hash": "sha256:" + "0" * 64,
     }
+    fsi_limit = next(hc for hc in site_context(label)["hard_constraints"] if hc["kind"] == "fsi_max")
+    if variant["metrics"]["fsi_achieved"] > fsi_limit["value"]:
+        variant["constraint_report"] = {"passed": False, "violations": [{
+            "constraint_id": fsi_limit["id"], "message": "Built intensity is above the allowed FSI.",
+            "actual": variant["metrics"]["fsi_achieved"], "limit": fsi_limit["value"]}]}
     variant["content_hash"] = content_hash(variant)
     return variant
 

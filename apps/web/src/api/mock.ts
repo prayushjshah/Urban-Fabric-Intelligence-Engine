@@ -1,0 +1,685 @@
+import type { PingalaApi } from './client';
+import { fixtures } from './fixtures';
+import { STAGE_COUNT, stageLabel } from './stages';
+import {
+  ApiError,
+  type Brief,
+  type DesignIntent,
+  type DesignVariant,
+  type ExportBundle,
+  type ExportFormat,
+  type Job,
+  type Polygon,
+  type Problem,
+  type Project,
+  type ProjectEvent,
+  type SiteContext,
+} from './types';
+
+/**
+ * In-browser mock of the public API backed by schema fixtures. Simulates latency and streams
+ * generation progress through the eight plain-language stages.
+ */
+
+const env = import.meta.env;
+const LATENCY_MS = Number(env.VITE_MOCK_LATENCY_MS ?? 350);
+const STAGE_MS = Number(env.VITE_MOCK_STAGE_MS ?? 650);
+
+const CROCKFORD = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
+export function ulid(): string {
+  let out = '';
+  for (let i = 0; i < 26; i++) out += CROCKFORD[Math.floor(Math.random() * 32)];
+  return out;
+}
+
+const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+const latency = () => wait(LATENCY_MS * (0.7 + Math.random() * 0.6));
+const nowIso = () => new Date().toISOString();
+
+type Headline = DesignIntent['headline'];
+type DensityValue = 'low' | 'medium' | 'high';
+type HeightValue = 'low' | 'mid' | 'high';
+type StreetValue = 'intimate' | 'balanced' | 'generous';
+
+const HEIGHT_FACTOR: Record<HeightValue, number> = { low: 0.7, mid: 1, high: 1.4 };
+const DENSITY_FACTOR: Record<DensityValue, number> = { low: 0.82, medium: 1, high: 1.18 };
+const STREET_FACTOR: Record<StreetValue, number> = { intimate: 1, balanced: 1.15, generous: 1.35 };
+
+/** Deterministically derive a variant from the fixture geometry and the intent's headline. */
+export function deriveVariant(intent: DesignIntent, seedIndex = 0): DesignVariant {
+  const bases = fixtures.variants();
+  const base = bases[seedIndex % bases.length] ?? bases[0];
+  if (!base) throw new Error('missing variant fixtures');
+  const h = intent.headline;
+  const hf = HEIGHT_FACTOR[(h.height.value as HeightValue) ?? 'mid'] ?? 1;
+  const df = DENSITY_FACTOR[(h.density.value as DensityValue) ?? 'medium'] ?? 1;
+  const sf = STREET_FACTOR[(h.street_character.value as StreetValue) ?? 'intimate'] ?? 1;
+  const openShare = intent.open_space.ratio.value;
+  const openBoost = Math.max(0, openShare - 0.12);
+
+  const variant: DesignVariant = {
+    ...base,
+    id: ulid(),
+    intent_id: intent.id,
+    status: 'ready',
+    stage: STAGE_COUNT,
+    buildings: base.buildings.map((b) => {
+      const height = Math.round(b.height_m * hf * (0.9 + 0.1 * df) * 10) / 10;
+      return { ...b, height_m: height, floors: Math.max(1, Math.round(height / 3.2)) };
+    }),
+    network: {
+      edges: base.network.edges.map((e) => ({
+        ...e,
+        row_width_m: Math.round(e.row_width_m * sf * 10) / 10,
+      })),
+    },
+    metrics: {
+      ...base.metrics,
+      fsi_achieved: Math.round(base.metrics.fsi_achieved * hf * df * 100) / 100,
+      built_area_m2: Math.round(base.metrics.built_area_m2 * hf * df),
+      open_space_ratio: Math.round((base.metrics.open_space_ratio + openBoost) * 1000) / 1000,
+    },
+  };
+  return variant;
+}
+
+interface EditRule {
+  test: RegExp;
+  apply: (intent: DesignIntent) => void;
+  summary: string;
+  stages: number[];
+}
+
+const setHeadline = <K extends keyof Headline>(intent: DesignIntent, key: K, value: string) => {
+  intent.headline[key] = {
+    ...intent.headline[key],
+    value,
+    provenance: { source: 'user' },
+  } as Headline[K];
+};
+
+const EDIT_RULES: EditRule[] = [
+  {
+    test: /\b(less dense|sparser|lighter|fewer homes)\b/i,
+    apply: (i) => setHeadline(i, 'density', 'low'),
+    summary: 'Lowered the density.',
+    stages: [3, 4, 5, 6, 7, 8],
+  },
+  {
+    test: /\b(denser|more dense|more homes|higher density|more built)\b/i,
+    apply: (i) => setHeadline(i, 'density', 'high'),
+    summary: 'Raised the density.',
+    stages: [3, 4, 5, 6, 7, 8],
+  },
+  {
+    test: /\b(narrow|narrower|tighter|intimate)\b/i,
+    apply: (i) => setHeadline(i, 'street_character', 'intimate'),
+    summary: 'Made the streets narrower and more intimate.',
+    stages: [1, 5, 6],
+  },
+  {
+    test: /\b(wide|wider|broader|generous)\b/i,
+    apply: (i) => setHeadline(i, 'street_character', 'generous'),
+    summary: 'Made the streets wider.',
+    stages: [1, 5, 6],
+  },
+  {
+    test: /\b(lower|shorter|fewer floors|less tall)\b/i,
+    apply: (i) => setHeadline(i, 'height', 'low'),
+    summary: 'Lowered building heights.',
+    stages: [4, 5, 6],
+  },
+  {
+    test: /\b(tall|taller|higher|raise|more floors)\b/i,
+    apply: (i) => setHeadline(i, 'height', 'high'),
+    summary: 'Raised building heights.',
+    stages: [4, 5, 6],
+  },
+  {
+    test: /\b(plaza|square|open space|park|green)\b/i,
+    apply: (i) => {
+      i.open_space.ratio = {
+        ...i.open_space.ratio,
+        value: Math.min(0.4, i.open_space.ratio.value + 0.04),
+        provenance: { source: 'user' },
+      };
+    },
+    summary: 'Added more open space around the plaza.',
+    stages: [2, 7],
+  },
+];
+
+const problem = (code: Problem['code'], message: string, retryable = false): Problem => ({
+  code,
+  message,
+  retryable,
+});
+
+const ACCEPTED = ['dxf', 'dwg', '3dm', 'kml', 'geojson'] as const;
+type AcceptedFormat = (typeof ACCEPTED)[number];
+type SiteFormat = NonNullable<SiteContext['source_file']>['format'];
+
+/** Journey records a deep link needs, created in the mock store (mock mode only). */
+export interface SeededJourney {
+  briefText: string;
+  briefId: string;
+  site: SiteContext;
+  intent: DesignIntent;
+  variant: DesignVariant | null;
+}
+
+export type MockApi = PingalaApi & {
+  /** Create schema-valid records so a step route can be opened directly. */
+  seedJourney(projectId: string, opts: { confirmed: boolean; withVariant: boolean }): SeededJourney;
+};
+
+export const DEMO_BRIEF =
+  'A medieval European town with a modern twist that still supports car traffic — narrow lanes, small squares and a lively main street.';
+
+function mockMode(): string | null {
+  try {
+    return new URLSearchParams(globalThis.location?.search ?? '').get('mock');
+  } catch {
+    return null;
+  }
+}
+
+export function createMockApi(): MockApi {
+  const projects = new Map<string, Project>();
+  const briefs = new Map<string, Brief>();
+  const sites = new Map<string, SiteContext>();
+  const intents = new Map<string, DesignIntent>();
+  const variants = new Map<string, DesignVariant>();
+  const exports = new Map<string, ExportBundle>();
+  const jobs = new Map<
+    string,
+    Job & { projectId: string; timers: ReturnType<typeof setTimeout>[] }
+  >();
+  const listeners = new Map<string, Set<(e: ProjectEvent) => void>>();
+  let seedCounter = 0;
+
+  const hour = 3600_000;
+  for (const p of [
+    {
+      id: 'demo',
+      name: 'Kasba Peth infill, Pune',
+      ago: 2 * hour,
+      status_label: 'Refining the design',
+    },
+    {
+      id: 'sabarmati',
+      name: 'Sabarmati riverside blocks',
+      ago: 26 * hour,
+      status_label: 'Reviewing the brief',
+    },
+  ]) {
+    projects.set(p.id, {
+      id: p.id,
+      name: p.name,
+      units: 'metric',
+      created_at: new Date(Date.now() - p.ago - 48 * hour).toISOString(),
+      updated_at: new Date(Date.now() - p.ago).toISOString(),
+      status_label: p.status_label,
+    });
+  }
+
+  const emit = (projectId: string, event: ProjectEvent) => {
+    listeners.get(projectId)?.forEach((listener) => listener(event));
+  };
+
+  const touch = (projectId: string) => {
+    const p = projects.get(projectId);
+    if (p) p.updated_at = nowIso();
+  };
+
+  const requireIntent = (id: string) => {
+    const intent = intents.get(id);
+    if (!intent)
+      throw new ApiError(
+        problem('NOT_FOUND', 'We could not find that design reading. Start again from your brief.'),
+        404,
+      );
+    return intent;
+  };
+
+  const registerSite = (projectId: string, format: SiteFormat) => {
+    const site = fixtures.site.awaitingConfirmation();
+    site.id = ulid();
+    site.project_id = projectId;
+    if (site.source_file) site.source_file.format = format;
+    if (format === 'map_pick') site.repairs = [];
+    sites.set(site.id, site);
+    touch(projectId);
+    return site;
+  };
+
+  const api: MockApi = {
+    mode: 'mock',
+
+    seedJourney(projectId, { confirmed, withVariant }) {
+      const brief: Brief = {
+        id: ulid(),
+        project_id: projectId,
+        text: DEMO_BRIEF,
+        reference_sample_ids: [],
+      };
+      briefs.set(brief.id, brief);
+      const site = registerSite(projectId, 'dxf');
+      site.confirmed_by_user = true;
+      site.status = 'confirmed';
+      const intent = fixtures.intent.awaitingReview();
+      intent.id = ulid();
+      intent.project_id = projectId;
+      intent.brief_id = brief.id;
+      intent.site_context_id = site.id;
+      intent.status = confirmed ? 'confirmed' : 'awaiting_review';
+      intents.set(intent.id, intent);
+      let variant: DesignVariant | null = null;
+      if (withVariant) {
+        variant = deriveVariant(intent, seedCounter++);
+        variants.set(variant.id, variant);
+      }
+      return { briefText: brief.text, briefId: brief.id, site, intent, variant };
+    },
+
+    async listProjects() {
+      await latency();
+      return [...projects.values()].sort((a, b) =>
+        (b.updated_at ?? b.created_at).localeCompare(a.updated_at ?? a.created_at),
+      );
+    },
+
+    async createProject(input) {
+      await latency();
+      const project: Project = {
+        id: ulid().toLowerCase(),
+        name: input.name.trim() || 'Untitled project',
+        units: input.units ?? 'metric',
+        created_at: nowIso(),
+        updated_at: nowIso(),
+        status_label: 'Describing the brief',
+      };
+      projects.set(project.id, project);
+      return project;
+    },
+
+    async submitBrief(projectId, input) {
+      await latency();
+      if (!input.text.trim()) {
+        throw new ApiError(
+          problem(
+            'VALIDATION_FAILED',
+            'The brief is empty. Describe the place you want in a sentence or two.',
+          ),
+          422,
+        );
+      }
+      const brief: Brief = {
+        id: ulid(),
+        project_id: projectId,
+        text: input.text,
+        reference_sample_ids: input.reference_sample_ids ?? [],
+        ...(input.user_limits ? { user_limits: input.user_limits } : {}),
+      };
+      briefs.set(brief.id, brief);
+      touch(projectId);
+      return brief;
+    },
+
+    async uploadSite(projectId, file) {
+      await latency();
+      const ext = file.name.split('.').pop()?.toLowerCase() ?? '';
+      if (!ACCEPTED.includes(ext as AcceptedFormat)) {
+        throw new ApiError(
+          problem(
+            'BOUNDARY_UNREADABLE',
+            `We can't read .${ext || 'unknown'} files. Upload a DXF, DWG, 3DM, KML or GeoJSON boundary.`,
+          ),
+          422,
+        );
+      }
+      if (/broken|corrupt/i.test(file.name)) {
+        throw new ApiError(fixtures.problems.boundary(), 422);
+      }
+      return registerSite(projectId, ext as AcceptedFormat);
+    },
+
+    async drawSite(projectId, geometry: Polygon) {
+      await latency();
+      const site = registerSite(projectId, 'map_pick');
+      site.boundary = geometry;
+      return site;
+    },
+
+    async confirmSite(siteId) {
+      await latency();
+      const site = sites.get(siteId);
+      if (!site)
+        throw new ApiError(
+          problem('NOT_FOUND', 'That site is no longer available. Add the site again.'),
+          404,
+        );
+      site.confirmed_by_user = true;
+      site.status = 'confirmed';
+      return site;
+    },
+
+    async interpretIntent({ brief_id, site_id }) {
+      await wait(LATENCY_MS * 3);
+      const brief = briefs.get(brief_id);
+      const site = sites.get(site_id);
+      if (!brief || !site) {
+        throw new ApiError(
+          problem('NOT_FOUND', 'We lost track of the brief or site. Add them again and retry.'),
+          404,
+        );
+      }
+      const intent = fixtures.intent.awaitingReview();
+      intent.id = ulid();
+      intent.project_id = brief.project_id;
+      intent.brief_id = brief.id;
+      intent.site_context_id = site.id;
+      if (/\b(dense|tall|high-rise|towers?)\b/i.test(brief.text)) {
+        setHeadline(intent, 'height', 'high');
+        setHeadline(intent, 'density', 'high');
+      }
+      intents.set(intent.id, intent);
+      return intent;
+    },
+
+    async editIntent(intentId, edit) {
+      await wait(LATENCY_MS * 2);
+      const parent = requireIntent(intentId);
+      const child: DesignIntent = structuredClone(parent);
+      child.id = ulid();
+      child.parent_intent_id = parent.id;
+      child.status = 'awaiting_review';
+      if ('text' in edit) {
+        const matched = EDIT_RULES.filter((rule) => rule.test.test(edit.text));
+        // Prefer the first match per headline so "less dense" doesn't also trigger "denser".
+        const applied = matched.slice(0, 2);
+        applied.forEach((rule) => rule.apply(child));
+        child.change_summary = applied.length
+          ? applied.map((r) => r.summary).join(' ')
+          : "I couldn't tell what to change. Try naming streets, heights, density or open space.";
+        child.affected_stages = [...new Set(applied.flatMap((r) => r.stages))].sort(
+          (a, b) => a - b,
+        );
+      } else {
+        const labels: string[] = [];
+        for (const op of edit.patch) {
+          const match = /^\/headline\/(density|height|street_character)\/value$/.exec(op.path);
+          if (match && op.op === 'replace' && typeof op.value === 'string') {
+            const key = match[1] as keyof Headline;
+            setHeadline(child, key, op.value);
+            labels.push(`${key.replace('_', ' ')} set to ${op.value}`);
+          }
+        }
+        child.diff = edit.patch.map((p) => ({ ...p, op: 'replace' as const }));
+        child.change_summary = labels.length ? `${labels.join('; ')}.` : 'No change.';
+        child.change_summary =
+          child.change_summary.charAt(0).toUpperCase() + child.change_summary.slice(1);
+        child.affected_stages = [1, 2, 3, 4, 5, 6, 7, 8];
+      }
+      intents.set(child.id, child);
+      return child;
+    },
+
+    async confirmIntent(intentId) {
+      await latency();
+      const intent = requireIntent(intentId);
+      intent.status = 'confirmed';
+      return intent;
+    },
+
+    async startGeneration(projectId, input) {
+      await latency();
+      const intent = requireIntent(input.intent_id);
+      if (intent.status !== 'confirmed') {
+        throw new ApiError(
+          problem('INTENT_NOT_CONFIRMED', 'Confirm the design reading before generating.'),
+          409,
+        );
+      }
+      const stages =
+        intent.affected_stages?.length && intent.parent_intent_id
+          ? intent.affected_stages
+          : Array.from({ length: STAGE_COUNT }, (_, i) => i + 1);
+      const job: Job & { projectId: string; timers: ReturnType<typeof setTimeout>[] } = {
+        id: ulid(),
+        kind: intent.parent_intent_id ? 'regeneration' : 'generation',
+        status: 'queued',
+        projectId,
+        timers: [],
+      };
+      jobs.set(job.id, job);
+      const fail = mockMode() === 'fail-generation';
+      const publicJob = (): Job => ({
+        id: job.id,
+        kind: job.kind,
+        status: job.status,
+        ...(job.progress ? { progress: job.progress } : {}),
+        ...(job.result_ids ? { result_ids: job.result_ids } : {}),
+      });
+
+      stages.forEach((stage, index) => {
+        job.timers.push(
+          setTimeout(
+            () => {
+              if (job.status === 'cancelled') return;
+              if (fail && index === 2) {
+                job.status = 'failed';
+                emit(projectId, {
+                  type: 'job.failed',
+                  job: publicJob(),
+                  problem: problem(
+                    'GENERATION_FAILED',
+                    'Generation stopped partway through. Your earlier results are safe — try again.',
+                    true,
+                  ),
+                });
+                job.timers.forEach(clearTimeout);
+                return;
+              }
+              job.status = 'running';
+              job.progress = { stage, of: STAGE_COUNT, label: stageLabel(stage) };
+              emit(projectId, { type: 'job.progress', job: publicJob() });
+            },
+            STAGE_MS * index + 30,
+          ),
+        );
+      });
+      job.timers.push(
+        setTimeout(
+          () => {
+            if (job.status !== 'running') return;
+            const variant = deriveVariant(intent, seedCounter++);
+            if (input.seed != null) variant.seed = input.seed;
+            variants.set(variant.id, variant);
+            job.status = 'succeeded';
+            job.result_ids = [variant.id];
+            touch(projectId);
+            emit(projectId, { type: 'job.succeeded', job: publicJob() });
+          },
+          STAGE_MS * stages.length + 60,
+        ),
+      );
+      return publicJob();
+    },
+
+    async cancelJob(jobId) {
+      const job = jobs.get(jobId);
+      if (!job) return;
+      job.status = 'cancelled';
+      job.timers.forEach(clearTimeout);
+      emit(job.projectId, {
+        type: 'job.cancelled',
+        job: { id: job.id, kind: job.kind, status: 'cancelled' },
+      });
+    },
+
+    async getJob(jobId) {
+      await latency();
+      const job = jobs.get(jobId);
+      if (!job) throw new ApiError(problem('NOT_FOUND', 'That task has finished or expired.'), 404);
+      return {
+        id: job.id,
+        kind: job.kind,
+        status: job.status,
+        ...(job.progress ? { progress: job.progress } : {}),
+        ...(job.result_ids ? { result_ids: job.result_ids } : {}),
+      };
+    },
+
+    async getVariant(variantId) {
+      await latency();
+      const variant = variants.get(variantId);
+      if (!variant)
+        throw new ApiError(
+          problem('NOT_FOUND', 'We could not find that design. Generate it again.'),
+          404,
+        );
+      return structuredClone(variant);
+    },
+
+    async explain(variantId, query) {
+      await latency();
+      const variant = variants.get(variantId) ?? fixtures.variants()[0];
+      if (!variant) throw new ApiError(problem('NOT_FOUND', 'Nothing to explain yet.'), 404);
+      const element = query.element;
+      const building = variant.buildings.find((b) => b.id === element);
+      const edge = variant.network.edges.find((e) => e.id === element);
+      const refs = building?.rule_refs ?? edge?.rule_refs ?? [];
+      const rule =
+        variant.rules.find((r) => refs.includes(r.id)) ??
+        variant.rules.find((r) => r.applies_to?.includes(element ?? '')) ??
+        variant.rules[0];
+      if (!rule)
+        throw new ApiError(problem('NOT_FOUND', 'No rule is attached to this element.'), 404);
+      return { statement: rule.statement, rationale: rule.rationale, provenance: rule.provenance };
+    },
+
+    async createExport(projectId, variantId, input) {
+      await latency();
+      const variant = variants.get(variantId);
+      if (variant && !variant.constraint_report.passed && !input.allow_violations) {
+        throw new ApiError(
+          problem(
+            'CONSTRAINT_VIOLATION',
+            'This design breaks a local rule, so it cannot be exported as compliant. Export it with a violation label, or fix it in Refine.',
+          ),
+          409,
+        );
+      }
+      const template = fixtures.exports.rhino();
+      const sizes: Record<ExportFormat, number> = {
+        '3dm': 1_204_332,
+        ifc: 2_406_118,
+        dxf: 612_004,
+        gltf: 1_880_210,
+        obj: 1_530_442,
+        geojson: 402_887,
+        pdf_book: 3_811_020,
+        xlsx: 88_310,
+      };
+      const names: Record<ExportFormat, string> = {
+        '3dm': 'model.3dm',
+        ifc: 'model.ifc',
+        dxf: 'plan.dxf',
+        gltf: 'model.gltf',
+        obj: 'model.obj',
+        geojson: 'layers.geojson',
+        pdf_book: 'guidelines.pdf',
+        xlsx: 'schedule.xlsx',
+      };
+      const bundle: ExportBundle = {
+        ...template,
+        id: ulid(),
+        variant_id: variantId,
+        formats: input.formats as ExportBundle['formats'],
+        files: input.formats.map((format) => ({
+          format,
+          uri: `mock://exports/${projectId}/${names[format]}`,
+          size_bytes: sizes[format],
+          checksum: template.files[0]?.checksum ?? 'sha256:mock',
+        })),
+        compliant: variant?.constraint_report.passed ?? true,
+        simplifications: input.formats.includes('geojson')
+          ? ['Arcades are shown as building footprints in GeoJSON.']
+          : [],
+        status: 'building',
+      };
+      const job: Job & { projectId: string; timers: ReturnType<typeof setTimeout>[] } = {
+        id: ulid(),
+        kind: 'export',
+        status: 'running',
+        projectId,
+        timers: [],
+      };
+      jobs.set(job.id, job);
+      exports.set(bundle.id, bundle);
+      job.timers.push(
+        setTimeout(() => {
+          if (job.status === 'cancelled') return;
+          bundle.status = 'ready';
+          job.status = 'succeeded';
+          job.result_ids = [bundle.id];
+          emit(projectId, {
+            type: 'job.succeeded',
+            job: { id: job.id, kind: 'export', status: 'succeeded', result_ids: [bundle.id] },
+          });
+        }, LATENCY_MS * 3),
+      );
+      return { id: job.id, kind: 'export', status: 'running' };
+    },
+
+    async getExport(exportId) {
+      await latency();
+      const bundle = exports.get(exportId);
+      if (!bundle)
+        throw new ApiError(
+          problem('NOT_FOUND', 'That download has expired. Create it again.'),
+          404,
+        );
+      return structuredClone(bundle);
+    },
+
+    async createShareLink(projectId) {
+      await latency();
+      const id = ulid();
+      const origin = globalThis.location?.origin ?? 'https://app.pingala.example';
+      return {
+        id,
+        url: `${origin}/share/${projectId}-${id.slice(0, 10).toLowerCase()}`,
+        permission: 'view',
+      };
+    },
+
+    async searchPrecedents(query, k = 20) {
+      await latency();
+      const q = query.toLowerCase();
+      return fixtures
+        .fingerprints()
+        .map((fp, i) => ({
+          sample_id: fp.subject_id,
+          name: fp.name,
+          similarity: Math.max(0.3, (fp.name.toLowerCase().includes(q) ? 0.9 : 0.7) - i * 0.07),
+        }))
+        .slice(0, k);
+    },
+
+    subscribe(projectId, listener) {
+      let set = listeners.get(projectId);
+      if (!set) {
+        set = new Set();
+        listeners.set(projectId, set);
+      }
+      set.add(listener);
+      return () => {
+        set.delete(listener);
+      };
+    },
+  };
+
+  return api;
+}

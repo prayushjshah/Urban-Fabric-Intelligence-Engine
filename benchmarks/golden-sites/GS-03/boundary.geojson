@@ -1,0 +1,47 @@
+{
+  "type": "FeatureCollection",
+  "name": "GS-03-boundary",
+  "crs": {
+    "type": "name",
+    "properties": {
+      "name": "urn:ogc:def:crs:EPSG::32643"
+    }
+  },
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "site_id": "GS-03",
+        "area_ha": 8.05,
+        "parts": 1
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              378200.0,
+              2049200.0
+            ],
+            [
+              378550.0,
+              2049200.0
+            ],
+            [
+              378550.0,
+              2049430.0
+            ],
+            [
+              378200.0,
+              2049430.0
+            ],
+            [
+              378200.0,
+              2049200.0
+            ]
+          ]
+        ]
+      }
+    }
+  ]
+}

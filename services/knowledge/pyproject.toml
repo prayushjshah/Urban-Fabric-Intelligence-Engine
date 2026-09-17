@@ -6,13 +6,21 @@ requires-python = ">=3.12"
 dependencies = [
   "pingala-schema",
   "pingala-common",
+  "pingala-analysis",
   "fastapi>=0.115",
   "uvicorn>=0.32",
+  "numpy>=2.1",
+  "psycopg[binary]>=3.2",
+  "pglast>=7.0",
 ]
+
+[project.scripts]
+pingala-knowledge-seed = "pingala_knowledge.seed:main"
 
 [tool.uv.sources]
 pingala-schema = { workspace = true }
 pingala-common = { workspace = true }
+pingala-analysis = { workspace = true }
 
 [build-system]
 requires = ["hatchling"]

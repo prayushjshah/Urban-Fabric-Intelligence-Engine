@@ -45,20 +45,23 @@ export function RovingGroup({
 
   // Sync tabindex after every render: exactly one item is tabbable.
   useLayoutEffect(() => {
+    const all = Array.from(ref.current?.querySelectorAll<HTMLElement>(ITEM) ?? []);
+    if (all.length === 0) return;
     const list = items();
-    if (list.length === 0) return;
     let current = active.current && list.includes(active.current) ? active.current : null;
     if (!current) {
       current =
         list.find(
           (el) =>
-            el.getAttribute('aria-checked') === 'true' || el.getAttribute('data-state') === 'checked',
+            el.getAttribute('aria-checked') === 'true' ||
+            el.getAttribute('data-state') === 'checked',
         ) ??
         list[0] ??
+        all[0] ??
         null;
     }
     active.current = current;
-    for (const el of list) el.tabIndex = el === current ? 0 : -1;
+    for (const el of all) el.tabIndex = el === current ? 0 : -1;
   });
 
   const focusItem = (el: HTMLElement | undefined) => {

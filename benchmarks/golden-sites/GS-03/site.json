@@ -1,0 +1,42 @@
+{
+  "site_id": "GS-03",
+  "name": "Transit-oriented mixed use at a metro station",
+  "city": "Pune",
+  "state": "Maharashtra",
+  "country": "IN",
+  "crs": "EPSG:32643",
+  "area_ha": 8.05,
+  "jurisdiction": "udcpr",
+  "code_pack": {
+    "id": "udcpr",
+    "version": "2020.1",
+    "zone": "commercial",
+    "inputs": {
+      "road_width_m": 30,
+      "tod_zone": true
+    }
+  },
+  "user_limits": {
+    "fsi_max": 4.0,
+    "height_max_m": 70,
+    "parking_min_per_100m2": 0.5,
+    "program_mix": {
+      "residential": 0.5,
+      "commercial": 0.4,
+      "civic": 0.1
+    }
+  },
+  "adjacent_roads": [
+    {
+      "side": "north",
+      "width_m": 30,
+      "class": "arterial"
+    },
+    {
+      "side": "east",
+      "width_m": 18,
+      "class": "collector"
+    }
+  ],
+  "location_note": "Approximate location in the named city. The boundary is a synthetic benchmark polygon, not a surveyed plot; do not use for real entitlement decisions."
+}

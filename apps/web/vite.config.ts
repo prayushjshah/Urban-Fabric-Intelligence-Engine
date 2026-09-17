@@ -13,8 +13,8 @@ export default defineConfig({
       '@fixtures': fixtures,
     },
   },
-  server: { port: 5173, strictPort: true },
-  preview: { port: 4173, strictPort: true },
+  server: { port: 5391, strictPort: true },
+  preview: { port: 4391, strictPort: true },
   build: {
     chunkSizeWarningLimit: 1500,
   },

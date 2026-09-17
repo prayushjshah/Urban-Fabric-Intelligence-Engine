@@ -14,10 +14,9 @@ from __future__ import annotations
 
 import math
 
-from shapely.geometry import LineString, Polygon, box
-
 from pingala_analysis import AnalysisContext, Building, Street
 from pingala_schema.factories import fid
+from shapely.geometry import LineString, Polygon, box
 
 GRID_LINES = (0.0, 110.0, 220.0, 330.0)
 GRID_TILE_AREA = 340.0 * 340.0
@@ -34,7 +33,11 @@ def grid_streets(width: float = 10.0, estimated: bool = False) -> list[Street]:
 
 
 def grid_blocks() -> list[Polygon]:
-    return [box(5 + 110 * i, 5 + 110 * j, 105 + 110 * i, 105 + 110 * j) for i in range(3) for j in range(3)]
+    return [
+        box(5 + 110 * i, 5 + 110 * j, 105 + 110 * i, 105 + 110 * j)
+        for i in range(3)
+        for j in range(3)
+    ]
 
 
 def grid_buildings(height_estimated: bool = False, with_floors: bool = True) -> list[Building]:

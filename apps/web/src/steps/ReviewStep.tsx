@@ -1,0 +1,231 @@
+import { useState, type FormEvent } from 'react';
+import { api, ApiError, type DesignIntent } from '@/api';
+import type { StepProps } from '@/app/JourneyPage';
+import { Button, Disclosure, ErrorNotice, PrimaryButton } from '@/design-system/components';
+import { sendJourney, useJourney } from '@/journey/store';
+import { HeadlineControls, type HeadlineKey } from './shared/HeadlineControls';
+import { StepSurface } from './shared/StepSurface';
+import { parameterGroups } from './review/parameterGroups';
+import { PrecedentCards } from './review/PrecedentCards';
+
+const errorText = (error: unknown, fallback: string) =>
+  error instanceof ApiError ? error.problem.message : fallback;
+
+function ConflictsBanner({ intent }: { intent: DesignIntent }) {
+  const count = intent.conflicts.length;
+  if (count === 0) return null;
+  const open = intent.conflicts.filter((c) => c.resolution === 'needs_user_choice').length;
+  const label =
+    open > 0
+      ? `${open} choice${open === 1 ? '' : 's'} to make before generating`
+      : `${count} clash${count === 1 ? '' : 'es'} with local rules, already handled`;
+  return (
+    <Disclosure id="review.conflicts" label={label} variant="group" className="conflicts">
+      <ul className="conflict-list">
+        {intent.conflicts.map((c) => (
+          <li key={c.id} className="conflict">
+            <p>{c.message}</p>
+            {c.resolution === 'auto_resolved_by_constraint' ? (
+              <p className="conflict__resolution">The local rule wins.</p>
+            ) : (
+              <p className="conflict__resolution">
+                {c.options?.map((o) => o.label).join(' or ') ?? 'Choose how to resolve this.'}
+              </p>
+            )}
+          </li>
+        ))}
+      </ul>
+    </Disclosure>
+  );
+}
+
+function AllParameters({ intent }: { intent: DesignIntent }) {
+  return (
+    <Disclosure
+      id="review.all-parameters"
+      label="Show all parameters"
+      expandedLabel="Hide parameters"
+    >
+      <div className="param-groups">
+        {parameterGroups(intent).map((group) => (
+          <Disclosure
+            key={group.id}
+            id={`review.group.${group.id}`}
+            label={group.title}
+            variant="group"
+          >
+            <dl className="param-list">
+              {group.rows.slice(0, 3).map((row) => (
+                <div key={row.label} className="param-row">
+                  <dt>{row.label}</dt>
+                  <dd>{row.value}</dd>
+                </div>
+              ))}
+            </dl>
+            {group.rows.length > 3 ? (
+              <Disclosure
+                id={`review.group.${group.id}.more`}
+                label={`Show ${group.rows.length - 3} more`}
+              >
+                <dl className="param-list">
+                  {group.rows.slice(3).map((row) => (
+                    <div key={row.label} className="param-row">
+                      <dt>{row.label}</dt>
+                      <dd>{row.value}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </Disclosure>
+            ) : null}
+          </Disclosure>
+        ))}
+      </div>
+    </Disclosure>
+  );
+}
+
+/**
+ * Step 2 — Review. Default (budget 6 + chrome): character summary, 3 headline controls, top-3
+ * precedent cards, conflicts banner (only if any), "Edit by typing", primary "Generate".
+ */
+export function ReviewStep({ projectId }: StepProps) {
+  const journey = useJourney(projectId);
+  const intent = journey?.context.intent;
+  const [editText, setEditText] = useState('');
+  const [pending, setPending] = useState(false);
+  const [status, setStatus] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [confirming, setConfirming] = useState(false);
+
+  if (!intent) return null;
+
+  const applyEdit = async (
+    edit: Parameters<typeof api.editIntent>[1],
+    optimistic?: DesignIntent,
+  ) => {
+    if (optimistic) sendJourney(projectId, { type: 'INTENT_UPDATED', intent: optimistic });
+    setPending(true);
+    setError(null);
+    try {
+      const child = await api.editIntent(intent.id, edit);
+      sendJourney(projectId, { type: 'INTENT_UPDATED', intent: child });
+      setStatus(child.change_summary ?? 'Updated.');
+      return true;
+    } catch (e) {
+      if (optimistic) sendJourney(projectId, { type: 'INTENT_UPDATED', intent });
+      setError(errorText(e, "That change didn't go through. Try again."));
+      return false;
+    } finally {
+      setPending(false);
+    }
+  };
+
+  const onHeadline = (key: HeadlineKey, value: string) => {
+    const optimistic: DesignIntent = structuredClone(intent);
+    (optimistic.headline[key] as { value: string }).value = value;
+    void applyEdit(
+      { patch: [{ op: 'replace', path: `/headline/${key}/value`, value }] },
+      optimistic,
+    );
+  };
+
+  const onTyped = async (event: FormEvent) => {
+    event.preventDefault();
+    if (!editText.trim() || pending) return;
+    if (await applyEdit({ text: editText.trim() })) setEditText('');
+  };
+
+  const onWeight = (sampleId: string, weight: number) => {
+    const next = structuredClone(intent);
+    next.precedents = next.precedents.map((p) => (p.sample_id === sampleId ? { ...p, weight } : p));
+    sendJourney(projectId, { type: 'INTENT_UPDATED', intent: next });
+    setStatus('Blend updated.');
+  };
+
+  const onRemove = (sampleId: string) => {
+    const next = structuredClone(intent);
+    const removed = next.precedents.find((p) => p.sample_id === sampleId);
+    next.precedents = next.precedents.filter((p) => p.sample_id !== sampleId);
+    sendJourney(projectId, { type: 'INTENT_UPDATED', intent: next });
+    setStatus(`${removed?.name ?? 'Place'} removed from the blend.`);
+  };
+
+  const generate = async () => {
+    setConfirming(true);
+    setError(null);
+    try {
+      const confirmed = await api.confirmIntent(intent.id);
+      sendJourney(projectId, {
+        type: 'CONFIRM',
+        intent: { ...intent, ...confirmed, status: 'confirmed' },
+      });
+    } catch (e) {
+      setError(errorText(e, "We couldn't start generating. Try again in a moment."));
+      setConfirming(false);
+    }
+  };
+
+  return (
+    <StepSurface
+      step="review"
+      title="Here's how we read your brief"
+      lead={
+        <>
+          <p className="summary-sentence">{intent.summary}</p>
+          {intent.assumptions.length ? (
+            <p className="assumptions">Assuming: {intent.assumptions.join(' ')}</p>
+          ) : null}
+        </>
+      }
+      secondary={
+        <Button
+          variant="quiet"
+          onClick={() => sendJourney(projectId, { type: 'GO_TO', step: 'describe' })}
+        >
+          Back to brief
+        </Button>
+      }
+      primary={
+        <PrimaryButton busy={confirming} onClick={generate}>
+          Generate
+        </PrimaryButton>
+      }
+    >
+      <div className="review">
+        <ConflictsBanner intent={intent} />
+        {error ? <ErrorNotice title="Something didn't update." message={error} /> : null}
+
+        <section aria-labelledby="headline-title" className="review__headline">
+          <h2 id="headline-title" className="section-title">
+            The essentials
+          </h2>
+          <HeadlineControls intent={intent} onChange={onHeadline} />
+        </section>
+
+        <PrecedentCards precedents={intent.precedents} onWeight={onWeight} onRemove={onRemove} />
+
+        <form className="edit-by-typing" onSubmit={onTyped}>
+          <label htmlFor="edit-by-typing" className="section-title">
+            Edit by typing
+          </label>
+          <input
+            id="edit-by-typing"
+            className="ds-input ds-input--lg"
+            data-slash-focus=""
+            placeholder="For example: make the streets a little wider"
+            value={editText}
+            onChange={(e) => setEditText(e.target.value)}
+            aria-describedby="edit-status"
+            enterKeyHint="send"
+            autoComplete="off"
+          />
+          <p id="edit-status" className="edit-status" role="status" aria-live="polite">
+            {pending ? 'Updating…' : status || 'Press Enter to apply.'}
+          </p>
+        </form>
+
+        <AllParameters intent={intent} />
+      </div>
+    </StepSurface>
+  );
+}

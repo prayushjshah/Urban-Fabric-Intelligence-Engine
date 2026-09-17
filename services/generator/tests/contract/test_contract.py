@@ -1,0 +1,102 @@
+"""M7 Generator contract (module-interfaces.md): job progress, determinism, compliance."""
+
+from __future__ import annotations
+
+from typing import Any, ClassVar
+
+from pingala_common.testing.contract import ContractClient, ContractSuite
+from pingala_schema.factories import design_intent, fid, site_context
+from pingala_schema.invariants import check_content_hash, check_variant_geometry
+
+INTENT = fid("intent:GS-01")
+
+
+class GeneratorContract(ContractSuite):
+    targets: ClassVar[dict[str, str]] = {
+        "mock": "pingala_generator.mock:create_app",
+        "real": "pingala_generator.app:create_app",
+    }
+
+    async def generate(self, client: ContractClient, **body: Any) -> list[dict[str, Any]]:
+        job = await client.call(
+            "POST", "/generations", expect=202, json={"intent_id": INTENT, **body}
+        )
+        assert job["kind"] == "generation" and job["progress"]["of"] == 8
+        done = await client.wait_for_job(f"/jobs/{job['id']}")
+        assert done["status"] == "succeeded", done
+        assert done["progress"]["stage"] == 8 and done["progress"]["label"]
+        return [
+            await client.call("GET", f"/variants/{vid}", expect=200, ups="DesignVariant")
+            for vid in done["result_ids"]
+        ]
+
+    async def test_generates_n_variants(self, client: ContractClient) -> None:
+        variants = await self.generate(client, n_variants=3, seed=7)
+        assert [v["seed"] for v in variants] == [7, 8, 9]
+        for variant in variants:
+            check_content_hash(variant)
+            assert variant["status"] == "ready" and variant["intent_id"] == INTENT
+
+    async def test_same_seed_same_content_hash(self, client: ContractClient) -> None:
+        first = await self.generate(client, seed=42)
+        second = await self.generate(client, seed=42)
+        assert first[0]["content_hash"] == second[0]["content_hash"]
+        other = await self.generate(client, seed=43)
+        assert other[0]["content_hash"] != first[0]["content_hash"]
+
+    async def test_variant_inside_site_and_compliant(self, client: ContractClient) -> None:
+        site = site_context("GS-01")
+        (variant,) = await self.generate(client, seed=1, site_context=site)
+        check_variant_geometry(variant, site)
+        assert variant["constraint_report"]["passed"] is True
+
+    async def test_hard_constraint_violation_is_reported(self, client: ContractClient) -> None:
+        site = site_context("GS-01")
+        for constraint in site["hard_constraints"]:
+            if constraint["kind"] == "height_max":
+                constraint["value"] = 8  # below any buildable 3-floor block: infeasible
+        (variant,) = await self.generate(client, seed=1, site_context=site)
+        report = variant["constraint_report"]
+        assert report["passed"] is False and report["violations"]
+        assert all(v["actual"] > v["limit"] for v in report["violations"])
+
+    async def test_height_limit_is_honoured_when_feasible(self, client: ContractClient) -> None:
+        site = site_context("GS-01")
+        for constraint in site["hard_constraints"]:
+            if constraint["kind"] == "height_max":
+                constraint["value"] = 12
+        (variant,) = await self.generate(client, seed=1, site_context=site)
+        assert variant["constraint_report"]["passed"] is True
+        assert max(b["height_m"] for b in variant["buildings"]) <= 12
+
+    async def test_requires_confirmed_intent(self, client: ContractClient) -> None:
+        intent = design_intent("GS-01", status="awaiting_review")
+        await client.problem(
+            "POST",
+            "/generations",
+            expect=409,
+            code="INTENT_NOT_CONFIRMED",
+            json={"intent_id": intent["id"], "intent": intent},
+        )
+        intent["status"] = "confirmed"
+        await client.call(
+            "POST", "/generations", expect=202, json={"intent_id": intent["id"], "intent": intent}
+        )
+
+    async def test_rejects_bad_requests(self, client: ContractClient) -> None:
+        for body in (
+            {"intent_id": INTENT, "n_variants": 0},
+            {"intent_id": INTENT, "n_variants": 51},
+            {"intent_id": "nope"},
+            {"intent_id": INTENT, "locks": [{"kind": "road"}]},
+        ):
+            await client.problem(
+                "POST", "/generations", expect=422, code="VALIDATION_FAILED", json=body
+            )
+
+    async def test_unknown_variant(self, client: ContractClient) -> None:
+        await client.problem("GET", f"/variants/{fid('x')}", expect=404, code="NOT_FOUND")
+
+
+class TestGeneratorContract(GeneratorContract):
+    pass

@@ -1,8 +1,9 @@
 """Analysis plugin registry (research R10).
 
-An analysis is a small class declaring its catalogue metadata and a pure ``compute(ctx)`` returning a
-``Result``. ``run`` wraps the result into a schema-valid UPS ``MetricValue``; ``catalogue`` lists
-schema-valid ``Analysis`` entries. The same registry serves M2 (library) and M7 (variant re-analysis).
+An analysis is a small class declaring its catalogue metadata and a pure ``compute(ctx)``
+returning a ``Result``. ``run`` wraps the result into a schema-valid UPS ``MetricValue``;
+``catalogue`` lists schema-valid ``Analysis`` entries. The same registry serves M2 (library) and M7
+(variant re-analysis).
 """
 
 from __future__ import annotations
@@ -173,7 +174,9 @@ def run(analysis_id: str, ctx: AnalysisContext) -> dict[str, Any]:
     return to_metric_value(analysis, ctx.subject_id, analysis.compute(ctx))
 
 
-def run_many(ctx: AnalysisContext, analysis_ids: Iterable[str] | None = None) -> dict[str, dict[str, Any]]:
+def run_many(
+    ctx: AnalysisContext, analysis_ids: Iterable[str] | None = None
+) -> dict[str, dict[str, Any]]:
     """Run several analyses (default: all, sorted by id). Returns ``{analysis_id: MetricValue}``."""
     selected: Sequence[str] = sorted(analysis_ids) if analysis_ids is not None else ids()
     return {i: run(i, ctx) for i in selected}

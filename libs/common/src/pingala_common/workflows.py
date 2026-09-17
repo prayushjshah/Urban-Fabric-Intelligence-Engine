@@ -88,9 +88,7 @@ class LocalJobRunner:
         self._jobs: dict[str, Job] = {}
         self._tasks: dict[str, asyncio.Task[None]] = {}
 
-    def submit(
-        self, kind: str, fn: JobFn, *, stages: int = 1, job_id: str | None = None
-    ) -> Job:
+    def submit(self, kind: str, fn: JobFn, *, stages: int = 1, job_id: str | None = None) -> Job:
         job = Job(id=job_id or new_id(), kind=kind, of=stages)
         self._jobs[job.id] = job
         self._tasks[job.id] = asyncio.get_running_loop().create_task(self._run(job, fn))
@@ -159,7 +157,7 @@ class LocalJobRunner:
 
 def temporal_available() -> bool:
     try:
-        import temporalio  # type: ignore[import-not-found]  # noqa: F401
+        import temporalio  # noqa: F401
     except ImportError:
         return False
     return True
@@ -169,7 +167,7 @@ async def connect_temporal(settings: Settings, timeout_s: float = 3.0) -> Any | 
     """Connect a Temporal client, or return ``None`` if unavailable (never raises)."""
     if not settings.temporal_address or not temporal_available():
         return None
-    from temporalio.client import Client  # type: ignore[import-not-found]
+    from temporalio.client import Client
 
     try:
         return await asyncio.wait_for(
@@ -188,7 +186,7 @@ def create_worker(
     activities: Sequence[Callable[..., Any]],
 ) -> Any:
     """Build a Temporal worker for a service's workflows and activities."""
-    from temporalio.worker import Worker  # type: ignore[import-not-found]
+    from temporalio.worker import Worker
 
     return Worker(client, task_queue=task_queue, workflows=workflows, activities=activities)
 

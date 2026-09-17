@@ -3,10 +3,11 @@ name = "pingala"
 version = "0.1.0"
 description = "Pingala 1 — Urban Fabric Intelligence Engine (workspace root)"
 requires-python = ">=3.12,<3.13"
-dependencies = ["pingala-schema", "pingala-common"]
+dependencies = ["pingala-schema", "pingala-common", "pingala-kernel"]
 
 [tool.uv.sources]
 pingala-schema = { workspace = true }
+pingala-kernel = { workspace = true }
 pingala-common = { workspace = true }
 pingala-analysis = { workspace = true }
 pingala-gateway = { workspace = true }
@@ -19,7 +20,7 @@ pingala-site = { workspace = true }
 pingala-generator = { workspace = true }
 
 [tool.uv.workspace]
-members = ["packages/schema", "libs/common", "libs/analysis", "services/gateway", "services/ingest", "services/fabric", "services/perception", "services/knowledge", "services/intent", "services/site", "services/generator"]
+members = ["packages/schema", "libs/kernel", "libs/common", "libs/analysis", "services/gateway", "services/ingest", "services/fabric", "services/perception", "services/knowledge", "services/intent", "services/site", "services/generator"]
 
 [dependency-groups]
 dev = [
@@ -41,6 +42,10 @@ extend-exclude = ["packages/schema/python/pingala_schema/models"]
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP", "SIM", "RUF"]
 
+[tool.ruff.lint.per-file-ignores]
+# user-facing guideline sentences read better unwrapped
+"libs/kernel/src/pingala_kernel/rules.py" = ["E501", "RUF001"]
+
 [tool.mypy]
 python_version = "3.12"
 strict = true
@@ -50,6 +55,9 @@ exclude = ["packages/schema/python/pingala_schema/models"]
 [tool.pytest.ini_options]
 testpaths = ["packages/schema/tests", "libs", "services"]
 markers = ["determinism: kernel determinism property tests", "contract: module contract tests"]
+# importlib mode: several services share test file names (tests/contract/test_contract.py)
+addopts = "--import-mode=importlib"
+asyncio_default_fixture_loop_scope = "function"
 
 [build-system]
 requires = ["hatchling"]

@@ -23,7 +23,7 @@ def _estimated_length_share(streets: Sequence[Street]) -> float:
     total = sum(s.geometry.length for s in streets)
     if total <= 0:
         return 0.0
-    return sum(s.geometry.length for s in streets if s.width_estimated) / total
+    return float(sum(s.geometry.length for s in streets if s.width_estimated) / total)
 
 
 def street_median_width(streets: Sequence[Street]) -> float:

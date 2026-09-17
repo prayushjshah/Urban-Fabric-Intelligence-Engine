@@ -37,10 +37,9 @@ export function createDisclosureStore(initialUserId = 'anonymous') {
       set({ userId, expanded: readJson(storageKeyFor(userId), isDisclosureMap) ?? {} }),
     setOpen: (key, open) => {
       const { userId, expanded } = get();
-      const next = { ...expanded };
       // Only expanded panels are remembered; collapsed is the default.
+      const next = Object.fromEntries(Object.entries(expanded).filter(([k]) => k !== key));
       if (open) next[key] = true;
-      else delete next[key];
       set({ expanded: next });
       writeJson(storageKeyFor(userId), next);
     },

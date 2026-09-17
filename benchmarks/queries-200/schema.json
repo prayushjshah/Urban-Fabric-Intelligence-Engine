@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schema.pingala.dev/benchmarks/queries-200/line.schema.json",
+  "title": "Precedent query benchmark line",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "query_text", "filters", "relevant_keys"],
+  "properties": {
+    "id": { "type": "string", "pattern": "^Q-\\d{3}$" },
+    "query_text": { "type": "string", "minLength": 3 },
+    "filters": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "region": { "type": "string" },
+        "climate": { "type": "string" },
+        "style": { "type": "string" },
+        "era": { "type": "string" },
+        "country": { "type": "string", "pattern": "^[A-Z]{2}$" }
+      }
+    },
+    "feel": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "enclosure": { "type": "number", "minimum": 0, "maximum": 1 },
+        "complexity": { "type": "number", "minimum": 0, "maximum": 1 },
+        "legibility": { "type": "number", "minimum": 0, "maximum": 1 },
+        "human_scale": { "type": "number", "minimum": 0, "maximum": 1 },
+        "transparency": { "type": "number", "minimum": 0, "maximum": 1 },
+        "imageability": { "type": "number", "minimum": 0, "maximum": 1 },
+        "safety": { "type": "number", "minimum": 0, "maximum": 1 },
+        "liveliness": { "type": "number", "minimum": 0, "maximum": 1 }
+      }
+    },
+    "relevant_keys": {
+      "type": "array", "minItems": 1, "uniqueItems": true,
+      "items": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" }
+    }
+  }
+}

@@ -1,0 +1,694 @@
+{
+  "suite": "golden-sites",
+  "generated_at": "2026-09-17T07:07:55Z",
+  "analysis_catalogue": "0.1.0",
+  "provider": "mock",
+  "sites": [
+    {
+      "site_id": "GS-01",
+      "variant_id": "39X4FKCRBHHAXFQ48QWA5AMP46",
+      "variant_content_hash": "sha256:0d6a99565092b44dff07b5cac92d868221c02de05d99bbe1586a1009be71af2d",
+      "score": 0.571429,
+      "passed": 4,
+      "total": 7,
+      "hard_failures": [
+        "form.fsi"
+      ],
+      "checks": [
+        {
+          "analysis_id": "form.block.mean_area",
+          "value": 7380.0,
+          "min": 1500.0,
+          "max": 6000.0,
+          "hard": false,
+          "passed": false,
+          "estimated": false
+        },
+        {
+          "analysis_id": "form.building.coverage",
+          "value": 0.556233,
+          "min": 0.35,
+          "max": 0.6,
+          "hard": true,
+          "passed": true,
+          "estimated": false
+        },
+        {
+          "analysis_id": "form.fsi",
+          "value": 2.844375,
+          "min": 1.6,
+          "max": 2.5,
+          "hard": true,
+          "passed": false,
+          "estimated": false
+        },
+        {
+          "analysis_id": "form.height.max",
+          "value": 22.4,
+          "min": 9.0,
+          "max": 24.0,
+          "hard": true,
+          "passed": true,
+          "estimated": false
+        },
+        {
+          "analysis_id": "form.open_space.ratio",
+          "value": 0.0615,
+          "min": 0.1,
+          "max": 0.25,
+          "hard": false,
+          "passed": false,
+          "estimated": false
+        },
+        {
+          "analysis_id": "form.street.hw_ratio",
+          "value": 1.777778,
+          "min": 1.0,
+          "max": 2.5,
+          "hard": false,
+          "passed": true,
+          "estimated": false
+        },
+        {
+          "analysis_id": "form.street.median_width",
+          "value": 9.0,
+          "min": 5.0,
+          "max": 12.0,
+          "hard": false,
+          "passed": true,
+          "estimated": false
+        }
+      ]
+    },
+    {
+      "site_id": "GS-02",
+      "variant_id": "3KPG7HJJEBF2QVGRMG6CT2J4AJ",
+      "variant_content_hash": "sha256:1776f9124b38e61f2c37505c0c71ad2df086d3138e2e76718d833dd9ebae21a3",
+      "score": 0.571429,
+      "passed": 4,
+      "total": 7,
+      "hard_failures": [
+        "form.fsi",
+        "form.height.max"
+      ],
+      "checks": [
+        {
+          "analysis_id": "form.block.mean_area",
+          "value": 2253.066987,
+          "min": 600.0,
+          "max": 3000.0,
+          "hard": false,
+          "passed": true,
+          "estimated": false
+        },
+        {
+          "analysis_id": "form.building.coverage",
+          "value": 0.573375,
+          "min": 0.4,
+          "max": 0.6,
+          "hard": true,
+          "passed": true,
+          "estimated": false
+        },
+        {
+          "analysis_id": "form.fsi",
+          "value": 2.969267,
+          "min": 1.2,
+          "max": 1.8,
+          "hard": true,
+          "passed": false,
+          "estimated": false
+        },
+        {
+          "analysis_id": "form.height.max",
+          "value": 22.4,
+          "min": 6.0,
+          "max": 16.0,
+          "hard": true,
+          "passed": false,
+          "estimated": false
+        },
+        {
+          "analysis_id": "form.open_space.ratio",
+          "value": 0.085744,
+          "min": 0.08,
+          "max": 0.2,
+          "hard": false,
+          "passed": true,
+          "estimated": false
+        },
+        {
+          "analysis_id": "form.street.hw_ratio",
+          "value": 1.777778,
+          "min": 1.2,
+          "max": 3.0,
+          "hard": false,
+          "passed": true,
+          "estimated": false
+        },
+        {
+          "analysis_id": "form.street.median_width",
+          "value": 9.0,
+          "min": 3.0,
+          "max": 7.5,
+          "hard": false,
+          "passed": false,
+          "estimated": false
+        }
+      ]
+    },
+    {
+      "site_id": "GS-03",
+      "variant_id": "017B50RRD3WH95R07778YFZF67",
+      "variant_content_hash": "sha256:7d930c615999f11b5bebd1a51008f736c384a00351ba914955491ee82744d1cb",
+      "score": 0.333333,
+      "passed": 2,
+      "total": 6,
+      "hard_failures": [
+        "form.height.max"
+      ],
+      "checks": [
+        {
+          "analysis_id": "form.building.coverage",
+          "value": 0.556233,
+          "min": 0.3,
+          "max": 0.5,
+          "hard": false,
+          "passed": false,
+          "estimated": false
+        },
+        {
+          "analysis_id": "form.fsi",
+          "value": 2.844373,
+          "min": 2.5,
+          "max": 4.0,
+          "hard": true,
+          "passed": true,
+          "estimated": false
+        },
+        {
+          "analysis_id": "form.height.max",
+          "value": 22.4,
+          "min": 24.0,
+          "max": 70.0,
+          "hard": true,
+          "passed": false,
+          "estimated": false
+        },
+        {
+          "analysis_id": "form.network.intersection_density",
+          "value": 74.534161,
+          "min": 80.0,
+          "max": 250.0,
+          "hard": false,
+          "passed": false,
+          "estimated": false
+        },
+        {
+          "analysis_id": "form.open_space.ratio",
+          "value": 0.061499,
+          "min": 0.12,
+          "max": 0.25,
+          "hard": false,
+          "passed": false,
+          "estimated": false
+        },
+        {
+          "analysis_id": "form.street.median_width",
+          "value": 9.0,
+          "min": 9.0,
+          "max": 18.0,
+          "hard": false,
+          "passed": true,
+          "estimated": false
+        }
+      ]
+    },
+    {
+      "site_id": "GS-04",
+      "variant_id": "4NTY38C79MV1HCY4B30Q13QSG7",
+      "variant_content_hash": "sha256:498ec5a1caa5c1443ae86832889acae18c96ac7931e2b45cc4d5775e0678ab36",
+      "score": 0.4,
+      "passed": 2,
+      "total": 5,
+      "hard_failures": [
+        "form.fsi"
+      ],
+      "checks": [
+        {
+          "analysis_id": "form.building.coverage",
+          "value": 0.606208,
+          "min": 0.2,
+          "max": 0.4,
+          "hard": false,
+          "passed": false,
+          "estimated": false
+        },
+        {
+          "analysis_id": "form.fsi",
+          "value": 3.084034,
+          "min": 1.2,
+          "max": 2.25,
+          "hard": true,
+          "passed": false,
+          "estimated": false
+        },
+        {
+          "analysis_id": "form.height.max",
+          "value": 22.4,
+          "min": 12.0,
+          "max": 40.0,
+          "hard": true,
+          "passed": true,
+          "estimated": false
+        },
+        {
+          "analysis_id": "form.open_space.ratio",
+          "value": 0.073306,
+          "min": 0.25,
+          "max": 0.45,
+          "hard": false,
+          "passed": false,
+          "estimated": false
+        },
+        {
+          "analysis_id": "form.street.median_width",
+          "value": 9.0,
+          "min": 9.0,
+          "max": 18.0,
+          "hard": false,
+          "passed": true,
+          "estimated": false
+        }
+      ]
+    },
+    {
+      "site_id": "GS-05",
+      "variant_id": "09ZSBWCTD0VAB3RQKH5W9766N7",
+      "variant_content_hash": "sha256:bd21cf0b0287302b1a9601d8dd5767721dd9c7b9102f18f38e9f9071f9cf739d",
+      "score": 0.166667,
+      "passed": 1,
+      "total": 6,
+      "hard_failures": [
+        "form.fsi"
+      ],
+      "checks": [
+        {
+          "analysis_id": "form.block.mean_area",
+          "value": 15375.0,
+          "min": 4000.0,
+          "max": 15000.0,
+          "hard": false,
+          "passed": false,
+          "estimated": false
+        },
+        {
+          "analysis_id": "form.building.coverage",
+          "value": 0.556233,
+          "min": 0.25,
+          "max": 0.45,
+          "hard": false,
+          "passed": false,
+          "estimated": false
+        },
+        {
+          "analysis_id": "form.fsi",
+          "value": 2.844374,
+          "min": 1.5,
+          "max": 2.5,
+          "hard": true,
+          "passed": false,
+          "estimated": false
+        },
+        {
+          "analysis_id": "form.height.max",
+          "value": 22.4,
+          "min": 15.0,
+          "max": 45.0,
+          "hard": true,
+          "passed": true,
+          "estimated": false
+        },
+        {
+          "analysis_id": "form.network.intersection_density",
+          "value": 24.0,
+          "min": 40.0,
+          "max": 120.0,
+          "hard": false,
+          "passed": false,
+          "estimated": false
+        },
+        {
+          "analysis_id": "form.open_space.ratio",
+          "value": 0.0615,
+          "min": 0.15,
+          "max": 0.3,
+          "hard": false,
+          "passed": false,
+          "estimated": false
+        }
+      ]
+    },
+    {
+      "site_id": "GS-06",
+      "variant_id": "6PTKBKM00BE1QC8BGPH9TNTYC5",
+      "variant_content_hash": "sha256:4022c426f58c4bb29721859f00a46d43e747d4d0fbc8c4274adf6495753abf7d",
+      "score": 0.166667,
+      "passed": 1,
+      "total": 6,
+      "hard_failures": [
+        "form.building.coverage",
+        "form.fsi",
+        "form.height.max"
+      ],
+      "checks": [
+        {
+          "analysis_id": "form.building.coverage",
+          "value": 0.577188,
+          "min": 0.15,
+          "max": 0.33,
+          "hard": true,
+          "passed": false,
+          "estimated": false
+        },
+        {
+          "analysis_id": "form.fsi",
+          "value": 3.044772,
+          "min": 0.4,
+          "max": 0.8,
+          "hard": true,
+          "passed": false,
+          "estimated": false
+        },
+        {
+          "analysis_id": "form.height.max",
+          "value": 22.4,
+          "min": 4.0,
+          "max": 9.5,
+          "hard": true,
+          "passed": false,
+          "estimated": false
+        },
+        {
+          "analysis_id": "form.network.orientation_entropy",
+          "value": 0.386836,
+          "min": 0.6,
+          "max": 1.0,
+          "hard": false,
+          "passed": false,
+          "estimated": false
+        },
+        {
+          "analysis_id": "form.open_space.ratio",
+          "value": 0.093509,
+          "min": 0.2,
+          "max": 0.5,
+          "hard": false,
+          "passed": false,
+          "estimated": false
+        },
+        {
+          "analysis_id": "form.street.median_width",
+          "value": 9.0,
+          "min": 4.5,
+          "max": 9.0,
+          "hard": false,
+          "passed": true,
+          "estimated": false
+        }
+      ]
+    },
+    {
+      "site_id": "GS-07",
+      "variant_id": "5BCJ601XK8XEDQ8RSGMYRYYYV8",
+      "variant_content_hash": "sha256:90beffaac9f3dfad4b8611de9f714812ec3c5038c2254294c3d09619c2881c7e",
+      "score": 0.4,
+      "passed": 2,
+      "total": 5,
+      "hard_failures": [
+        "form.building.coverage",
+        "form.fsi"
+      ],
+      "checks": [
+        {
+          "analysis_id": "form.building.coverage",
+          "value": 0.55702,
+          "min": 0.12,
+          "max": 0.35,
+          "hard": true,
+          "passed": false,
+          "estimated": false
+        },
+        {
+          "analysis_id": "form.fsi",
+          "value": 2.837234,
+          "min": 0.5,
+          "max": 1.2,
+          "hard": true,
+          "passed": false,
+          "estimated": false
+        },
+        {
+          "analysis_id": "form.height.max",
+          "value": 22.4,
+          "min": 8.0,
+          "max": 25.0,
+          "hard": true,
+          "passed": true,
+          "estimated": false
+        },
+        {
+          "analysis_id": "form.open_space.ratio",
+          "value": 0.063807,
+          "min": 0.3,
+          "max": 0.6,
+          "hard": false,
+          "passed": false,
+          "estimated": false
+        },
+        {
+          "analysis_id": "form.street.median_width",
+          "value": 9.0,
+          "min": 6.0,
+          "max": 15.0,
+          "hard": false,
+          "passed": true,
+          "estimated": false
+        }
+      ]
+    },
+    {
+      "site_id": "GS-08",
+      "variant_id": "2DEEWVV5V2AKX5BD7TYF2ZXDSC",
+      "variant_content_hash": "sha256:d70aa7aa2e0a347ccdd522cd2f0f38fd65c3523b7a9633561fcfe0f3a197d7b1",
+      "score": 0.666667,
+      "passed": 4,
+      "total": 6,
+      "hard_failures": [
+        "form.fsi",
+        "form.height.max"
+      ],
+      "checks": [
+        {
+          "analysis_id": "form.building.coverage",
+          "value": 0.556233,
+          "min": 0.5,
+          "max": 0.75,
+          "hard": false,
+          "passed": true,
+          "estimated": false
+        },
+        {
+          "analysis_id": "form.fsi",
+          "value": 2.844373,
+          "min": 1.4,
+          "max": 2.0,
+          "hard": true,
+          "passed": false,
+          "estimated": false
+        },
+        {
+          "analysis_id": "form.height.max",
+          "value": 22.4,
+          "min": 9.0,
+          "max": 21.0,
+          "hard": true,
+          "passed": false,
+          "estimated": false
+        },
+        {
+          "analysis_id": "form.open_space.ratio",
+          "value": 0.061499,
+          "min": 0.05,
+          "max": 0.15,
+          "hard": false,
+          "passed": true,
+          "estimated": false
+        },
+        {
+          "analysis_id": "form.street.hw_ratio",
+          "value": 1.777778,
+          "min": 1.2,
+          "max": 3.0,
+          "hard": false,
+          "passed": true,
+          "estimated": false
+        },
+        {
+          "analysis_id": "form.street.median_width",
+          "value": 9.0,
+          "min": 4.0,
+          "max": 9.0,
+          "hard": false,
+          "passed": true,
+          "estimated": false
+        }
+      ]
+    },
+    {
+      "site_id": "GS-09",
+      "variant_id": "65Z0WXK4BA9Y737H3EZPNXR41A",
+      "variant_content_hash": "sha256:a8513992df9a7bbc5e15222d1b10cb1d36a67f3ef46faf1db19c7326a9935614",
+      "score": 0.5,
+      "passed": 3,
+      "total": 6,
+      "hard_failures": [
+        "form.fsi",
+        "form.height.max"
+      ],
+      "checks": [
+        {
+          "analysis_id": "form.block.mean_area",
+          "value": 2435.4,
+          "min": 1500.0,
+          "max": 5000.0,
+          "hard": false,
+          "passed": true,
+          "estimated": false
+        },
+        {
+          "analysis_id": "form.building.coverage",
+          "value": 0.556233,
+          "min": 0.5,
+          "max": 0.65,
+          "hard": true,
+          "passed": true,
+          "estimated": false
+        },
+        {
+          "analysis_id": "form.fsi",
+          "value": 2.844375,
+          "min": 1.3,
+          "max": 1.8,
+          "hard": true,
+          "passed": false,
+          "estimated": false
+        },
+        {
+          "analysis_id": "form.height.max",
+          "value": 22.4,
+          "min": 7.0,
+          "max": 13.0,
+          "hard": true,
+          "passed": false,
+          "estimated": false
+        },
+        {
+          "analysis_id": "form.open_space.ratio",
+          "value": 0.0615,
+          "min": 0.08,
+          "max": 0.18,
+          "hard": false,
+          "passed": false,
+          "estimated": false
+        },
+        {
+          "analysis_id": "form.street.median_width",
+          "value": 9.0,
+          "min": 4.5,
+          "max": 9.0,
+          "hard": false,
+          "passed": true,
+          "estimated": false
+        }
+      ]
+    },
+    {
+      "site_id": "GS-10",
+      "variant_id": "4DJZ2YYZSNDAST425J315M5EGY",
+      "variant_content_hash": "sha256:788976bfa05858972ea01b5357d1a904e6904385cca6b15bebec431c4beac739",
+      "score": 0.166667,
+      "passed": 1,
+      "total": 6,
+      "hard_failures": [
+        "form.building.coverage",
+        "form.fsi",
+        "form.height.max"
+      ],
+      "checks": [
+        {
+          "analysis_id": "form.block.mean_area",
+          "value": 12300.0,
+          "min": 3000.0,
+          "max": 12000.0,
+          "hard": false,
+          "passed": false,
+          "estimated": false
+        },
+        {
+          "analysis_id": "form.building.coverage",
+          "value": 0.556234,
+          "min": 0.2,
+          "max": 0.4,
+          "hard": true,
+          "passed": false,
+          "estimated": false
+        },
+        {
+          "analysis_id": "form.fsi",
+          "value": 2.844376,
+          "min": 0.8,
+          "max": 1.5,
+          "hard": true,
+          "passed": false,
+          "estimated": false
+        },
+        {
+          "analysis_id": "form.height.max",
+          "value": 22.4,
+          "min": 6.0,
+          "max": 15.0,
+          "hard": true,
+          "passed": false,
+          "estimated": false
+        },
+        {
+          "analysis_id": "form.open_space.ratio",
+          "value": 0.0615,
+          "min": 0.25,
+          "max": 0.4,
+          "hard": false,
+          "passed": false,
+          "estimated": false
+        },
+        {
+          "analysis_id": "form.street.median_width",
+          "value": 9.0,
+          "min": 7.5,
+          "max": 18.0,
+          "hard": false,
+          "passed": true,
+          "estimated": false
+        }
+      ]
+    }
+  ],
+  "summary": {
+    "sites": 10,
+    "mean_score": 0.394286,
+    "checks_passed": 24,
+    "checks_total": 60,
+    "hard_failures": 18
+  },
+  "regressions": []
+}

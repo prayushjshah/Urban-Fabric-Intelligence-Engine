@@ -15,7 +15,7 @@ def block_mean_area(blocks: Sequence[Polygon]) -> float:
     """Mean block area in m2 (0 when there are no blocks)."""
     if not blocks:
         return 0.0
-    return sum(b.area for b in blocks) / len(blocks)
+    return float(sum(b.area for b in blocks) / len(blocks))
 
 
 def isoperimetric_quotient(polygon: Polygon) -> float:
@@ -23,7 +23,7 @@ def isoperimetric_quotient(polygon: Polygon) -> float:
     perimeter = polygon.length  # exterior + holes
     if perimeter <= 0:
         return 0.0
-    return 4.0 * math.pi * polygon.area / perimeter**2
+    return float(4.0 * math.pi * polygon.area / perimeter**2)
 
 
 def mean_shape_compactness(blocks: Sequence[Polygon]) -> float:

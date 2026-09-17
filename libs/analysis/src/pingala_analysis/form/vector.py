@@ -6,6 +6,7 @@ reordering features requires bumping ``FEATURE_INDEX_VERSION`` (and re-indexing 
 
 from __future__ import annotations
 
+from itertools import pairwise
 from typing import Any
 
 from pingala_schema import validate
@@ -34,8 +35,7 @@ SCALAR_FEATURES: tuple[str, ...] = (
 DISTRIBUTION_FEATURE = "form.street.width_distribution"
 
 FEATURE_INDEX: tuple[str, ...] = SCALAR_FEATURES + tuple(
-    f"{DISTRIBUTION_FEATURE}[{lo:g}-{hi:g}]"
-    for lo, hi in zip(WIDTH_BIN_EDGES[:-1], WIDTH_BIN_EDGES[1:], strict=True)
+    f"{DISTRIBUTION_FEATURE}[{lo:g}-{hi:g}]" for lo, hi in pairwise(WIDTH_BIN_EDGES)
 )
 
 

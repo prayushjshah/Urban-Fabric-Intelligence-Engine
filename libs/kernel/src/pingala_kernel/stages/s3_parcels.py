@@ -1,0 +1,197 @@
+"""Stage 3 — blocks, reserved open space and parcel subdivision.
+
+Blocks are the site minus the road corridors. Plaza attractors claim the block they sit in (or a
+square around them in large blocks); pocket spaces are then added from the smallest blocks until the
+open-space target is met. Remaining block area is subdivided into perimeter parcels of the intended
+frontage and depth, with an optional courtyard or deep lots in the middle.
+"""
+
+from __future__ import annotations
+
+import math
+from dataclasses import dataclass, field
+from typing import Any
+
+from shapely.geometry import Polygon, box
+
+from pingala_kernel.core import (
+    MIN_PARCEL_AREA_M2,
+    Ctx,
+    geom_key,
+    polygon_json,
+    polygons,
+    pval,
+    r3,
+    snap,
+    stage_rng,
+)
+
+STAGE = 3
+
+
+@dataclass
+class Block:
+    id: str
+    geom: Polygon
+    courtyard: bool = False
+    buildable: list[Polygon] = field(default_factory=list)
+
+    def to_json(self) -> dict[str, Any]:
+        return {"id": self.id, "geometry": polygon_json(self.geom), "courtyard": self.courtyard}
+
+
+@dataclass
+class Parcel:
+    id: str
+    block_id: str
+    geom: Polygon
+    frontage: float
+    depth: float
+
+    def to_json(self) -> dict[str, Any]:
+        return {
+            "id": self.id,
+            "block_id": self.block_id,
+            "geometry": polygon_json(self.geom),
+            "frontage_m": r3(self.frontage),
+            "depth_m": r3(self.depth),
+        }
+
+
+@dataclass
+class OpenSpace:
+    id: str
+    geom: Polygon
+    kind: str
+
+    def to_json(self) -> dict[str, Any]:
+        return {"id": self.id, "geometry": polygon_json(self.geom), "kind": self.kind}
+
+
+def _blocks(ctx: Ctx) -> list[Block]:
+    min_area = float(pval(ctx.intent["blocks"].get("size_min"), 800.0)) * 0.25
+    raw = [snap(p) for p in polygons(ctx.boundary.difference(ctx.state["road_union"]))]
+    raw = [p for g in raw for p in polygons(g) if p.area >= min_area and p.is_valid]
+    raw.sort(key=geom_key)
+    return [Block(f"b-{i:03d}", p) for i, p in enumerate(raw)]
+
+
+def _reserve_open_space(ctx: Ctx, blocks: list[Block]) -> list[OpenSpace]:
+    os_intent = ctx.intent.get("open_space", {})
+    target = (
+        max(float(pval(os_intent.get("ratio"), 0.1)), ctx.limits.open_space_min) * ctx.site_area
+    )
+    hierarchy = os_intent.get("hierarchy", ["pocket"])
+    size_max = float(pval(ctx.intent["blocks"].get("size_max"), 5000.0))
+    spaces: list[OpenSpace] = []
+    for b in blocks:
+        b.buildable = [b.geom]
+
+    for att in ctx.state["attractors"]:
+        if att.type not in ("plaza", "water", "view_axis"):
+            continue
+        host = min(blocks, key=lambda b: (b.geom.distance(att.position), b.id), default=None)
+        if host is None:
+            continue
+        kind = "plaza" if att.type == "plaza" else "green"
+        if host.geom.area <= size_max * 1.2:
+            spaces.append(OpenSpace("", host.geom, kind))
+            host.buildable = []
+        else:
+            side = math.sqrt(min(host.geom.area * 0.4, max(target, 900.0)))
+            lp = ctx.frame.to_local(att.position)
+            square = ctx.frame.to_world(
+                box(lp.x - side / 2, lp.y - side / 2, lp.x + side / 2, lp.y + side / 2)
+            )
+            piece = max(
+                polygons(snap(host.geom.intersection(square))), key=lambda p: p.area, default=None
+            )
+            if piece is None or piece.area < MIN_PARCEL_AREA_M2:
+                continue
+            spaces.append(OpenSpace("", piece, kind))
+            host.buildable = [
+                p
+                for p in polygons(snap(host.geom.difference(piece.buffer(0.5))))
+                if p.area >= MIN_PARCEL_AREA_M2
+            ]
+
+    achieved = sum(s.geom.area for s in spaces)
+    for b in sorted(blocks, key=lambda b: (b.geom.area, b.id)):
+        if achieved >= target:
+            break
+        if not b.buildable or b.buildable != [b.geom]:
+            continue
+        if achieved + b.geom.area > target * 1.6:
+            continue
+        kind = (
+            "green"
+            if "green" in hierarchy and b.geom.area > 2500
+            else ("pocket" if "pocket" in hierarchy or not hierarchy else hierarchy[0])
+        )
+        spaces.append(
+            OpenSpace(
+                "", b.geom, kind if kind in ("plaza", "square", "pocket", "green") else "pocket"
+            )
+        )
+        b.buildable = []
+        achieved += b.geom.area
+
+    spaces.sort(key=lambda s: geom_key(s.geom))
+    for i, s in enumerate(spaces):
+        s.id = f"os-{s.kind}-{i:03d}"
+    return spaces
+
+
+def _subdivide(ctx: Ctx, block: Block, rng: Any, counter: list[int]) -> list[Parcel]:
+    blocks_intent = ctx.intent["blocks"]
+    frontage = float(pval(blocks_intent.get("parcel_frontage"), 12.0))
+    depth = float(pval(blocks_intent.get("parcel_depth"), 25.0))
+    irregular = float(pval(blocks_intent.get("shape_irregularity"), 0.0))
+    courtyard_p = float(pval(blocks_intent.get("courtyard_presence"), 0.0))
+    parcels: list[Parcel] = []
+    for piece in block.buildable:
+        local = ctx.frame.to_local(piece)
+        minx, miny, maxx, maxy = local.bounds
+        height = maxy - miny
+        cells: list[tuple[Polygon, float, float]] = []
+        rows: list[tuple[float, float]] = []
+        if height <= depth * 1.3:
+            rows.append((miny, maxy))
+        else:
+            d = min(depth, height / 2)
+            rows += [(miny, miny + d), (maxy - d, maxy)]
+            middle = (miny + d, maxy - d)
+            if middle[1] - middle[0] > 6.0:
+                if rng.random() < courtyard_p and middle[1] - middle[0] < depth * 2.5:
+                    block.courtyard = True
+                else:
+                    rows.append(middle)
+        for y0, y1 in rows:
+            x = minx
+            deep = (y1 - y0) > depth * 1.3
+            while x < maxx - 1.0:
+                w = (
+                    frontage
+                    * (2.0 if deep else 1.0)
+                    * (1.0 + irregular * 0.4 * float(rng.uniform(-1, 1)))
+                )
+                w = max(4.0, w)
+                x1 = maxx if maxx - (x + w) < frontage * 0.5 else x + w
+                cells.append((box(x, y0, x1, y1), x1 - x, y1 - y0))
+                x = x1
+        for cell, w, h in cells:
+            for part in polygons(snap(ctx.frame.to_world(cell).intersection(piece))):
+                if part.area < MIN_PARCEL_AREA_M2 or not part.is_valid:
+                    continue
+                parcels.append(Parcel(f"p-{counter[0]:04d}", block.id, part, w, h))
+                counter[0] += 1
+    return parcels
+
+
+def run(ctx: Ctx) -> None:
+    rng = stage_rng(ctx.seed, STAGE)
+    blocks = _blocks(ctx)
+    spaces = _reserve_open_space(ctx, blocks)
+    counter = [0]
+    parcels = [p for b in blocks for p in _subdivide(ctx, b, rng, counter)]
+    ctx.state.update(blocks=blocks, open_spaces=spaces, parcels=parcels)

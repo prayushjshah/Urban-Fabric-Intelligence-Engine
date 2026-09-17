@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schema.pingala.dev/benchmarks/briefs-300/line.schema.json",
+  "title": "Brief benchmark line",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "language", "brief", "site_ref", "jurisdiction", "expected", "tags", "source"],
+  "properties": {
+    "id": { "type": "string", "pattern": "^B-\\d{3}$" },
+    "language": { "type": "string", "pattern": "^[a-z]{2}$" },
+    "brief": { "type": "string", "minLength": 20 },
+    "site_ref": { "type": ["string", "null"], "pattern": "^GS-\\d{2}$" },
+    "jurisdiction": { "enum": ["udcpr", "gdcr"] },
+    "expected": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["density", "height", "street_character", "must_surface_conflicts", "precedent_hints"],
+      "properties": {
+        "density": { "enum": ["low", "medium", "high"] },
+        "height": { "enum": ["low", "mid", "high"] },
+        "street_character": { "enum": ["intimate", "balanced", "open"] },
+        "must_surface_conflicts": {
+          "type": "array", "uniqueItems": true,
+          "items": { "enum": ["brief_vs_code", "brief_vs_user_limit", "brief_vs_site", "precedent_vs_precedent"] }
+        },
+        "precedent_hints": { "type": "array", "items": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" } }
+      }
+    },
+    "tags": { "type": "array", "items": { "type": "string" } },
+    "source": { "enum": ["curated-seed", "client-anonymised", "competition", "synthetic"] }
+  }
+}

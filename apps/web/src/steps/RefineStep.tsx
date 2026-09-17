@@ -1,0 +1,257 @@
+import { useCallback, useId, useRef, useState, type FormEvent } from 'react';
+import { api, ApiError, stageLabel, type DesignIntent } from '@/api';
+import type { StepProps } from '@/app/JourneyPage';
+import { Button, ErrorNotice, PrimaryButton } from '@/design-system/components';
+import { runJob } from '@/journey/generation';
+import { getJourney, sendJourney, useJourney } from '@/journey/store';
+import { useDisclosure } from '@/state/disclosure';
+import { usePreferences } from '@/state/preferences';
+import { LazyModelView as ModelView } from '@/viewer/LazyModelView';
+import { BuildingMenu } from './refine/BuildingMenu';
+import { WhyDrawer } from './refine/WhyDrawer';
+import { HeadlineControls, type HeadlineKey } from './shared/HeadlineControls';
+import { headlineSentence, summaryNumbers } from './shared/labels';
+
+const errorText = (error: unknown, fallback: string) =>
+  error instanceof ApiError ? error.problem.message : fallback;
+
+/**
+ * Step 4 — Refine. Default (budget 7 + chrome): full-bleed 3D model, chat edit box, collapsed
+ * headline pill, 3-number summary, Undo, primary "Export". Selecting a building opens a mini-menu.
+ */
+export function RefineStep({ projectId }: StepProps) {
+  const journey = useJourney(projectId);
+  const ctx = journey?.context;
+  const units = usePreferences((s) => s.units);
+  const modelRef = useRef<HTMLDivElement>(null);
+  const pillPanelId = useId();
+
+  const [selection, setSelection] = useState<{
+    id: string;
+    point: { x: number; y: number } | null;
+  } | null>(null);
+  const [whyFor, setWhyFor] = useState<string | null>(null);
+  const [chat, setChat] = useState('');
+  const [busyLabel, setBusyLabel] = useState<string | null>(null);
+  const [status, setStatus] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [pillOpen, setPillOpen] = useDisclosure('refine.headline');
+
+  const closeMenu = useCallback(() => {
+    setSelection((s) => (s ? { id: s.id, point: null } : s));
+    modelRef.current?.querySelector<HTMLElement>('.model-view')?.focus();
+  }, []);
+
+  if (!ctx?.variant || !ctx.intent) return null;
+  const { variant, intent } = ctx;
+  const busy = busyLabel !== null;
+
+  /** Apply an intent edit, then regenerate only what changed. */
+  const change = async (edit: Parameters<typeof api.editIntent>[1]) => {
+    setError(null);
+    setBusyLabel('Understanding your change…');
+    try {
+      const child = await api.editIntent(intent.id, edit);
+      if (!child.affected_stages?.length) {
+        setStatus(child.change_summary ?? 'Nothing changed.');
+        return false;
+      }
+      setStatus(child.change_summary ?? '');
+      const confirmed: DesignIntent = {
+        ...child,
+        ...(await api.confirmIntent(child.id)),
+        status: 'confirmed',
+      };
+      setBusyLabel(stageLabel(child.affected_stages[0] ?? 1));
+      const next = await runJob({
+        projectId,
+        intent: confirmed,
+        onProgress: (job) => job.progress && setBusyLabel(job.progress.label),
+      });
+      if (getJourney(projectId)?.step === 'refine') {
+        sendJourney(projectId, { type: 'DESIGN_UPDATED', intent: confirmed, variant: next });
+      }
+      return true;
+    } catch (e) {
+      setError(errorText(e, "That change didn't apply. Your design is unchanged — try again."));
+      return false;
+    } finally {
+      setBusyLabel(null);
+    }
+  };
+
+  const onChat = async (event: FormEvent) => {
+    event.preventDefault();
+    const text = chat.trim();
+    if (!text || busy) return;
+    if (await change({ text })) setChat('');
+  };
+
+  const onHeadline = (key: HeadlineKey, value: string) => {
+    void change({ patch: [{ op: 'replace', path: `/headline/${key}/value`, value }] });
+  };
+
+  const selectedIndex = selection ? variant.buildings.findIndex((b) => b.id === selection.id) : -1;
+  const selected = selectedIndex >= 0 ? variant.buildings[selectedIndex] : undefined;
+  const selectedLabel = selected
+    ? `Building ${selectedIndex + 1} · ${selected.floors} floors, ${selected.use === 'mixed' ? 'shops below homes' : selected.use}`
+    : '';
+  const isLocked = selection ? ctx.locked.includes(selection.id) : false;
+  const violations = variant.constraint_report.violations.length;
+
+  return (
+    <main
+      className="surface surface--refine"
+      data-surface=""
+      data-step="refine"
+      aria-labelledby="refine-title"
+    >
+      <h1 id="refine-title" className="visually-hidden">
+        Refine your district
+      </h1>
+      <div className="refine__model" ref={modelRef}>
+        <ModelView
+          variant={variant}
+          boundary={ctx.site?.boundary ?? null}
+          interactive
+          selectedId={selection?.id ?? null}
+          lockedIds={ctx.locked}
+          onSelect={(id, point) => setSelection(id ? { id, point: point ?? null } : null)}
+        />
+        {selection?.point && selected ? (
+          <BuildingMenu
+            title={selectedLabel}
+            point={selection.point}
+            onClose={closeMenu}
+            actions={[
+              {
+                id: 'why',
+                label: 'Why?',
+                onSelect: () => {
+                  setWhyFor(selection.id);
+                  setSelection({ id: selection.id, point: null });
+                },
+              },
+              {
+                id: 'lock',
+                label: isLocked ? 'Unlock' : 'Lock',
+                onSelect: () => {
+                  sendJourney(projectId, { type: 'TOGGLE_LOCK', elementId: selection.id });
+                  setStatus(
+                    isLocked ? 'Building unlocked.' : 'Building locked — it will stay as it is.',
+                  );
+                  closeMenu();
+                },
+              },
+            ]}
+          />
+        ) : null}
+      </div>
+
+      <div className="refine__top">
+        <dl className="summary-strip" aria-label="Design summary">
+          {summaryNumbers(variant, units).map((n) => (
+            <div key={n.label} className="summary-strip__item">
+              <dt>{n.label}</dt>
+              <dd>{n.value}</dd>
+            </div>
+          ))}
+          {violations > 0 ? (
+            <div className="summary-strip__item summary-strip__item--warning">
+              <dt>Rules</dt>
+              <dd>{violations} broken</dd>
+            </div>
+          ) : null}
+        </dl>
+
+        <div className="headline-pill">
+          <button
+            type="button"
+            className="headline-pill__trigger"
+            aria-expanded={pillOpen}
+            aria-controls={pillPanelId}
+            onClick={() => setPillOpen(!pillOpen)}
+          >
+            {headlineSentence(intent)}
+            <span className="ds-disclosure__chevron" aria-hidden="true" />
+          </button>
+          <div id={pillPanelId} className="headline-pill__panel" hidden={!pillOpen}>
+            {pillOpen ? (
+              <HeadlineControls intent={intent} onChange={onHeadline} disabled={busy} />
+            ) : null}
+          </div>
+        </div>
+      </div>
+
+      <div className="refine__bottom">
+        <form className="chat" onSubmit={onChat}>
+          {error ? <ErrorNotice title="Change not applied." message={error} /> : null}
+          <p className="chat__status" role="status" aria-live="polite">
+            {busyLabel ?? status}
+          </p>
+          <div className="chat__row">
+            <label htmlFor="chat-input" className="visually-hidden">
+              Tell me what to change
+            </label>
+            <input
+              id="chat-input"
+              className="chat__input"
+              placeholder="Tell me what to change"
+              data-slash-focus=""
+              value={chat}
+              onChange={(e) => setChat(e.target.value)}
+              autoComplete="off"
+              enterKeyHint="send"
+            />
+            <button
+              type="submit"
+              className="chat__send"
+              aria-label="Apply change"
+              aria-disabled={busy || !chat.trim() || undefined}
+            >
+              {busy ? (
+                <span className="ds-spinner" aria-hidden="true" />
+              ) : (
+                <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
+                  <path
+                    d="M3 9h11M10 4.5L14.5 9 10 13.5"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.8"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+              )}
+            </button>
+          </div>
+        </form>
+
+        <div className="refine__actions">
+          <Button
+            variant="secondary"
+            disabled={ctx.history.length === 0 || busy}
+            onClick={() => {
+              sendJourney(projectId, { type: 'UNDO' });
+              setStatus('Undone.');
+            }}
+          >
+            Undo
+          </Button>
+          <PrimaryButton disabled={busy} onClick={() => sendJourney(projectId, { type: 'EXPORT' })}>
+            Export
+          </PrimaryButton>
+        </div>
+      </div>
+
+      <WhyDrawer
+        open={whyFor !== null}
+        onOpenChange={(open) => !open && setWhyFor(null)}
+        variantId={variant.id}
+        elementId={whyFor}
+        elementLabel={selectedLabel || 'Selected building'}
+        intent={intent}
+      />
+    </main>
+  );
+}

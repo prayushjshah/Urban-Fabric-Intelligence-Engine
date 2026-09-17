@@ -1,0 +1,47 @@
+{
+  "type": "FeatureCollection",
+  "name": "GS-09-boundary",
+  "crs": {
+    "type": "name",
+    "properties": {
+      "name": "urn:ogc:def:crs:EPSG::32643"
+    }
+  },
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "site_id": "GS-09",
+        "area_ha": 3.96,
+        "parts": 1
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              314500.0,
+              2467000.0
+            ],
+            [
+              314720.0,
+              2467000.0
+            ],
+            [
+              314720.0,
+              2467180.0
+            ],
+            [
+              314500.0,
+              2467180.0
+            ],
+            [
+              314500.0,
+              2467000.0
+            ]
+          ]
+        ]
+      }
+    }
+  ]
+}

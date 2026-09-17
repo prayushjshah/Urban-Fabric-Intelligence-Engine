@@ -150,8 +150,7 @@ def validation_message(errors: list[dict[str, Any]]) -> tuple[str, str]:
     missing = sorted({_field_label(e.get("loc", ())) for e in errors if e.get("type") == "missing"})
     if missing and len(missing) == len(fields):
         message = (
-            f"Some required information is missing: {', '.join(missing)}. "
-            "Fill it in and try again."
+            f"Some required information is missing: {', '.join(missing)}. Fill it in and try again."
         )
     else:
         message = (

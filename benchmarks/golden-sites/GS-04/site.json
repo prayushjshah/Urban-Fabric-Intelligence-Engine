@@ -1,0 +1,32 @@
+{
+  "site_id": "GS-04",
+  "name": "Aji riverfront promenade and housing",
+  "city": "Rajkot",
+  "state": "Gujarat",
+  "country": "IN",
+  "crs": "EPSG:32642",
+  "area_ha": 9.061,
+  "jurisdiction": "gdcr",
+  "code_pack": {
+    "id": "gdcr",
+    "version": "2017.1",
+    "zone": "residential",
+    "inputs": {
+      "road_width_m": 18,
+      "water_body_buffer_m": 30
+    }
+  },
+  "user_limits": {
+    "fsi_max": 2.25,
+    "height_max_m": 40,
+    "setback_front_m": 6
+  },
+  "adjacent_roads": [
+    {
+      "side": "north",
+      "width_m": 18,
+      "class": "collector"
+    }
+  ],
+  "location_note": "Approximate location in the named city. The boundary is a synthetic benchmark polygon, not a surveyed plot; do not use for real entitlement decisions."
+}

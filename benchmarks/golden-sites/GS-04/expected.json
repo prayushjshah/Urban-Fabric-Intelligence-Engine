@@ -1,0 +1,32 @@
+{
+  "site_id": "GS-04",
+  "status": "draft-gate-0",
+  "note": "Target ranges an expert reference design should satisfy. 'hard' ranges derive from user limits / code pack and must never be exceeded; soft ranges express design intent. Values to be confirmed by the design lead and planner before the Gate 0 freeze.",
+  "metrics": {
+    "form.fsi": {
+      "min": 1.2,
+      "max": 2.25,
+      "hard": true
+    },
+    "form.building.coverage": {
+      "min": 0.2,
+      "max": 0.4,
+      "hard": false
+    },
+    "form.open_space.ratio": {
+      "min": 0.25,
+      "max": 0.45,
+      "hard": false
+    },
+    "form.height.max": {
+      "min": 12,
+      "max": 40,
+      "hard": true
+    },
+    "form.street.median_width": {
+      "min": 9,
+      "max": 18,
+      "hard": false
+    }
+  }
+}

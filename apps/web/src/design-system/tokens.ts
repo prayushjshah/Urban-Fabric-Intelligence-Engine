@@ -130,7 +130,8 @@ export function resolvedTheme(): 'light' | 'dark' {
   if (typeof document === 'undefined') return 'light';
   const explicit = document.documentElement.dataset.theme;
   if (explicit === 'light' || explicit === 'dark') return explicit;
-  return typeof window !== 'undefined' && window.matchMedia?.('(prefers-color-scheme: dark)').matches
+  return typeof window !== 'undefined' &&
+    window.matchMedia?.('(prefers-color-scheme: dark)').matches
     ? 'dark'
     : 'light';
 }

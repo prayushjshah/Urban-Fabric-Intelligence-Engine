@@ -106,3 +106,12 @@ def test_invariants_6_and_7_enforced_by_schema() -> None:
 
 def test_full_fixture_chain_passes_all_invariants() -> None:
     inv.check_all(f.design_variant(), f.site_context(), f.design_intent())
+
+
+def test_factory_variant_compliance_is_honest() -> None:
+    """Regression: the fixture variant once reported passed=True above the site's FSI limit."""
+    site = f.site_context()
+    limit = next(hc["value"] for hc in site["hard_constraints"] if hc["kind"] == "fsi_max")
+    for seed in (1, 7, 42):
+        v = f.design_variant("GS-01", seed)
+        assert v["constraint_report"]["passed"] == (v["metrics"]["fsi_achieved"] <= limit)

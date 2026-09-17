@@ -1,0 +1,80 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { GENERATION_STAGES } from './stages';
+import { createMockApi } from './mock';
+import { ApiError, type ProjectEvent } from './types';
+
+describe('mock API', () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  const settle = async <T>(promise: Promise<T>) => {
+    await vi.runAllTimersAsync();
+    return promise;
+  };
+
+  it('rejects unsupported site files with a plain-language problem', async () => {
+    const api = createMockApi();
+    const upload = api.uploadSite('p', new File(['x'], 'site.pdf'));
+    const assertion = expect(upload).rejects.toBeInstanceOf(ApiError);
+    await vi.runAllTimersAsync();
+    await assertion;
+  });
+
+  it('runs brief → intent → confirm → generation with eight plain-language stages', async () => {
+    const api = createMockApi();
+    const project = await settle(api.createProject({ name: 'Test' }));
+    const site = await settle(api.uploadSite(project.id, new File(['x'], 'site.dxf')));
+    const brief = await settle(api.submitBrief(project.id, { text: 'A medieval town' }));
+    const intent = await settle(api.interpretIntent({ brief_id: brief.id, site_id: site.id }));
+    expect(intent.status).toBe('awaiting_review');
+
+    const early = expect(
+      api.startGeneration(project.id, { intent_id: intent.id }),
+    ).rejects.toMatchObject({
+      problem: { code: 'INTENT_NOT_CONFIRMED' },
+    });
+    await vi.runAllTimersAsync();
+    await early;
+
+    await settle(api.confirmIntent(intent.id));
+    const events: ProjectEvent[] = [];
+    api.subscribe(project.id, (e) => events.push(e));
+    const job = await settle(api.startGeneration(project.id, { intent_id: intent.id }));
+    await vi.runAllTimersAsync();
+
+    const labels = events
+      .filter((e) => e.type === 'job.progress')
+      .map((e) => e.job.progress?.label);
+    expect(labels).toEqual([...GENERATION_STAGES]);
+    const done = events.at(-1);
+    expect(done?.type).toBe('job.succeeded');
+    expect(done?.job.id).toBe(job.id);
+    const variant = await settle(api.getVariant(done!.job.result_ids![0]!));
+    expect(variant.buildings.length).toBeGreaterThan(0);
+    expect(variant.intent_id).toBe(intent.id);
+  });
+
+  it('interprets chat edits into headline changes with a summary', async () => {
+    const api = createMockApi();
+    const seeded = api.seedJourney('p', { confirmed: true, withVariant: true });
+    const child = await settle(
+      api.editIntent(seeded.intent.id, { text: 'make the buildings taller' }),
+    );
+    expect(child.headline.height.value).toBe('high');
+    expect(child.parent_intent_id).toBe(seeded.intent.id);
+    expect(child.change_summary).toMatch(/heights/i);
+    expect(child.affected_stages).toContain(4);
+
+    const unclear = await settle(api.editIntent(seeded.intent.id, { text: 'hmm' }));
+    expect(unclear.affected_stages).toEqual([]);
+  });
+
+  it('explains a building with its rule and provenance', async () => {
+    const api = createMockApi();
+    const { variant } = api.seedJourney('p', { confirmed: true, withVariant: true });
+    const building = variant!.buildings[0]!;
+    const why = await settle(api.explain(variant!.id, { element: building.id }));
+    expect(why.statement).toBeTruthy();
+    expect(why.provenance.source).toBeDefined();
+  });
+});

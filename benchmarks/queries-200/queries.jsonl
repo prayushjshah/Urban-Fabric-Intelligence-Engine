@@ -1,0 +1,20 @@
+{"id": "Q-001", "query_text": "narrow winding medieval lanes with small squares", "filters": {}, "relevant_keys": ["siena", "marrakech-medina", "pune-kasba", "cairo-historic", "zanzibar-stone-town"]}
+{"id": "Q-002", "query_text": "gated courtyard house clusters with dead-end lanes", "filters": {}, "relevant_keys": ["ahmedabad-pol", "marrakech-medina", "yazd-old-city", "beijing-hutong"]}
+{"id": "Q-003", "query_text": "river ghats with temples and stepped waterfront", "filters": {}, "relevant_keys": ["varanasi-ghats"]}
+{"id": "Q-004", "query_text": "modernist sector with green belt and inward-facing housing", "filters": {}, "relevant_keys": ["chandigarh-sector-22"]}
+{"id": "Q-005", "query_text": "colonial arcades along wide streets", "filters": {}, "relevant_keys": ["mumbai-fort", "havana-vieja", "jaipur-walled-city", "singapore-chinatown"]}
+{"id": "Q-006", "query_text": "busy bazaar streets and wholesale markets", "filters": {}, "relevant_keys": ["delhi-shahjahanabad", "mumbai-kalbadevi", "jaipur-walled-city", "hanoi-old-quarter", "cairo-historic"]}
+{"id": "Q-007", "query_text": "canal ring with tall narrow houses", "filters": {}, "relevant_keys": ["amsterdam-grachtengordel"]}
+{"id": "Q-008", "query_text": "shophouses with covered five-foot ways", "filters": {}, "relevant_keys": ["singapore-chinatown", "hanoi-old-quarter"]}
+{"id": "Q-009", "query_text": "hill town streets climbing a slope", "filters": {}, "relevant_keys": ["siena", "istanbul-balat"]}
+{"id": "Q-010", "query_text": "swahili stone town with carved doors", "filters": {}, "relevant_keys": ["lamu-old-town", "zanzibar-stone-town"]}
+{"id": "Q-011", "query_text": "perimeter blocks on a regular grid", "filters": {}, "relevant_keys": ["barcelona-eixample", "paris-haussmann", "buenos-aires-san-telmo"]}
+{"id": "Q-012", "query_text": "grid of small public squares with trees", "filters": {}, "relevant_keys": ["savannah-historic", "oaxaca-centro"]}
+{"id": "Q-013", "query_text": "courtyard houses", "filters": {"region": "south_asia"}, "relevant_keys": ["ahmedabad-pol", "patan-durbar", "pune-kasba"]}
+{"id": "Q-014", "query_text": "colonial plazas and balconies", "filters": {"region": "latin_america"}, "relevant_keys": ["cartagena-walled-city", "havana-vieja", "oaxaca-centro"]}
+{"id": "Q-015", "query_text": "waterfront heritage quarter", "filters": {}, "relevant_keys": ["kochi-fort-kochi", "lamu-old-town", "zanzibar-stone-town", "amsterdam-grachtengordel"]}
+{"id": "Q-016", "query_text": "timber townhouses on quiet lanes", "filters": {"region": "east_asia"}, "relevant_keys": ["kyoto-machiya", "tokyo-yanaka"]}
+{"id": "Q-017", "query_text": "desert city shaded lanes and wind catchers", "filters": {}, "relevant_keys": ["yazd-old-city"]}
+{"id": "Q-018", "query_text": "laneways with cafes under towers", "filters": {}, "relevant_keys": ["melbourne-laneways"]}
+{"id": "Q-019", "query_text": "temple courtyards and palace square", "filters": {}, "relevant_keys": ["patan-durbar", "varanasi-ghats"]}
+{"id": "Q-020", "query_text": "enclosed and human-scaled", "filters": {}, "relevant_keys": ["marrakech-medina", "yazd-old-city", "pune-kasba", "ahmedabad-pol", "lamu-old-town"], "feel": {"enclosure": 0.9, "human_scale": 0.9}}

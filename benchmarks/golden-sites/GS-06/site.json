@@ -1,0 +1,32 @@
+{
+  "site_id": "GS-06",
+  "name": "Hill-town guesthouses and market lane",
+  "city": "Mahabaleshwar",
+  "state": "Maharashtra",
+  "country": "IN",
+  "crs": "EPSG:32643",
+  "area_ha": 4.405,
+  "jurisdiction": "udcpr",
+  "code_pack": {
+    "id": "udcpr",
+    "version": "2020.1",
+    "zone": "hill_station",
+    "inputs": {
+      "road_width_m": 9,
+      "slope_pct_max": 30
+    }
+  },
+  "user_limits": {
+    "fsi_max": 0.8,
+    "height_max_m": 9.5,
+    "ground_coverage_max": 0.33
+  },
+  "adjacent_roads": [
+    {
+      "side": "south",
+      "width_m": 9,
+      "class": "local"
+    }
+  ],
+  "location_note": "Approximate location in the named city. The boundary is a synthetic benchmark polygon, not a surveyed plot; do not use for real entitlement decisions."
+}

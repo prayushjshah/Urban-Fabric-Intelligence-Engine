@@ -4,7 +4,8 @@ A module's contract suite is written once against an *app factory* and run in-pr
 ``httpx.ASGITransport``. The same tests run against the mock today and the real service later::
 
     class IngestContract(ContractSuite):
-        targets = {"mock": "pingala_ingest.mock:create_app", "real": "pingala_ingest.app:create_app"}
+        targets = {"mock": "pingala_ingest.mock:create_app",
+                   "real": "pingala_ingest.app:create_app"}
 
         async def test_sources(self, client: ContractClient) -> None:
             await client.call("GET", "/sources", expect=200, schema=SOURCE_LIST)
@@ -86,14 +87,18 @@ def assert_schema(
         errors = schema_errors(item, ups=ups, schema=schema)
         if errors:
             where = f"{context}[{i}]" if many else context
-            raise ContractFailure(f"{where} is not a valid {ups or 'object'}:\n  " + "\n  ".join(errors[:10]))
+            raise ContractFailure(
+                f"{where} is not a valid {ups or 'object'}:\n  " + "\n  ".join(errors[:10])
+            )
 
 
 def assert_problem(body: Any, code: str | None = None) -> dict[str, Any]:
     """A schema-valid Problem, with the expected code and no leaked internals."""
     assert_schema(body, ups="Problem", context="problem")
     if code is not None and body["code"] != code:
-        raise ContractFailure(f"expected problem code {code}, got {body['code']}: {body['message']}")
+        raise ContractFailure(
+            f"expected problem code {code}, got {body['code']}: {body['message']}"
+        )
     text = f"{body['message']} {body.get('detail', '')}"
     if _TRACEBACK.search(text):
         raise ContractFailure(f"problem leaks a stack trace: {text[:200]}")
@@ -226,6 +231,24 @@ class ContractSuite:
         async with contract_client(self.make_app(target)) as client:
             yield client
 
+    # Cross-cutting contract every module honours (inherited by each suite) -------------------
+
+    async def test_health(self, client: ContractClient) -> None:
+        body = await client.call("GET", "/healthz", expect=200)
+        assert body["status"] == "ok"
+
+    async def test_rejects_unsupported_schema_major(self, client: ContractClient) -> None:
+        await client.problem(
+            "GET",
+            "/healthz",
+            expect=400,
+            code="UNSUPPORTED_SCHEMA_VERSION",
+            headers={"x-ups-version": "2.0.0"},
+        )
+
+    async def test_unknown_route_is_plain_problem(self, client: ContractClient) -> None:
+        await client.problem("GET", "/no-such-endpoint", expect=404, code="NOT_FOUND")
+
 
 # ---------------------------------------------------------------------------------------------
 # Shared non-UPS response shapes (public API components / module interfaces)
@@ -235,7 +258,9 @@ JOB_SCHEMA: dict[str, Any] = {
     "required": ["id", "kind", "status", "progress", "result_ids"],
     "properties": {
         "id": {"type": "string", "minLength": 1},
-        "kind": {"enum": ["generation", "regeneration", "export", "fingerprint", "ingest", "perception"]},
+        "kind": {
+            "enum": ["generation", "regeneration", "export", "fingerprint", "ingest", "perception"]
+        },
         "status": {"enum": ["queued", "running", "succeeded", "failed", "cancelled"]},
         "progress": {
             "type": "object",
@@ -267,6 +292,8 @@ EXPLANATION_SCHEMA: dict[str, Any] = {
     "properties": {
         "statement": {"type": "string", "minLength": 1},
         "rationale": {"type": "string", "minLength": 1},
-        "provenance": {"$ref": "https://schema.pingala.dev/ups/v1/common.schema.json#/$defs/Provenance"},
+        "provenance": {
+            "$ref": "https://schema.pingala.dev/ups/v1/common.schema.json#/$defs/Provenance"
+        },
     },
 }

@@ -27,6 +27,9 @@ export default tseslint.config(
   },
   {
     files: ['tests/**/*.ts', '**/*.test.{ts,tsx}', '*.config.ts'],
-    rules: { 'react-hooks/rules-of-hooks': 'off' },
+    rules: {
+      'react-hooks/rules-of-hooks': 'off',
+      '@typescript-eslint/no-non-null-assertion': 'off',
+    },
   },
 );

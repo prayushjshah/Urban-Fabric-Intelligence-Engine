@@ -45,7 +45,7 @@ def _area_share(buildings: Sequence[Building], flag: str) -> float:
     total = sum(b.footprint.area for b in buildings)
     if total <= 0:
         return 0.0
-    return sum(b.footprint.area for b in buildings if getattr(b, flag)) / total
+    return float(sum(b.footprint.area for b in buildings if getattr(b, flag)) / total)
 
 
 def _height_result(ctx: AnalysisContext, value: float) -> Result:

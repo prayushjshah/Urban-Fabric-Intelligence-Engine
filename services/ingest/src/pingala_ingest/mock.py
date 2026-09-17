@@ -25,27 +25,57 @@ from pingala_schema.factories import SEED_SAMPLES, city_sample, fid
 from pydantic import BaseModel, Field
 
 SOURCES: list[dict[str, Any]] = [
-    {"id": "osm", "name": "OpenStreetMap", "access_mode": "bulk_download", "licence": "ODbL-1.0",
-     "terms_url": "https://www.openstreetmap.org/copyright",
-     "attribution": "© OpenStreetMap contributors",
-     "kinds": ["streets", "footprints", "land_use", "pois", "trees", "open_space"],
-     "rate_limit": None},
-    {"id": "overture", "name": "Overture Maps", "access_mode": "bulk_download",
-     "licence": "CDLA-Permissive-2.0 / ODbL-1.0 (per theme)",
-     "terms_url": "https://docs.overturemaps.org/attribution/",
-     "attribution": "© Overture Maps Foundation", "kinds": ["footprints", "heights", "pois"],
-     "rate_limit": None},
-    {"id": "mapillary", "name": "Mapillary", "access_mode": "official_api", "licence": "CC-BY-SA-4.0",
-     "terms_url": "https://www.mapillary.com/terms", "attribution": "© Mapillary contributors",
-     "kinds": ["street_imagery"], "rate_limit": "50000 requests/day"},
-    {"id": "sentinel2", "name": "Copernicus Sentinel-2", "access_mode": "official_api",
-     "licence": "Copernicus open data", "terms_url": "https://sentinels.copernicus.eu/web/sentinel/terms-conditions",
-     "attribution": "Contains modified Copernicus Sentinel data", "kinds": ["satellite"],
-     "rate_limit": None},
-    {"id": "listing-portals", "name": "Real-estate listing portals (scraping)", "access_mode": "excluded",
-     "licence": "Proprietary", "terms_url": "https://example.invalid/terms",
-     "attribution": "", "kinds": ["pricing"], "rate_limit": None,
-     "excluded_reason": "Terms forbid automated collection; registered for audit only."},
+    {
+        "id": "osm",
+        "name": "OpenStreetMap",
+        "access_mode": "bulk_download",
+        "licence": "ODbL-1.0",
+        "terms_url": "https://www.openstreetmap.org/copyright",
+        "attribution": "© OpenStreetMap contributors",
+        "kinds": ["streets", "footprints", "land_use", "pois", "trees", "open_space"],
+        "rate_limit": None,
+    },
+    {
+        "id": "overture",
+        "name": "Overture Maps",
+        "access_mode": "bulk_download",
+        "licence": "CDLA-Permissive-2.0 / ODbL-1.0 (per theme)",
+        "terms_url": "https://docs.overturemaps.org/attribution/",
+        "attribution": "© Overture Maps Foundation",
+        "kinds": ["footprints", "heights", "pois"],
+        "rate_limit": None,
+    },
+    {
+        "id": "mapillary",
+        "name": "Mapillary",
+        "access_mode": "official_api",
+        "licence": "CC-BY-SA-4.0",
+        "terms_url": "https://www.mapillary.com/terms",
+        "attribution": "© Mapillary contributors",
+        "kinds": ["street_imagery"],
+        "rate_limit": "50000 requests/day",
+    },
+    {
+        "id": "sentinel2",
+        "name": "Copernicus Sentinel-2",
+        "access_mode": "official_api",
+        "licence": "Copernicus open data",
+        "terms_url": "https://sentinels.copernicus.eu/web/sentinel/terms-conditions",
+        "attribution": "Contains modified Copernicus Sentinel data",
+        "kinds": ["satellite"],
+        "rate_limit": None,
+    },
+    {
+        "id": "listing-portals",
+        "name": "Real-estate listing portals (scraping)",
+        "access_mode": "excluded",
+        "licence": "Proprietary",
+        "terms_url": "https://example.invalid/terms",
+        "attribution": "",
+        "kinds": ["pricing"],
+        "rate_limit": None,
+        "excluded_reason": "Terms forbid automated collection; registered for audit only.",
+    },
 ]
 
 
@@ -93,8 +123,13 @@ def create_app(stage_delay_s: float = 0.0) -> FastAPI:
                 progress.stage(number, label)
                 await asyncio.sleep(stage_delay_s)
             sample = city_sample("siena")
-            sample.update(id=fid(f"sample:ingested:{key}"), name=body.name, tile=body.tile,
-                          status="acquired", style_tags=body.tags)
+            sample.update(
+                id=fid(f"sample:ingested:{key}"),
+                name=body.name,
+                tile=body.tile,
+                status="acquired",
+                style_tags=body.tags,
+            )
             samples[sample["id"]] = sample
             progress.add_result(sample["id"])
 

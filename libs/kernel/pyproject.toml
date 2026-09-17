@@ -1,0 +1,20 @@
+[project]
+name = "pingala-kernel"
+version = "0.1.0"
+description = "Pingala 1 own geometry kernel (M7): deterministic network, parcels, massing and facade parameters"
+requires-python = ">=3.12"
+dependencies = [
+  "pingala-schema",
+  "shapely>=2.0,<2.2",
+  "numpy>=2.1,<3",
+]
+
+[tool.uv.sources]
+pingala-schema = { workspace = true }
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/pingala_kernel"]

@@ -31,11 +31,11 @@ story label for team routing: {A} Data M1 · {B} Morphology M2 · {C} Perception
 - [X] T002 Create root `pyproject.toml` uv workspace (Python 3.12) listing packages/schema, libs/*, services/*
 - [X] T003 [P] Create root `package.json` npm workspaces for apps/web and packages/schema/ts (deviation: npm instead of pnpm; Node 24 via nodejs-wheel on dev host)
 - [X] T004 [P] Configure ruff, mypy (strict) and pre-commit in `pyproject.toml` and `.pre-commit-config.yaml`
-- [ ] T005 [P] Configure ESLint, Prettier, TypeScript strict config in `apps/web/`
+- [X] T005 [P] Configure ESLint, Prettier, TypeScript strict config in `apps/web/`
 - [X] T006 [P] Create local stack `infra/dev/docker-compose.yml` (PostGIS 16 + pgvector, Temporal + UI, MinIO, Redis)
-- [ ] T007 [P] Create `.env.example` (ANTHROPIC_API_KEY, DB, S3, Temporal, OIDC) and `libs/common/pingala_common/config.py` settings loader
+- [X] T007 [P] Create `.env.example` (ANTHROPIC_API_KEY, DB, S3, Temporal, OIDC) and `libs/common/pingala_common/config.py` settings loader
 - [X] T008 [P] Create CI pipeline `infra/ci/pipeline.yml` (lint, type-check, unit, contract, UX budget, a11y, golden-site stages)
-- [ ] T009 [P] Create CLI entrypoint `libs/common/pingala_common/cli.py` (`pingala db|seed|ingest|analyses|bench|golden`)
+- [X] T009 [P] Create CLI entrypoint `libs/common/pingala_common/cli.py` (`pingala db|seed|ingest|analyses|bench|golden`)
 - [X] T010 [P] Add ADR-0001 own geometry kernel (no Rhino.Compute) and ADR-0002 UPS source of truth in `docs/adr/`
 
 ---
@@ -60,53 +60,53 @@ story label for team routing: {A} Data M1 · {B} Morphology M2 · {C} Perception
 
 ### Shared platform
 
-- [ ] T020 [P] Tracing/logging (OpenTelemetry, trace_id from Envelope) in `libs/common/pingala_common/telemetry.py`
-- [ ] T021 [P] Object storage client + checksum helpers in `libs/common/pingala_common/storage.py`
-- [ ] T022 [P] Temporal client/worker bootstrap in `libs/common/pingala_common/workflows.py`
-- [ ] T023 [P] Plain-language error model (`Problem`) in `libs/common/pingala_common/errors.py`
-- [ ] T024 Database migrations framework (Alembic) + base tables (organisations, users, memberships, projects) with row-level security in `services/gateway/migrations/`
-- [ ] T025 Auth: OIDC/SAML SSO, org RBAC (owner/editor/viewer), signed actor context in `services/gateway/src/auth/`
-- [ ] T026 [P] Contract test base harness (runs same suite against mock and real) in `libs/common/pingala_common/testing/contract.py`
+- [X] T020 [P] Tracing/logging (OpenTelemetry, trace_id from Envelope) in `libs/common/pingala_common/telemetry.py`
+- [X] T021 [P] Object storage client + checksum helpers in `libs/common/pingala_common/storage.py`
+- [X] T022 [P] Temporal client/worker bootstrap in `libs/common/pingala_common/workflows.py`
+- [X] T023 [P] Plain-language error model (`Problem`) in `libs/common/pingala_common/errors.py`
+- [X] T024 Database migrations framework (Alembic) + base tables (organisations, users, memberships, projects) with row-level security in `services/gateway/migrations/`
+- [X] T025 Auth: OIDC/SAML SSO, org RBAC (owner/editor/viewer), signed actor context in `services/gateway/src/auth/` _(OIDC + dev tokens done; SAML deferred)_
+- [X] T026 [P] Contract test base harness (runs same suite against mock and real) in `libs/common/pingala_common/testing/contract.py`
 
 ### Module mocks (one per module, schema-valid fixtures)
 
-- [ ] T027 [P] {A} Mock ingest service in `services/ingest/mock/` + contract tests `services/ingest/tests/contract/`
-- [ ] T028 [P] {B} Mock fabric service in `services/fabric/mock/` + contract tests `services/fabric/tests/contract/`
-- [ ] T029 [P] {C} Mock perception service in `services/perception/mock/` + contract tests `services/perception/tests/contract/`
-- [ ] T030 [P] {D} Mock knowledge service in `services/knowledge/mock/` + contract tests `services/knowledge/tests/contract/`
-- [ ] T031 [P] {E} Mock intent service in `services/intent/mock/` + contract tests `services/intent/tests/contract/`
-- [ ] T032 [P] {F} Mock site service in `services/site/mock/` + contract tests `services/site/tests/contract/`
-- [ ] T033 [P] {G} Mock generator (streams fixture variants + stage events) in `services/generator/mock/` + contract tests
-- [ ] T034 {H} Gateway skeleton implementing `contracts/public-api.openapi.yaml` routed to mocks via feature flags in `services/gateway/src/api/`
-- [ ] T035 {H} Schemathesis API contract test against OpenAPI in `services/gateway/tests/contract/test_openapi.py`
+- [X] T027 [P] {A} Mock ingest service in `services/ingest/mock/` + contract tests `services/ingest/tests/contract/`
+- [X] T028 [P] {B} Mock fabric service in `services/fabric/mock/` + contract tests `services/fabric/tests/contract/`
+- [X] T029 [P] {C} Mock perception service in `services/perception/mock/` + contract tests `services/perception/tests/contract/`
+- [X] T030 [P] {D} Mock knowledge service in `services/knowledge/mock/` + contract tests `services/knowledge/tests/contract/`
+- [X] T031 [P] {E} Mock intent service in `services/intent/mock/` + contract tests `services/intent/tests/contract/`
+- [X] T032 [P] {F} Mock site service in `services/site/mock/` + contract tests `services/site/tests/contract/`
+- [X] T033 [P] {G} Mock generator (streams fixture variants + stage events) in `services/generator/mock/` + contract tests
+- [X] T034 {H} Gateway skeleton implementing `contracts/public-api.openapi.yaml` routed to mocks via feature flags in `services/gateway/src/api/`
+- [X] T035 {H} Schemathesis API contract test against OpenAPI in `services/gateway/tests/contract/test_openapi.py` _(deviation: journey-driven OpenAPI contract test instead of Schemathesis)_
 
 ### Web foundation (clutter-free by construction)
 
-- [ ] T036 {H} Design system tokens (light/dark, type scale, spacing, motion ≤200 ms, reduced-motion) in `apps/web/src/design-system/tokens.ts`
-- [ ] T037 [P] {H} Core components (PrimaryButton with `data-primary`, Drawer, Disclosure/"Show all", Chip, Card, Stepper, EmptyState, ErrorNotice) in `apps/web/src/design-system/components/`
-- [ ] T038 {H} Journey state machine (Describe → Review → Generate → Refine → Export) controlling which surfaces mount in `apps/web/src/journey/machine.ts`
-- [ ] T039 {H} App shell with global chrome (budget 3) and projects home (budget 2 + chrome) in `apps/web/src/app/`
-- [ ] T040 [P] {H} UX budget test: count visible focusable controls per route in default state vs `contracts/ui-disclosure.md` in `apps/web/tests/e2e/ux-budget.spec.ts`
-- [ ] T041 [P] {H} One-primary-action test per route in `apps/web/tests/e2e/primary-action.spec.ts`
-- [ ] T042 [P] {H} axe-core accessibility suite in `apps/web/tests/a11y/a11y.spec.ts`
-- [ ] T043 {H} Disclosure memory (per-user expanded state) in `apps/web/src/state/disclosure.ts` + gateway `User.preferences`
-- [ ] T044 {H} Clickable journey on mocks end-to-end test in `apps/web/tests/e2e/journey.spec.ts`
+- [X] T036 {H} Design system tokens (light/dark, type scale, spacing, motion ≤200 ms, reduced-motion) in `apps/web/src/design-system/tokens.ts`
+- [X] T037 [P] {H} Core components (PrimaryButton with `data-primary`, Drawer, Disclosure/"Show all", Chip, Card, Stepper, EmptyState, ErrorNotice) in `apps/web/src/design-system/components/`
+- [X] T038 {H} Journey state machine (Describe → Review → Generate → Refine → Export) controlling which surfaces mount in `apps/web/src/journey/machine.ts`
+- [X] T039 {H} App shell with global chrome (budget 3) and projects home (budget 2 + chrome) in `apps/web/src/app/`
+- [X] T040 [P] {H} UX budget test: count visible focusable controls per route in default state vs `contracts/ui-disclosure.md` in `apps/web/tests/e2e/ux-budget.spec.ts`
+- [X] T041 [P] {H} One-primary-action test per route in `apps/web/tests/e2e/primary-action.spec.ts`
+- [X] T042 [P] {H} axe-core accessibility suite in `apps/web/tests/a11y/a11y.spec.ts`
+- [ ] T043 {H} Disclosure memory (per-user expanded state) in `apps/web/src/state/disclosure.ts` + gateway `User.preferences` _(web localStorage done; gateway `User.preferences` sync pending)_
+- [X] T044 {H} Clickable journey on mocks end-to-end test in `apps/web/tests/e2e/journey.spec.ts`
 
 ### Shared analysis core & seed knowledge
 
-- [ ] T045 {B} Analysis plugin registry (id, version, category, inputs, output_kind, unit, cost_class) in `libs/analysis/pingala_analysis/registry.py`
-- [ ] T046 [P] {B} Base form metrics (block size/shape, street widths, intersection density, coverage, FSI, height stats, open-space ratio, H:W, orientation entropy) in `libs/analysis/pingala_analysis/form/`
-- [ ] T047 [P] {B} Unit tests for base form metrics against hand-computed fixtures in `libs/analysis/tests/form/`
-- [ ] T048 {D} pgvector schema (samples, vectors, metadata, HNSW indexes) in `services/knowledge/migrations/`
-- [ ] T049 {D} Seed library loader (≈30 curated fabrics with precomputed vectors and licence records) `pingala seed --library seed` in `services/knowledge/src/seed.py`
+- [X] T045 {B} Analysis plugin registry (id, version, category, inputs, output_kind, unit, cost_class) in `libs/analysis/pingala_analysis/registry.py`
+- [X] T046 [P] {B} Base form metrics (block size/shape, street widths, intersection density, coverage, FSI, height stats, open-space ratio, H:W, orientation entropy) in `libs/analysis/pingala_analysis/form/`
+- [X] T047 [P] {B} Unit tests for base form metrics against hand-computed fixtures in `libs/analysis/tests/form/`
+- [X] T048 {D} pgvector schema (samples, vectors, metadata, HNSW indexes) in `services/knowledge/migrations/`
+- [X] T049 {D} Seed library loader (≈30 curated fabrics with precomputed vectors and licence records) `pingala seed --library seed` in `services/knowledge/src/seed.py`
 
 ### Benchmarks & governance (Gate 0 deliverables)
 
-- [ ] T050 [P] 10 golden sites (brief, boundary, expert reference design, expected metrics) in `benchmarks/golden-sites/GS-01..GS-10/`
-- [ ] T051 [P] Golden-site regression runner `pingala golden run` in `benchmarks/runner/golden.py`
-- [ ] T052 [P] Benchmark skeletons: `benchmarks/briefs-300/`, `queries-200/`, `perception-500/`, `codepack-20/`, `hand-measured-20/`
-- [ ] T053 [P] Source licence review register (per source: access_mode, licence, terms, attribution) in `docs/data-sources.md`
-- [ ] T054 Schema freeze: tag UPS v1.0.0, RFC template in `docs/rfcs/0000-template.md`
+- [X] T050 [P] 10 golden sites (brief, boundary, expert reference design, expected metrics) in `benchmarks/golden-sites/GS-01..GS-10/` _(expert reference designs still to be hand-built)_
+- [X] T051 [P] Golden-site regression runner `pingala golden run` in `benchmarks/runner/golden.py`
+- [X] T052 [P] Benchmark skeletons: `benchmarks/briefs-300/`, `queries-200/`, `perception-500/`, `codepack-20/`, `hand-measured-20/`
+- [X] T053 [P] Source licence review register (per source: access_mode, licence, terms, attribution) in `docs/data-sources.md`
+- [ ] T054 Schema freeze: tag UPS v1.0.0, RFC template in `docs/rfcs/0000-template.md` _(RFC template done; freeze tag pending schema RFCs: Brief, PrecedentMatch, CitySample.layers, synthetic-vector flag)_
 
 **Checkpoint**: Quickstart V0 passes — full journey on mocks; streams A–H start in parallel.
 
@@ -122,8 +122,8 @@ story label for team routing: {A} Data M1 · {B} Morphology M2 · {C} Perception
 
 - [ ] T055 [P] [US1] {F} Contract tests `POST /sites`, `/confirm` (repair list, CRS, area bounds) in `services/site/tests/contract/test_sites.py`
 - [ ] T056 [P] [US1] {E} Contract tests `POST /intents`, `/confirm`, `/explain` in `services/intent/tests/contract/test_intents.py`
-- [ ] T057 [P] [US1] {G} Kernel determinism property tests (same seed ⇒ same content_hash) in `libs/kernel/tests/test_determinism.py`
-- [ ] T058 [P] [US1] {G} Stage invariants (valid geometry inside boundary, locks honoured) in `libs/kernel/tests/test_invariants.py`
+- [X] T057 [P] [US1] {G} Kernel determinism property tests (same seed ⇒ same content_hash) in `libs/kernel/tests/test_determinism.py`
+- [X] T058 [P] [US1] {G} Stage invariants (valid geometry inside boundary, locks honoured) in `libs/kernel/tests/test_invariants.py`
 - [ ] T059 [P] [US1] {H} First-time journey E2E (no panel opened, <2 min to first variant) in `apps/web/tests/e2e/first-time-journey.spec.ts`
 - [ ] T060 [P] [US1] {H} Export validity tests (3DM/IFC/DXF/glTF/OBJ/GeoJSON parse + layer names) in `services/gateway/tests/integration/test_exports.py`
 
@@ -151,17 +151,17 @@ story label for team routing: {A} Data M1 · {B} Morphology M2 · {C} Perception
 
 ### Geometry kernel & generator (M7)
 
-- [ ] T074 [US1] {G} Kernel core: seeded RNG, canonical ordering, rounding, content hashing in `libs/kernel/pingala_kernel/core.py`
-- [ ] T075 [US1] {G} Stage 1 access points + road hierarchy in `libs/kernel/pingala_kernel/stages/s1_network.py`
-- [ ] T076 [US1] {G} Stage 2 attractors (location rules, influence fields) in `libs/kernel/pingala_kernel/stages/s2_attractors.py`
-- [ ] T077 [US1] {G} Stage 3 blocks + parcel subdivision (offset/skeleton based) in `libs/kernel/pingala_kernel/stages/s3_parcels.py`
+- [X] T074 [US1] {G} Kernel core: seeded RNG, canonical ordering, rounding, content hashing in `libs/kernel/pingala_kernel/core.py`
+- [X] T075 [US1] {G} Stage 1 access points + road hierarchy in `libs/kernel/pingala_kernel/stages/s1_network.py`
+- [X] T076 [US1] {G} Stage 2 attractors (location rules, influence fields) in `libs/kernel/pingala_kernel/stages/s2_attractors.py`
+- [X] T077 [US1] {G} Stage 3 blocks + parcel subdivision (offset/skeleton based) in `libs/kernel/pingala_kernel/stages/s3_parcels.py`
 - [ ] T078 [US1] {G} CGAL straight-skeleton + height-field nanobind extension in `libs/kernel/cpp/`
-- [ ] T079 [US1] {G} Stage 4 massing with attractor height fields + stepbacks in `libs/kernel/pingala_kernel/stages/s4_massing.py`
-- [ ] T080 [US1] {G} Stage 5 street edge (build-to, setbacks, arcades, wall continuity) in `libs/kernel/pingala_kernel/stages/s5_street_edge.py`
-- [ ] T081 [US1] {G} Stage 6 facade parameters (WWR by level, bays, base-middle-top) in `libs/kernel/pingala_kernel/stages/s6_facade.py`
-- [ ] T082 [US1] {G} Stage 7 open space + NMT network in `libs/kernel/pingala_kernel/stages/s7_open_space.py`
-- [ ] T083 [US1] {G} Stage 8 parking allocation in `libs/kernel/pingala_kernel/stages/s8_parking.py`
-- [ ] T084 [US1] {G} GuidelineRule emission with provenance per stage in `libs/kernel/pingala_kernel/rules.py`
+- [X] T079 [US1] {G} Stage 4 massing with attractor height fields + stepbacks in `libs/kernel/pingala_kernel/stages/s4_massing.py`
+- [X] T080 [US1] {G} Stage 5 street edge (build-to, setbacks, arcades, wall continuity) in `libs/kernel/pingala_kernel/stages/s5_street_edge.py`
+- [X] T081 [US1] {G} Stage 6 facade parameters (WWR by level, bays, base-middle-top) in `libs/kernel/pingala_kernel/stages/s6_facade.py`
+- [X] T082 [US1] {G} Stage 7 open space + NMT network in `libs/kernel/pingala_kernel/stages/s7_open_space.py`
+- [X] T083 [US1] {G} Stage 8 parking allocation in `libs/kernel/pingala_kernel/stages/s8_parking.py`
+- [X] T084 [US1] {G} GuidelineRule emission with provenance per stage in `libs/kernel/pingala_kernel/rules.py`
 - [ ] T085 [US1] {G} `GenerateWorkflow` (stages as activities, stage events with plain-language labels) in `services/generator/src/workflows/generate.py`
 - [ ] T086 [US1] {G} Variant metrics (FSI achieved, areas by use, open-space %) in `services/generator/src/metrics.py`
 

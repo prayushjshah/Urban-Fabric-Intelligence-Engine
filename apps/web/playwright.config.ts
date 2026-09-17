@@ -1,6 +1,6 @@
 import { defineConfig, devices } from '@playwright/test';
 
-const PORT = 4173;
+const PORT = 4391;
 
 export default defineConfig({
   testDir: './tests',
@@ -30,6 +30,6 @@ export default defineConfig({
     url: `http://localhost:${PORT}`,
     reuseExistingServer: !process.env.CI,
     timeout: 240_000,
-    env: { VITE_API_MODE: 'mock', VITE_MOCK_STAGE_MS: '300' },
+    env: { VITE_API_MODE: 'mock', VITE_MOCK_STAGE_MS: '700' },
   },
 });

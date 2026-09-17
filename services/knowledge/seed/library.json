@@ -1,0 +1,335 @@
+{
+  "library_version": "0.1.0",
+  "curated_at": "2026-09-17T00:00:00Z",
+  "vectors_provenance": "synthetic-seed",
+  "notes": [
+    "Seed precedent library for development, mocks and Gate 0 benchmarks.",
+    "FormVector and FeelVector values for these samples are PLACEHOLDER synthetic values derived deterministically from the style/era tags (pingala_knowledge.synthetic). They are NOT measurements. They are replaced when M1 ingestion and M2/M3 analysis run on the real tiles; vectors_provenance then becomes 'analysed'.",
+    "approx_centroid_wgs84 is an approximate [lon, lat] for the district, to seed M1 tile selection; it is not a surveyed boundary.",
+    "climate_zone values are nominal Koppen codes and must be verified against a gridded Koppen map when the tile is ingested.",
+    "Descriptions are curator summaries written for retrieval; they are not quotations from any source.",
+    "Regional quota (PRD risks: Western-biased library): at least 60% of samples from Asia, Africa and Latin America, and at least 8 Indian fabrics."
+  ],
+  "licence_sources": {
+    "osm": {
+      "source_id": "osm",
+      "access_mode": "bulk_download",
+      "licence": "ODbL-1.0",
+      "terms_url": "https://www.openstreetmap.org/copyright",
+      "attribution": "© OpenStreetMap contributors",
+      "derived_only": true
+    }
+  },
+  "samples": [
+    {
+      "key": "pune-kasba",
+      "name": "Pune — Kasba Peth",
+      "city": "Pune", "country": "IN", "region": "south_asia", "climate_zone": "Aw",
+      "style_tags": ["peth", "wada", "organic", "fine-grain", "narrow-lanes", "courtyard", "low-rise", "high-density"],
+      "era_tags": ["maratha", "colonial"],
+      "approx_centroid_wgs84": [73.857, 18.519],
+      "description": "The oldest of Pune's peths: a tight, irregular weave of lanes lined by wadas, temples and two- to four-storey houses around small courts. Streets are narrow and busy with two-wheelers, and many historic wadas have been replaced by mid-rise apartment blocks that break the old grain.",
+      "licences": [{"source_id": "osm", "kinds": ["streets", "footprints"]}]
+    },
+    {
+      "key": "ahmedabad-pol",
+      "name": "Ahmedabad — Pol houses",
+      "city": "Ahmedabad", "country": "IN", "region": "south_asia", "climate_zone": "BSh",
+      "style_tags": ["pol", "courtyard", "organic", "fine-grain", "dead-end-lanes", "narrow-lanes", "low-rise", "high-density"],
+      "era_tags": ["sultanate", "mughal", "maratha"],
+      "approx_centroid_wgs84": [72.590, 23.024],
+      "description": "Gated neighbourhood clusters (pols) of attached timber-and-brick houses with courtyards, reached through a single gateway and branching dead-end lanes. Shade, shared chowks and bird-feeders (chabutaras) make lanes cool and sociable, but many houses are in poor repair and vehicle access is very limited.",
+      "licences": [{"source_id": "osm", "kinds": ["streets", "footprints"]}]
+    },
+    {
+      "key": "jaipur-walled-city",
+      "name": "Jaipur — Walled City",
+      "city": "Jaipur", "country": "IN", "region": "south_asia", "climate_zone": "BSh",
+      "style_tags": ["grid", "bazaar", "market", "arcade", "haveli", "fortified", "planned", "low-rise", "boulevard"],
+      "era_tags": ["rajput", "18th-century"],
+      "approx_centroid_wgs84": [75.826, 26.924],
+      "description": "An 18th-century planned grid of wide bazaar streets with continuous colonnaded shopfronts and a uniform pink-washed facade, enclosing denser havelis and lanes within each ward. The main bazaars are legible and lively but heavily congested with traffic; the inner lanes are quieter and more intimate.",
+      "licences": [{"source_id": "osm", "kinds": ["streets", "footprints"]}]
+    },
+    {
+      "key": "varanasi-ghats",
+      "name": "Varanasi — Ghats and galis",
+      "city": "Varanasi", "country": "IN", "region": "south_asia", "climate_zone": "Cwa",
+      "style_tags": ["ghat", "waterfront", "organic", "narrow-lanes", "religious-core", "fine-grain", "mid-rise", "high-density"],
+      "era_tags": ["ancient", "maratha", "colonial"],
+      "approx_centroid_wgs84": [83.010, 25.307],
+      "description": "A river-facing wall of temples, palaces and stepped ghats backed by a labyrinth of very narrow galis only a few metres wide. The riverfront is highly imageable and alive with ritual; the lanes behind are dark, crowded and hard to navigate for newcomers.",
+      "licences": [{"source_id": "osm", "kinds": ["streets", "footprints"]}]
+    },
+    {
+      "key": "delhi-shahjahanabad",
+      "name": "Delhi — Shahjahanabad (Chandni Chowk)",
+      "city": "Delhi", "country": "IN", "region": "south_asia", "climate_zone": "Cwa",
+      "style_tags": ["bazaar", "market", "organic", "katra", "haveli", "narrow-lanes", "boulevard", "fortified", "high-density"],
+      "era_tags": ["mughal", "colonial"],
+      "approx_centroid_wgs84": [77.230, 28.656],
+      "description": "A Mughal walled city organised around a ceremonial spine, Chandni Chowk, from which wholesale bazaars, katras and haveli lanes branch off. Extremely dense and commercially intense; the recently pedestrianised spine contrasts with overloaded side lanes and tangled overhead services.",
+      "licences": [{"source_id": "osm", "kinds": ["streets", "footprints"]}]
+    },
+    {
+      "key": "mumbai-fort",
+      "name": "Mumbai — Fort precinct",
+      "city": "Mumbai", "country": "IN", "region": "south_asia", "climate_zone": "Am",
+      "style_tags": ["colonial", "arcade", "perimeter-block", "boulevard", "mid-rise", "civic", "squares"],
+      "era_tags": ["colonial", "victorian", "art-deco"],
+      "approx_centroid_wgs84": [72.835, 18.932],
+      "description": "Victorian Gothic and Edwardian civic buildings and commercial blocks with continuous arcades along wide streets, opening onto maidans and circles. The street wall and shaded colonnades give strong enclosure and legibility, though traffic dominates and the district empties after office hours.",
+      "licences": [{"source_id": "osm", "kinds": ["streets", "footprints"]}]
+    },
+    {
+      "key": "mumbai-kalbadevi",
+      "name": "Mumbai — Kalbadevi and Bhuleshwar",
+      "city": "Mumbai", "country": "IN", "region": "south_asia", "climate_zone": "Am",
+      "style_tags": ["bazaar", "market", "chawl", "fine-grain", "mid-rise", "high-density", "organic"],
+      "era_tags": ["colonial"],
+      "approx_centroid_wgs84": [72.829, 18.950],
+      "description": "Deep, narrow blocks of four- to six-storey mixed buildings with shops at street level, balconies above and wholesale markets spilling onto the street. Very lively and fine-grained, with tall street walls relative to width; ageing structures, congestion and little open space are real problems.",
+      "licences": [{"source_id": "osm", "kinds": ["streets", "footprints"]}]
+    },
+    {
+      "key": "chandigarh-sector-22",
+      "name": "Chandigarh — Sector 22",
+      "city": "Chandigarh", "country": "IN", "region": "south_asia", "climate_zone": "Cwa",
+      "style_tags": ["superblock", "modernist", "grid", "garden-city", "planned", "low-rise", "coarse-grain"],
+      "era_tags": ["modernist", "post-independence"],
+      "approx_centroid_wgs84": [76.772, 30.734],
+      "description": "A self-contained sector of roughly 800 m by 1200 m bounded by fast arterial roads, with inward-facing housing, a central green belt and a market along the sector's spine. Green, calm and legible, but the car-oriented perimeter roads and large setbacks weaken street life and walkability between sectors.",
+      "licences": [{"source_id": "osm", "kinds": ["streets", "footprints"]}]
+    },
+    {
+      "key": "kochi-fort-kochi",
+      "name": "Kochi — Fort Kochi",
+      "city": "Kochi", "country": "IN", "region": "south_asia", "climate_zone": "Am",
+      "style_tags": ["colonial", "waterfront", "grid", "low-rise", "trees", "fine-grain", "courtyard"],
+      "era_tags": ["portuguese", "dutch", "colonial"],
+      "approx_centroid_wgs84": [76.242, 9.966],
+      "description": "A low-rise waterfront quarter of Portuguese, Dutch and British-era houses, warehouses and churches along a loose grid of tree-shaded streets. Human in scale and relaxed, with a strong seaside edge; it is increasingly tourist-oriented and some warehouses sit vacant.",
+      "licences": [{"source_id": "osm", "kinds": ["streets", "footprints"]}]
+    },
+    {
+      "key": "patan-durbar",
+      "name": "Lalitpur — Patan Durbar and bahals",
+      "city": "Lalitpur", "country": "NP", "region": "south_asia", "climate_zone": "Cwb",
+      "style_tags": ["courtyard", "squares", "religious-core", "fine-grain", "organic", "low-rise", "pedestrian"],
+      "era_tags": ["malla", "medieval"],
+      "approx_centroid_wgs84": [85.325, 27.673],
+      "description": "Newar brick-and-timber houses arranged around a hierarchy of courtyards (bahals) linked by passages to a palace square of pagoda temples. Richly layered and walkable with strong civic focus; post-2015 earthquake reconstruction is visible and some courts are cut off by new building.",
+      "licences": [{"source_id": "osm", "kinds": ["streets", "footprints"]}]
+    },
+    {
+      "key": "kyoto-machiya",
+      "name": "Kyoto — Machiya district",
+      "city": "Kyoto", "country": "JP", "region": "east_asia", "climate_zone": "Cfa",
+      "style_tags": ["grid", "machiya", "fine-grain", "narrow-lanes", "low-rise", "shophouse"],
+      "era_tags": ["edo", "meiji"],
+      "approx_centroid_wgs84": [135.768, 35.003],
+      "description": "A historic grid of large blocks subdivided into long, narrow timber townhouses with lattice fronts, entered from quiet lanes and streets. Calm, orderly and finely textured; many machiya have been replaced by parking lots and small apartment buildings, leaving gaps in the street wall.",
+      "licences": [{"source_id": "osm", "kinds": ["streets", "footprints"]}]
+    },
+    {
+      "key": "beijing-hutong",
+      "name": "Beijing — Nanluoguxiang hutongs",
+      "city": "Beijing", "country": "CN", "region": "east_asia", "climate_zone": "Dwa",
+      "style_tags": ["hutong", "courtyard", "grid", "narrow-lanes", "low-rise", "siheyuan"],
+      "era_tags": ["yuan", "ming", "qing"],
+      "approx_centroid_wgs84": [116.403, 39.940],
+      "description": "A fishbone of east-west hutong lanes off a north-south spine, lined by the grey walls of single-storey courtyard houses. Intimate and legible, with blank walls and gateways rather than shopfronts on most lanes; the spine itself has become a crowded tourist street.",
+      "licences": [{"source_id": "osm", "kinds": ["streets", "footprints"]}]
+    },
+    {
+      "key": "tokyo-yanaka",
+      "name": "Tokyo — Yanaka",
+      "city": "Tokyo", "country": "JP", "region": "east_asia", "climate_zone": "Cfa",
+      "style_tags": ["organic", "fine-grain", "narrow-lanes", "low-rise", "temples", "shophouse", "pedestrian"],
+      "era_tags": ["edo", "showa"],
+      "approx_centroid_wgs84": [139.767, 35.726],
+      "description": "A pre-war neighbourhood of small wooden houses, temples and a shopping street on winding lanes that escaped wartime bombing. Quiet, green in pockets and extremely human-scaled; fire risk from narrow lanes and old timber is a planning concern.",
+      "licences": [{"source_id": "osm", "kinds": ["streets", "footprints"]}]
+    },
+    {
+      "key": "hanoi-old-quarter",
+      "name": "Hanoi — Old Quarter (36 Streets)",
+      "city": "Hanoi", "country": "VN", "region": "southeast_asia", "climate_zone": "Cwa",
+      "style_tags": ["tube-house", "shophouse", "market", "organic", "fine-grain", "mid-rise", "high-density"],
+      "era_tags": ["colonial", "pre-colonial"],
+      "approx_centroid_wgs84": [105.851, 21.035],
+      "description": "Very narrow, deep tube houses with shops at the front, packed along trade streets that were historically named after their guilds. Intensely lively and mixed, with motorbikes and pavement commerce filling every edge; pedestrians often walk in the carriageway.",
+      "licences": [{"source_id": "osm", "kinds": ["streets", "footprints"]}]
+    },
+    {
+      "key": "singapore-chinatown",
+      "name": "Singapore — Chinatown shophouses",
+      "city": "Singapore", "country": "SG", "region": "southeast_asia", "climate_zone": "Af",
+      "style_tags": ["shophouse", "arcade", "five-foot-way", "grid", "fine-grain", "low-rise", "conservation"],
+      "era_tags": ["colonial"],
+      "approx_centroid_wgs84": [103.844, 1.283],
+      "description": "Conserved rows of two- and three-storey shophouses with continuous covered five-foot ways, set against the towers of the adjacent business district. Shaded, legible and pleasant to walk; highly curated and commercial, with little of its original residential life.",
+      "licences": [{"source_id": "osm", "kinds": ["streets", "footprints"]}]
+    },
+    {
+      "key": "yazd-old-city",
+      "name": "Yazd — Old City",
+      "city": "Yazd", "country": "IR", "region": "west_asia", "climate_zone": "BWh",
+      "style_tags": ["courtyard", "organic", "narrow-lanes", "dead-end-lanes", "earthen", "wind-catcher", "low-rise", "covered-lanes"],
+      "era_tags": ["medieval", "qajar"],
+      "approx_centroid_wgs84": [54.368, 31.901],
+      "description": "A compact desert city of mud-brick courtyard houses, covered lanes (sabats) and wind-catchers, with streets narrow and deep enough to stay shaded. Climatically intelligent and very enclosed; the blank earthen walls make wayfinding difficult and many houses have been abandoned.",
+      "licences": [{"source_id": "osm", "kinds": ["streets", "footprints"]}]
+    },
+    {
+      "key": "istanbul-balat",
+      "name": "Istanbul — Balat and Fener",
+      "city": "Istanbul", "country": "TR", "region": "west_asia", "climate_zone": "Csa",
+      "style_tags": ["hill-town", "organic", "row-house", "fine-grain", "mid-rise", "waterfront", "steep-streets"],
+      "era_tags": ["ottoman", "19th-century"],
+      "approx_centroid_wgs84": [28.948, 41.029],
+      "description": "Steep streets of narrow, colourful row houses with bay windows climbing from the Golden Horn shore towards churches, synagogues and mosques. Picturesque and neighbourly; gentrification and tourism pressure sit alongside dilapidated buildings.",
+      "licences": [{"source_id": "osm", "kinds": ["streets", "footprints"]}]
+    },
+    {
+      "key": "marrakech-medina",
+      "name": "Marrakech — Medina",
+      "city": "Marrakech", "country": "MA", "region": "africa", "climate_zone": "BSh",
+      "style_tags": ["medina", "courtyard", "organic", "souk", "market", "dead-end-lanes", "narrow-lanes", "fortified", "low-rise"],
+      "era_tags": ["medieval", "almoravid"],
+      "approx_centroid_wgs84": [-7.989, 31.629],
+      "description": "Inward-looking riad houses along winding derbs and dead-end lanes, feeding covered souks and the great open square of Jemaa el-Fnaa. Deeply enclosed and full of sensory complexity; disorienting for visitors, with motorbikes squeezing through lanes meant for pedestrians.",
+      "licences": [{"source_id": "osm", "kinds": ["streets", "footprints"]}]
+    },
+    {
+      "key": "lamu-old-town",
+      "name": "Lamu — Old Town",
+      "city": "Lamu", "country": "KE", "region": "africa", "climate_zone": "As",
+      "style_tags": ["swahili", "waterfront", "narrow-lanes", "courtyard", "stone-town", "car-free", "low-rise"],
+      "era_tags": ["swahili", "omani"],
+      "approx_centroid_wgs84": [40.902, -2.270],
+      "description": "A car-free Swahili stone town of coral-rag houses with carved doors along lanes barely wide enough for a donkey, set back from a busy seafront. Very human-scaled and shaded, with a strong waterfront edge; infrastructure is limited and new building pressure is growing.",
+      "licences": [{"source_id": "osm", "kinds": ["streets", "footprints"]}]
+    },
+    {
+      "key": "zanzibar-stone-town",
+      "name": "Zanzibar — Stone Town",
+      "city": "Zanzibar City", "country": "TZ", "region": "africa", "climate_zone": "Aw",
+      "style_tags": ["swahili", "organic", "narrow-lanes", "waterfront", "mid-rise", "baraza", "stone-town"],
+      "era_tags": ["omani", "colonial"],
+      "approx_centroid_wgs84": [39.190, -6.162],
+      "description": "A dense maze of three- and four-storey coral-stone houses with carved doors and stone benches (barazas) along narrow lanes, opening to a seafront of palaces. Richly textured and sociable; several historic buildings are structurally at risk.",
+      "licences": [{"source_id": "osm", "kinds": ["streets", "footprints"]}]
+    },
+    {
+      "key": "cairo-historic",
+      "name": "Cairo — Al-Darb al-Ahmar",
+      "city": "Cairo", "country": "EG", "region": "africa", "climate_zone": "BWh",
+      "style_tags": ["organic", "bazaar", "market", "religious-core", "mid-rise", "high-density", "narrow-lanes"],
+      "era_tags": ["fatimid", "mamluk", "ottoman"],
+      "approx_centroid_wgs84": [31.260, 30.045],
+      "description": "Medieval Islamic Cairo's working quarter: mosques, madrasas and caravanserais along twisting streets packed with workshops and housing. Monumental and alive with crafts; buildings are crumbling in places and public space is scarce.",
+      "licences": [{"source_id": "osm", "kinds": ["streets", "footprints"]}]
+    },
+    {
+      "key": "cartagena-walled-city",
+      "name": "Cartagena — Walled City",
+      "city": "Cartagena", "country": "CO", "region": "latin_america", "climate_zone": "Aw",
+      "style_tags": ["colonial", "grid", "balconies", "plazas", "fortified", "courtyard", "low-rise"],
+      "era_tags": ["spanish-colonial"],
+      "approx_centroid_wgs84": [-75.550, 10.424],
+      "description": "A fortified Spanish colonial town of irregular grid streets lined with two-storey houses, timber balconies and bougainvillea, punctuated by small plazas. Colourful, shaded and very walkable; heavily touristed, with rising costs displacing residents.",
+      "licences": [{"source_id": "osm", "kinds": ["streets", "footprints"]}]
+    },
+    {
+      "key": "oaxaca-centro",
+      "name": "Oaxaca — Centro Histórico",
+      "city": "Oaxaca de Juárez", "country": "MX", "region": "latin_america", "climate_zone": "Cwb",
+      "style_tags": ["grid", "colonial", "courtyard", "plazas", "market", "low-rise", "squares"],
+      "era_tags": ["spanish-colonial"],
+      "approx_centroid_wgs84": [-96.725, 17.062],
+      "description": "A regular Spanish grid of one- and two-storey stone buildings with inner patios around a zócalo, churches and large covered markets. Legible and calm with lively plazas and markets; streets are narrow for traffic and pavements are thin.",
+      "licences": [{"source_id": "osm", "kinds": ["streets", "footprints"]}]
+    },
+    {
+      "key": "havana-vieja",
+      "name": "Havana — La Habana Vieja",
+      "city": "Havana", "country": "CU", "region": "latin_america", "climate_zone": "Aw",
+      "style_tags": ["colonial", "plazas", "arcade", "courtyard", "mid-rise", "grid", "high-density"],
+      "era_tags": ["spanish-colonial", "19th-century"],
+      "approx_centroid_wgs84": [-82.350, 23.138],
+      "description": "A dense colonial core of three- and four-storey buildings with arcades, balconies and patios along narrow streets that connect a series of restored plazas. Atmospheric and sociable; restored showpieces sit beside many buildings in serious disrepair.",
+      "licences": [{"source_id": "osm", "kinds": ["streets", "footprints"]}]
+    },
+    {
+      "key": "buenos-aires-san-telmo",
+      "name": "Buenos Aires — San Telmo",
+      "city": "Buenos Aires", "country": "AR", "region": "latin_america", "climate_zone": "Cfa",
+      "style_tags": ["grid", "casa-chorizo", "courtyard", "mid-rise", "market", "trees", "perimeter-block"],
+      "era_tags": ["19th-century", "colonial"],
+      "approx_centroid_wgs84": [-58.372, -34.621],
+      "description": "A regular grid of square manzanas filled with long, narrow patio houses (casas chorizo), conventillos and later apartment blocks, with cobbled streets and a market hall. Lively on weekends and fine-grained; traffic on the one-way grid and uneven maintenance are drawbacks.",
+      "licences": [{"source_id": "osm", "kinds": ["streets", "footprints"]}]
+    },
+    {
+      "key": "siena",
+      "name": "Siena — Terzo di Città",
+      "city": "Siena", "country": "IT", "region": "europe", "climate_zone": "Csa",
+      "style_tags": ["medieval", "organic", "hill-town", "narrow-lanes", "squares", "mid-rise", "brick"],
+      "era_tags": ["medieval"],
+      "approx_centroid_wgs84": [11.331, 43.318],
+      "description": "Brick palazzi and houses of four to six storeys line narrow streets that follow the ridgelines and converge on the shell-shaped Piazza del Campo. Highly enclosed and imageable with strong civic identity; largely car-free inside the walls but crowded with visitors in season.",
+      "licences": [{"source_id": "osm", "kinds": ["streets", "footprints"]}]
+    },
+    {
+      "key": "barcelona-eixample",
+      "name": "Barcelona — Eixample",
+      "city": "Barcelona", "country": "ES", "region": "europe", "climate_zone": "Csa",
+      "style_tags": ["grid", "perimeter-block", "chamfered", "boulevard", "mid-rise", "high-density", "superblock"],
+      "era_tags": ["19th-century", "modernisme"],
+      "approx_centroid_wgs84": [2.162, 41.392],
+      "description": "Cerdà's uniform grid of 113 m chamfered perimeter blocks with continuous six- to eight-storey street walls around interior courtyards, crossed by wide avenues. Legible, dense and mixed; traffic noise on the grid is being addressed through superilla street calming.",
+      "licences": [{"source_id": "osm", "kinds": ["streets", "footprints"]}]
+    },
+    {
+      "key": "paris-haussmann",
+      "name": "Paris — Haussmannian 9th arrondissement",
+      "city": "Paris", "country": "FR", "region": "europe", "climate_zone": "Cfb",
+      "style_tags": ["boulevard", "perimeter-block", "mid-rise", "radial", "high-density", "shopfronts"],
+      "era_tags": ["second-empire", "19th-century"],
+      "approx_centroid_wgs84": [2.330, 48.873],
+      "description": "Wide tree-lined boulevards cut through older fabric, framed by uniform six- to seven-storey stone apartment buildings with shops at ground level and continuous balconies. Grand, legible and lively at street level; the uniform cornice line can feel monotonous away from the boulevards.",
+      "licences": [{"source_id": "osm", "kinds": ["streets", "footprints"]}]
+    },
+    {
+      "key": "amsterdam-grachtengordel",
+      "name": "Amsterdam — Canal Ring",
+      "city": "Amsterdam", "country": "NL", "region": "europe", "climate_zone": "Cfb",
+      "style_tags": ["canal", "waterfront", "row-house", "fine-grain", "mid-rise", "trees", "cycling"],
+      "era_tags": ["dutch-golden-age"],
+      "approx_centroid_wgs84": [4.885, 52.370],
+      "description": "Concentric canals lined with trees and narrow, tall merchant houses with large windows and gables, crossed by frequent bridges and quiet cross streets. Highly legible and human-scaled with dominant cycling; housing is very expensive and tourism is intense.",
+      "licences": [{"source_id": "osm", "kinds": ["streets", "footprints"]}]
+    },
+    {
+      "key": "savannah-historic",
+      "name": "Savannah — Oglethorpe ward plan",
+      "city": "Savannah", "country": "US", "region": "north_america", "climate_zone": "Cfa",
+      "style_tags": ["grid", "squares", "trees", "low-rise", "row-house", "planned", "wards"],
+      "era_tags": ["18th-century", "19th-century"],
+      "approx_centroid_wgs84": [-81.093, 32.077],
+      "description": "A repeating ward module of house lots and civic lots arranged around a small tree-shaded public square, giving a park every few blocks. Calm, green and legible with good walkability; commercial life concentrates on a few streets and parking pressure is increasing.",
+      "licences": [{"source_id": "osm", "kinds": ["streets", "footprints"]}]
+    },
+    {
+      "key": "melbourne-laneways",
+      "name": "Melbourne — CBD laneways (Hoddle Grid)",
+      "city": "Melbourne", "country": "AU", "region": "oceania", "climate_zone": "Cfb",
+      "style_tags": ["grid", "laneways", "arcade", "high-rise", "mixed-use", "narrow-lanes", "cafes"],
+      "era_tags": ["victorian", "contemporary"],
+      "approx_centroid_wgs84": [144.965, -37.815],
+      "description": "A grid of wide main streets with a finer network of service laneways and arcades that have been activated with cafes, bars and street art, beneath high-rise towers. The contrast between broad streets and intimate lanes is lively and walkable; towers overshadow some lanes and wind can be strong.",
+      "licences": [{"source_id": "osm", "kinds": ["streets", "footprints"]}]
+    }
+  ]
+}

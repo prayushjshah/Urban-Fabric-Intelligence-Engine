@@ -1,0 +1,47 @@
+{
+  "type": "FeatureCollection",
+  "name": "GS-08-boundary",
+  "crs": {
+    "type": "name",
+    "properties": {
+      "name": "urn:ogc:def:crs:EPSG::32643"
+    }
+  },
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "site_id": "GS-08",
+        "area_ha": 5.0,
+        "parts": 1
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              373300.0,
+              2211600.0
+            ],
+            [
+              373550.0,
+              2211600.0
+            ],
+            [
+              373550.0,
+              2211800.0
+            ],
+            [
+              373300.0,
+              2211800.0
+            ],
+            [
+              373300.0,
+              2211600.0
+            ]
+          ]
+        ]
+      }
+    }
+  ]
+}

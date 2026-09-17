@@ -65,14 +65,14 @@ class StoredObject:
 
 def normalise_key(key: str) -> str:
     """Reject absolute keys and ``..`` so a key can never escape its bucket or root."""
-    posix = PurePosixPath(key.replace("\\", "/"))
-    if posix.is_absolute() or not posix.parts or any(p in ("..", "") for p in posix.parts):
+    raw_parts = key.replace("\\", "/").split("/")
+    if any(p in ("", ".", "..") or ":" in p for p in raw_parts):
         raise PingalaError(
             "VALIDATION_FAILED",
             "That file name can't be used for storage. Use a simple relative name.",
             detail=f"invalid storage key {key!r}",
         )
-    return posix.as_posix()
+    return str(PurePosixPath(*raw_parts))
 
 
 class ObjectStorage(ABC):
@@ -189,7 +189,7 @@ class S3Storage(ObjectStorage):
         self.bucket = bucket
         if client is None:
             try:
-                import boto3  # type: ignore[import-not-found]
+                import boto3
             except ImportError as exc:  # pragma: no cover - depends on optional extra
                 raise PingalaError(
                     "UPSTREAM_UNAVAILABLE",
@@ -267,6 +267,8 @@ def storage_from_settings(settings: Settings) -> ObjectStorage:
             settings.s3_bucket,
             endpoint_url=settings.s3_endpoint,
             access_key=settings.s3_access_key,
-            secret_key=settings.s3_secret_key.get_secret_value() if settings.s3_secret_key else None,
+            secret_key=settings.s3_secret_key.get_secret_value()
+            if settings.s3_secret_key
+            else None,
         )
     return LocalStorage(settings.storage_root)

@@ -1,0 +1,434 @@
+"""Design journey: sites → constraints → intents → generations → variants → exports, plus jobs."""
+
+from __future__ import annotations
+
+import json
+from typing import Any
+
+from fastapi import APIRouter, Request
+from fastapi.responses import Response
+from pingala_common.errors import PingalaError, not_found
+from pingala_common.workflows import Progress
+from pingala_schema import new_id
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from pingala_gateway.auth.context import Actor
+from pingala_gateway.auth.rbac import register_resource, require_resource, require_role
+from pingala_gateway.db.models import Brief, ProjectResource, Version
+from pingala_gateway.db.session import set_tenant_context
+from pingala_gateway.exports import FILE_NAMES, build_bundle, check_exportable, pending_bundle
+from pingala_gateway.jobs import fetch_job, register_results
+from pingala_gateway.schemas import (
+    ConstraintsRequest,
+    ExportCreate,
+    GenerationCreate,
+    IntentCreate,
+    IntentEdit,
+    SiteGeometry,
+)
+from pingala_gateway.state import ActorDep, GatewayState, SessionDep, StateDep
+
+router = APIRouter(tags=["design"])
+
+MAX_UPLOAD_BYTES = 50 * 1024 * 1024
+
+
+# ---------------------------------------------------------------------------------------------
+# Sites
+
+
+@router.post("/projects/{project_id}/sites", status_code=201)
+async def upload_site(
+    project_id: str, request: Request, actor: ActorDep, session: SessionDep, state: StateDep
+) -> dict[str, Any]:
+    project = await require_role(session, actor, project_id, "editor")
+    site_module = state.modules["site"]
+    content_type = request.headers.get("content-type", "")
+    if content_type.startswith("multipart/form-data"):
+        form = await request.form()
+        upload = form.get("file")
+        if upload is None or isinstance(upload, str):
+            raise PingalaError(
+                "BOUNDARY_UNREADABLE",
+                "No boundary file was attached. Choose a DXF, DWG, 3DM, KML or GeoJSON file.",
+            )
+        data = await upload.read()
+        if len(data) > MAX_UPLOAD_BYTES:
+            raise PingalaError(
+                "VALIDATION_FAILED",
+                "That file is larger than 50 MB. Export only the site boundary.",
+            )
+        site = await site_module.post(
+            "/sites",
+            files={
+                "file": (
+                    upload.filename or "boundary",
+                    data,
+                    upload.content_type or "application/octet-stream",
+                )
+            },
+            data={"project_id": project.id},
+        )
+    else:
+        try:
+            payload = SiteGeometry.model_validate(json.loads(await request.body() or b"{}"))
+        except ValueError as exc:
+            raise PingalaError(
+                "VALIDATION_FAILED",
+                "Send a boundary file, or JSON with a 'geometry' polygon drawn on the map.",
+                detail=str(exc)[:300],
+            ) from exc
+        site = await site_module.post(
+            "/sites", json={"geometry": payload.geometry, "project_id": project.id}
+        )
+    await register_resource(
+        session,
+        actor,
+        resource_id=site["id"],
+        kind="site",
+        org_id=project.org_id,
+        source="site",
+        project_id=project.id,
+    )
+    await session.commit()
+    result: dict[str, Any] = site
+    return result
+
+
+@router.get("/sites/{site_id}")
+async def get_site(
+    site_id: str, actor: ActorDep, session: SessionDep, state: StateDep
+) -> dict[str, Any]:
+    await require_resource(session, actor, site_id, ["site"], "viewer")
+    site: dict[str, Any] = await state.modules["site"].get(f"/sites/{site_id}")
+    return site
+
+
+@router.post("/sites/{site_id}/confirm")
+async def confirm_site(
+    site_id: str, request: Request, actor: ActorDep, session: SessionDep, state: StateDep
+) -> dict[str, Any]:
+    await require_resource(session, actor, site_id, ["site"], "editor")
+    raw = await request.body()
+    try:
+        body = json.loads(raw) if raw.strip() else {}
+    except ValueError as exc:
+        raise PingalaError(
+            "VALIDATION_FAILED", "The confirmation request isn't valid JSON."
+        ) from exc
+    site: dict[str, Any] = await state.modules["site"].post(f"/sites/{site_id}/confirm", json=body)
+    return site
+
+
+@router.post("/sites/{site_id}/constraints")
+async def apply_constraints(
+    site_id: str, body: ConstraintsRequest, actor: ActorDep, session: SessionDep, state: StateDep
+) -> dict[str, Any]:
+    await require_resource(session, actor, site_id, ["site"], "editor")
+    site: dict[str, Any] = await state.modules["site"].post(
+        f"/sites/{site_id}/constraints",
+        json={**body.model_dump(exclude_none=True), "actor_user_id": actor.user_id},
+    )
+    return site
+
+
+# ---------------------------------------------------------------------------------------------
+# Intents
+
+
+@router.post("/intents", status_code=201)
+async def create_intent(
+    body: IntentCreate, actor: ActorDep, session: SessionDep, state: StateDep
+) -> dict[str, Any]:
+    await set_tenant_context(session, actor.org_ids)
+    brief = await session.get(Brief, body.brief_id)
+    if brief is None or actor.role_in(brief.org_id) is None:
+        raise not_found("brief")
+    project = await require_role(session, actor, brief.project_id, "editor")
+    site_resource = await require_resource(session, actor, body.site_id, ["site"], "viewer")
+    if site_resource.project_id != project.id:
+        raise PingalaError(
+            "VALIDATION_FAILED",
+            "The brief and the site belong to different projects. Pick a site from this project.",
+        )
+    site = await state.modules["site"].get(f"/sites/{body.site_id}")
+    if site["status"] not in ("confirmed", "constrained"):
+        raise PingalaError(
+            "CONFLICT",
+            "Confirm the site boundary before we interpret the brief. "
+            "Review the site and choose Confirm.",
+        )
+    intent: dict[str, Any] = await state.modules["intent"].post(
+        "/intents",
+        json={
+            "brief_id": brief.id,
+            "site_context_id": body.site_id,
+            "project_id": project.id,
+            "brief_text": brief.text,
+            "user_limits": brief.user_limits,
+            "site_context": site,
+            "actor_user_id": actor.user_id,
+        },
+    )
+    await register_resource(
+        session,
+        actor,
+        resource_id=intent["id"],
+        kind="intent",
+        org_id=project.org_id,
+        source="intent",
+        project_id=project.id,
+    )
+    await session.commit()
+    return intent
+
+
+@router.get("/intents/{intent_id}")
+async def get_intent(
+    intent_id: str, actor: ActorDep, session: SessionDep, state: StateDep
+) -> dict[str, Any]:
+    await require_resource(session, actor, intent_id, ["intent"], "viewer")
+    intent: dict[str, Any] = await state.modules["intent"].get(f"/intents/{intent_id}")
+    return intent
+
+
+@router.post("/intents/{intent_id}/edits", status_code=201)
+async def edit_intent(
+    intent_id: str, body: IntentEdit, actor: ActorDep, session: SessionDep, state: StateDep
+) -> dict[str, Any]:
+    resource = await require_resource(session, actor, intent_id, ["intent"], "editor")
+    child: dict[str, Any] = await state.modules["intent"].post(
+        f"/intents/{intent_id}/edits",
+        json={**body.model_dump(exclude_none=True), "actor_user_id": actor.user_id},
+    )
+    await register_resource(
+        session,
+        actor,
+        resource_id=child["id"],
+        kind="intent",
+        org_id=resource.org_id,
+        source="intent",
+        project_id=resource.project_id,
+    )
+    await session.commit()
+    return child
+
+
+@router.post("/intents/{intent_id}/confirm")
+async def confirm_intent(
+    intent_id: str, actor: ActorDep, session: SessionDep, state: StateDep
+) -> dict[str, Any]:
+    await require_resource(session, actor, intent_id, ["intent"], "editor")
+    intent: dict[str, Any] = await state.modules["intent"].post(f"/intents/{intent_id}/confirm")
+    return intent
+
+
+# ---------------------------------------------------------------------------------------------
+# Generation and variants
+
+
+@router.post("/generations", status_code=202)
+async def create_generation(
+    body: GenerationCreate, actor: ActorDep, session: SessionDep, state: StateDep
+) -> dict[str, Any]:
+    resource = await require_resource(session, actor, body.intent_id, ["intent"], "editor")
+    intent = await state.modules["intent"].get(f"/intents/{body.intent_id}")
+    if intent["status"] != "confirmed":
+        raise PingalaError(
+            "INTENT_NOT_CONFIRMED",
+            "Review and confirm the design intent before generating. Open the intent card and "
+            "choose Confirm.",
+        )
+    site = await state.modules["site"].get(f"/sites/{intent['site_context_id']}")
+    request_body: dict[str, Any] = {
+        "intent_id": body.intent_id,
+        "site_context_id": site["id"],
+        "n_variants": body.n_variants,
+        "locks": body.locks,
+        "intent": intent,
+        "site_context": site,
+    }
+    if body.seed is not None:
+        request_body["seed"] = body.seed
+    job: dict[str, Any] = await state.modules["generator"].post("/generations", json=request_body)
+    await register_resource(
+        session,
+        actor,
+        resource_id=job["id"],
+        kind="job",
+        org_id=resource.org_id,
+        source="generator",
+        project_id=resource.project_id,
+    )
+    if resource.project_id is not None:
+        session.add(
+            Version(
+                project_id=resource.project_id,
+                org_id=resource.org_id,
+                label=f"Generated {body.n_variants} variant(s)",
+                snapshot={
+                    "intent_id": body.intent_id,
+                    "job_id": job["id"],
+                    "seed": body.seed,
+                    "n_variants": body.n_variants,
+                    "locks": body.locks,
+                },
+                created_by=actor.user_id,
+            )
+        )
+    await session.commit()
+    return job
+
+
+async def _variant(
+    state: GatewayState, session: AsyncSession, actor: Actor, variant_id: str, role: str
+) -> tuple[ProjectResource, dict[str, Any]]:
+    resource = await require_resource(session, actor, variant_id, ["variant"], role)
+    variant: dict[str, Any] = await state.modules[resource.source].get(f"/variants/{variant_id}")
+    return resource, variant
+
+
+@router.get("/variants/{variant_id}")
+async def get_variant(
+    variant_id: str, actor: ActorDep, session: SessionDep, state: StateDep
+) -> dict[str, Any]:
+    _, variant = await _variant(state, session, actor, variant_id, "viewer")
+    return variant
+
+
+ELEMENT_GROUPS = (
+    ("buildings", "id"),
+    ("blocks", "id"),
+    ("parcels", "id"),
+    ("open_spaces", "id"),
+    ("attractors", "id"),
+)
+
+
+@router.get("/variants/{variant_id}/explain")
+async def explain_variant(
+    variant_id: str,
+    actor: ActorDep,
+    session: SessionDep,
+    state: StateDep,
+    element: str | None = None,
+    path: str | None = None,
+) -> dict[str, Any]:
+    _, variant = await _variant(state, session, actor, variant_id, "viewer")
+    if element:
+        candidates = [
+            *variant["network"]["edges"],
+            *(i for g, _ in ELEMENT_GROUPS for i in variant[g]),
+        ]
+        item = next((c for c in candidates if c.get("id") == element), None)
+        if item is None:
+            raise not_found("element")
+        refs = set(item.get("rule_refs", []))
+        rule = next(
+            (r for r in variant["rules"] if r["id"] in refs or element in r.get("applies_to", [])),
+            None,
+        )
+        if rule is None:
+            raise PingalaError("NOT_FOUND", "No design rule is recorded for this element yet.")
+        return {
+            "statement": rule["statement"],
+            "rationale": rule["rationale"],
+            "provenance": rule["provenance"],
+            "rule_id": rule["id"],
+            "element": element,
+        }
+    if path:
+        explanation: dict[str, Any] = await state.modules["intent"].get(
+            f"/intents/{variant['intent_id']}/explain", params={"path": path}
+        )
+        return explanation
+    raise PingalaError(
+        "VALIDATION_FAILED", "Choose a building, street or parameter to explain (element or path)."
+    )
+
+
+# ---------------------------------------------------------------------------------------------
+# Exports
+
+
+@router.post("/variants/{variant_id}/exports", status_code=202)
+async def create_export(
+    variant_id: str, body: ExportCreate, actor: ActorDep, session: SessionDep, state: StateDep
+) -> dict[str, Any]:
+    resource, variant = await _variant(state, session, actor, variant_id, "viewer")
+    check_exportable(variant, body.allow_violations)
+    export_id = new_id()
+    formats: list[str] = list(body.formats)
+    state.exports[export_id] = pending_bundle(export_id, variant, formats)
+
+    async def work(progress: Progress) -> None:
+        state.exports[export_id]["status"] = "building"
+        progress.stage(1, "Writing export files")
+        try:
+            bundle, keys = build_bundle(state.storage, export_id, variant, formats)
+        except Exception:
+            state.exports[export_id]["status"] = "failed"
+            raise
+        state.exports[export_id] = bundle
+        for fmt, key in keys.items():
+            state.export_keys[(export_id, fmt)] = key
+        progress.add_result(export_id)
+
+    job = state.runner.submit("export", work, stages=1)
+    for rid, kind in ((export_id, "export"), (job.id, "job")):
+        await register_resource(
+            session,
+            actor,
+            resource_id=rid,
+            kind=kind,
+            org_id=resource.org_id,
+            source="gateway",
+            project_id=resource.project_id,
+        )
+    await session.commit()
+    return job.to_api()
+
+
+@router.get("/exports/{export_id}")
+async def get_export(
+    export_id: str, actor: ActorDep, session: SessionDep, state: StateDep
+) -> dict[str, Any]:
+    await require_resource(session, actor, export_id, ["export"], "viewer")
+    bundle = state.exports.get(export_id)
+    if bundle is None:
+        raise PingalaError(
+            "NOT_FOUND",
+            "This export is no longer available (exports are kept only until the server restarts "
+            "in this version). Create the export again.",
+        )
+    return bundle
+
+
+@router.get("/exports/{export_id}/files/{export_format}")
+async def download_export_file(
+    export_id: str, export_format: str, actor: ActorDep, session: SessionDep, state: StateDep
+) -> Response:
+    await require_resource(session, actor, export_id, ["export"], "viewer")
+    key = state.export_keys.get((export_id, export_format))
+    if key is None or export_format not in FILE_NAMES:
+        raise not_found("export file")
+    name, content_type = FILE_NAMES[export_format]
+    return Response(
+        state.storage.get_bytes(key),
+        media_type=content_type,
+        headers={"content-disposition": f'attachment; filename="{name}"'},
+    )
+
+
+# ---------------------------------------------------------------------------------------------
+# Jobs
+
+
+@router.get("/jobs/{job_id}")
+async def get_job(
+    job_id: str, actor: ActorDep, session: SessionDep, state: StateDep
+) -> dict[str, Any]:
+    resource = await require_resource(session, actor, job_id, ["job"], "viewer")
+    job = await fetch_job(state, resource)
+    await register_results(session, state, actor, resource, job)
+    return job

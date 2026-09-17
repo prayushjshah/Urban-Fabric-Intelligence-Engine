@@ -2026,15 +2026,10 @@
           ]
         ]
       },
-      "height_m": 19.200000000000003,
-      "floors": 6,
+      "height_m": 16.0,
+      "floors": 5,
       "use": "mixed",
-      "stepbacks": [
-        {
-          "above_m": 18,
-          "depth_m": 3
-        }
-      ],
+      "stepbacks": [],
       "arcade": true,
       "facade": {
         "wwr_ground": 0.55,
@@ -2043,7 +2038,7 @@
         "bay_width_m": 4.5,
         "base_floors": 1,
         "top_floors": 1,
-        "roof_form": "flat"
+        "roof_form": "pitched"
       },
       "rule_refs": [
         "R-MAS-1",
@@ -2080,8 +2075,8 @@
           ]
         ]
       },
-      "height_m": 12.8,
-      "floors": 4,
+      "height_m": 9.600000000000001,
+      "floors": 3,
       "use": "mixed",
       "stepbacks": [],
       "arcade": true,
@@ -2129,8 +2124,8 @@
           ]
         ]
       },
-      "height_m": 12.8,
-      "floors": 4,
+      "height_m": 9.600000000000001,
+      "floors": 3,
       "use": "mixed",
       "stepbacks": [],
       "arcade": true,
@@ -2178,15 +2173,10 @@
           ]
         ]
       },
-      "height_m": 19.200000000000003,
-      "floors": 6,
+      "height_m": 16.0,
+      "floors": 5,
       "use": "mixed",
-      "stepbacks": [
-        {
-          "above_m": 18,
-          "depth_m": 3
-        }
-      ],
+      "stepbacks": [],
       "arcade": true,
       "facade": {
         "wwr_ground": 0.55,
@@ -2195,7 +2185,7 @@
         "bay_width_m": 4.5,
         "base_floors": 1,
         "top_floors": 1,
-        "roof_form": "flat"
+        "roof_form": "pitched"
       },
       "rule_refs": [
         "R-MAS-1",
@@ -2232,15 +2222,10 @@
           ]
         ]
       },
-      "height_m": 19.200000000000003,
-      "floors": 6,
+      "height_m": 16.0,
+      "floors": 5,
       "use": "residential",
-      "stepbacks": [
-        {
-          "above_m": 18,
-          "depth_m": 3
-        }
-      ],
+      "stepbacks": [],
       "arcade": false,
       "facade": {
         "wwr_ground": 0.55,
@@ -2249,7 +2234,7 @@
         "bay_width_m": 4.5,
         "base_floors": 1,
         "top_floors": 1,
-        "roof_form": "flat"
+        "roof_form": "pitched"
       },
       "rule_refs": [
         "R-MAS-1",
@@ -2286,8 +2271,8 @@
           ]
         ]
       },
-      "height_m": 16.0,
-      "floors": 5,
+      "height_m": 12.8,
+      "floors": 4,
       "use": "residential",
       "stepbacks": [],
       "arcade": false,
@@ -2335,8 +2320,8 @@
           ]
         ]
       },
-      "height_m": 16.0,
-      "floors": 5,
+      "height_m": 12.8,
+      "floors": 4,
       "use": "residential",
       "stepbacks": [],
       "arcade": false,
@@ -2384,8 +2369,8 @@
           ]
         ]
       },
-      "height_m": 16.0,
-      "floors": 5,
+      "height_m": 12.8,
+      "floors": 4,
       "use": "residential",
       "stepbacks": [],
       "arcade": false,
@@ -2433,15 +2418,10 @@
           ]
         ]
       },
-      "height_m": 19.200000000000003,
-      "floors": 6,
+      "height_m": 16.0,
+      "floors": 5,
       "use": "residential",
-      "stepbacks": [
-        {
-          "above_m": 18,
-          "depth_m": 3
-        }
-      ],
+      "stepbacks": [],
       "arcade": false,
       "facade": {
         "wwr_ground": 0.55,
@@ -2450,7 +2430,7 @@
         "bay_width_m": 4.5,
         "base_floors": 1,
         "top_floors": 1,
-        "roof_form": "flat"
+        "roof_form": "pitched"
       },
       "rule_refs": [
         "R-MAS-1",
@@ -2487,8 +2467,8 @@
           ]
         ]
       },
-      "height_m": 12.8,
-      "floors": 4,
+      "height_m": 9.600000000000001,
+      "floors": 3,
       "use": "residential",
       "stepbacks": [],
       "arcade": false,
@@ -2536,15 +2516,10 @@
           ]
         ]
       },
-      "height_m": 19.200000000000003,
-      "floors": 6,
+      "height_m": 16.0,
+      "floors": 5,
       "use": "residential",
-      "stepbacks": [
-        {
-          "above_m": 18,
-          "depth_m": 3
-        }
-      ],
+      "stepbacks": [],
       "arcade": false,
       "facade": {
         "wwr_ground": 0.55,
@@ -2553,7 +2528,7 @@
         "bay_width_m": 4.5,
         "base_floors": 1,
         "top_floors": 1,
-        "roof_form": "flat"
+        "roof_form": "pitched"
       },
       "rule_refs": [
         "R-MAS-1",
@@ -2590,15 +2565,10 @@
           ]
         ]
       },
-      "height_m": 19.200000000000003,
-      "floors": 6,
+      "height_m": 16.0,
+      "floors": 5,
       "use": "residential",
-      "stepbacks": [
-        {
-          "above_m": 18,
-          "depth_m": 3
-        }
-      ],
+      "stepbacks": [],
       "arcade": false,
       "facade": {
         "wwr_ground": 0.55,
@@ -2607,7 +2577,7 @@
         "bay_width_m": 4.5,
         "base_floors": 1,
         "top_floors": 1,
-        "roof_form": "flat"
+        "roof_form": "pitched"
       },
       "rule_refs": [
         "R-MAS-1",
@@ -2644,8 +2614,8 @@
           ]
         ]
       },
-      "height_m": 22.400000000000002,
-      "floors": 7,
+      "height_m": 19.200000000000003,
+      "floors": 6,
       "use": "mixed",
       "stepbacks": [
         {
@@ -2698,8 +2668,8 @@
           ]
         ]
       },
-      "height_m": 16.0,
-      "floors": 5,
+      "height_m": 12.8,
+      "floors": 4,
       "use": "mixed",
       "stepbacks": [],
       "arcade": true,
@@ -2747,8 +2717,8 @@
           ]
         ]
       },
-      "height_m": 22.400000000000002,
-      "floors": 7,
+      "height_m": 19.200000000000003,
+      "floors": 6,
       "use": "mixed",
       "stepbacks": [
         {
@@ -2801,15 +2771,10 @@
           ]
         ]
       },
-      "height_m": 19.200000000000003,
-      "floors": 6,
+      "height_m": 16.0,
+      "floors": 5,
       "use": "mixed",
-      "stepbacks": [
-        {
-          "above_m": 18,
-          "depth_m": 3
-        }
-      ],
+      "stepbacks": [],
       "arcade": true,
       "facade": {
         "wwr_ground": 0.55,
@@ -2818,7 +2783,7 @@
         "bay_width_m": 4.5,
         "base_floors": 1,
         "top_floors": 1,
-        "roof_form": "flat"
+        "roof_form": "pitched"
       },
       "rule_refs": [
         "R-MAS-1",
@@ -2855,8 +2820,8 @@
           ]
         ]
       },
-      "height_m": 16.0,
-      "floors": 5,
+      "height_m": 12.8,
+      "floors": 4,
       "use": "residential",
       "stepbacks": [],
       "arcade": false,
@@ -2904,8 +2869,8 @@
           ]
         ]
       },
-      "height_m": 16.0,
-      "floors": 5,
+      "height_m": 12.8,
+      "floors": 4,
       "use": "residential",
       "stepbacks": [],
       "arcade": false,
@@ -2953,8 +2918,8 @@
           ]
         ]
       },
-      "height_m": 16.0,
-      "floors": 5,
+      "height_m": 12.8,
+      "floors": 4,
       "use": "residential",
       "stepbacks": [],
       "arcade": false,
@@ -3002,8 +2967,8 @@
           ]
         ]
       },
-      "height_m": 16.0,
-      "floors": 5,
+      "height_m": 12.8,
+      "floors": 4,
       "use": "residential",
       "stepbacks": [],
       "arcade": false,
@@ -3051,8 +3016,8 @@
           ]
         ]
       },
-      "height_m": 12.8,
-      "floors": 4,
+      "height_m": 9.600000000000001,
+      "floors": 3,
       "use": "mixed",
       "stepbacks": [],
       "arcade": true,
@@ -3100,15 +3065,10 @@
           ]
         ]
       },
-      "height_m": 19.200000000000003,
-      "floors": 6,
+      "height_m": 16.0,
+      "floors": 5,
       "use": "mixed",
-      "stepbacks": [
-        {
-          "above_m": 18,
-          "depth_m": 3
-        }
-      ],
+      "stepbacks": [],
       "arcade": true,
       "facade": {
         "wwr_ground": 0.55,
@@ -3117,7 +3077,7 @@
         "bay_width_m": 4.5,
         "base_floors": 1,
         "top_floors": 1,
-        "roof_form": "flat"
+        "roof_form": "pitched"
       },
       "rule_refs": [
         "R-MAS-1",
@@ -3154,15 +3114,10 @@
           ]
         ]
       },
-      "height_m": 19.200000000000003,
-      "floors": 6,
+      "height_m": 16.0,
+      "floors": 5,
       "use": "mixed",
-      "stepbacks": [
-        {
-          "above_m": 18,
-          "depth_m": 3
-        }
-      ],
+      "stepbacks": [],
       "arcade": true,
       "facade": {
         "wwr_ground": 0.55,
@@ -3171,7 +3126,7 @@
         "bay_width_m": 4.5,
         "base_floors": 1,
         "top_floors": 1,
-        "roof_form": "flat"
+        "roof_form": "pitched"
       },
       "rule_refs": [
         "R-MAS-1",
@@ -3208,8 +3163,8 @@
           ]
         ]
       },
-      "height_m": 12.8,
-      "floors": 4,
+      "height_m": 9.600000000000001,
+      "floors": 3,
       "use": "mixed",
       "stepbacks": [],
       "arcade": true,
@@ -3257,8 +3212,8 @@
           ]
         ]
       },
-      "height_m": 22.400000000000002,
-      "floors": 7,
+      "height_m": 19.200000000000003,
+      "floors": 6,
       "use": "residential",
       "stepbacks": [
         {
@@ -3311,8 +3266,8 @@
           ]
         ]
       },
-      "height_m": 16.0,
-      "floors": 5,
+      "height_m": 12.8,
+      "floors": 4,
       "use": "residential",
       "stepbacks": [],
       "arcade": false,
@@ -3360,8 +3315,8 @@
           ]
         ]
       },
-      "height_m": 22.400000000000002,
-      "floors": 7,
+      "height_m": 19.200000000000003,
+      "floors": 6,
       "use": "residential",
       "stepbacks": [
         {
@@ -3414,8 +3369,8 @@
           ]
         ]
       },
-      "height_m": 22.400000000000002,
-      "floors": 7,
+      "height_m": 19.200000000000003,
+      "floors": 6,
       "use": "residential",
       "stepbacks": [
         {
@@ -3468,15 +3423,10 @@
           ]
         ]
       },
-      "height_m": 19.200000000000003,
-      "floors": 6,
+      "height_m": 16.0,
+      "floors": 5,
       "use": "residential",
-      "stepbacks": [
-        {
-          "above_m": 18,
-          "depth_m": 3
-        }
-      ],
+      "stepbacks": [],
       "arcade": false,
       "facade": {
         "wwr_ground": 0.55,
@@ -3485,7 +3435,7 @@
         "bay_width_m": 4.5,
         "base_floors": 1,
         "top_floors": 1,
-        "roof_form": "flat"
+        "roof_form": "pitched"
       },
       "rule_refs": [
         "R-MAS-1",
@@ -3522,15 +3472,10 @@
           ]
         ]
       },
-      "height_m": 19.200000000000003,
-      "floors": 6,
+      "height_m": 16.0,
+      "floors": 5,
       "use": "residential",
-      "stepbacks": [
-        {
-          "above_m": 18,
-          "depth_m": 3
-        }
-      ],
+      "stepbacks": [],
       "arcade": false,
       "facade": {
         "wwr_ground": 0.55,
@@ -3539,7 +3484,7 @@
         "bay_width_m": 4.5,
         "base_floors": 1,
         "top_floors": 1,
-        "roof_form": "flat"
+        "roof_form": "pitched"
       },
       "rule_refs": [
         "R-MAS-1",
@@ -3576,8 +3521,8 @@
           ]
         ]
       },
-      "height_m": 16.0,
-      "floors": 5,
+      "height_m": 12.8,
+      "floors": 4,
       "use": "residential",
       "stepbacks": [],
       "arcade": false,
@@ -3625,8 +3570,8 @@
           ]
         ]
       },
-      "height_m": 12.8,
-      "floors": 4,
+      "height_m": 9.600000000000001,
+      "floors": 3,
       "use": "residential",
       "stepbacks": [],
       "arcade": false,
@@ -3674,8 +3619,8 @@
           ]
         ]
       },
-      "height_m": 12.8,
-      "floors": 4,
+      "height_m": 9.600000000000001,
+      "floors": 3,
       "use": "mixed",
       "stepbacks": [],
       "arcade": true,
@@ -3723,8 +3668,8 @@
           ]
         ]
       },
-      "height_m": 16.0,
-      "floors": 5,
+      "height_m": 12.8,
+      "floors": 4,
       "use": "mixed",
       "stepbacks": [],
       "arcade": true,
@@ -3772,8 +3717,8 @@
           ]
         ]
       },
-      "height_m": 12.8,
-      "floors": 4,
+      "height_m": 9.600000000000001,
+      "floors": 3,
       "use": "mixed",
       "stepbacks": [],
       "arcade": true,
@@ -3821,8 +3766,8 @@
           ]
         ]
       },
-      "height_m": 9.600000000000001,
-      "floors": 3,
+      "height_m": 6.4,
+      "floors": 2,
       "use": "mixed",
       "stepbacks": [],
       "arcade": true,
@@ -3870,8 +3815,8 @@
           ]
         ]
       },
-      "height_m": 12.8,
-      "floors": 4,
+      "height_m": 9.600000000000001,
+      "floors": 3,
       "use": "residential",
       "stepbacks": [],
       "arcade": false,
@@ -3919,15 +3864,10 @@
           ]
         ]
       },
-      "height_m": 19.200000000000003,
-      "floors": 6,
+      "height_m": 16.0,
+      "floors": 5,
       "use": "residential",
-      "stepbacks": [
-        {
-          "above_m": 18,
-          "depth_m": 3
-        }
-      ],
+      "stepbacks": [],
       "arcade": false,
       "facade": {
         "wwr_ground": 0.55,
@@ -3936,7 +3876,7 @@
         "bay_width_m": 4.5,
         "base_floors": 1,
         "top_floors": 1,
-        "roof_form": "flat"
+        "roof_form": "pitched"
       },
       "rule_refs": [
         "R-MAS-1",
@@ -3973,8 +3913,8 @@
           ]
         ]
       },
-      "height_m": 16.0,
-      "floors": 5,
+      "height_m": 12.8,
+      "floors": 4,
       "use": "residential",
       "stepbacks": [],
       "arcade": false,
@@ -4022,8 +3962,8 @@
           ]
         ]
       },
-      "height_m": 16.0,
-      "floors": 5,
+      "height_m": 12.8,
+      "floors": 4,
       "use": "residential",
       "stepbacks": [],
       "arcade": false,
@@ -4071,8 +4011,8 @@
           ]
         ]
       },
-      "height_m": 12.8,
-      "floors": 4,
+      "height_m": 9.600000000000001,
+      "floors": 3,
       "use": "residential",
       "stepbacks": [],
       "arcade": false,
@@ -4120,8 +4060,8 @@
           ]
         ]
       },
-      "height_m": 9.600000000000001,
-      "floors": 3,
+      "height_m": 6.4,
+      "floors": 2,
       "use": "residential",
       "stepbacks": [],
       "arcade": false,
@@ -4169,8 +4109,8 @@
           ]
         ]
       },
-      "height_m": 9.600000000000001,
-      "floors": 3,
+      "height_m": 6.4,
+      "floors": 2,
       "use": "residential",
       "stepbacks": [],
       "arcade": false,
@@ -4218,8 +4158,8 @@
           ]
         ]
       },
-      "height_m": 12.8,
-      "floors": 4,
+      "height_m": 9.600000000000001,
+      "floors": 3,
       "use": "residential",
       "stepbacks": [],
       "arcade": false,
@@ -4376,11 +4316,11 @@
     "overall": 0.77
   },
   "metrics": {
-    "fsi_achieved": 2.844,
-    "built_area_m2": 341325.0,
+    "fsi_achieved": 2.288,
+    "built_area_m2": 274577.0,
     "built_area_by_use": {
-      "mixed": 122877.0,
-      "residential": 218448.0
+      "mixed": 98605.0,
+      "residential": 175972.0
     },
     "open_space_ratio": 0.061,
     "parking_provided": 540,
@@ -4393,5 +4333,5 @@
     "passed": true,
     "violations": []
   },
-  "content_hash": "sha256:1225e358d137e9aa5531f05ffe375897c3e1db92b6f60eac7fc8eb64ffcbcb4f"
+  "content_hash": "sha256:5d066a967dfb8c13801407da4e1eeaf7a4e45afe28bf38d9e253fe83a2938502"
 }

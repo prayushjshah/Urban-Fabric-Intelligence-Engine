@@ -1,0 +1,122 @@
+"""Request bodies of the public API (contracts/public-api.openapi.yaml)."""
+
+from __future__ import annotations
+
+from typing import Any, Literal
+
+from pingala_common.schemas import require_ups
+from pydantic import BaseModel, Field, field_validator, model_validator
+
+ExportFormat = Literal["3dm", "ifc", "dxf", "gltf", "obj", "geojson", "pdf_book", "xlsx"]
+MAX_INT64 = 2**63 - 1
+
+
+class ProjectCreate(BaseModel):
+    name: str = Field(min_length=1, max_length=200)
+    units: Literal["metric", "imperial"] = "metric"
+
+
+class BriefCreate(BaseModel):
+    text: str = Field(min_length=1, max_length=20_000)
+    language: str = Field(default="en", max_length=16)
+    reference_sample_ids: list[str] = Field(default_factory=list, max_length=20)
+    user_limits: dict[str, Any] | None = None
+
+    @field_validator("user_limits")
+    @classmethod
+    def _limits(cls, value: dict[str, Any] | None) -> dict[str, Any] | None:
+        if value is not None:
+            require_ups("UserLimits", value, "limits")
+        return value
+
+
+class SiteGeometry(BaseModel):
+    geometry: dict[str, Any]
+
+
+class ConstraintsRequest(BaseModel):
+    code_pack: Literal["udcpr", "gdcr", "generic"]
+    zone: str | None = Field(default=None, max_length=64)
+    user_limits: dict[str, Any] | None = None
+
+    @field_validator("user_limits")
+    @classmethod
+    def _limits(cls, value: dict[str, Any] | None) -> dict[str, Any] | None:
+        if value is not None:
+            require_ups("UserLimits", value, "limits")
+        return value
+
+
+class IntentCreate(BaseModel):
+    brief_id: str = Field(min_length=1)
+    site_id: str = Field(min_length=1)
+
+
+class IntentEdit(BaseModel):
+    text: str | None = Field(default=None, min_length=1, max_length=2_000)
+    patch: list[dict[str, Any]] | None = None
+
+    @model_validator(mode="after")
+    def _one_of(self) -> IntentEdit:
+        if (self.text is None) == (self.patch is None):
+            raise ValueError("send either 'text' or 'patch'")
+        return self
+
+
+class GenerationCreate(BaseModel):
+    intent_id: str = Field(min_length=1)
+    n_variants: int = Field(default=1, ge=1, le=50)
+    seed: int | None = Field(default=None, ge=0, le=MAX_INT64)
+    locks: list[dict[str, Any]] = Field(default_factory=list)
+
+    @field_validator("locks")
+    @classmethod
+    def _locks(cls, value: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        for lock in value:
+            require_ups("Lock", lock, "lock")
+        return value
+
+
+class ExportCreate(BaseModel):
+    formats: list[ExportFormat] = Field(min_length=1)
+    allow_violations: bool = False
+
+    @field_validator("formats")
+    @classmethod
+    def _unique(cls, value: list[str]) -> list[str]:
+        return list(dict.fromkeys(value))
+
+
+class SearchFilters(BaseModel):
+    region: str | None = None
+    climate: str | None = None
+    style: str | None = None
+    era: str | None = None
+
+
+class PrecedentSearch(BaseModel):
+    query: str | None = Field(default=None, max_length=2_000)
+    filters: SearchFilters = Field(default_factory=SearchFilters)
+    k: int = Field(default=20, ge=1, le=100)
+
+
+class FingerprintCreate(BaseModel):
+    geometry: dict[str, Any]
+
+    @field_validator("geometry")
+    @classmethod
+    def _polygon(cls, value: dict[str, Any]) -> dict[str, Any]:
+        require_ups("Polygon", value, "area boundary")
+        return value
+
+
+class ShareLinkCreate(BaseModel):
+    permission: Literal["view", "view_comment", "view_export"] = "view"
+    expires_in_days: int = Field(default=30, ge=1, le=365)
+
+
+class DevTokenRequest(BaseModel):
+    email: str = Field(min_length=3, max_length=320, pattern=r"^[^@\s]+@[^@\s]+$")
+    name: str | None = Field(default=None, max_length=200)
+    org: str = Field(default="Dev Studio", min_length=1, max_length=200)
+    role: Literal["owner", "editor", "viewer"] = "owner"

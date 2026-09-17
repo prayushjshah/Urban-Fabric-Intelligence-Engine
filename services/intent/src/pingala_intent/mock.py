@@ -1,0 +1,463 @@
+"""M5 Intent mock (T031): rule-based stand-in for the Claude-backed intent engine.
+
+Endpoints (contracts/module-interfaces.md, M5):
+
+- ``POST /intents``: ``{brief_id, site_context_id, project_id?, brief_text?, user_limits?,
+  site_context?}`` → ``DesignIntent`` (``awaiting_review``) with conflicts and assumptions.
+- ``GET /intents/{id}``: the stored intent.
+- ``POST /intents/{id}/edits``: ``{text}`` or ``{patch}`` → child intent with ``parent_intent_id``,
+  ``diff`` (RFC 6902), ``change_summary`` and ``affected_stages``; the parent is ``superseded``.
+- ``POST /intents/{id}/confirm``: status ``confirmed``.
+- ``GET /intents/{id}/explain?path=``: plain-language explanation + provenance.
+
+Keyword rules replace the LLM; conflicts against user limits and code constraints are computed
+deterministically, as the real engine must do (research R6).
+"""
+
+from __future__ import annotations
+
+import copy
+import re
+from collections.abc import Callable
+from dataclasses import dataclass
+from typing import Any
+
+from fastapi import FastAPI, Query, Request
+from fastapi.responses import JSONResponse
+from pingala_common.errors import PingalaError, not_found
+from pingala_common.jsonpatch import PatchError, apply_patch, resolve, split_pointer
+from pingala_common.service import create_service_app, respond
+from pingala_schema import iter_errors, new_id
+from pingala_schema.factories import SEED_SAMPLES, design_intent, fid
+from pingala_schema.invariants import InvariantViolation, check_locks_preserved
+from pydantic import BaseModel, Field, model_validator
+
+ULID = r"^[0-9A-HJKMNP-TV-Z]{26}$"
+
+#: Generator stages (1-8) that must re-run when a parameter group changes.
+STAGES_BY_GROUP: dict[str, list[int]] = {
+    "network": [1, 2, 3, 4, 5, 6, 7, 8],
+    "mobility": [1, 8],
+    "attractors": [2, 3, 4, 5, 6, 7, 8],
+    "blocks": [3, 4, 5, 6, 7, 8],
+    "massing": [4, 5, 6, 8],
+    "street_edge": [5, 6],
+    "facade": [6],
+    "open_space": [7],
+    "feel_targets": [4, 5, 6, 7],
+    "headline": [4],
+    "precedents": [1, 2, 3, 4, 5, 6, 7, 8],
+    "locks": [1, 2, 3, 4, 5, 6, 7, 8],
+}
+
+LABELS: dict[str, str] = {
+    "height_max": "maximum height",
+    "height_min": "minimum height",
+    "height_mean": "average height",
+    "fsi_target": "target built intensity (FSI)",
+    "ground_coverage": "ground coverage",
+    "ratio": "open space share",
+    "tree_cover_target": "tree cover target",
+    "wwr_ground": "ground-floor glazing",
+    "car_access_level": "car access",
+    "pedestrian_only_share": "share of pedestrian-only streets",
+    "hw_ratio": "street height-to-width ratio",
+}
+
+SAMPLE_NAMES = {fid(f"sample:{s['key']}"): s["name"] for s in SEED_SAMPLES}
+
+
+class CreateIntentRequest(BaseModel):
+    brief_id: str = Field(pattern=ULID)
+    site_context_id: str = Field(pattern=ULID)
+    project_id: str | None = Field(default=None, pattern=ULID)
+    brief_text: str | None = None
+    user_limits: dict[str, Any] | None = None
+    site_context: dict[str, Any] | None = None
+    actor_user_id: str | None = Field(default=None, pattern=ULID)
+
+
+class EditRequest(BaseModel):
+    text: str | None = Field(default=None, min_length=1)
+    patch: list[dict[str, Any]] | None = None
+    actor_user_id: str | None = Field(default=None, pattern=ULID)
+
+    @model_validator(mode="after")
+    def _one_of(self) -> EditRequest:
+        if (self.text is None) == (self.patch is None):
+            raise ValueError("send either 'text' or 'patch'")
+        return self
+
+
+# ---------------------------------------------------------------------------------------------
+# Brief interpretation
+
+
+def _user_prov(user_id: str | None) -> dict[str, Any]:
+    return {"source": "user", "user_ref": {"user_id": user_id or fid("user:brief-author")}}
+
+
+def _set(intent: dict[str, Any], group: str, key: str, value: float | str) -> None:
+    intent[group][key]["value"] = value
+
+
+def interpret_brief(intent: dict[str, Any], text: str) -> list[str]:
+    """Adjust headline parameters from brief keywords. Returns assumptions made."""
+    t = text.lower()
+    assumptions: list[str] = []
+    if re.search(r"\b(tall|high[- ]rise|towers?)\b", t):
+        intent["headline"]["height"]["value"] = "high"
+        for key, value in (("height_min", 15), ("height_max", 60), ("height_mean", 36)):
+            _set(intent, "massing", key, value)
+        _set(intent, "massing", "fsi_target", 3.2)
+    elif re.search(r"\b(low[- ]rise|village|low buildings)\b", t):
+        intent["headline"]["height"]["value"] = "low"
+        for key, value in (("height_min", 6), ("height_max", 12), ("height_mean", 9)):
+            _set(intent, "massing", key, value)
+        _set(intent, "massing", "fsi_target", 1.2)
+    if re.search(r"\b(dense|compact)\b", t):
+        intent["headline"]["density"]["value"] = "high"
+    if re.search(r"\b(green|parks?|trees)\b", t):
+        _set(intent, "open_space", "ratio", 0.25)
+        _set(intent, "open_space", "tree_cover_target", 0.35)
+    if re.search(r"\b(car[- ]free|pedestrian|walkable)\b", t):
+        intent["mobility"]["car_access_level"]["value"] = "limited"
+        _set(intent, "mobility", "pedestrian_only_share", 0.6)
+        assumptions.append("Emergency and service vehicles can still reach every block.")
+    if not text.strip():
+        assumptions.append("The brief was empty, so balanced defaults were used.")
+    return assumptions
+
+
+def apply_limits(
+    intent: dict[str, Any],
+    user_limits: dict[str, Any] | None,
+    site_context: dict[str, Any] | None,
+    user_id: str | None,
+) -> None:
+    """Deterministic conflict detection: hard limits always win and are reported."""
+    massing = intent["massing"]
+    limits: list[tuple[str, float, dict[str, Any], str | None]] = []
+    if user_limits and "height_max_m" in user_limits:
+        limits.append(
+            ("brief_vs_user_limit", float(user_limits["height_max_m"]), _user_prov(user_id), None)
+        )
+    for constraint in (site_context or {}).get("hard_constraints", []):
+        if constraint["kind"] == "height_max":
+            kind = (
+                "brief_vs_user_limit"
+                if constraint["provenance"]["source"] == "user"
+                else "brief_vs_code"
+            )
+            limits.append(
+                (kind, float(constraint["value"]), constraint["provenance"], constraint["id"])
+            )
+    for kind, limit, provenance, constraint_id in sorted(limits, key=lambda item: item[1]):
+        current = massing["height_max"]["value"]
+        if current <= limit:
+            continue
+        source = "your height limit" if kind == "brief_vs_user_limit" else "the local code"
+        conflict: dict[str, Any] = {
+            "id": fid(f"conflict:{intent['id']}:{kind}:{limit}"),
+            "kind": kind,
+            "message": (
+                f"The brief suggests buildings up to {current:g} m, but {source} allows "
+                f"at most {limit:g} m. Heights will stop at {limit:g} m."
+            ),
+            "affected_params": ["/massing/height_max", "/massing/height_mean"],
+            "resolution": "auto_resolved_by_constraint",
+        }
+        if constraint_id:
+            conflict["constraint_ref"] = constraint_id
+        intent["conflicts"].append(conflict)
+        massing["height_max"].update(value=limit, provenance=copy.deepcopy(provenance))
+        massing["height_mean"]["value"] = min(
+            massing["height_mean"]["value"], round(limit * 0.7, 1)
+        )
+        massing["height_min"]["value"] = min(
+            massing["height_min"]["value"], massing["height_mean"]["value"]
+        )
+
+
+# ---------------------------------------------------------------------------------------------
+# Chat edits
+
+
+@dataclass(frozen=True)
+class EditRule:
+    pattern: str
+    path: str
+    change: Callable[[float | str], float | str]
+    verb: str
+
+
+def _scale(factor: float, lo: float, hi: float) -> Callable[[float | str], float | str]:
+    return lambda v: round(min(hi, max(lo, float(v) * factor)), 2)
+
+
+def _shift(delta: float) -> Callable[[float | str], float | str]:
+    return lambda v: round(min(1.0, max(0.0, float(v) + delta)), 3)
+
+
+EDIT_RULES: list[EditRule] = [
+    EditRule(r"\b(taller|higher)\b", "/massing/height_max", _scale(1.25, 3, 300), "Raised"),
+    EditRule(r"\b(taller|higher)\b", "/massing/height_mean", _scale(1.25, 3, 300), "Raised"),
+    EditRule(r"\b(lower|shorter)\b", "/massing/height_max", _scale(0.8, 3, 300), "Lowered"),
+    EditRule(r"\b(lower|shorter)\b", "/massing/height_mean", _scale(0.8, 3, 300), "Lowered"),
+    EditRule(
+        r"\b(denser|more dense|more density)\b",
+        "/massing/fsi_target",
+        _scale(1.2, 0.1, 10),
+        "Increased",
+    ),
+    EditRule(
+        r"\b(less dense|lower density|sparser)\b",
+        "/massing/fsi_target",
+        _scale(0.8, 0.1, 10),
+        "Reduced",
+    ),
+    EditRule(
+        r"\b(more green|more open space|more parks?|more trees)\b",
+        "/open_space/ratio",
+        _shift(0.05),
+        "Increased",
+    ),
+    EditRule(
+        r"\b(more green|more parks?|more trees)\b",
+        "/open_space/tree_cover_target",
+        _shift(0.1),
+        "Increased",
+    ),
+    EditRule(
+        r"\b(fewer cars|car[- ]free|no cars)\b",
+        "/mobility/car_access_level",
+        lambda v: "none",
+        "Changed",
+    ),
+    EditRule(
+        r"\b(more glass|more transparent|more glazing)\b",
+        "/facade/wwr_ground",
+        _shift(0.1),
+        "Increased",
+    ),
+]
+
+
+def _label(path: str) -> str:
+    key = split_pointer(path)[-1]
+    return LABELS.get(key, key.replace("_", " "))
+
+
+def _fmt(value: float | str, unit: str | None) -> str:
+    if isinstance(value, str):
+        return f"'{value}'"
+    suffix = {"m": " m", "share": "", "ratio": ""}.get(unit or "", "")
+    return f"{value:g}{suffix}"
+
+
+def text_to_patch(
+    intent: dict[str, Any], text: str, user_id: str | None
+) -> tuple[list[dict[str, Any]], list[str]]:
+    lowered = text.lower()
+    patch: list[dict[str, Any]] = []
+    summary: list[str] = []
+    for rule in EDIT_RULES:
+        if not re.search(rule.pattern, lowered):
+            continue
+        param = resolve(intent, rule.path)
+        if param.get("locked"):
+            raise PingalaError(
+                "CONFLICT",
+                f"The {_label(rule.path)} is locked, so this edit can't change it. Unlock it first "
+                "if you want to change it.",
+                detail=f"locked parameter {rule.path}",
+            )
+        new_value = rule.change(param["value"])
+        if new_value == param["value"]:
+            continue
+        updated = {**param, "value": new_value, "provenance": _user_prov(user_id)}
+        patch.append({"op": "replace", "path": rule.path, "value": updated})
+        summary.append(
+            f"{rule.verb} the {_label(rule.path)} from {_fmt(param['value'], param.get('unit'))} "
+            f"to {_fmt(new_value, param.get('unit'))}."
+        )
+    if not patch:
+        raise PingalaError(
+            "VALIDATION_FAILED",
+            "We couldn't turn that into a design change. Try something like 'make the buildings "
+            "taller', 'more green space' or 'fewer cars'.",
+        )
+    return patch, summary
+
+
+def affected_stages(patch: list[dict[str, Any]]) -> list[int]:
+    stages: set[int] = set()
+    for op in patch:
+        for pointer in (op["path"], op.get("from")):
+            if pointer:
+                parts = split_pointer(pointer)
+                stages.update(STAGES_BY_GROUP.get(parts[0] if parts else "", range(1, 9)))
+    return sorted(stages)
+
+
+# ---------------------------------------------------------------------------------------------
+# Explanations
+
+
+def explain(intent: dict[str, Any], path: str) -> dict[str, Any]:
+    pointer = path[: -len("/value")] if path.endswith("/value") else path
+    try:
+        node = resolve(intent, pointer)
+    except PatchError:
+        raise not_found("parameter") from None
+    if not isinstance(node, dict) or "provenance" not in node:
+        raise PingalaError(
+            "VALIDATION_FAILED",
+            "Pick a single parameter to explain, for example the maximum height.",
+            detail=f"{path} has no provenance",
+        )
+    provenance = node["provenance"]
+    value = node.get("value")
+    statement = (
+        f"The {_label(pointer)} is {_fmt(value, node.get('unit'))}."
+        if value is not None
+        else f"This {_label(pointer)} is part of the design."
+    )
+    source = provenance["source"]
+    if source == "precedent":
+        parts = [
+            f"{SAMPLE_NAMES.get(ref['sample_id'], 'a library precedent')} "
+            f"({round(ref['weight'] * 100)}%)"
+            for ref in provenance["precedent_refs"]
+        ]
+        rationale = "Blended from the precedents you matched: " + ", ".join(parts) + "."
+    elif source == "code":
+        ref = provenance["code_ref"]
+        rationale = (
+            f"Required by {ref['pack'].upper()} {ref['clause']}. Local code limits always win."
+        )
+    elif source == "user":
+        rationale = "You set this value, so the generator keeps it."
+    else:
+        rationale = "A standard starting value. Change it if it doesn't fit your brief."
+    return {
+        "path": pointer,
+        "statement": statement,
+        "rationale": rationale,
+        "provenance": provenance,
+    }
+
+
+# ---------------------------------------------------------------------------------------------
+# App
+
+
+def _require_valid(intent: dict[str, Any]) -> None:
+    errors = [
+        f"{'/'.join(map(str, e.absolute_path))}: {e.message}"
+        for e in iter_errors("DesignIntent", intent)
+    ]
+    if errors:
+        raise PingalaError(
+            "VALIDATION_FAILED",
+            "That change would make the design intent invalid (a value is out of range or the "
+            "wrong type). Adjust the value and try again.",
+            detail="; ".join(errors[:5]),
+        )
+
+
+def create_app() -> FastAPI:
+    app = create_service_app("intent", mock=True)
+    intents: dict[str, dict[str, Any]] = {}
+
+    def get(intent_id: str) -> dict[str, Any]:
+        intent = intents.get(intent_id)
+        if intent is None:
+            raise not_found("design intent")
+        return intent
+
+    @app.post("/intents", status_code=201)
+    async def create_intent(body: CreateIntentRequest, request: Request) -> JSONResponse:
+        intent = design_intent("mock", status="awaiting_review")
+        intent.update(
+            id=new_id(),
+            project_id=body.project_id
+            or (body.site_context or {}).get("project_id")
+            or fid("project:demo"),
+            brief_id=body.brief_id,
+            site_context_id=body.site_context_id,
+        )
+        for conflict in intent["conflicts"]:
+            conflict["id"] = fid(f"conflict:{intent['id']}:{conflict['id']}")
+        intent["assumptions"] += interpret_brief(intent, body.brief_text or "")
+        apply_limits(intent, body.user_limits, body.site_context, body.actor_user_id)
+        _require_valid(intent)
+        intents[intent["id"]] = intent
+        return respond(request, "DesignIntent", intent, status_code=201)
+
+    @app.get("/intents/{intent_id}")
+    async def get_intent(intent_id: str, request: Request) -> JSONResponse:
+        return respond(request, "DesignIntent", get(intent_id))
+
+    @app.post("/intents/{intent_id}/edits", status_code=201)
+    async def edit_intent(intent_id: str, body: EditRequest, request: Request) -> JSONResponse:
+        parent = get(intent_id)
+        if parent["status"] == "superseded":
+            raise PingalaError(
+                "CONFLICT",
+                "This version of the intent has already been replaced by a newer edit. "
+                "Edit the latest version instead.",
+            )
+        if body.text is not None:
+            patch, summary = text_to_patch(parent, body.text, body.actor_user_id)
+            change_summary = " ".join(summary)
+        else:
+            patch = body.patch or []
+            if not patch:
+                raise PingalaError("VALIDATION_FAILED", "The edit is empty. Describe a change.")
+            change_summary = (
+                "Changed " + ", ".join(sorted({_label(op["path"]) for op in patch})) + "."
+            )
+        child = apply_patch(parent, patch)
+        try:
+            check_locks_preserved(parent, child)
+        except InvariantViolation as exc:
+            raise PingalaError(
+                "CONFLICT",
+                "This edit would change a locked value. Unlock it first if you want to change it.",
+                detail=str(exc),
+            ) from exc
+        child.update(
+            id=new_id(),
+            parent_intent_id=parent["id"],
+            diff=patch,
+            change_summary=change_summary,
+            affected_stages=affected_stages(patch),
+            status="awaiting_review",
+        )
+        _require_valid(child)
+        parent["status"] = "superseded"
+        intents[child["id"]] = child
+        return respond(request, "DesignIntent", child, status_code=201)
+
+    @app.post("/intents/{intent_id}/confirm")
+    async def confirm_intent(intent_id: str, request: Request) -> JSONResponse:
+        intent = get(intent_id)
+        if intent["status"] == "superseded":
+            raise PingalaError(
+                "CONFLICT",
+                "This version was replaced by a newer edit. Review and confirm the latest version.",
+            )
+        intent["status"] = "confirmed"
+        return respond(request, "DesignIntent", intent)
+
+    @app.get("/intents/{intent_id}/explain")
+    async def explain_intent(
+        intent_id: str, path: str = Query(min_length=1, pattern="^/")
+    ) -> dict[str, Any]:
+        return explain(get(intent_id), path)
+
+    return app
+
+
+__all__ = ["create_app"]
