@@ -1,0 +1,58 @@
+pack: dcpr
+regulation: "19"
+title: Public Street and Means of Access
+source:
+  document: docs/codes/DCPR-2034-clean.md
+  lines: [1447, 1496]
+rules:
+  - id: dcpr.19.table6.min_road_width
+    clause: Reg. 19(2), Table No 6; Reg. 19(3)(b)(i)
+    kind: road_width_min
+    unit: m
+    applies_to: { scope: site }
+    inputs: [building_type, building_height_m]
+    statement: "The street giving access to the plot must be at least {value} {unit} wide for this building type and height."
+    quote: "Minimum road width required in Metres (m) ... any street 6.0 m wide or more"
+    cases:
+      # Reg. 19(2), Table No 6 - High Rise (Reg. 2 def. (75): height more than 32 m)
+      - when: { building_type: high_rise, building_height_m: { gt: 32, lte: 70 } }
+        value: 9
+        lines: [1456, 1456]
+      - when: { building_type: high_rise, building_height_m: { gt: 70, lte: 120 } }
+        value: 12
+        lines: [1457, 1457]
+      - when: { building_type: high_rise, building_height_m: { gt: 120 } }
+        value: 18
+        lines: [1458, 1458]
+      # Reg. 19(2), Table No 6 - Special / Assembly buildings
+      - when: { building_type: special_assembly, building_height_m: { lte: 32 } }
+        value: 12
+        lines: [1459, 1459]
+      - when: { building_type: special_assembly, building_height_m: { gt: 32 } }
+        value: 18
+        lines: [1460, 1460]
+      # Reg. 19(3)(b)(i) - other buildings (not high rise, i.e. height up to 32 m)
+      - when: { building_type: ordinary, building_height_m: { lte: 32 } }
+        value: 6
+        lines: [1486, 1486]
+    review:
+      status: needs_expert_review
+      notes: >-
+        Deliberately unmatched (reported, not guessed): building_type high_rise with height <= 32 m and
+        ordinary with height > 32 m, since Reg. 2(75) defines a high-rise building as more than 32 m.
+        Table No 6 is worded "The Commissioner may permit access" - discretionary. Not modelled:
+        (a) "one end of street shall join another street" of the same or greater width (line 1462);
+        (b) proviso that the Commissioner may allow buildings up to 70 m through two existing roads each
+        at least 6.0 m wide, with total front open space incl. road width at least 9 m and no front
+        open space concession, the 6 m road connecting to a road of at least 9 m (line 1466);
+        (c) proviso for redevelopment under Reg. 33(7), 33(7)(A), 33(7)(B), 33(10), 33(10)(A): 9 m
+        road adequate up to 120 m and 13 m above 120 m, subject to CFO NOC (line 1468) - no scheme
+        input exists yet; (d) Reg. 19(3)(a) customary-right streets of at least 6.0 m; (e) Reg.
+        19(3)(b)(ii) existing streets of at least 3.6 m proposed for widening in DP / regular line,
+        and (iii) gaothan/Koliwada/Adivasipada streets under 3.6 m with plot boundary shifted 2.25 m
+        from street centre line - these allow narrower streets than 6 m for ordinary buildings, so the
+        6 m value may over-constrain such plots; (f) Reg. 19(3)(b)(iv) and Reg. 21: direct access from
+        roads of 52 m or more needs NOC; (g) Reg. 19(2A) technical committee for buildings over 120 m
+        or slenderness ratio 9 or more; (h) Note 2: DP roads not yet declared public are not public
+        roads. The "Specia 1/ Assembly" label in Table No 6 is an OCR artefact for "Special/Assembly".
+        road_width_m should be the width of the street actually giving access.

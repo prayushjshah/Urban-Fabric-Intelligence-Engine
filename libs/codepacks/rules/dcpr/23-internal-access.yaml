@@ -1,0 +1,98 @@
+pack: dcpr
+regulation: "23"
+title: Internal Means of Access
+source:
+  document: docs/codes/DCPR-2034-clean.md
+  lines: [1522, 1564]
+rules:
+  - id: dcpr.23.table7.internal_access_width_res_com
+    clause: Reg. 23(1), Table No 7
+    kind: access_width_min
+    unit: m
+    applies_to: { scope: site }
+    inputs: [zone, access_length_m, area_served_m2]
+    statement: "An internal access road of this length serving this much plot area must be at least {value} {unit} wide."
+    quote: "Width of access for Residential and Commercial Zones for plot area to be served"
+    cases:
+      # Row: access length less than 75 m
+      - when: { zone: [residential, commercial], access_length_m: { lt: 75 }, area_served_m2: { lt: 1500 } }
+        value: 6
+        lines: [1533, 1533]
+      - when: { zone: [residential, commercial], access_length_m: { lt: 75 }, area_served_m2: { gte: 1500, lte: 4000 } }
+        value: 7.5
+        lines: [1533, 1533]
+      - when: { zone: [residential, commercial], access_length_m: { lt: 75 }, area_served_m2: { gt: 4000, lte: 10000 } }
+        value: 9
+        lines: [1533, 1533]
+      - when: { zone: [residential, commercial], access_length_m: { lt: 75 }, area_served_m2: { gt: 10000 } }
+        value: 12
+        lines: [1533, 1533]
+      # Row: more than 75 & up to 150 m (exactly 75 m placed here - conservative)
+      - when: { zone: [residential, commercial], access_length_m: { gte: 75, lte: 150 }, area_served_m2: { lt: 1500 } }
+        value: 7.5
+        lines: [1534, 1534]
+      - when: { zone: [residential, commercial], access_length_m: { gte: 75, lte: 150 }, area_served_m2: { gte: 1500, lte: 4000 } }
+        value: 7.5
+        lines: [1534, 1534]
+      - when: { zone: [residential, commercial], access_length_m: { gte: 75, lte: 150 }, area_served_m2: { gt: 4000, lte: 10000 } }
+        value: 9
+        lines: [1534, 1534]
+      - when: { zone: [residential, commercial], access_length_m: { gte: 75, lte: 150 }, area_served_m2: { gt: 10000 } }
+        value: 12
+        lines: [1534, 1534]
+      # Row: more than 150 & up to 300 m
+      - when: { zone: [residential, commercial], access_length_m: { gt: 150, lte: 300 }, area_served_m2: { lte: 10000 } }
+        value: 9
+        lines: [1535, 1535]
+      - when: { zone: [residential, commercial], access_length_m: { gt: 150, lte: 300 }, area_served_m2: { gt: 10000 } }
+        value: 12
+        lines: [1535, 1535]
+      # Row: over 300 m
+      - when: { zone: [residential, commercial], access_length_m: { gt: 300 } }
+        value: 12
+        lines: [1536, 1536]
+      # Industrial zone is governed by Table No 8 (next rule)
+      - when: { zone: industrial }
+        not_applicable: true
+    review:
+      status: needs_expert_review
+      notes: >-
+        Table No 7 bands leave gaps at exactly 75 m length ("Less than 75" / "More than 75") and exactly
+        1500 sq m served ("Less than 1500" / "More than 1500"); both boundary values are assigned to the
+        next (wider-or-equal) band as a conservative assumption. Applies only to plots that do not abut
+        a street (Reg. 23(1)). Not modelled: Reg. 23(2)(a) access to be clear of marginal open spaces
+        and not less than 3 m from the building line; Reg. 23(2)(b) widths may be reduced by 1 m where
+        plots are on only one side of the access; Reg. 23(2)(c) / 25(3) how length is measured (to the
+        next wider public street); cul-de-sac proviso (straight cul-de-sacs up to 150 m, plus 125 m with
+        a turning space of at least 81 sq m and no dimension under 9 m at 150 m); access through a built
+        over arch to have height of at least 4.5 m; Commissioner may require a larger width. The
+        "partially built-up plots" clause (3.6 m access where area still to be built does not exceed
+        5,000 sq m) is split and garbled by OCR across lines 1557 and 1563, so it is not encoded.
+
+  - id: dcpr.23.table8.internal_access_width_industrial
+    clause: Reg. 23(1), Table No 8
+    kind: access_width_min
+    unit: m
+    applies_to: { scope: site }
+    inputs: [zone, access_length_m]
+    statement: "An internal access road of this length in an industrial zone must be at least {value} {unit} wide."
+    quote: "Width of accessfor industrial zones"
+    cases:
+      - when: { zone: industrial, access_length_m: { lte: 100 } }
+        value: 9
+        lines: [1546, 1546]
+      - when: { zone: industrial, access_length_m: { gt: 100, lte: 300 } }
+        value: 12
+        lines: [1547, 1547]
+      - when: { zone: industrial, access_length_m: { gt: 300 } }
+        value: 15
+        lines: [1548, 1548]
+      # Residential/commercial zones are governed by Table No 7 (previous rule)
+      - when: { zone: [residential, commercial] }
+        not_applicable: true
+    review:
+      status: needs_expert_review
+      notes: >-
+        Zones other than residential/commercial/industrial return no match in both tables. Reg. 23(2)(a)-(c) conditions (3 m from building line, 1 m reduction
+        for single-sided access, length measurement) and the Commissioner's power to require a larger
+        width are not modelled.

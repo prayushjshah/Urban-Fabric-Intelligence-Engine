@@ -8,7 +8,7 @@ from typing import Any
 from pingala_schema.ids import new_id, new_trace_id
 from pingala_schema.validate import validate
 
-UPS_VERSION = "1.0.0"
+UPS_VERSION = "1.1.0"
 SUPPORTED_MAJOR = 1
 
 

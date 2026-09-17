@@ -1,0 +1,100 @@
+pack: dcpr
+regulation: "30"
+title: Floor Space Indices in Residential, Commercial and Industrial Zones
+source:
+  document: docs/codes/DCPR-2034-clean.md
+  lines: [1780, 1866]
+rules:
+  - id: dcpr.30.table12.permissible_fsi
+    clause: Reg. 30(A), Table 12, column 7
+    kind: fsi_max
+    unit: ratio
+    applies_to: { scope: site }
+    inputs: [area_type, zone, road_width_m]
+    statement: "Permissible FSI is {value} (zonal basic + premium FSI + admissible TDR), on plot area net of DP roads and reservations."
+    quote: "Floor SpaceIndices in Residential, Commercial and Industrial Zones ... Permissi ble FSI (4+5+ 6)"
+    cases:
+      # I. Island City, Residential/Commercial
+      - when: { area_type: island_city, zone: [residential, commercial], road_width_m: { lt: 9 } }
+        value: 1.33
+        breakdown: { zonal_basic: 1.33, premium: 0, tdr: 0 }
+        lines: [1793, 1793]
+      - when: { area_type: island_city, zone: [residential, commercial], road_width_m: { gte: 9, lt: 12 } }
+        value: 2.0
+        breakdown: { zonal_basic: 1.33, premium: 0.5, tdr: 0.17 }
+        lines: [1794, 1794]
+      - when: { area_type: island_city, zone: [residential, commercial], road_width_m: { gte: 12, lt: 18 } }
+        value: 2.4
+        breakdown: { zonal_basic: 1.33, premium: 0.62, tdr: 0.45 }
+        lines: [1795, 1795]
+      - when: { area_type: island_city, zone: [residential, commercial], road_width_m: { gte: 18, lt: 27 } }
+        value: 2.7
+        breakdown: { zonal_basic: 1.33, premium: 0.73, tdr: 0.64 }
+        lines: [1796, 1796]
+      - when: { area_type: island_city, zone: [residential, commercial], road_width_m: { gte: 27 } }
+        value: 3.0
+        breakdown: { zonal_basic: 1.33, premium: 0.84, tdr: 0.83 }
+        lines: [1797, 1797]
+      # II. Suburbs and Extended Suburbs
+      - when: { area_type: barc_m_ward, zone: [residential, commercial] }
+        value: 0.75
+        breakdown: { zonal_basic: 0.75, premium: 0, tdr: 0 }
+        lines: [1799, 1799]
+      - when: { area_type: akse_marve_erangal_crz, zone: [residential, commercial] }
+        value: 0.5
+        breakdown: { zonal_basic: 0.5, premium: 0, tdr: 0 }
+        lines: [1805, 1805]
+      - when: { area_type: suburbs, zone: [residential, commercial], road_width_m: { lt: 9 } }
+        value: 1.0
+        breakdown: { zonal_basic: 1.0, premium: 0, tdr: 0 }
+        lines: [1807, 1807]
+      - when: { area_type: suburbs, zone: [residential, commercial], road_width_m: { gte: 9, lt: 12 } }
+        value: 2.0
+        breakdown: { zonal_basic: 1.0, premium: 0.5, tdr: 0.5 }
+        lines: [1808, 1808]
+      - when: { area_type: suburbs, zone: [residential, commercial], road_width_m: { gte: 12, lt: 18 } }
+        value: 2.2
+        breakdown: { zonal_basic: 1.0, premium: 0.5, tdr: 0.7 }
+        lines: [1809, 1809]
+      - when: { area_type: suburbs, zone: [residential, commercial], road_width_m: { gte: 18, lt: 27 } }
+        value: 2.4
+        breakdown: { zonal_basic: 1.0, premium: 0.5, tdr: 0.9 }
+        lines: [1810, 1810]
+      - when: { area_type: suburbs, zone: [residential, commercial], road_width_m: { gte: 27 } }
+        value: 2.5
+        breakdown: { zonal_basic: 1.0, premium: 0.5, tdr: 1.0 }
+        lines: [1811, 1811]
+      # III/IV. Industrial
+      - when: { area_type: [island_city, suburbs], zone: industrial }
+        value: 1.0
+        breakdown: { zonal_basic: 1.0, premium: 0, tdr: 0 }
+        lines: [1812, 1813]
+    review:
+      status: needs_expert_review
+      notes: >-
+        Note 1 (6-9 m roads proposed to be widened to 9 m get the 9 m FSI) is not modelled; pass the
+        proposed width as road_width_m only when widening is sanctioned. Fungible compensatory area
+        (Reg. 31(3)) is over and above this value. Other zones (SDZ, NDZ, ...) are governed by
+        Reg. 33/34 and return no match.
+
+  - id: dcpr.30.table12.zonal_basic_fsi
+    clause: Reg. 30(A), Table 12, column 4
+    kind: advisory
+    unit: ratio
+    applies_to: { scope: site }
+    inputs: [area_type, zone]
+    statement: "Zonal (basic) FSI is {value}; anything above it needs premium payment or TDR, and attracts development cess (Note 7)."
+    quote: "Zonal (Basic)"
+    cases:
+      - when: { area_type: island_city, zone: [residential, commercial] }
+        value: 1.33
+      - when: { area_type: suburbs, zone: [residential, commercial] }
+        value: 1.0
+      - when: { area_type: barc_m_ward, zone: [residential, commercial] }
+        value: 0.75
+      - when: { area_type: akse_marve_erangal_crz, zone: [residential, commercial] }
+        value: 0.5
+      - when: { area_type: [island_city, suburbs], zone: industrial }
+        value: 1.0
+    review:
+      status: needs_expert_review

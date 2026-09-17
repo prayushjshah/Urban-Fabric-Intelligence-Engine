@@ -1,0 +1,45 @@
+pack: dcpr
+regulation: "24"
+title: Minimum Width of Pathways
+source:
+  document: docs/codes/DCPR-2034-clean.md
+  lines: [1565, 1585]
+rules:
+  - id: dcpr.24.table9.pathway_width
+    clause: Reg. 24, Table No 9
+    kind: access_width_min
+    unit: m
+    applies_to: { scope: site }
+    inputs: [use, pathway_length_m]
+    statement: "The paved pathway from the road to the building must be at least {value} {unit} wide for this length."
+    quote: "paved pathway of width specified in Table 9 ... WIDTHS OF PATHWAYS"
+    cases:
+      # (i) Residential building - rows listed longest first; first match takes the shortest band
+      - when: { use: residential, pathway_length_m: { lte: 20 } }
+        value: 1.5
+        lines: [1582, 1582]
+      - when: { use: residential, pathway_length_m: { gt: 20, lte: 30 } }
+        value: 2.0
+        lines: [1581, 1581]
+      - when: { use: residential, pathway_length_m: { gt: 30, lte: 40 } }
+        value: 2.5
+        lines: [1580, 1580]
+      - when: { use: residential, pathway_length_m: { gt: 40, lte: 50 } }
+        value: 3.0
+        lines: [1579, 1579]
+      # (ii) Non-residential building (mixed use treated as non-residential - conservative)
+      - when: { use: [commercial, mixed, industrial, educational, medical, assembly, mercantile, other], pathway_length_m: { lte: 20 } }
+        value: 1.5
+        lines: [1583, 1583]
+      - when: { use: [commercial, mixed, industrial, educational, medical, assembly, mercantile, other], pathway_length_m: { gt: 20, lte: 50 } }
+        value: 3.0
+        lines: [1584, 1584]
+    review:
+      status: needs_expert_review
+      notes: >-
+        Table No 9 rows are read as length bands ("Upto 20" -> 1.5 m, "Upto 30" -> 2.0 m, ...). The last
+        non-residential row reads "more than and upto 50" - the lower bound is missing in the OCR text
+        and is assumed to be 20 m (the preceding row). No width is given for pathways longer than 50 m,
+        so those return no match (a pathway that long probably needs an internal road under Reg. 23).
+        Mixed-use buildings are assumed to take the non-residential (wider) widths. Length is the
+        distance from the farthest plot or building to the internal road or existing road.

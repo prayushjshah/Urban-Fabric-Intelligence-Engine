@@ -1,0 +1,124 @@
+pack: dcpr
+regulation: "26"
+title: Layout/Amalgamation/Sub-division of Plot - Minimum Plot Areas
+source:
+  document: docs/codes/DCPR-2034-clean.md
+  lines: [1594, 1624]
+rules:
+  - id: dcpr.26.table10.min_plot_area
+    clause: Reg. 26(3), Table No 10, column 3
+    kind: plot_area_min
+    unit: m2
+    applies_to: { scope: site }
+    inputs: [plot_use_category]
+    statement: "For this use and type of development the plot must be at least {value} sq m."
+    quote: "Minimum Plot areas for various Uses"
+    cases:
+      # Sr. 1 Residential and Commercial - (i) 25 and above: Row
+      - when: { plot_use_category: residential_commercial_row }
+        value: 25
+        lines: [1612, 1612]
+      # Sr. 1 (ii) 40 and above: Row/semi-detached
+      - when: { plot_use_category: residential_commercial_semi_detached }
+        value: 40
+        lines: [1612, 1612]
+      # Sr. 1 (iii) 125 and above: Row/semi-detached/detached
+      - when: { plot_use_category: residential_commercial_detached }
+        value: 125
+        lines: [1613, 1613]
+      # Sr. 2 R&R / slum up-gradation / reconstruction scheme
+      - when: { plot_use_category: rehab_slum_reconstruction }
+        value: 21
+        lines: [1614, 1614]
+      # Sr. 3(a) petrol filling station without service bay
+      - when: { plot_use_category: petrol_station_without_service_bay }
+        value: 545
+        lines: [1619, 1619]
+      # Sr. 3(a) filling stations of only compressed natural gas
+      - when: { plot_use_category: cng_only_filling_station }
+        value: 300
+        lines: [1619, 1619]
+      # Sr. 3(b) with service bay
+      - when: { plot_use_category: petrol_station_with_service_bay }
+        value: 1100
+        lines: [1620, 1620]
+      # Sr. 5
+      - when: { plot_use_category: mangal_karyalaya_public_hall }
+        value: 1000
+        lines: [1622, 1622]
+      # Sr. 6
+      - when: { plot_use_category: industrial }
+        value: 300
+        lines: [1623, 1623]
+      # Sr. 4 is per seat (see next rule); uses not in Table No 10 have no minimum here
+      - when: { plot_use_category: [cinema_theatre_assembly_hall, not_listed] }
+        not_applicable: true
+    review:
+      status: needs_expert_review
+      notes: >-
+        Sr. 1 cell is garbled by OCR: "(i) 25 and above but less than 40 (ii)40 and above but less" with
+        the upper bound of (ii) lost, and the type-of-development column split across two lines
+        ("Row Row/semi-detached." then "Row/semi- detached/ detached"). Only the lower bounds are
+        encoded: row 25, semi-detached 40, detached 125 sq m - verify against the Gazette. Sr. 1 excludes
+        uses in Sr. 2-4. Sr. 4 cinema/assembly is "3 sq.m per seat including parking requirements" and
+        is a separate advisory. Minimum dimensions are a separate advisory. Reg. 26(1)(c): a layout or
+        sub-division must be submitted when land is 2000 sq m or more (not encoded). Notes 1-2 (FSI
+        imbalance after new DP road; erstwhile contiguous land split by a public road, minimum 2000 sq m
+        subplot) not modelled.
+
+  - id: dcpr.26.table10.min_plot_dimension
+    clause: Reg. 26(3), Table No 10, column 3
+    kind: advisory
+    unit: m
+    applies_to: { scope: site }
+    inputs: [plot_use_category]
+    statement: "The plot's minimum dimension (width) must be at least {value} {unit} for this use."
+    quote: "no dimension less than 9.0 m ... 21 with minimum width of 3.0 m"
+    cases:
+      - when: { plot_use_category: residential_commercial_detached }
+        value: 9.0
+        note: "no dimension less than 9.0 m"
+        lines: [1613, 1613]
+      - when: { plot_use_category: rehab_slum_reconstruction }
+        value: 3.0
+        note: "minimum width"
+        lines: [1614, 1614]
+      - when: { plot_use_category: petrol_station_without_service_bay }
+        value: 16.75
+        note: "one dimension not less than"
+        lines: [1619, 1619]
+      - when: { plot_use_category: petrol_station_with_service_bay }
+        value: 30.5
+        note: "one dimension not less than"
+        lines: [1620, 1620]
+      - when: { plot_use_category: industrial }
+        value: 15
+        note: "width not less than"
+        lines: [1623, 1623]
+    default: { when: {}, not_applicable: true }
+    review:
+      status: needs_expert_review
+      notes: >-
+        For petrol stations the text requires only ONE dimension to meet the value; for detached
+        residential/commercial plots NO dimension may be less than 9.0 m; for rehab plots and industrial
+        plots it is a minimum width. Whether the 16.75 m condition also binds CNG-only stations is not
+        clear from the text (not assumed). Row and semi-detached plots have no stated dimension.
+
+  - id: dcpr.26.table10.cinema_area_per_seat
+    clause: Reg. 26(3), Table No 10, Sr. 4
+    kind: advisory
+    unit: none
+    applies_to: { scope: site }
+    inputs: [plot_use_category]
+    statement: "A cinema, theatre or assembly hall needs at least {value} sq m of plot per seat, including parking."
+    quote: "Cinema theatre, assembly hall ... 3 sq.m perseatincluding parking requirements"
+    cases:
+      - when: { plot_use_category: cinema_theatre_assembly_hall }
+        value: 3
+        lines: [1621, 1621]
+    default: { when: {}, not_applicable: true }
+    review:
+      status: needs_expert_review
+      notes: >-
+        Per-seat rate, not an absolute area: multiply by the seat count. Kept as an advisory so plots
+        without seats are not asked for a seat count.

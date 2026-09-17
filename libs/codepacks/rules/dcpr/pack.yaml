@@ -1,0 +1,94 @@
+pack: dcpr
+title: Development Control & Promotion Regulations for Greater Mumbai, 2034 (DCPR 2034)
+authority: Municipal Corporation of Greater Mumbai (MCGM)
+jurisdiction: Greater Mumbai (excluding Manori-Gorai-Uttan Notified Area)
+version: "2034.2026-05"
+source:
+  document: docs/codes/DCPR-2034-clean.md
+  sha256: 5226c24f445b8be726504d35e88fbea84f4a332e8389d06ef8192a773745aaec
+  edition: Spaceage Consultants compilation updated to 12.09.2024, plus amendments annotated to 06.05.2026
+  disclaimer: >-
+    Machine-encoded from a compiled, non-authoritative text. Always verify against the official
+    Maharashtra Government Gazette notifications. Rules not marked 'verified' need planner review.
+inputs:
+  area_type:
+    description: Where the plot is in Greater Mumbai (Table 12 area classes)
+    enum: [island_city, suburbs, barc_m_ward, akse_marve_erangal_crz]
+    labels:
+      island_city: Island City
+      suburbs: Suburbs and Extended Suburbs
+      barc_m_ward: Area earmarked for BARC in M Ward
+      akse_marve_erangal_crz: Akse, Marve and CRZ-affected Erangal (P/North Ward), excluding gaothan
+  zone:
+    description: Land-use zone on the Proposed Land-use Plan (Reg. 34, Table A)
+    enum: [residential, commercial, industrial, sdz, poz, pwfdz, natural_area, green, ndz]
+  road_width_m:
+    description: Width of the widest existing/proposed public road the plot abuts, in metres
+    type: number
+  plot_area_m2:
+    description: Gross plot area in square metres
+    type: number
+  building_height_m:
+    description: Proposed building height in metres (for access and open-space rules)
+    type: number
+  building_type:
+    description: Building category for access rules
+    enum: [ordinary, high_rise, special_assembly]
+  use:
+    description: Principal occupancy
+    enum: [residential, commercial, mixed, industrial, educational, medical, assembly, mercantile, other]
+  access_length_m:
+    description: Length of the internal means of access (Reg. 23), measured from its origin to the next wider public street, in metres
+    type: number
+  area_served_m2:
+    description: Total plot area served by the internal means of access (Reg. 23 Table No 7), in square metres
+    type: number
+  pathway_length_m:
+    description: Length of the paved pathway from the farthest plot or building to the internal road or existing road (Reg. 24), in metres
+    type: number
+  plot_use_category:
+    description: Use and type of development for minimum plot size (Reg. 26 Table No 10)
+    enum: [residential_commercial_row, residential_commercial_semi_detached, residential_commercial_detached, rehab_slum_reconstruction, petrol_station_without_service_bay, petrol_station_with_service_bay, cng_only_filling_station, cinema_theatre_assembly_hall, mangal_karyalaya_public_hall, industrial, not_listed]
+    labels:
+      residential_commercial_row: Residential/commercial - row house
+      residential_commercial_semi_detached: Residential/commercial - semi-detached
+      residential_commercial_detached: Residential/commercial - detached
+      rehab_slum_reconstruction: Rehabilitation & resettlement / slum up-gradation / reconstruction scheme
+      petrol_station_without_service_bay: Petrol filling station without service bay
+      petrol_station_with_service_bay: Petrol filling station with service bay
+      cng_only_filling_station: Filling station for compressed natural gas only
+      cinema_theatre_assembly_hall: Cinema theatre / assembly hall
+      mangal_karyalaya_public_hall: Mangal karyalaya / public hall
+      industrial: Industrial
+      not_listed: Other use not listed in Table No 10
+  plot_width_m:
+    description: Average plot width (frontage direction), in metres (Reg. 41 Table A / Table 19, Reg. 44 narrow plots)
+    type: number
+  plot_depth_m:
+    description: Average plot depth (perpendicular to the frontage), in metres (Reg. 41 Table A / Table 19)
+    type: number
+  occupancy:
+    description: Occupancy for parking (Reg. 44, Table No 21); evaluate once per occupancy in mixed buildings
+    enum: [residential, star_hotel, hotel, lodging, eating_house, educational, assembly_fixed_seats, assembly_no_fixed_seats, office, mercantile, industrial, storage, hospital, government_hospital, cinema_theatre, shopping_small_shops, shopping_large_shops, stadium_club, data_centre, other]
+    labels:
+      star_hotel: Three-, four- or five-star hotel
+      hotel: Hotel (non-starred)
+      lodging: Lodging establishment
+      eating_house: Restaurant / eating house
+      assembly_fixed_seats: Assembly hall / auditorium with fixed seats
+      assembly_no_fixed_seats: Assembly hall without fixed seats
+      office: Government, semi-public or private office / business
+      mercantile: Market, departmental store, shops, IT park
+      hospital: Private hospital / medical institution
+      government_hospital: Government or municipal hospital / medical institution
+      cinema_theatre: Cinema or theatre
+      shopping_small_shops: Convenience shopping (not mercantile), shops each up to 20 sq m
+      shopping_large_shops: Convenience shopping (not mercantile), shops each over 20 sq m
+      stadium_club: Stadium or club
+      data_centre: Data centre
+  tenement_carpet_area_m2:
+    description: Carpet area of one tenement (flat) in square metres; evaluate once per tenement size band (Reg. 44)
+    type: number
+  reg33_redevelopment:
+    description: Is this a redevelopment under Reg. 33(5), 33(6), 33(7), 33(7)(A), 33(9), 33(9)(B), 33(10), 33(10)(A), 33(11), 33(15) or 33(20)(A)? (reduced residential parking)
+    type: boolean

@@ -1,0 +1,531 @@
+pack: dcpr
+regulation: "41"
+title: Open Spaces within Building Plots/Layout
+source:
+  document: docs/codes/DCPR-2034-clean.md
+  lines: [6688, 6907]
+rules:
+  # ---------------------------------------------------------------------------------------------
+  # 41(2)(i)(a) Table A - side & rear marginal open spaces, Residential and Commercial zones.
+  # Column 3 (small plots) and column 5 (large plots), "Light & ventilation" - the most demanding
+  # columns of Table A; dead-wall and glass-facade columns are encoded below as advisories.
+  # ---------------------------------------------------------------------------------------------
+  - id: dcpr.41.2.table_a.side_open_space
+    clause: Reg. 41(2)(i)(a), Table A, columns 3 and 5 (light & ventilation)
+    kind: setback_side
+    unit: m
+    applies_to: { scope: building }
+    inputs: [zone, use, building_height_m, plot_area_m2, plot_width_m, plot_depth_m]
+    statement: "Keep at least {value} m open on each side of the building (side marginal open space for a wall with windows)."
+    quote: "Side & rear marginal open space ... Plot up to 1000 sq. m or where average width/depth of plot is less than 20 m ... H/4 subject to maximum 12 m"
+    cases: &table_a_cases
+      # Industrial zone is governed by 41(2)(ii) (separate rule below).
+      - when: { zone: industrial }
+        not_applicable: true
+      # Row 1 - up to 32 m. Large plot (> 1000 sq m and average width and depth of 20 m or more): col 5.
+      - when: { zone: [residential, commercial], use: residential, building_height_m: { lte: 32 }, plot_area_m2: { gt: 1000 }, plot_width_m: { gte: 20 }, plot_depth_m: { gte: 20 } }
+        formula: { input: building_height_m, factor: 0.25, min_value: 3.6 }
+        lines: [6712, 6712]
+        note: "H/4, minimum 3.6 m (residential building)"
+      - when: { zone: [residential, commercial], use: [commercial, mercantile, mixed], building_height_m: { lte: 32 }, plot_area_m2: { gt: 1000 }, plot_width_m: { gte: 20 }, plot_depth_m: { gte: 20 } }
+        formula: { input: building_height_m, factor: 0.25, min_value: 4.5 }
+        lines: [6712, 6712]
+        note: "H/4, minimum 4.5 m (commercial building)"
+      # Row 1 - up to 32 m. Small plot (up to 1000 sq m, or average width/depth below 20 m): col 3.
+      - when: { zone: [residential, commercial], use: residential, building_height_m: { lte: 32 } }
+        formula: { input: building_height_m, factor: 0.2, min_value: 3.6 }
+        lines: [6712, 6712]
+        note: "H/5, minimum 3.6 m (residential building); source OCR reads 'H/S'"
+      - when: { zone: [residential, commercial], use: [commercial, mercantile, mixed], building_height_m: { lte: 32 } }
+        formula: { input: building_height_m, factor: 0.2, min_value: 4.5 }
+        lines: [6712, 6712]
+        note: "H/5, minimum 4.5 m (commercial building); source OCR reads 'H/S' and '4.S'"
+      # Row 2 - more than 32 m and up to 70 m.
+      - when: { zone: [residential, commercial], building_height_m: { gt: 32, lte: 70 }, plot_area_m2: { gt: 1000 }, plot_width_m: { gte: 20 }, plot_depth_m: { gte: 20 } }
+        formula: { input: building_height_m, factor: 0.25, max_value: 12 }
+        lines: [6713, 6713]
+        note: "H/4 subject to maximum 12 m"
+      - when: { zone: [residential, commercial], building_height_m: { gt: 32, lte: 70 } }
+        formula: { input: building_height_m, factor: 0.2, max_value: 12 }
+        lines: [6713, 6713]
+        note: "H/5 subject to maximum 12 m; source OCR reads 'H/S'"
+      # Row 3 - more than 70 m and up to 120 m: large plots only (small-plot cells are blank -> unmatched).
+      - when: { zone: [residential, commercial], building_height_m: { gt: 70, lte: 120 }, plot_area_m2: { gt: 1000 }, plot_width_m: { gte: 20 }, plot_depth_m: { gte: 20 } }
+        formula: { input: building_height_m, factor: 0.25, max_value: 16 }
+        lines: [6714, 6714]
+        note: "H/4 or 16 m max."
+      # Row 4 - more than 120 m: large plots only.
+      - when: { zone: [residential, commercial], building_height_m: { gt: 120 }, plot_area_m2: { gt: 1000 }, plot_width_m: { gte: 20 }, plot_depth_m: { gte: 20 } }
+        value: 20
+        lines: [6715, 6715]
+    review:
+      status: needs_expert_review
+      notes: >-
+        OCR: 'H/S' is read as H/5 and '4.S' as 4.5 (no clean 'H/5' occurs anywhere in the source);
+        verify against the Gazette. Row 1 'Min 3.6 ... subject to H/5' is encoded as max(minimum, H/5)
+        (or H/4 for large plots). A plot counts as 'large' only if area > 1000 sq m AND average width
+        and depth are both 20 m or more; a dimension of exactly 20 m is not covered by either column
+        and is treated as large (larger setback, conservative). 'Commercial building' minimum (4.5 m)
+        is also applied to mercantile and mixed-use buildings (assumption); other uses up to 32 m
+        (educational, medical, assembly, industrial, other) return no match for row 1 - see 41(6).
+        Table A has no values for small plots above 70 m: those return no match (do not build).
+        Uses the light-and-ventilation columns (strictest); dead-wall and glass-facade relaxations are
+        separate advisories. Not modelled: 41(1)(a) separate open spaces per wing and the higher-wing
+        proviso; open spaces must relate to the height needed to consume full FSI; step-backs and
+        tower-like structures 41(2)(b)/(c); fire-safety open spaces under Reg. 47(1) for high-rise
+        buildings (41(6)(c)); rehab/composite buildings under 41(5); Commissioner's power to permit
+        smaller step-backs. Tables 17 and 19 relaxations are advisories.
+
+  - id: dcpr.41.2.table_a.rear_open_space
+    clause: Reg. 41(2)(i)(a), Table A, columns 3 and 5 (light & ventilation)
+    kind: setback_rear
+    unit: m
+    applies_to: { scope: building }
+    inputs: [zone, use, building_height_m, plot_area_m2, plot_width_m, plot_depth_m]
+    statement: "Keep at least {value} m open at the rear of the building (rear marginal open space for a wall with windows)."
+    quote: "Side & rear marginal open space ... Plot size more than 1000 sqm and average width/ depth of plot more 20 m ... H/4 or 16m Max."
+    cases: *table_a_cases
+    review:
+      status: needs_expert_review
+      notes: >-
+        Same table and same assumptions as dcpr.41.2.table_a.side_open_space (H/S read as H/5, 4.S as
+        4.5, exactly-20 m plots treated as large, mixed/mercantile use commercial minimum, small plots
+        above 70 m unmatched). Narrow-plot rear relaxations (Table 19) are advisories.
+
+  - id: dcpr.41.2.table_a.dead_wall_open_space
+    clause: Reg. 41(2)(i)(a), Table A, columns 4 and 6 (dead wall)
+    kind: advisory
+    unit: m
+    applies_to: { scope: building }
+    inputs: [zone, building_height_m, plot_area_m2, plot_width_m, plot_depth_m]
+    statement: "Where a side or rear wall is a dead wall (no windows), that open space may be reduced to {value} m."
+    quote: "Dead wall ... 3.6 m"
+    cases:
+      - when: { zone: industrial }
+        not_applicable: true
+      - when: { zone: [residential, commercial], building_height_m: { lte: 32 } }
+        value: 3.6
+        lines: [6712, 6712]
+      - when: { zone: [residential, commercial], building_height_m: { gt: 32, lte: 70 } }
+        value: 6
+        lines: [6713, 6713]
+      - when: { zone: [residential, commercial], building_height_m: { gt: 70, lte: 120 }, plot_area_m2: { gt: 1000 }, plot_width_m: { gte: 20 }, plot_depth_m: { gte: 20 } }
+        value: 9
+        lines: [6714, 6714]
+      - when: { zone: [residential, commercial], building_height_m: { gt: 120 }, plot_area_m2: { gt: 1000 }, plot_width_m: { gte: 20 }, plot_depth_m: { gte: 20 } }
+        value: 9
+        lines: [6715, 6715]
+    review:
+      status: needs_expert_review
+      notes: >-
+        Note (i) to Table A: a glass facade without a dead wall inside it counts as a light-and-ventilation
+        side. Small plots above 70 m have no Table A values (unmatched). Fire-safety open spaces (Reg. 47)
+        may still require more.
+
+  - id: dcpr.41.2.table_a.glass_facade_open_space
+    clause: Reg. 41(2)(i)(a), Table A, columns 7 and 8
+    kind: advisory
+    unit: m
+    applies_to: { scope: building }
+    inputs: [zone, use, building_height_m, plot_area_m2, plot_width_m, plot_depth_m]
+    statement: "For a non-residential building with artificial light and mechanical ventilation (e.g. glass facade), side and rear open spaces may be {value} m."
+    quote: "Non- Residential building deriving Artificial Light and Mechanical Ventilation and external wall built with Glassfacade ... H/S subject to maximum 4.5m"
+    cases:
+      - when: { zone: industrial }
+        not_applicable: true
+      - when: { use: residential }
+        not_applicable: true
+      - when: { zone: [residential, commercial], building_height_m: { lte: 32 }, plot_area_m2: { gt: 1000 }, plot_width_m: { gte: 20 }, plot_depth_m: { gte: 20 } }
+        formula: { input: building_height_m, factor: 0.25, max_value: 4.5 }
+        lines: [6712, 6712]
+      - when: { zone: [residential, commercial], building_height_m: { lte: 32 } }
+        formula: { input: building_height_m, factor: 0.2, max_value: 4.5 }
+        lines: [6712, 6712]
+      - when: { zone: [residential, commercial], building_height_m: { gt: 32, lte: 70 } }
+        formula: { input: building_height_m, factor: 0.25, max_value: 9 }
+        lines: [6713, 6713]
+      - when: { zone: [residential, commercial], building_height_m: { gt: 70, lte: 120 } }
+        value: 9
+        lines: [6714, 6714]
+    review:
+      status: needs_expert_review
+      notes: >-
+        Column 7 small plots up to 32 m read 'H/S' (taken as H/5). No minimum is printed for this column.
+        Above 70 m the value is '9 m or requirements of CFO whichever is higher' - CFO requirement not
+        modelled. Above 120 m, column 8 is garbled ('(1)') so nothing is encoded (unmatched). Note (ii):
+        residential buildings may use glass facade only where the portion does not derive light and
+        ventilation. Mixed-use buildings are not excluded here; confirm applicability.
+
+  # ---------------------------------------------------------------------------------------------
+  # 41(2)(ii) Industrial zone
+  # ---------------------------------------------------------------------------------------------
+  - id: dcpr.41.2ii.industrial_side_open_space
+    clause: Reg. 41(2)(ii)(a)-(b)
+    kind: setback_side
+    unit: m
+    applies_to: { scope: building }
+    inputs: [zone, building_height_m]
+    statement: "In the industrial zone keep at least {value} m open on each side of every building."
+    quote: "BUildings upto 4 storeys or 16 m in height - The minimum width of the open space around each building shall be 6 m ... increased by at least 0.25 m for every 1 m of height"
+    cases:
+      - when: { zone: industrial, building_height_m: { lte: 16 } }
+        value: 6
+        lines: [6743, 6743]
+      - when: { zone: industrial, building_height_m: { gt: 16 } }
+        formula: { input: building_height_m, factor: 0.25, offset: 2, min_value: 6 }
+        lines: [6744, 6744]
+        note: "6 m + 0.25 m per metre above 16 m"
+    default: { when: {}, not_applicable: true }
+    review:
+      status: needs_expert_review
+      notes: >-
+        '0.25 m for every 1 m of height or part thereof' is modelled linearly (6 + 0.25 x (H - 16)); rounding
+        each part-metre up can add up to 0.25 m. The '4 storeys' alternative threshold is not modelled
+        (height only). Proviso: no increase needed where only storerooms and stairways derive light and
+        ventilation from the open space. Narrow industrial plots (Table 20) not encoded.
+
+  - id: dcpr.41.2ii.industrial_rear_open_space
+    clause: Reg. 41(2)(ii)(a)-(b)
+    kind: setback_rear
+    unit: m
+    applies_to: { scope: building }
+    inputs: [zone, building_height_m]
+    statement: "In the industrial zone keep at least {value} m open at the rear of every building."
+    quote: "The minimum width of the open space around each building shall be 6 m ... above 4 storeys or 16 m"
+    cases:
+      - when: { zone: industrial, building_height_m: { lte: 16 } }
+        value: 6
+        lines: [6743, 6743]
+      - when: { zone: industrial, building_height_m: { gt: 16 } }
+        formula: { input: building_height_m, factor: 0.25, offset: 2, min_value: 6 }
+        lines: [6744, 6744]
+    default: { when: {}, not_applicable: true }
+    review:
+      status: needs_expert_review
+      notes: >-
+        Same assumptions as dcpr.41.2ii.industrial_side_open_space. The front margin is exempt from the
+        height-based increase (proviso (i)) - front set-back comes from Table 18 A.
+
+  # ---------------------------------------------------------------------------------------------
+  # 41(4) Table No 18 A - front set-back
+  # ---------------------------------------------------------------------------------------------
+  - id: dcpr.41.4.table18a.front_setback
+    clause: Reg. 41(4), Table No 18, Part A
+    kind: setback_front
+    unit: m
+    applies_to: { scope: site }
+    inputs: [area_type, zone, road_width_m, building_height_m]
+    statement: "Set the building back at least {value} m from the street line / front plot boundary."
+    quote: "Front set-back from Street Line/Plot Boundary (in meters) ... On express highways or roads wider than 52 m ... For highrise buildings front marginal distance shall be as per Regulation No. 43"
+    cases:
+      # High-rise (> 32 m, Reg. 2 definition): front margin per Reg. 43 (not this table).
+      - when: { building_height_m: { gt: 32 } }
+        not_applicable: true
+      - when: { zone: [residential, commercial], road_width_m: { gt: 52 } }
+        value: 6.0
+        lines: [6777, 6777]
+      - when: { zone: industrial, road_width_m: { gt: 52 } }
+        value: 22.5
+        lines: [6777, 6777]
+      - when: { area_type: island_city, zone: residential }
+        value: 3.0
+        lines: [6779, 6779]
+      - when: { area_type: island_city, zone: commercial }
+        value: 4.5
+        lines: [6779, 6779]
+      - when: { area_type: [suburbs, barc_m_ward, akse_marve_erangal_crz], zone: [residential, commercial] }
+        value: 4.5
+        lines: [6780, 6780]
+    review:
+      status: needs_expert_review
+      notes: >-
+        Row 2 ('Areas located in - island city / - elsewhere') is read as plots abutting ordinary roads
+        (not wider than 52 m); row 3 ('Away from road' 4.5/4.5/4.5 and 4.5/4.5/6.0) is not modelled because
+        its meaning is unclear in this text. 'Express highways' are not detected (road width only).
+        Industrial zone on ordinary roads is '**' with no footnote in the text: returns no match.
+        Not modelled: row 4 gaothan/koliwada/adiwasi pada plots below 250 sq m in suburbs (NIL / 1 m /
+        1.5 m by street width), row 5 listed island-city roads (list not present in the source), and the
+        Commissioner's power to amend that list. Buildings above 32 m are skipped here because the NOTE
+        sends high-rise front margins to Reg. 43 (encode/verify there). Front set-back is measured from
+        the road-widening line where a DP widening applies (41(1)(b)). Reg. 41(6)(a)/(b) uses need 6 m / 12 m.
+
+  # ---------------------------------------------------------------------------------------------
+  # 41(6)(a) special uses - 6 m all round
+  # ---------------------------------------------------------------------------------------------
+  - id: dcpr.41.6a.special_use_front_open_space
+    clause: Reg. 41(6)(a)
+    kind: setback_front
+    unit: m
+    applies_to: { scope: site }
+    inputs: [use]
+    statement: "Schools, hospitals and assembly buildings must leave at least {value} m open from the front plot boundary."
+    quote: "Educational buildings, hospitals ... assembly buildings ... A minimum space 6 m wide shall be left open on all sides from the boundaries of the plot."
+    cases: &special_use_cases
+      - when: { use: [educational, medical, assembly] }
+        value: 6
+        lines: [6832, 6832]
+    default: { when: {}, not_applicable: true }
+    review:
+      status: needs_expert_review
+      notes: &special_use_notes >-
+        Applied to use educational, medical and assembly. Assumptions: every 'medical' occupancy is treated
+        like a hospital/maternity home (clinics may not be covered); markets, stadia, mangal karyalaya,
+        petrol filling and service stations, houses of correction are not separately identifiable from the
+        'use' input (mercantile is NOT mapped) - check manually. Cinemas/theatres (41(6)(b): 12 m front,
+        6 m side and rear) are not modelled. For high-rise and special buildings Reg. 47(1) also applies
+        (41(6)(c)); the 6 m is kept as a floor at all heights, and Table A may require more.
+
+  - id: dcpr.41.6a.special_use_side_open_space
+    clause: Reg. 41(6)(a)
+    kind: setback_side
+    unit: m
+    applies_to: { scope: site }
+    inputs: [use]
+    statement: "Schools, hospitals and assembly buildings must leave at least {value} m open along each side boundary."
+    quote: "A minimum space 6 m wide shall be left open on all sides from the boundaries of the plot."
+    cases: *special_use_cases
+    default: { when: {}, not_applicable: true }
+    review:
+      status: needs_expert_review
+      notes: *special_use_notes
+
+  - id: dcpr.41.6a.special_use_rear_open_space
+    clause: Reg. 41(6)(a)
+    kind: setback_rear
+    unit: m
+    applies_to: { scope: site }
+    inputs: [use]
+    statement: "Schools, hospitals and assembly buildings must leave at least {value} m open along the rear boundary."
+    quote: "A minimum space 6 m wide shall be left open on all sides from the boundaries of the plot."
+    cases: *special_use_cases
+    default: { when: {}, not_applicable: true }
+    review:
+      status: needs_expert_review
+      notes: *special_use_notes
+
+  # ---------------------------------------------------------------------------------------------
+  # 41(4) Table No 18 B - segregating distances in industrial zones (advisory: measured from the
+  # zonal / plot boundary, not a plain front/side/rear margin)
+  # ---------------------------------------------------------------------------------------------
+  - id: dcpr.41.4.table18b.industrial_segregating_distance
+    clause: Reg. 41(4), Table No 18, Part B
+    kind: advisory
+    unit: m
+    applies_to: { scope: site }
+    inputs: [area_type, zone, use, building_height_m]
+    statement: "In the industrial zone keep a segregating distance of at least {value} m from the zone / plot boundary."
+    quote: "Segregating distance from Zonal/plot Boundary in Industrial Zones ... For heights, more than 32 rn, 6.00 plus 0.25 m for every meter or part thereof"
+    cases:
+      - when: { zone: { ne: industrial } }
+        not_applicable: true
+      - when: { area_type: island_city, use: industrial }
+        value: 6
+        lines: [6803, 6803]
+      - when: { area_type: island_city, use: residential }
+        value: 9
+        lines: [6804, 6804]
+      - when: { area_type: island_city, use: [commercial, mercantile, educational, medical, assembly, other], building_height_m: { lte: 32 } }
+        value: 6.00
+        lines: [6805, 6805]
+      - when: { area_type: island_city, use: [commercial, mercantile, educational, medical, assembly, other], building_height_m: { gt: 32 } }
+        formula: { input: building_height_m, factor: 0.25, offset: -2, min_value: 6 }
+        lines: [6805, 6805]
+      - when: { area_type: [suburbs, barc_m_ward, akse_marve_erangal_crz], use: residential }
+        value: 9
+        lines: [6810, 6810]
+      - when: { area_type: [suburbs, barc_m_ward, akse_marve_erangal_crz], use: [commercial, mercantile, educational, medical, assembly, other], building_height_m: { lte: 32 } }
+        value: 6
+        lines: [6811, 6811]
+      - when: { area_type: [suburbs, barc_m_ward, akse_marve_erangal_crz], use: [commercial, mercantile, educational, medical, assembly, other], building_height_m: { gt: 32 } }
+        formula: { input: building_height_m, factor: 0.25, offset: -2, min_value: 6 }
+        lines: [6811, 6811]
+    review:
+      status: needs_expert_review
+      notes: >-
+        Suburbs row 4 (industrial building) is garbled - it has a condition '(a) If zone boundary coincides
+        with ... permanent public open space' with no (b) - so industrial buildings in the suburbs return no
+        match. Row 5 reads 'hazardous building 9 m & 52.50 m (For obnoxious or hazardous industries adjacent
+        to residential development)'; 9 m is taken as the normal value and the 52.5 m / 22.5 m hazardous
+        distances are not modelled (no hazard input). 'Every meter or part thereof' is modelled linearly.
+        Mixed use returns no match. Explanation (i): distance measured from the opposite edge of an abutting
+        road/nalla; (ii) not insisted where the adjoining plot is already converted; (iii) plant at least
+        5 trees per 100 sq m of the segregating area for residential/non-industrial development.
+
+  # ---------------------------------------------------------------------------------------------
+  # 41(3) Table No 17 - relaxation for small, height-restricted plots (advisory)
+  # ---------------------------------------------------------------------------------------------
+  - id: dcpr.41.3.table17.front_open_space_relaxation
+    clause: Reg. 41(3)(a), Table No 17, column 4 (Front)
+    kind: advisory
+    unit: m
+    applies_to: { scope: site }
+    inputs: [zone, plot_area_m2]
+    statement: "If the building is limited to ground + 1 floor (or stilt + 2 floors), the front open space may be relaxed to {value} m."
+    quote: "if the number of storeys are restricted to Ground and one upper floor or Stilt and two upper floors ... Provisions in Open Spacesfor Plots in Residential and Commercial Zones"
+    cases:
+      - when: { zone: [residential, commercial], plot_area_m2: { gte: 21, lt: 30 } }
+        value: 0.75
+        lines: [6757, 6757]
+      - when: { zone: [residential, commercial], plot_area_m2: { gte: 30, lt: 40 } }
+        value: 0.75
+        lines: [6758, 6758]
+      - when: { zone: [residential, commercial], plot_area_m2: { gte: 40, lt: 60 } }
+        value: 1.00
+        lines: [6759, 6759]
+      - when: { zone: [residential, commercial], plot_area_m2: { gte: 60, lt: 125 } }
+        value: 1.5
+        lines: [6760, 6760]
+      - when: { zone: [residential, commercial], plot_area_m2: { gte: 125, lt: 250 } }
+        value: 3.0
+        lines: [6761, 6761]
+    default: { when: {}, not_applicable: true }
+    review:
+      status: needs_expert_review
+      notes: &table17_notes >-
+        Optional relaxation ('may be relaxed') of 41(2), only when storeys are limited to G+1 or stilt+2
+        (storey count not checked). Column 3 type of development (row / semi-detached / detached) is not
+        checked. Explanation (ii): plots below 60 sq m need no front open space if the access is at least
+        3 m wide. (iii) row-housing blocks max 45 m long, 1.5 m between blocks. (iv) rear open space at
+        least 3 m where plots abut an amenity open space with no exclusive access. 41(3)(b) gaothan
+        redevelopment (75% coverage, 4 storeys / 14 m) not modelled.
+
+  - id: dcpr.41.3.table17.rear_open_space_relaxation
+    clause: Reg. 41(3)(a), Table No 17, column 4 (Rear)
+    kind: advisory
+    unit: m
+    applies_to: { scope: site }
+    inputs: [zone, plot_area_m2]
+    statement: "If the building is limited to ground + 1 floor (or stilt + 2 floors), the rear open space may be relaxed to {value} m."
+    quote: "Minimum open spaces (in meters) ... Front ... Rear ... Side"
+    cases:
+      - when: { zone: [residential, commercial], plot_area_m2: { gte: 21, lt: 30 } }
+        value: 1.5
+        lines: [6757, 6757]
+      - when: { zone: [residential, commercial], plot_area_m2: { gte: 30, lt: 40 } }
+        value: 2.25
+        lines: [6758, 6758]
+      - when: { zone: [residential, commercial], plot_area_m2: { gte: 40, lt: 60 } }
+        value: 2.25
+        lines: [6759, 6759]
+      - when: { zone: [residential, commercial], plot_area_m2: { gte: 60, lt: 125 } }
+        value: 3.0
+        lines: [6760, 6760]
+      - when: { zone: [residential, commercial], plot_area_m2: { gte: 125, lt: 250 } }
+        value: 3.0
+        lines: [6761, 6761]
+    default: { when: {}, not_applicable: true }
+    review:
+      status: needs_expert_review
+      notes: *table17_notes
+
+  - id: dcpr.41.3.table17.side_open_space_relaxation
+    clause: Reg. 41(3)(a), Table No 17, column 4 (Side)
+    kind: advisory
+    unit: m
+    applies_to: { scope: site }
+    inputs: [zone, plot_area_m2]
+    statement: "If the building is limited to ground + 1 floor (or stilt + 2 floors), side open spaces (semi-detached / detached only) may be relaxed to {value} m."
+    quote: "Such side open space will not be required for row housing but will be required for semi-detached structure"
+    cases:
+      - when: { zone: [residential, commercial], plot_area_m2: { gte: 40, lt: 60 } }
+        value: 1.0
+        lines: [6759, 6759]
+      - when: { zone: [residential, commercial], plot_area_m2: { gte: 60, lt: 125 } }
+        value: 1.0
+        lines: [6760, 6760]
+      - when: { zone: [residential, commercial], plot_area_m2: { gte: 125, lt: 250 } }
+        value: 1.5
+        lines: [6761, 6761]
+    default: { when: {}, not_applicable: true }
+    review:
+      status: needs_expert_review
+      notes: >-
+        Plots of 21-40 sq m are row housing only (side cell blank): no side value. Explanation (i): side open
+        space not required for row housing; it must not be the main source of light and ventilation for
+        habitable rooms. Same storey-limit condition as the front/rear relaxations.
+
+  # ---------------------------------------------------------------------------------------------
+  # 41(7)(a) Table No 19 - narrow plots in residential and commercial zones (advisory)
+  # ---------------------------------------------------------------------------------------------
+  - id: dcpr.41.7.table19.front_open_space_relaxation
+    clause: Reg. 41(7)(a), Table No 19, Sr. 3 and 6
+    kind: advisory
+    unit: m
+    applies_to: { scope: site }
+    inputs: [zone, plot_width_m, plot_depth_m]
+    statement: "Narrow plot: the front open space may be reduced to {value} m (with limits on building size and height - see notes)."
+    quote: "Narrow plots in residential and commercial zones, viz those less than 15 m wide or deep ... Front open space may be reduced to 3 m"
+    cases:
+      - when: { zone: [residential, commercial], plot_width_m: { lt: 9 } }
+        value: 1.5
+        lines: [6858, 6858]
+        note: "Only ground floor or stilt + one structure"
+      - when: { zone: [residential, commercial], plot_depth_m: { lt: 9 } }
+        value: 1.5
+        lines: [6858, 6858]
+      - when: { zone: [residential, commercial], plot_depth_m: { gt: 9, lt: 11.5 } }
+        value: 3
+        lines: [6855, 6855]
+    default: { when: {}, not_applicable: true }
+    review:
+      status: needs_expert_review
+      notes: &table19_notes >-
+        Optional relaxations with restrictions not checked by this rule: Sr. 1-2 no room except store room
+        and staircase may take light/ventilation from the reduced space; Sr. 3-5 building depth/width max
+        5.5 m and height max 5 storeys or 15 m; Sr. 6 ground floor or stilt + one only. Sr. 5 semi-detached
+        pairs not modelled. Explanation: no building dimension in a narrow plot may exceed 30 m; not for
+        MHADA/Slum Act redevelopment; Commissioner may prescribe building lines where most plots are below
+        11.5 m; plot size is taken after deducting land handed to MCGM. Boundary values exactly 9 m or
+        11.5 m fall in no row of the text and get the next less-relaxed value (or none).
+
+  - id: dcpr.41.7.table19.rear_open_space_relaxation
+    clause: Reg. 41(7)(a), Table No 19, Sr. 1, 3 and 6
+    kind: advisory
+    unit: m
+    applies_to: { scope: site }
+    inputs: [zone, plot_width_m, plot_depth_m]
+    statement: "Narrow plot: the rear open space may be reduced to {value} m (with limits on building size and height - see notes)."
+    quote: "Depth less than 15 m ... Rear open space may be reduced to 3m ... rear open space reduced to 1.8 m"
+    cases:
+      - when: { zone: [residential, commercial], plot_width_m: { lt: 9 } }
+        value: 1.5
+        lines: [6858, 6858]
+      - when: { zone: [residential, commercial], plot_depth_m: { lt: 9 } }
+        value: 1.5
+        lines: [6858, 6858]
+      - when: { zone: [residential, commercial], plot_depth_m: { gt: 9, lt: 11.5 } }
+        value: 1.8
+        lines: [6855, 6855]
+      - when: { zone: [residential, commercial], plot_depth_m: { lt: 15 } }
+        value: 3
+        lines: [6853, 6853]
+    default: { when: {}, not_applicable: true }
+    review:
+      status: needs_expert_review
+      notes: *table19_notes
+
+  - id: dcpr.41.7.table19.side_open_space_relaxation
+    clause: Reg. 41(7)(a), Table No 19, Sr. 2, 4 and 6
+    kind: advisory
+    unit: m
+    applies_to: { scope: site }
+    inputs: [zone, plot_width_m, plot_depth_m]
+    statement: "Narrow plot: a side open space may be reduced to {value} m (for widths of 9-11.5 m only one side; the other side 3 m - see notes)."
+    quote: "Width lessthan 15 m but more than 11.5 m ... Side open space may be reduced to 3m ... the other side open space may be reduced to 1.8 m"
+    cases:
+      - when: { zone: [residential, commercial], plot_width_m: { lt: 9 } }
+        value: 1.5
+        lines: [6858, 6858]
+      - when: { zone: [residential, commercial], plot_depth_m: { lt: 9 } }
+        value: 1.5
+        lines: [6858, 6858]
+      - when: { zone: [residential, commercial], plot_width_m: { gt: 9, lt: 11.5 } }
+        value: 1.8
+        lines: [6856, 6856]
+      - when: { zone: [residential, commercial], plot_width_m: { gt: 11.5, lt: 15 } }
+        value: 3
+        lines: [6854, 6854]
+    default: { when: {}, not_applicable: true }
+    review:
+      status: needs_expert_review
+      notes: *table19_notes

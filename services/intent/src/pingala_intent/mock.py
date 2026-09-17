@@ -18,7 +18,7 @@ from __future__ import annotations
 
 import copy
 import re
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable, Mapping
 from dataclasses import dataclass
 from typing import Any
 
@@ -304,7 +304,9 @@ def affected_stages(patch: list[dict[str, Any]]) -> list[int]:
 # Explanations
 
 
-def explain(intent: dict[str, Any], path: str) -> dict[str, Any]:
+def explain(
+    intent: dict[str, Any], path: str, names: Mapping[str, str] | None = None
+) -> dict[str, Any]:
     pointer = path[: -len("/value")] if path.endswith("/value") else path
     try:
         node = resolve(intent, pointer)
@@ -326,7 +328,7 @@ def explain(intent: dict[str, Any], path: str) -> dict[str, Any]:
     source = provenance["source"]
     if source == "precedent":
         parts = [
-            f"{SAMPLE_NAMES.get(ref['sample_id'], 'a library precedent')} "
+            f"{(names or SAMPLE_NAMES).get(ref['sample_id'], 'a library precedent')} "
             f"({round(ref['weight'] * 100)}%)"
             for ref in provenance["precedent_refs"]
         ]
@@ -366,8 +368,39 @@ def _require_valid(intent: dict[str, Any]) -> None:
         )
 
 
+Interpreter = Callable[[CreateIntentRequest], Awaitable[dict[str, Any]]]
+
+
+async def mock_interpret(body: CreateIntentRequest) -> dict[str, Any]:
+    intent = design_intent("mock", status="awaiting_review")
+    intent.update(
+        id=new_id(),
+        project_id=body.project_id
+        or (body.site_context or {}).get("project_id")
+        or fid("project:demo"),
+        brief_id=body.brief_id,
+        site_context_id=body.site_context_id,
+    )
+    for conflict in intent["conflicts"]:
+        conflict["id"] = fid(f"conflict:{intent['id']}:{conflict['id']}")
+    intent["assumptions"] += interpret_brief(intent, body.brief_text or "")
+    apply_limits(intent, body.user_limits, body.site_context, body.actor_user_id)
+    return intent
+
+
 def create_app() -> FastAPI:
-    app = create_service_app("intent", mock=True)
+    return build_app(mock=True, interpret=mock_interpret)
+
+
+def build_app(
+    *,
+    mock: bool,
+    interpret: Interpreter,
+    names: Mapping[str, str] | None = None,
+    description: str = "",
+) -> FastAPI:
+    """M5 routes shared by the mock and the real service; only brief interpretation differs."""
+    app = create_service_app("intent", mock=mock, description=description)
     intents: dict[str, dict[str, Any]] = {}
 
     def get(intent_id: str) -> dict[str, Any]:
@@ -378,19 +411,7 @@ def create_app() -> FastAPI:
 
     @app.post("/intents", status_code=201)
     async def create_intent(body: CreateIntentRequest, request: Request) -> JSONResponse:
-        intent = design_intent("mock", status="awaiting_review")
-        intent.update(
-            id=new_id(),
-            project_id=body.project_id
-            or (body.site_context or {}).get("project_id")
-            or fid("project:demo"),
-            brief_id=body.brief_id,
-            site_context_id=body.site_context_id,
-        )
-        for conflict in intent["conflicts"]:
-            conflict["id"] = fid(f"conflict:{intent['id']}:{conflict['id']}")
-        intent["assumptions"] += interpret_brief(intent, body.brief_text or "")
-        apply_limits(intent, body.user_limits, body.site_context, body.actor_user_id)
+        intent = await interpret(body)
         _require_valid(intent)
         intents[intent["id"]] = intent
         return respond(request, "DesignIntent", intent, status_code=201)
@@ -455,9 +476,9 @@ def create_app() -> FastAPI:
     async def explain_intent(
         intent_id: str, path: str = Query(min_length=1, pattern="^/")
     ) -> dict[str, Any]:
-        return explain(get(intent_id), path)
+        return explain(get(intent_id), path, names)
 
     return app
 
 
-__all__ = ["create_app"]
+__all__ = ["CreateIntentRequest", "build_app", "create_app"]

@@ -1,0 +1,323 @@
+pack: dcpr
+regulation: "31"
+title: Exemption from FSI / Fungible Compensatory Area
+source:
+  document: docs/codes/DCPR-2034-clean.md
+  lines: [1884, 2041]
+rules:
+  # ---------------------------------------------------------------------------------------------
+  # 31(3) Fungible Compensatory Area
+  # ---------------------------------------------------------------------------------------------
+  - id: dcpr.31.3.fungible_compensatory_area_max
+    clause: Reg. 31(3)
+    kind: advisory
+    unit: none
+    applies_to: { scope: site }
+    inputs: [use]
+    statement: "With the Commissioner's special permission, up to {value}% extra built-up area (fungible compensatory area) may be added over the permissible FSI, on payment of premium."
+    quote: "the Commissioner may, by special permission, permit fungible compensatory area, not exceeding 35%for residential! Industrial/Commercial development, over and above admissible FSI/BUA"
+    cases:
+      - when: { use: [residential, commercial, mercantile, mixed, industrial] }
+        value: 35
+        lines: [2000, 2000]
+    review:
+      status: needs_expert_review
+      notes: >-
+        Discretionary ('may, by special permission'); usable as regular FSI (Explanatory Note (iii)).
+        mercantile and mixed use are treated as commercial (assumption). Other uses (educational, medical,
+        assembly, other) return no match: 31(3) provisos grant fungible area under Reg. 33(2) / 33(3) with
+        premium rebates, so check case by case. Premium-free fungible area on rehab / AH / existing BUA under
+        Reg. 33(5), 33(6), 33(7), 33(7)(A), 33(7)(B), 33(8), 33(9), 33(9)(A), 33(9)(B), 33(10), 33(10)(A),
+        33(15), 33(20) is not modelled; rehab fungible area cannot be used for free-sale. Applies only to
+        buildings to be constructed or reconstructed. Explanatory Notes (i)-(ii) on buildings with IOD/IOA or
+        partial CC are not modelled.
+
+  - id: dcpr.31.3.fungible_premium_rate
+    clause: Reg. 31(3)
+    kind: advisory
+    unit: none
+    applies_to: { scope: site }
+    inputs: [use]
+    statement: "Premium for fungible compensatory area is {value}% of the Ready Reckoner (ASR) land rate for FSI 1."
+    quote: "by charging a premium at the rate of 50% for Residential and 60% for Industrial and Commercial development of ASR"
+    cases:
+      - when: { use: residential }
+        value: 50
+        lines: [2000, 2000]
+      - when: { use: [commercial, mercantile, industrial] }
+        value: 60
+        lines: [2000, 2000]
+    review:
+      status: needs_expert_review
+      notes: >-
+        Mixed use returns no match (rate for mixed development not stated - likely apportioned by use).
+        Premium shared MCGM 50% / State Govt. 30% / MSRDC 20%. Reg. 33(2) (excluding private medical under
+        33(2)(A)) gets 50% rebate; 33(3), 33(15) and several rehab cases are premium-free. 'ASR (for FSI I}' is
+        OCR of 'ASR (for FSI 1)'.
+
+  - id: dcpr.31.3.open_space_deficiency_premium
+    clause: Reg. 31(3), Note (c)
+    kind: advisory
+    unit: none
+    applies_to: { scope: site }
+    inputs: []
+    statement: "An open-space shortfall caused by using fungible compensatory area can be condoned for a premium of {value}% of the normal premium."
+    quote: "The deficiency in open space created due to utilization of fungible compensatory area shall be condoned by charging premium at 25% of normal premium."
+    cases:
+      - when: {}
+        value: 25
+        lines: [2040, 2040]
+    review:
+      status: needs_expert_review
+      notes: >-
+        This means Reg. 41 open spaces may legally fall short when fungible area is used - the open-space hard
+        constraints do not model this condonation; flag it as a possible trade-off, never apply silently.
+
+  # ---------------------------------------------------------------------------------------------
+  # 31(1) Exemptions from FSI (quantitative, design-relevant items only)
+  # ---------------------------------------------------------------------------------------------
+  - id: dcpr.31.1.xvii.fitness_centre_free_share
+    clause: Reg. 31(1)(xvii) read with Reg. 37(28)(ii) as amended 06.05.2026
+    kind: advisory
+    unit: none
+    applies_to: { scope: building, use: residential }
+    inputs: [use]
+    statement: "A Yogalaya / fitness centre for the housing society is free of FSI up to {value}% of the building's total built-up area."
+    quote: "Area of one fitness centre /Yogalaya for a Co-Op. Housing Society or Apartment Owners Association as provided in sub-regulation 37(28)"
+    cases:
+      - when: { use: [residential, mixed] }
+        value: 4
+        lines: [6403, 6405]
+    default: { when: {}, not_applicable: true }
+    review:
+      status: needs_expert_review
+      notes: &fitness_notes >-
+        The 4% figure and 30 sq m minimum come from Reg. 37(28)(ii) and the inline annotation of the UDD
+        notification dt. 06.05.2026 (source lines 6403-6405), which 31(1)(xvii) cross-refers to; this
+        compilation's annotation is not a Gazette copy - verify the notification. Oddity: the annotation also
+        says 'in commercial buildings, BUA beyond 2% ... on payment of premium at 100% of ASR' although 37(28)
+        is for residential buildings - clarify. Excess area counts in FSI. Not free of FSI where a club house
+        exists / is proposed in the layout RG under Reg. 27 (37(28)(vi)). Use limited to fitness and reading
+        room for society members. Shown for residential and mixed use (assumption for mixed).
+
+  - id: dcpr.31.1.xvii.fitness_centre_min_area
+    clause: Reg. 31(1)(xvii) read with Reg. 37(28) as amended 06.05.2026
+    kind: advisory
+    unit: m2
+    applies_to: { scope: building, use: residential }
+    inputs: [use]
+    statement: "If provided, the Yogalaya / fitness centre must be at least {value} m²."
+    quote: "fitness centre /Yogalaya ... sub-regulation 37(28)"
+    cases:
+      - when: { use: [residential, mixed] }
+        value: 30
+        lines: [6405, 6405]
+    default: { when: {}, not_applicable: true }
+    review:
+      status: needs_expert_review
+      notes: *fitness_notes
+
+  - id: dcpr.31.1.vi.additional_parking_without_premium
+    clause: Reg. 31(1)(vi), first proviso
+    kind: advisory
+    unit: none
+    applies_to: { scope: building }
+    inputs: []
+    statement: "Extra parking up to {value}% of the required parking may be built without paying premium (free of FSI)."
+    quote: "additional parking to the extent of 50% of the required parking may be permitted without payment of premium"
+    cases:
+      - when: {}
+        value: 50
+        lines: [1911, 1911]
+    review:
+      status: needs_expert_review
+      notes: >-
+        CONFLICT: Reg. 44(6)(a) Note (ii) charges premium on any additional parking (25% of ASR for the first
+        25% extra, 50% up to 50% extra, 100% beyond). Planner must confirm which governs.
+
+  - id: dcpr.31.1.vi.mechanical_parking_holding_area
+    clause: Reg. 31(1)(vi), second proviso
+    kind: advisory
+    unit: none
+    applies_to: { scope: building }
+    inputs: [use]
+    statement: "Non-residential building with fully mechanical parking: extra parking up to {value}% of the required parking is free of FSI as a vehicle holding area."
+    quote: "in non-residential building, where entire parking is proposed by mechanical! automatic means, additional parking to the extent of 20%of the required parking"
+    cases:
+      - when: { use: residential }
+        not_applicable: true
+      - when: { use: { ne: residential } }
+        value: 20
+        lines: [1913, 1913]
+    review:
+      status: needs_expert_review
+      notes: >-
+        CONFLICT: Reg. 44(6)(a) Note (iii) gives 10% (not limited to non-residential). Mixed-use buildings are
+        treated as non-residential here (assumption).
+
+  - id: dcpr.31.1.xxxiv.elevation_feature_height
+    clause: Reg. 31(1)(xxxiv)
+    kind: advisory
+    unit: m
+    applies_to: { scope: building }
+    inputs: [building_height_m]
+    statement: "An elevation feature or dome above the water tank / lift room / staircase room, up to {value} m high and with 60% voids, is free of FSI."
+    quote: "Elevation feature or dome like structure above water tank/lift machine room/staircase room up to 2 m for building with height beyond 32 m"
+    cases:
+      - when: { building_height_m: { gt: 32, lte: 70 } }
+        value: 2
+        lines: [1954, 1954]
+      - when: { building_height_m: { gt: 70, lte: 120 } }
+        value: 6
+        lines: [1954, 1954]
+      - when: { building_height_m: { gt: 120 } }
+        value: 9
+        lines: [1954, 1954]
+    default: { when: {}, not_applicable: true }
+    review:
+      status: needs_expert_review
+      notes: Buildings up to 32 m get no such exemption under this clause. 60% voids in surface area/profile required.
+
+  - id: dcpr.31.1.xxi.entrance_lobby_height
+    clause: Reg. 31(1)(xxi)
+    kind: advisory
+    unit: m
+    applies_to: { scope: building }
+    inputs: []
+    statement: "Entrance lobbies in the stilt are free of FSI up to {value} m high (or two floors, or the stilt height, whichever is more)."
+    quote: "Entrance lobbies in stilted portion, height not exceeding 7.2 m. or height equivalent to two floor or height of stilt whichever is more."
+    cases:
+      - when: {}
+        value: 7.2
+        lines: [1935, 1935]
+    review:
+      status: needs_expert_review
+
+  - id: dcpr.31.1.xii.chajja_projection_max
+    clause: Reg. 31(1)(xii)
+    kind: advisory
+    unit: m
+    applies_to: { scope: building }
+    inputs: []
+    statement: "Chajjas, weather shades, sun-breakers and vertical fins at lintel level are free of FSI if they project no more than {value} m."
+    quote: "A chajja, cornice, weather shade, sun-breaker, at lintel level, only & vertical fins (excluding column); projecting not more than 1.2 m."
+    cases:
+      - when: {}
+        value: 1.2
+        lines: [1926, 1926]
+    review:
+      status: needs_expert_review
+      notes: Larger projections count in FSI (Note i). Reg. 42 also bars them from reducing required open space below 2.5 m.
+
+  - id: dcpr.31.1.xxiv.cladding_projection_max
+    clause: Reg. 31(1)(xxiv)
+    kind: advisory
+    unit: m
+    applies_to: { scope: building }
+    inputs: []
+    statement: "Cladding, glass facade or glazing may project up to {value} m beyond the building line without counting in FSI."
+    quote: "Ornamental projection of cladding/glass fac;:ade/ glazing not exceeding 0.30 m from building line"
+    cases:
+      - when: {}
+        value: 0.30
+        lines: [1942, 1942]
+    review:
+      status: needs_expert_review
+      notes: Excess projection counts in FSI (Note i).
+
+  - id: dcpr.31.1.xxiii.service_duct_depth_max
+    clause: Reg. 31(1)(xxiii)
+    kind: advisory
+    unit: m
+    applies_to: { scope: building }
+    inputs: [building_type]
+    statement: "Service ducts next to toilets and kitchens are free of FSI up to {value} m deep."
+    quote: "Area of the service ducts abutting Sanitary Block, kitchen not exceeding 1.2 m. in-depth ... but not exceeding 2.0m."
+    cases:
+      - when: { building_type: high_rise }
+        value: 2.0
+        lines: [1941, 1941]
+        note: "Only as per requirement and design approved by the Commissioner"
+      - when: { building_type: { ne: high_rise } }
+        value: 1.2
+        lines: [1941, 1941]
+    review:
+      status: needs_expert_review
+      notes: For high-rise buildings the 2.0 m is a ceiling subject to the Commissioner's approval of the design; 1.2 m is the default.
+
+  - id: dcpr.31.1.xxxi.electrical_duct_depth_max
+    clause: Reg. 31(1)(xxxi)
+    kind: advisory
+    unit: m
+    applies_to: { scope: building }
+    inputs: []
+    statement: "Electrical / fire ducts up to {value} m clear depth, not abutting habitable rooms, are free of FSI."
+    quote: "Electrical Duct/ fire duct of clear depth not more than 0.45 m and not abutting to any habitable room."
+    cases:
+      - when: {}
+        value: 0.45
+        lines: [1951, 1951]
+    review:
+      status: needs_expert_review
+
+  - id: dcpr.31.1.xxxii.meter_room_area_per_50_tenements
+    clause: Reg. 31(1)(xxxii)
+    kind: advisory
+    unit: m2
+    applies_to: { scope: building }
+    inputs: []
+    statement: "Electric meter / service utility rooms are free of FSI at {value} m² per 50 tenements (basement, ground, stilt or podium)."
+    quote: "Area of electric meter/service utility room/rooms having area of 10 sq. m per 50 tenements at Basement /Ground/Stilt/Podium."
+    cases:
+      - when: {}
+        value: 10
+        lines: [1952, 1952]
+    review:
+      status: needs_expert_review
+      notes: High-rise buildings may get meter rooms per the Electric Supply Company's requirements.
+
+  - id: dcpr.31.1.xxvi.driver_sanitary_block_area_max
+    clause: Reg. 31(1)(xxvi)
+    kind: advisory
+    unit: m2
+    applies_to: { scope: building }
+    inputs: []
+    statement: "A sanitary block for domestic staff or drivers is free of FSI up to {value} m² (drivers: one per parking floor, plus one per 200 cars beyond)."
+    quote: "area of sanitary block for use of drivers engaged by the car owners not exceeding 2.2 sq. m at each of the parking floor level"
+    cases:
+      - when: {}
+        value: 2.2
+        lines: [1944, 1944]
+    review:
+      status: needs_expert_review
+      notes: Servants' block at staircase mid-landing or stilt level; others count in FSI (31(2)(iii), (xvii)).
+
+  - id: dcpr.31.1.xxxvi.telecom_structure_area_max
+    clause: Reg. 31(1)(xxxvi) and 31(2)(xv)
+    kind: advisory
+    unit: m2
+    applies_to: { scope: building }
+    inputs: []
+    statement: "Covered area on the top terrace for antennas / telecom towers is free of FSI up to {value} m²."
+    quote: "antenna/dish antenna/communication tower used for Telecom not exceeding 20 sqm."
+    cases:
+      - when: {}
+        value: 20
+        lines: [1960, 1960]
+    review:
+      status: needs_expert_review
+
+  - id: dcpr.31.1.xxxix.battery_room_area_max
+    clause: Reg. 31(1)(xxxix)
+    kind: advisory
+    unit: m2
+    applies_to: { scope: building }
+    inputs: []
+    statement: "A battery back-up room (solar water heater / common lighting) of up to {value} m² in the basement or on the terrace is free of FSI."
+    quote: "Room with maximum size 5 sq. m, for Battery back-up for solar water heater and/or for common lighting in basement or on terrace."
+    cases:
+      - when: {}
+        value: 5
+        lines: [1963, 1963]
+    review:
+      status: needs_expert_review

@@ -1,5 +1,11 @@
 <!--
-Sync Impact Report
+Sync Impact Report (2026-09-17, amendment 1)
+- Version change: 1.0.0 → 1.1.0 (MINOR: new data-sovereignty rule; code-pack scope expanded)
+- Modified: V. Hard Constraints Win (DCPR 2034 added as first pack); VIII. Responsible Data (no external AI
+  APIs; self-hosted models); Technology & Platform Constraints (Intent: self-hosted Gemma 4, not Claude API)
+- Templates: no changes required (plan Constitution Check reads this file at runtime)
+
+Previous report:
 - Version change: template (unversioned) → 1.0.0
 - Principles defined (new):
   I. Calm, Clutter-Free Experience (NON-NEGOTIABLE)
@@ -73,7 +79,8 @@ product's value is speed from intent to defensible massing; clutter destroys tha
 
 ### V. Hard Constraints Win
 
-- Local code packs (v1: Maharashtra UDCPR, Gujarat GDCR) and user limits are hard constraints that
+- Local code packs (v1, in order: Greater Mumbai DCPR 2034, Maharashtra UDCPR, Gujarat GDCR) and user
+  limits are hard constraints that
   override any stylistic match.
 - Conflicts MUST be surfaced to the user in plain language with the affected rules — never silently
   resolved.
@@ -105,6 +112,9 @@ product's value is speed from intent to defensible massing; clutter destroys tha
 - Imagery is used for derived features only; OSM attribution is carried into exports.
 - Client uploads are encrypted at rest, isolated per project and never used for training without
   explicit opt-in.
+- No external AI/LLM APIs. All models (intent, perception, embeddings) are self-hosted on our own
+  infrastructure; briefs, sites and client data never leave it. Model weights, training data and
+  fine-tuning runs are versioned like code, with their licences recorded.
 
 ## Technology & Platform Constraints
 
@@ -112,12 +122,15 @@ product's value is speed from intent to defensible massing; clutter destroys tha
 - Geo & analysis: GeoPandas, Shapely, momepy, OSMnx; analyses are plugins in an extensible metric
   registry (solar, isovist, wind proxy, tree cover, permeability, density, access, pricing, …).
 - Vector store: pgvector or Qdrant with metadata filters.
-- Intent: Claude API with tool use and structured JSON output.
+- Intent: self-hosted Gemma 4 (12B instruction-tuned, fine-tuned on our own data; quantised for serving)
+  behind a local OpenAI-compatible inference server, with schema-constrained JSON output and a
+  deterministic rule-based fallback. No external LLM APIs.
 - Geometry: own kernel (Python/C++ on OCCT/CGAL). No Rhino.Compute.
 - Frontend: React + TypeScript, three.js / deck.gl viewer, MapLibre for site picking; a single design
   system with tokens, light and dark themes.
 - Exports: rhino3dm, IfcOpenShell, ezdxf, glTF writer, PDF renderer, XLSX.
-- Scope: 0.5–50 ha sites; code packs UDCPR and GDCR only in v1; metric units default, imperial toggle.
+- Scope: 0.5–50 ha sites; code packs DCPR 2034 (Greater Mumbai), UDCPR and GDCR in v1; metric units
+  default, imperial toggle.
 - Delivery target: production-ready commercial SaaS (SSO, RBAC, 99.5% availability, tracing).
 
 ## Development Workflow & Quality Gates
@@ -144,4 +157,4 @@ product's value is speed from intent to defensible massing; clutter destroys tha
 - Compliance is reviewed at every Gate (0, 1, 2) and at each release.
 - Source requirements: `docs/PRD.md`.
 
-**Version**: 1.0.0 | **Ratified**: 2026-09-17 | **Last Amended**: 2026-09-17
+**Version**: 1.1.0 | **Ratified**: 2026-09-17 | **Last Amended**: 2026-09-17

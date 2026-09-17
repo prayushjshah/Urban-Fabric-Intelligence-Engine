@@ -1,9 +1,13 @@
 """Clients for module services. Mocked modules are called in-process through
 ``httpx.ASGITransport``; real ones over HTTP at ``<MODULE>_URL``. Upstream ``Problem`` responses are
-relayed unchanged."""
+relayed unchanged.
+
+``<MODULE>_URL=inprocess`` runs the *real* module app inside the gateway process (single-machine
+preview without Docker or separate servers). Never use it in production."""
 
 from __future__ import annotations
 
+import importlib
 from collections.abc import Callable
 from typing import Any
 
@@ -11,6 +15,8 @@ import httpx
 from pingala_common.config import MODULES, Settings
 from pingala_common.errors import PingalaError, error_from_problem, upstream_unavailable
 from pingala_common.telemetry import outgoing_headers
+
+INPROCESS = "inprocess"
 
 LABELS = {
     "ingest": "data ingestion",
@@ -133,6 +139,14 @@ class ModuleRegistry:
                     transport=transport, base_url=f"http://{name}.mock", timeout=30
                 )
                 self._clients[name] = ModuleClient(name, http, mocked=True)
+            elif settings.module_url(name) == INPROCESS:
+                app = importlib.import_module(f"pingala_{name}.app").create_app()
+                http = httpx.AsyncClient(
+                    transport=httpx.ASGITransport(app=app),
+                    base_url=f"http://{name}.local",
+                    timeout=120,
+                )
+                self._clients[name] = ModuleClient(name, http, mocked=False)
             else:
                 url = settings.module_url(name)
                 remote = httpx.AsyncClient(base_url=url, timeout=30) if url else None

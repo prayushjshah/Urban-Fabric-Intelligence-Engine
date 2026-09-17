@@ -71,7 +71,7 @@ export type Provenance = {
   source: "precedent" | "code" | "user" | "default";
   precedent_refs?: PrecedentRef[];
   code_ref?: {
-    pack: "udcpr" | "gdcr" | "generic";
+    pack: "dcpr" | "udcpr" | "gdcr" | "generic";
     clause: string;
   };
   user_ref?: {
@@ -456,7 +456,7 @@ export interface SiteContext {
     easements?: Geometry[];
   };
   code_pack?: {
-    id: "udcpr" | "gdcr" | "generic";
+    id: "dcpr" | "udcpr" | "gdcr" | "generic";
     version: string;
     zone?: string;
     inputs?: {};

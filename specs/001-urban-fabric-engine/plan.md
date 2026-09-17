@@ -11,8 +11,8 @@ traceable urban design (street network → parcels → massing → facade rules)
 guideline book. The system is eight services (M1–M8) communicating only through a frozen, versioned
 **Urban Parameter Schema (UPS)**. Knowledge is built offline by acquiring public city data, running an
 extensible analysis catalogue (form, feel, environmental, socio-economic) and storing fingerprints in
-a vector store. Online, an LLM intent engine (Claude API, structured output) matches precedents and
-emits a `DesignIntent`; a site processor applies UDCPR/GDCR as hard constraints; our own deterministic
+a vector store. Online, a self-hosted LLM intent engine (fine-tuned Gemma 4 12B, schema-constrained output; no external APIs) matches precedents and
+emits a `DesignIntent`; a site processor applies DCPR 2034 / UDCPR / GDCR as hard constraints; our own deterministic
 geometry kernel (no Rhino.Compute) generates scored variants; a clutter-free, progressive-disclosure
 web app lets designers review, refine by chat and export.
 
@@ -27,7 +27,7 @@ paths; TypeScript 5.x (web app)
 **Primary Dependencies**: FastAPI, Pydantic v2, Temporal (workflows), GeoPandas/Shapely 2/pyproj,
 momepy, OSMnx, networkx/igraph, OCP (OpenCascade bindings), CGAL (straight skeleton, via C++ ext),
 trimesh + embreex (ray casting), pvlib (sun positions), PyTorch + open_clip/SigLIP 2, pgvector,
-Anthropic SDK (Claude, tool use + structured JSON), IfcOpenShell, rhino3dm (file I/O only), ezdxf,
+llama.cpp server / vLLM (local Gemma 4 inference, JSON-schema constrained), PEFT/TRL QLoRA (fine-tuning), IfcOpenShell, rhino3dm (file I/O only), ezdxf,
 pygltflib, WeasyPrint, openpyxl; React 19, Vite, react-three-fiber/three.js, deck.gl, MapLibre GL,
 Radix UI primitives, TanStack Query, Zustand
 
@@ -51,7 +51,7 @@ controls in any default view; licence record on every dataset; client data encry
 no Rhino.Compute
 
 **Scale/Scope**: 0.5–50 ha sites; ≥ 300 fabrics at launch (vector store sized for 100k); 200
-concurrent generation jobs; 99.5% availability; 2 code packs (UDCPR, GDCR); ~150 base form features,
+concurrent generation jobs; 99.5% availability; 3 code packs (DCPR 2034, UDCPR, GDCR); ~150 base form features,
 analysis catalogue designed for ~1,500
 
 ## Constitution Check
@@ -110,7 +110,7 @@ libs/
 ├── analysis/                  # shared analysis catalogue (used by M2 and M7 re-analysis)
 │   ├── pingala_analysis/{form,environment,spatial,access,socioeconomic}/
 │   └── tests/
-├── codepacks/                 # UDCPR, GDCR declarative rules + evaluator
+├── codepacks/                 # DCPR 2034, UDCPR, GDCR declarative rules + evaluator
 │   ├── rules/{udcpr,gdcr}/
 │   ├── pingala_codepacks/
 │   └── tests/
@@ -121,7 +121,7 @@ services/
 ├── fabric/        # M2 form + environmental analysis workers
 ├── perception/    # M3 imagery embeddings + perception heads (GPU)
 ├── knowledge/     # M4 vector store, hybrid search, blending, form↔feel mapping
-├── intent/        # M5 brief parsing, retrieval, conflict resolution, intent diffs (Claude API)
+├── intent/        # M5 brief parsing, retrieval, conflict resolution, intent diffs (local Gemma 4 + rule-based fallback)
 ├── site/          # M6 boundary ingest/repair, georeference, context, code-pack application
 ├── generator/     # M7 Temporal workflows over libs/kernel, optimiser, variant scoring
 └── gateway/       # M8 public API, auth/RBAC, projects, exports, guideline book

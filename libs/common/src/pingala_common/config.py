@@ -48,8 +48,6 @@ class Settings(BaseSettings):
     #: ``all`` | ``none`` | comma list of module names (see :data:`MODULES`).
     pingala_mocks: str = "all"
 
-    anthropic_api_key: SecretStr | None = None
-
     database_url: str = DEFAULT_DATABASE_URL
 
     storage_backend: Literal["local", "s3"] = "local"
@@ -85,6 +83,12 @@ class Settings(BaseSettings):
     intent_url: str | None = None
     site_url: str | None = None
     generator_url: str | None = None
+
+    #: Self-hosted intent model (OpenAI-compatible server on this machine or a private network).
+    #: Empty = rule-based brief reading only. No external AI APIs are ever used.
+    local_llm_url: str | None = None
+    local_llm_model: str = "gemma-4-12b-it-pingala"
+    local_llm_timeout_s: float = 60.0
 
     #: Seconds each mock generation stage takes; 0 in tests.
     mock_stage_delay_s: float = 0.4
@@ -148,6 +152,12 @@ class Settings(BaseSettings):
             raise UnsafeConfiguration(
                 "DEV_AUTH=true is not allowed when PINGALA_ENV=production. "
                 "Remove DEV_AUTH and configure OIDC_ISSUER instead."
+            )
+        inprocess = [m for m in MODULES if self.module_url(m) == "inprocess"]
+        if self.is_production and inprocess:
+            raise UnsafeConfiguration(
+                "In-process modules are for local preview only. Give each module a service URL: "
+                + ", ".join(inprocess)
             )
         if self.is_production and self.mocked_modules:
             raise UnsafeConfiguration(

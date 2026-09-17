@@ -1,0 +1,125 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schema.pingala.dev/codepacks/v1/pack.schema.json",
+  "title": "Code pack rule file",
+  "description": "One YAML file per regulation (or table). Rules are decision tables: the first matching case wins.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["pack", "regulation", "title", "source", "rules"],
+  "properties": {
+    "pack": { "enum": ["dcpr", "udcpr", "gdcr", "generic"] },
+    "regulation": { "type": "string", "minLength": 1, "description": "e.g. '30' or '41'" },
+    "title": { "type": "string", "minLength": 1 },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["document", "lines"],
+      "properties": {
+        "document": { "type": "string", "description": "Path under docs/codes/" },
+        "lines": { "$ref": "#/$defs/LineRange" }
+      }
+    },
+    "rules": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/Rule" } }
+  },
+  "$defs": {
+    "LineRange": {
+      "type": "array", "minItems": 2, "maxItems": 2,
+      "items": { "type": "integer", "minimum": 1 }
+    },
+    "Scalar": { "type": ["string", "number", "boolean"] },
+    "Condition": {
+      "description": "Input name -> scalar (equals), list (in), or comparison object. All conditions must hold.",
+      "type": "object",
+      "additionalProperties": {
+        "oneOf": [
+          { "$ref": "#/$defs/Scalar" },
+          { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/Scalar" } },
+          {
+            "type": "object", "additionalProperties": false, "minProperties": 1,
+            "properties": {
+              "lt": { "type": "number" }, "lte": { "type": "number" },
+              "gt": { "type": "number" }, "gte": { "type": "number" },
+              "ne": { "$ref": "#/$defs/Scalar" }
+            }
+          }
+        ]
+      }
+    },
+    "Case": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["when"],
+      "properties": {
+        "when": { "$ref": "#/$defs/Condition" },
+        "value": { "type": "number", "description": "Constraint value. Omit with not_applicable: true." },
+        "formula": {
+          "type": "object",
+          "description": "value = max(min_value, min(max_value, factor * input + offset))",
+          "additionalProperties": false,
+          "required": ["input", "factor"],
+          "properties": {
+            "input": { "type": "string" },
+            "factor": { "type": "number" },
+            "offset": { "type": "number", "default": 0 },
+            "min_value": { "type": "number" },
+            "max_value": { "type": "number" }
+          }
+        },
+        "not_applicable": { "type": "boolean" },
+        "breakdown": { "type": "object", "additionalProperties": { "type": "number" } },
+        "note": { "type": "string" },
+        "lines": { "$ref": "#/$defs/LineRange" }
+      },
+      "oneOf": [
+        { "required": ["value"] },
+        { "required": ["formula"] },
+        { "required": ["not_applicable"] }
+      ]
+    },
+    "Rule": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "clause", "kind", "unit", "applies_to", "inputs", "cases", "quote", "review"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z]+\\.[0-9a-z_.()-]+$" },
+        "clause": { "type": "string", "minLength": 1, "description": "Human citation, e.g. 'Reg. 30(A), Table 12'" },
+        "kind": {
+          "enum": [
+            "fsi_max", "coverage_max", "height_max", "setback_front", "setback_side", "setback_rear",
+            "road_width_min", "parking_min", "use_restriction", "open_space_min", "plot_area_min",
+            "access_width_min", "advisory"
+          ]
+        },
+        "unit": { "enum": ["ratio", "share", "m", "m2", "spaces_per_100m2", "spaces_per_unit", "none"] },
+        "applies_to": {
+          "type": "object", "additionalProperties": false, "required": ["scope"],
+          "properties": {
+            "scope": { "enum": ["site", "zone", "road_class", "use", "building"] },
+            "road_class": { "enum": ["arterial", "collector", "local", "lane", "pedestrian"] },
+            "use": { "type": "string" }
+          }
+        },
+        "inputs": {
+          "type": "array", "items": { "type": "string" },
+          "description": "Inputs this rule reads; missing required inputs are reported, never guessed."
+        },
+        "cases": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/Case" } },
+        "default": {
+          "description": "Used when no case matches. Omit to report 'no matching case'.",
+          "$ref": "#/$defs/Case"
+        },
+        "statement": { "type": "string", "description": "Plain-language template; {value} and {unit} are substituted" },
+        "quote": { "type": "string", "minLength": 1, "description": "Short verbatim excerpt from the source supporting the rule" },
+        "review": {
+          "type": "object", "additionalProperties": false, "required": ["status"],
+          "properties": {
+            "status": { "enum": ["extracted", "needs_expert_review", "verified"] },
+            "by": { "type": "string" },
+            "date": { "type": "string" },
+            "notes": { "type": "string" }
+          }
+        }
+      }
+    }
+  }
+}

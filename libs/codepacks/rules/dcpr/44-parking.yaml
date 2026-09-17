@@ -1,0 +1,550 @@
+pack: dcpr
+regulation: "44"
+title: Parking Spaces
+source:
+  document: docs/codes/DCPR-2034-clean.md
+  lines: [6957, 7071]
+rules:
+  # ---------------------------------------------------------------------------------------------
+  # 44(1)(ii) Minimum sizes of parking spaces
+  # ---------------------------------------------------------------------------------------------
+  - id: dcpr.44.1.car_space_width
+    clause: Reg. 44(1)(ii)(a)
+    kind: advisory
+    unit: m
+    applies_to: { scope: building }
+    inputs: []
+    statement: "Each car parking space must be at least {value} m wide."
+    quote: "Minimum size/Area of parking space ... Motor veh icle ... 2.5 mx5.5 m"
+    cases:
+      - when: {}
+        value: 2.5
+        lines: [6972, 6972]
+    review:
+      status: needs_expert_review
+      notes: &small_car_note >-
+        Note to 44(1)(ii): up to 50% of the required car spaces may be 2.3 m x 4.5 m (see
+        dcpr.44.1.compact_car_space_share). Sizes exclude drives, aisles and manoeuvring space (44(1)(iv)).
+        Basement ramps per Reg. 37(16).
+
+  - id: dcpr.44.1.car_space_length
+    clause: Reg. 44(1)(ii)(a)
+    kind: advisory
+    unit: m
+    applies_to: { scope: building }
+    inputs: []
+    statement: "Each car parking space must be at least {value} m long."
+    quote: "Motor veh icle ... 2.5 mx5.5 m"
+    cases:
+      - when: {}
+        value: 5.5
+        lines: [6972, 6972]
+    review:
+      status: needs_expert_review
+      notes: *small_car_note
+
+  - id: dcpr.44.1.compact_car_space_share
+    clause: Reg. 44(1)(ii), Note
+    kind: advisory
+    unit: none
+    applies_to: { scope: building }
+    inputs: []
+    statement: "Up to {value}% of the required car parking spaces may be smaller, 2.3 m x 4.5 m."
+    quote: "upto 50 per cent of the prescribed space may be of the size of 2.3 m x 4.5 m"
+    cases:
+      - when: {}
+        value: 50
+        lines: [6977, 6977]
+    review:
+      status: needs_expert_review
+
+  - id: dcpr.44.1.two_wheeler_space_area
+    clause: Reg. 44(1)(ii)(b)
+    kind: advisory
+    unit: m2
+    applies_to: { scope: building }
+    inputs: []
+    statement: "Each scooter / motorcycle space must be at least {value} m², with its shorter side at least 1.2 m."
+    quote: "Scooter, Motorcycle ... 3 sqm (Least dimension shall be minimum 1.2 m)"
+    cases:
+      - when: {}
+        value: 3
+        lines: [6973, 6973]
+    review:
+      status: needs_expert_review
+      notes: Bicycle space 1.4 sq m (44(1)(ii)(c)) not encoded as a separate rule.
+
+  - id: dcpr.44.1.transport_vehicle_space_width
+    clause: Reg. 44(1)(ii)(d) and 44(5)
+    kind: advisory
+    unit: m
+    applies_to: { scope: building }
+    inputs: []
+    statement: "Transport vehicle / school bus spaces must be at least {value} m wide by 7.5 m long."
+    quote: "Transport Vehicle / Schoo l Bus ... 3.75 mx7.5"
+    cases:
+      - when: {}
+        value: 3.75
+        lines: [6975, 6975]
+    review:
+      status: needs_expert_review
+      notes: The source table omits the unit after 7.5 in 44(1)(ii)(d); 44(5) repeats it as 3.75 m x 7.5 m.
+
+  # ---------------------------------------------------------------------------------------------
+  # 44(2) Table No 21 - Residential
+  # ---------------------------------------------------------------------------------------------
+  - id: dcpr.44.2.table21.residential_tenements_per_space
+    clause: Reg. 44(2), Table No 21, Sr. 1(i)
+    kind: advisory
+    unit: none
+    applies_to: { scope: building, use: residential }
+    inputs: [occupancy, tenement_carpet_area_m2, reg33_redevelopment]
+    statement: "Provide 1 car parking space for every {value} flats (tenements) of this carpet-area size, plus visitor parking."
+    quote: "One parking space for every. a) 4 tenements having carpet area upto 45 sqm each ... parking shall be as follows. One parking space for every. a) 8 tenements"
+    cases:
+      # Regular development (Island City, Suburbs and Extended Suburbs)
+      - when: { occupancy: residential, reg33_redevelopment: false, tenement_carpet_area_m2: { lte: 45 } }
+        value: 4
+        lines: [6993, 6993]
+      - when: { occupancy: residential, reg33_redevelopment: false, tenement_carpet_area_m2: { gt: 45, lte: 60 } }
+        value: 2
+        lines: [6993, 6993]
+      - when: { occupancy: residential, reg33_redevelopment: false, tenement_carpet_area_m2: { gt: 60, lte: 90 } }
+        value: 1
+        lines: [6993, 6999]
+      # Proviso: redevelopment under Reg. 33(5), 33(6), 33(7), 33(7)(A), 33(9), 33(9)(B), 33(10), 33(10)(A), 33(11)(A), 33(15), 33(20)(A)
+      - when: { occupancy: residential, reg33_redevelopment: true, tenement_carpet_area_m2: { lte: 45 } }
+        value: 8
+        lines: [7000, 7000]
+      - when: { occupancy: residential, reg33_redevelopment: true, tenement_carpet_area_m2: { gt: 45, lte: 60 } }
+        value: 4
+        lines: [7000, 7000]
+      - when: { occupancy: residential, reg33_redevelopment: true, tenement_carpet_area_m2: { gt: 60, lte: 90 } }
+        value: 2
+        lines: [7000, 7000]
+      - when: { occupancy: residential, reg33_redevelopment: true, tenement_carpet_area_m2: { gt: 90 } }
+        value: 1
+        lines: [7000, 7000]
+    default: { when: {}, not_applicable: true }
+    review:
+      status: needs_expert_review
+      notes: >-
+        IMPORTANT unit: the value is TENEMENTS PER PARKING SPACE (the number printed in the text), not spaces
+        per tenement - 4 means 0.25 spaces per flat. Evaluate once per tenement size band. Regular
+        development above 90 sq m is in dcpr.44.2.table21.residential_spaces_per_large_tenement.
+        A fraction of more than half a space is rounded up (44(2)). Owner/developer may instead provide one
+        space per tenement for bands (a) and (b). Note (ii): in Reg. 33 schemes the sale component in a
+        separate / non-composite building follows regular development. Note (i): parking may not be
+        insisted in gaothan / koliwada / adivasi pada or on plots up to 9 m wide, or for additional parking
+        in Heritage Grade I/II retention. The Government may change parking requirements (proviso).
+        reg33_redevelopment is 'true' only for the listed Reg. 33 schemes.
+
+  - id: dcpr.44.2.table21.residential_spaces_per_large_tenement
+    clause: Reg. 44(2), Table No 21, Sr. 1(i)(d)
+    kind: parking_min
+    unit: spaces_per_unit
+    applies_to: { scope: building, use: residential }
+    inputs: [occupancy, tenement_carpet_area_m2, reg33_redevelopment]
+    statement: "Provide {value} car parking spaces for every flat larger than 90 m² carpet area, plus visitor parking."
+    quote: "d) 1/2 tenement with carpet area exceeding 90 sq.m"
+    cases:
+      - when: { occupancy: residential, reg33_redevelopment: false, tenement_carpet_area_m2: { gt: 90 } }
+        value: 2
+        lines: [6999, 6999]
+    default: { when: {}, not_applicable: true }
+    review:
+      status: needs_expert_review
+      notes: >-
+        'One parking space for every 1/2 tenement' is read as 2 spaces per tenement - confirm against the
+        Gazette (the '1/2' may be OCR of a different expression). Redevelopment under Reg. 33 above 90 sq m
+        is 1 space per tenement (other rule).
+
+  - id: dcpr.44.2.table21.residential_visitor_parking
+    clause: Reg. 44(2), Table No 21, Sr. 1(i), visitor parking
+    kind: advisory
+    unit: none
+    applies_to: { scope: building, use: residential }
+    inputs: [occupancy]
+    statement: "Add visitor car parking of {value}% of the residents' spaces, at least 1 space."
+    quote: "parking for visitors shall be provided to the extent of ~ 10 per cent of the number stipulated above, subject to minimum of one"
+    cases:
+      - when: { occupancy: residential }
+        value: 10
+        lines: [6999, 6999]
+    default: { when: {}, not_applicable: true }
+    review:
+      status: needs_expert_review
+      notes: Applies to both regular development and the Reg. 33 redevelopment proviso (line 7001). '~' is an OCR artefact.
+
+  # ---------------------------------------------------------------------------------------------
+  # 44(2) Table No 21 - area-based requirements (value = square metres per space)
+  # ---------------------------------------------------------------------------------------------
+  - id: dcpr.44.2.table21.total_floor_area_per_space
+    clause: Reg. 44(2), Table No 21, Sr. 1(ii)-(iv)(a), 8, 10
+    kind: advisory
+    unit: m2
+    applies_to: { scope: building }
+    inputs: [occupancy]
+    statement: "Provide 1 car parking space for every {value} m² of total floor area."
+    quote: "For five-, four- and three-sta r hotels ... One parking space, for every 100 sqm of total floor area ... Hospitals and Medical Institutions"
+    cases:
+      - when: { occupancy: star_hotel }
+        value: 100
+        lines: [7002, 7002]
+      - when: { occupancy: lodging }
+        value: 120
+        lines: [7003, 7003]
+      - when: { occupancy: hotel }
+        value: 100
+        lines: [7004, 7004]
+      - when: { occupancy: hospital }
+        value: 150
+        lines: [7017, 7017]
+      - when: { occupancy: government_hospital }
+        value: 600
+        lines: [7017, 7017]
+      - when: { occupancy: shopping_small_shops }
+        value: 150
+        lines: [7024, 7024]
+      - when: { occupancy: shopping_large_shops }
+        value: 50
+        lines: [7024, 7024]
+    default: { when: {}, not_applicable: true }
+    review:
+      status: needs_expert_review
+      notes: >-
+        Value is floor area per space (m2), not spaces per 100 m2 - divide total floor area by it and round
+        a fraction above half up. Conflict in the text: Sr. 1(iii) lodging establishments 1 per 120 sq m but
+        Sr. 1(iv)(a) 'Hotels' 1 per 100 sq m 'of total floor area of a lodging establishment' - verify which
+        governs. Hotels / eating houses also need 1 space per 25 sq m of restaurant area (separate rule).
+        Hospitals: 'hospital' = private; Govt. and Municipal hospitals 1 per 600 sq m; plus one ambulance space
+        10 m x 4 m where beds are 100 or more (not modelled - no bed input). Shopping (Sr. 10) is shopping
+        NOT under mercantile occupancy: shops each up to 20 sq m vs. each over 20 sq m. Plus 10% for other
+        vehicles (44(3)) and transport vehicles (44(5)).
+
+  - id: dcpr.44.2.table21.restaurant_area_per_space
+    clause: Reg. 44(2), Table No 21, Sr. 1(iv)(b)
+    kind: advisory
+    unit: m2
+    applies_to: { scope: building }
+    inputs: [occupancy]
+    statement: "Restaurants / eating houses: 1 car parking space for every {value} m² of restaurant area (hall, dining room, pantry and bar)."
+    quote: "For hotels and eating houses, one parking space for every 25 sqm of restaurant including hall, dining room, pantry & bar"
+    cases:
+      - when: { occupancy: [star_hotel, hotel, lodging, eating_house] }
+        value: 25
+        lines: [7004, 7004]
+    default: { when: {}, not_applicable: true }
+    review:
+      status: needs_expert_review
+      notes: Applied to the restaurant part of hotels as well as stand-alone eating houses (assumption - the text says 'hotels and eating houses').
+
+  - id: dcpr.44.2.table21.educational_admin_area_per_space
+    clause: Reg. 44(2), Table No 21, Sr. 2
+    kind: advisory
+    unit: m2
+    applies_to: { scope: building, use: educational }
+    inputs: [occupancy]
+    statement: "Educational buildings: 1 car parking space for every {value} m² carpet area of administrative office and public service areas."
+    quote: "One Parking space for 35 sqm carpet area of the administrative office area and public service area."
+    cases:
+      - when: { occupancy: educational }
+        value: 35
+        lines: [7011, 7011]
+    default: { when: {}, not_applicable: true }
+    review:
+      status: needs_expert_review
+      notes: >-
+        Note (iv): optional school-bus parking (3.75 m x 7.5 m) at 1 bus per 40 students for 50% of student
+        strength. Auditoria in educational use follow Sr. 3 (assembly).
+
+  - id: dcpr.44.2.table21.assembly_area_per_space
+    clause: Reg. 44(2), Table No 21, Sr. 3(b)
+    kind: advisory
+    unit: m2
+    applies_to: { scope: building, use: assembly }
+    inputs: [occupancy]
+    statement: "Assembly halls without fixed seats: 1 car parking space for every {value} m² of floor area."
+    quote: "Without fixed seats, one parking space for every 15-sqm of floor area."
+    cases:
+      - when: { occupancy: assembly_no_fixed_seats }
+        value: 15
+        lines: [7012, 7012]
+    default: { when: {}, not_applicable: true }
+    review:
+      status: needs_expert_review
+      notes: Canteen, bar and restaurant within assembly buildings need additional parking as per their own use (Sr. 3(c)).
+
+  - id: dcpr.44.2.table21.office_area_per_space_first_1500
+    clause: Reg. 44(2), Table No 21, Sr. 4
+    kind: advisory
+    unit: m2
+    applies_to: { scope: building, use: commercial }
+    inputs: [occupancy]
+    statement: "Offices: 1 car parking space for every {value} m² of office space, for the first 1500 m²."
+    quote: "One parking space for every 37.5 sqm of office space upto 1500 sqm"
+    cases:
+      - when: { occupancy: office }
+        value: 37.5
+        lines: [7013, 7013]
+    default: { when: {}, not_applicable: true }
+    review:
+      status: needs_expert_review
+      notes: &office_notes >-
+        Row ends with 'in other areas', which suggests text for a particular area (e.g. Island City) may be
+        missing from this compilation - verify the full Sr. 4 entry in the Gazette before relying on it.
+        Covers Government, semi-public and private office / business buildings.
+
+  - id: dcpr.44.2.table21.office_area_per_space_beyond_1500
+    clause: Reg. 44(2), Table No 21, Sr. 4
+    kind: advisory
+    unit: m2
+    applies_to: { scope: building, use: commercial }
+    inputs: [occupancy]
+    statement: "Offices: 1 car parking space for every {value} m² of office space beyond the first 1500 m²."
+    quote: "for every 75- sqm of additional space for areas exceeding 1500 sqm in other areas"
+    cases:
+      - when: { occupancy: office }
+        value: 75
+        lines: [7013, 7013]
+    default: { when: {}, not_applicable: true }
+    review:
+      status: needs_expert_review
+      notes: *office_notes
+
+  - id: dcpr.44.2.table21.mercantile_area_per_space_first_800
+    clause: Reg. 44(2), Table No 21, Sr. 5
+    kind: advisory
+    unit: m2
+    applies_to: { scope: building, use: mercantile }
+    inputs: [occupancy]
+    statement: "Shops, markets and stores: 1 car parking space for every {value} m² of floor area for the first 800 m² (none needed up to 50 m²)."
+    quote: "One parking space for every 40-sqm of floor area upto 800 sqm ... no parking space need to be provided for floor area upto 50 sqm"
+    cases:
+      - when: { occupancy: mercantile }
+        value: 40
+        lines: [7014, 7014]
+    default: { when: {}, not_applicable: true }
+    review:
+      status: needs_expert_review
+      notes: &mercantile_notes >-
+        Mercantile covers markets, departmental stores, shops, other commercial uses and (per the OCR
+        heading) I.T. Parks. Plus 10% for other vehicles (44(3)) and transport vehicles (44(5)).
+
+  - id: dcpr.44.2.table21.mercantile_area_per_space_beyond_800
+    clause: Reg. 44(2), Table No 21, Sr. 5
+    kind: advisory
+    unit: m2
+    applies_to: { scope: building, use: mercantile }
+    inputs: [occupancy]
+    statement: "Shops, markets and stores: 1 car parking space for every {value} m² of floor area beyond the first 800 m²."
+    quote: "one parking space for every 80-sq.m of space for areas exceeding 800 sqm"
+    cases:
+      - when: { occupancy: mercantile }
+        value: 80
+        lines: [7014, 7014]
+    default: { when: {}, not_applicable: true }
+    review:
+      status: needs_expert_review
+      notes: *mercantile_notes
+
+  - id: dcpr.44.2.table21.industrial_storage_area_per_space
+    clause: Reg. 44(2), Table No 21, Sr. 6-7
+    kind: advisory
+    unit: m2
+    applies_to: { scope: building }
+    inputs: [occupancy]
+    statement: "Industrial and storage buildings: 1 car parking space for every {value} m², with at least 2 spaces."
+    quote: "One Parking space for every 150-sq.m thereof subject to a minimum of two spaces"
+    cases:
+      - when: { occupancy: industrial }
+        value: 150
+        lines: [7015, 7015]
+      - when: { occupancy: storage }
+        value: 150
+        lines: [7016, 7016]
+    default: { when: {}, not_applicable: true }
+    review:
+      status: needs_expert_review
+      notes: "'150 sq m thereof' does not say which area is measured; assumed floor area. Transport-vehicle spaces per 44(5) are additional."
+
+  - id: dcpr.44.2.table21.data_centre_area_per_space
+    clause: Reg. 44(2), Table No 21, Sr. 12
+    kind: advisory
+    unit: m2
+    applies_to: { scope: building }
+    inputs: [occupancy]
+    statement: "Data centres: 1 car parking space for every {value} m² of built-up area or part of it."
+    quote: "One Parking Space for every 400 sq.m. built up area or fraction thereof"
+    cases:
+      - when: { occupancy: data_centre }
+        value: 400
+        lines: [7026, 7026]
+    default: { when: {}, not_applicable: true }
+    review:
+      status: needs_expert_review
+      notes: >-
+        Note (iii): for data centres / data warehouses provision of 50% of the parking 'as stated in this
+        regulation' is permissible, but full parking is needed on a later change of use. Unclear whether
+        the 50% applies on top of Sr. 12 (which was added by a later amendment) - verify.
+
+  # ---------------------------------------------------------------------------------------------
+  # 44(2) Table No 21 - seat-based requirements
+  # ---------------------------------------------------------------------------------------------
+  - id: dcpr.44.2.table21.seats_per_space
+    clause: Reg. 44(2), Table No 21, Sr. 3(a) and 11
+    kind: advisory
+    unit: none
+    applies_to: { scope: building, use: assembly }
+    inputs: [occupancy]
+    statement: "Provide 1 car parking space for every {value} seats (or persons)."
+    quote: "One parking space for 12 seats /persons ... One parking spacefor every 100 seats plus additional parking"
+    cases:
+      - when: { occupancy: assembly_fixed_seats }
+        value: 12
+        lines: [7012, 7012]
+      - when: { occupancy: stadium_club }
+        value: 100
+        lines: [7025, 7025]
+    default: { when: {}, not_applicable: true }
+    review:
+      status: needs_expert_review
+      notes: Restaurants etc. within stadia, clubs and assembly halls need additional parking for those uses.
+
+  - id: dcpr.44.2.table21.cinema_seat_share
+    clause: Reg. 44(2), Table No 21, Sr. 9
+    kind: advisory
+    unit: none
+    applies_to: { scope: building, use: assembly }
+    inputs: [occupancy]
+    statement: "Cinemas and theatres: car parking spaces equal to {value}% of the total number of seats."
+    quote: "Parking spacesequivalent to eight per cent of the total number of seats"
+    cases:
+      - when: { occupancy: cinema_theatre }
+        value: 8
+        note: "Spelled 'eight per cent' on line 7023"
+    default: { when: {}, not_applicable: true }
+    review:
+      status: needs_expert_review
+      notes: >-
+        The text spells the number ('eight per cent', line 7023), so the case carries no machine-checked
+        line citation - the value was checked by reading. Other uses combined with the cinema need their own parking. 44(7): one row of
+        uncovered parking may be allowed in a front margin of 12 m or more if the vehicle access stays 6 m.
+
+  # ---------------------------------------------------------------------------------------------
+  # 44(3)-(5) other vehicles, two-wheelers, transport vehicles
+  # ---------------------------------------------------------------------------------------------
+  - id: dcpr.44.3.other_vehicles_additional_share
+    clause: Reg. 44(3)
+    kind: advisory
+    unit: none
+    applies_to: { scope: building }
+    inputs: [occupancy]
+    statement: "Non-residential buildings: add {value}% more parking spaces for other vehicles, at least 2 spaces."
+    quote: "For all non-residential, assembly and non-assembly occupancies, 10 per cent additional parking spaces, subject to a minimum of two spaces"
+    cases:
+      - when: { occupancy: residential }
+        not_applicable: true
+      - when: { occupancy: { ne: residential } }
+        value: 10
+        lines: [7037, 7037]
+    review:
+      status: needs_expert_review
+
+  - id: dcpr.44.4.two_wheeler_tenements_per_space
+    clause: Reg. 44(4)
+    kind: advisory
+    unit: none
+    applies_to: { scope: building, use: residential }
+    inputs: [occupancy]
+    statement: "Two-wheeler parking (optional): 1 space for every {value} residential flats; other uses, as many as the required car spaces."
+    quote: "Two wheeled motor cycle parking spaceone for every two residential tenements may be provided"
+    cases:
+      - when: { occupancy: residential }
+        value: 2
+        note: "Spelled 'one for every two residential tenements' on line 7038"
+    default: { when: {}, not_applicable: true }
+    review:
+      status: needs_expert_review
+      notes: >-
+        Permissive ('may be provided'), not mandatory. The text spells 'two' (line 7038), so the case carries
+        no machine-checked line citation - the value was checked by reading. If provided,
+        it must be shown distinctly on the plan.
+
+  - id: dcpr.44.5.transport_vehicle_floor_area_per_space
+    clause: Reg. 44(5)
+    kind: advisory
+    unit: m2
+    applies_to: { scope: building }
+    inputs: [occupancy]
+    statement: "Offices, shops, markets, industry and storage: 1 transport-vehicle space (3.75 m x 7.5 m) for every {value} m² of floor area beyond the first 400 m², max 6 needed."
+    quote: "one space for each 2000 sqm of floor area or part thereof exceeding the first 400 sqm of floor area ... more than 6 spaces need not be insisted upon"
+    cases:
+      - when: { occupancy: [office, mercantile, industrial, storage] }
+        value: 2000
+        lines: [7039, 7039]
+    default: { when: {}, not_applicable: true }
+    review:
+      status: needs_expert_review
+      notes: Text says 'mercantile (commercial) buildings like offices, markets, departmental stores'; applied to office and mercantile occupancies. 'Or part thereof' means round up.
+
+  # ---------------------------------------------------------------------------------------------
+  # 44(2) Note (i) - narrow plots; 44(6) location and extra parking
+  # ---------------------------------------------------------------------------------------------
+  - id: dcpr.44.2.narrow_plot_parking_waiver
+    clause: Reg. 44(2), Table No 21, Note (i)
+    kind: advisory
+    unit: m
+    applies_to: { scope: site }
+    inputs: [plot_width_m]
+    statement: "Plot is up to {value} m wide: the parking requirement may be waived (Commissioner's discretion)."
+    quote: "on narrow plots up to 9 m in width, the requirement of parking spaces may not be insisted upon"
+    cases:
+      - when: { plot_width_m: { lte: 9 } }
+        value: 9
+        lines: [7030, 7030]
+    default: { when: {}, not_applicable: true }
+    review:
+      status: needs_expert_review
+      notes: Also applies in gaothan / koliwada / adivasi pada areas (no input) and to additional parking for Heritage Grade I/II retention.
+
+  - id: dcpr.44.6.open_space_parking_share
+    clause: Reg. 44(6)(b)(ii)-(iii)
+    kind: advisory
+    unit: none
+    applies_to: { scope: site }
+    inputs: []
+    statement: "Parking in side and rear open spaces may use at most {value}% of that open space, uncovered, keeping 3 m clear around the building."
+    quote: "they do not consume more than 50 percent of the open space ... a minimum distance of 3 m around the building is kept free of parking"
+    cases:
+      - when: {}
+        value: 50
+        lines: [7053, 7053]
+    review:
+      status: needs_expert_review
+      notes: >-
+        Not in amenity open spaces; detached covered garages at least 7.5 m from the road boundary; layouts
+        for multistoried, high-rise and special buildings need Chief Fire Officer approval. For high-rise
+        buildings Reg. 42 requires clear marginal open spaces per Reg. 47(1). 44(6)(d) covered garages
+        (1 per 400 sq m plot area, 7.5 m from street) not encoded.
+
+  - id: dcpr.44.6.construction_area_per_extra_space
+    clause: Reg. 44(6)(a), Note (ii)
+    kind: advisory
+    unit: m2
+    applies_to: { scope: building }
+    inputs: []
+    statement: "For parking beyond the requirement, count at most {value} m² of construction per car space (incl. aisles, ramps, lifts); it attracts premium."
+    quote: "maximum area of construction per car parking space shall be considered at 40 sq. m"
+    cases:
+      - when: {}
+        value: 40
+        lines: [7046, 7046]
+    review:
+      status: needs_expert_review
+      notes: >-
+        Premium on extra parking area: up to 25% extra at 25% of ASR (open land, FSI 1); 25-50% at 50%; beyond
+        50% at 100%. CONFLICT: Reg. 31(1)(vi) proviso allows additional parking up to 50% of required parking
+        without premium. Also 44(6)(a) Note (iii) allows 10% extra free of FSI for fully mechanical parking,
+        while Reg. 31(1)(vi) says 20% for non-residential buildings. Deck parking counts in FSI (Note (i)).
+        Planner must resolve which provision governs.

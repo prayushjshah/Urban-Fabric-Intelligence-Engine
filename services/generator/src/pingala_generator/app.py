@@ -31,7 +31,7 @@ from pingala_generator.mock import MAX_SEED, GenerationRequest, default_seed
 
 async def _fetch(module: str, path: str, object_type: str) -> dict[str, Any] | None:
     base = get_settings().module_url(module)
-    if not base:
+    if not base or base == "inprocess":  # in-process preview: callers send intent/site inline
         return None
     async with httpx.AsyncClient(base_url=base, timeout=10.0) as client:
         response = await client.get(path)

@@ -8,6 +8,7 @@ dependencies = ["pingala-schema", "pingala-common", "pingala-kernel"]
 [tool.uv.sources]
 pingala-schema = { workspace = true }
 pingala-kernel = { workspace = true }
+pingala-codepacks = { workspace = true }
 pingala-common = { workspace = true }
 pingala-analysis = { workspace = true }
 pingala-gateway = { workspace = true }
@@ -20,7 +21,7 @@ pingala-site = { workspace = true }
 pingala-generator = { workspace = true }
 
 [tool.uv.workspace]
-members = ["packages/schema", "libs/kernel", "libs/common", "libs/analysis", "services/gateway", "services/ingest", "services/fabric", "services/perception", "services/knowledge", "services/intent", "services/site", "services/generator"]
+members = ["packages/schema", "libs/kernel", "libs/codepacks", "libs/common", "libs/analysis", "services/gateway", "services/ingest", "services/fabric", "services/perception", "services/knowledge", "services/intent", "services/site", "services/generator"]
 
 [dependency-groups]
 dev = [
@@ -45,6 +46,7 @@ select = ["E", "F", "I", "B", "UP", "SIM", "RUF"]
 [tool.ruff.lint.per-file-ignores]
 # user-facing guideline sentences read better unwrapped
 "libs/kernel/src/pingala_kernel/rules.py" = ["E501", "RUF001"]
+"services/intent/src/pingala_intent/{builder,conflicts,signals,local_llm}.py" = ["E501"]
 
 [tool.mypy]
 python_version = "3.12"

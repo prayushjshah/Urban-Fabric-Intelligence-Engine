@@ -35,7 +35,7 @@ class SiteGeometry(BaseModel):
 
 
 class ConstraintsRequest(BaseModel):
-    code_pack: Literal["udcpr", "gdcr", "generic"]
+    code_pack: Literal["dcpr", "udcpr", "gdcr", "generic"]
     zone: str | None = Field(default=None, max_length=64)
     user_limits: dict[str, Any] | None = None
 

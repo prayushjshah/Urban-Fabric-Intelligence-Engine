@@ -46,7 +46,22 @@ All Technical Context unknowns are resolved below. Format: Decision / Rationale 
 - **Rationale**: Strong zero-shot urban semantics; heads are cheap to retrain as panels grow.
 - **Alternatives**: End-to-end CNN per dimension (more data-hungry); text-only LLM descriptions (not measurable).
 
-## R6. Intent engine
+## R6. Intent engine (revised 2026-09-17: no external APIs)
+
+- **Decision (current)**: Self-hosted **Gemma 4 12B instruction-tuned**, fine-tuned with QLoRA on our
+  own brief→intent data, served quantised (4-bit) by a local OpenAI-compatible server (llama.cpp
+  server or vLLM) with JSON-schema-constrained decoding. The Gemma 4 MTP drafter
+  (`gemma-4-12b-it-assistant`) is used only for speculative decoding speed-ups. A deterministic
+  rule-based brief parser is the fallback and the source of weak labels for training data. Conflicts
+  are still computed deterministically. Clients only accept loopback/private endpoints.
+- **Rationale**: Product owner decision — no external APIs; data sovereignty; own model improves with
+  our golden sites and designer feedback.
+- **Hardware note**: Dev GPU is an RTX 5070 (12 GB): 4-bit inference of 12B fits; QLoRA fine-tuning
+  of 12B is tight (short sequences, gradient checkpointing, Linux/WSL2 recommended). Production
+  training/serving targets ≥ 24 GB GPUs.
+
+Superseded decision (kept for history):
+
 
 - **Decision**: Claude API (latest Claude model at build time) with tool use: `search_precedents`,
   `get_code_limits`, `propose_intent` (strict JSON Schema = UPS `DesignIntent`), `explain`.
@@ -55,7 +70,7 @@ All Technical Context unknowns are resolved below. Format: Decision / Rationale 
 - **Rationale**: Structured output + tools give valid schema at ≥ 90% and auditable reasoning.
 - **Alternatives**: Fine-tuned small model (no benefit at launch scale); free-text parsing (fragile).
 
-## R7. Code packs (UDCPR, GDCR)
+## R7. Code packs (DCPR 2034 first, then UDCPR, GDCR)
 
 - **Decision**: Declarative YAML rule files with clause references, conditions (zone, plot area,
   road width, use) and outputs (FSI incl. road-width-linked/premium/TDR fields, setbacks, heights,

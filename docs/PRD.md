@@ -26,7 +26,7 @@ precedent cities.
 |---|---|
 | Natural-language brief | Design guideline book (codes, diagrams, rationale) |
 | Site boundary (DXF, DWG, 3DM, KML, GeoJSON, map pick) | Parametric 3D model (3DM, IFC, glTF, OBJ) |
-| Optional constraints: FSI/FAR, setbacks, heights, program mix, local code (UDCPR, GDCR) | Parameter sheet: FSI achieved, areas, parking, block metrics |
+| Optional constraints: FSI/FAR, setbacks, heights, program mix, local code (DCPR 2034, UDCPR, GDCR) | Parameter sheet: FSI achieved, areas, parking, block metrics |
 | Optional reference images or cities | Precedent board: matched cities with similarity scores |
 
 ## 2. Problem, users & use cases
@@ -69,7 +69,7 @@ makes that mapping explicit and instant.
 - Urban blocks and small districts: 0.5–50 ha.
 - Street network, parcels, block and building massing, open space, attractors, frontage and facade rules.
 - Library of at least 300 analysed city fabrics worldwide, including Indian cities.
-- Local code packs: Maharashtra UDCPR and Gujarat GDCR only (v1).
+- Local code packs (v1, in order): Greater Mumbai DCPR 2034, Maharashtra UDCPR, Gujarat GDCR.
 - Exports: 3DM, IFC, DXF, glTF, GeoJSON, PDF guideline book.
 
 ### Out of scope (v1)
@@ -114,7 +114,7 @@ flowchart LR
 | Geo data & processing | PostGIS, GeoPandas, Shapely, momepy, OSMnx |
 | Perception | CLIP/SigLIP image embeddings, street-view imagery, trained perception heads |
 | Vector store | pgvector or Qdrant, with metadata filters |
-| Intent | Claude API with tool use and structured JSON output |
+| Intent | Self-hosted Gemma 4 12B (fine-tuned, quantised) with schema-constrained JSON; no external APIs |
 | Geometry | **Own kernel** (Python/C++: OCCT, CGAL) — Rhino.Compute is NOT used |
 | Services | Python FastAPI workers, job queue (Temporal or Celery), object storage |
 | Frontend | React + three.js / deck.gl viewer, MapLibre for site picking |
@@ -278,7 +278,8 @@ No MVP: all eight modules built to production gates at once; contract + mocks fr
 | Final product name; is "Pingala 1" the core term? | **Yes — Pingala 1** |
 | Geometry kernel: Rhino.Compute or own? | **Own open-source-based kernel. No Rhino.Compute.** |
 | Internal studio tool or commercial SaaS? | **Production-ready commercial product from launch** |
-| Code packs after Maharashtra and Gujarat? | **Only UDCPR + GDCR for now** |
+| Code packs after Maharashtra and Gujarat? | **Only UDCPR + GDCR for now** — updated 2026-09-17: start with **DCPR 2034 (Greater Mumbai)**, then UDCPR, GDCR |
+| LLM provider? (added 2026-09-17) | **No external APIs. Train/fine-tune our own model on Gemma 4 12B**, self-hosted |
 | Own data from past projects / training data? | **Acquire all available public data from the internet** — 3D models, street images, satellite imagery — and run analyses on it (see §11) |
 
 ## 11. Analysis catalogue (seed list — expected to grow ~10×)

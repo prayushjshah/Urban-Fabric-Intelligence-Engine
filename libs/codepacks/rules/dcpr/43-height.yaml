@@ -1,0 +1,54 @@
+pack: dcpr
+regulation: "43"
+title: Height of Buildings
+source:
+  document: docs/codes/DCPR-2034-clean.md
+  lines: [6944, 6955]
+rules:
+  - id: dcpr.43.1.height_vs_road_width
+    clause: Reg. 43(1)
+    kind: advisory
+    unit: m
+    applies_to: { scope: site }
+    inputs: [road_width_m]
+    statement: "Building height may not exceed 3 x (road width + front open space): {value} m from the road width alone, plus 3 m for every metre of front open space - unless the road-width/front open space exemption applies."
+    quote: "height of a build ing shall not exceed three times the total of the existing or prescribed width of the street on which it abuts and the required front open space"
+    cases:
+      - when: { road_width_m: { gt: 0 } }
+        formula: { input: road_width_m, factor: 3 }
+        lines: [6946, 6946]
+    review:
+      status: needs_expert_review
+      notes: >-
+        Kept advisory, not height_max: the limit is 3 x (street width + required front open space) and
+        front open space is not an input (formulas take one input), and the limit "ceases to apply"
+        when the plot fronts a road of the width in Reg. 19 and front marginal open space of at least
+        9 m (road up to 9 m) or 12 m (road "more than 12 m or more") is provided, with fire-safety open
+        spaces on other sides. The value shown is only the road-width part (3 x road width). Street
+        width is the existing or DP/regular-line prescribed width, whichever is larger; a building on
+        two streets uses the wider one. Not applicable to redevelopment under 33(5), 33(6), 33(7),
+        33(7)(A), 33(9), 33(9)(B), 33(10), 33(10)(A), 33(11), 33(15), 33(20)(A). Reg. 43(2) hazardous
+        godowns / inflammable or explosive storage must be single-storeyed (no input; not encoded).
+        Reg. 43(3) chimney height set by Civil Aviation Authorities (not encoded).
+
+  - id: dcpr.43.1.height_exemption_front_open_space
+    clause: Reg. 43(1)
+    kind: advisory
+    unit: m
+    applies_to: { scope: site }
+    inputs: [road_width_m]
+    statement: "The 3 x (road + front open space) height limit stops applying if the road meets the Reg. 19 access width and the front open space is at least {value} {unit} (with fire-safety open spaces on other sides)."
+    quote: "front marginal open spaceof minimum 9m in case of abutting road having width up to 9 m & 12 m in case of abutting road having width more than 12 m or more"
+    cases:
+      - when: { road_width_m: { lte: 9 } }
+        value: 9
+        lines: [6946, 6946]
+      - when: { road_width_m: { gt: 12 } }
+        value: 12
+        lines: [6946, 6946]
+    review:
+      status: needs_expert_review
+      notes: >-
+        Roads wider than 9 m and up to 12 m are deliberately left unmatched: the text covers "up to 9 m"
+        and "more than 12 m or more" (a drafting/OCR defect - it may mean "12 m or more"), so a 12 m
+        road in particular is ambiguous. Planner to confirm.

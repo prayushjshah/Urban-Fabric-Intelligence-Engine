@@ -1,0 +1,136 @@
+"""Code pack integrity: schema validity, citations that really exist in the source, evaluator behaviour."""
+
+from __future__ import annotations
+
+import hashlib
+import re
+from pathlib import Path
+
+import pytest
+import yaml
+from pingala_codepacks import evaluate, load_pack, pack_inputs, packs
+from pingala_codepacks.evaluator import manifest
+from pingala_schema import is_valid
+
+REPO = Path(__file__).resolve().parents[3]
+
+
+def _number_forms(value: float) -> set[str]:
+    forms = {f"{value:g}", f"{value:.1f}", f"{value:.2f}"}
+    if float(value).is_integer():
+        forms.add(str(int(value)))
+    return forms
+
+
+def _source_lines(pack: str) -> list[str]:
+    info = manifest(pack)
+    return (REPO / info["source"]["document"]).read_text(encoding="utf-8").splitlines()
+
+
+@pytest.mark.parametrize("pack", packs())
+def test_source_document_matches_manifest_checksum(pack: str) -> None:
+    info = manifest(pack)
+    digest = hashlib.sha256((REPO / info["source"]["document"]).read_bytes()).hexdigest()
+    assert digest == info["source"]["sha256"], "source document changed: re-verify every citation"
+
+
+@pytest.mark.parametrize("pack", packs())
+def test_pack_loads_and_rule_ids_are_namespaced(pack: str) -> None:
+    docs = [d for d in load_pack(pack) if "rules" in d]
+    assert docs
+    for doc in docs:
+        for rule in doc["rules"]:
+            assert rule["id"].startswith(f"{pack}.{doc['regulation'].split('(')[0]}"), rule["id"]
+
+
+@pytest.mark.parametrize("pack", packs())
+def test_every_cited_value_appears_on_its_cited_lines(pack: str) -> None:
+    """Anti-hallucination guard: a case citing source lines must quote a number found there."""
+    lines = _source_lines(pack)
+    problems: list[str] = []
+    for doc in (d for d in load_pack(pack) if "rules" in d):
+        lo, hi = doc["source"]["lines"]
+        assert 1 <= lo <= hi <= len(lines), f"{doc['_file']}: source.lines out of range"
+        for rule in doc["rules"]:
+            for i, case in enumerate(rule["cases"]):
+                if "lines" not in case or "value" not in case:
+                    continue
+                a, b = case["lines"]
+                text = " ".join(lines[a - 1 : b])
+                numbers = set(re.findall(r"\d+(?:\.\d+)?", text))
+                if not _number_forms(case["value"]) & numbers:
+                    problems.append(f"{rule['id']} case {i}: {case['value']} not on lines {a}-{b}")
+    assert not problems, "\n".join(problems)
+
+
+@pytest.mark.parametrize("pack", packs())
+def test_quotes_are_found_in_source_region(pack: str) -> None:
+    lines = _source_lines(pack)
+
+    def norm(s: str) -> str:
+        return re.sub(r"[^a-z0-9]", "", s.lower())
+
+    for doc in (d for d in load_pack(pack) if "rules" in d):
+        lo, hi = doc["source"]["lines"]
+        region = norm(" ".join(lines[lo - 1 : hi]))
+        for rule in doc["rules"]:
+            for fragment in rule["quote"].split("..."):
+                if len(norm(fragment)) >= 8:
+                    assert norm(fragment) in region, f"{rule['id']}: quote not found in {doc['_file']} region"
+
+
+def test_dcpr_table12_examples() -> None:
+    def fsi(**inputs: object) -> float:
+        (hc,) = [h for h in evaluate("dcpr", dict(inputs)).hard_constraints if h["kind"] == "fsi_max"]
+        return float(hc["value"])
+
+    assert fsi(area_type="island_city", zone="residential", road_width_m=6) == 1.33
+    assert fsi(area_type="island_city", zone="commercial", road_width_m=9) == 2.0
+    assert fsi(area_type="island_city", zone="residential", road_width_m=26.9) == 2.7
+    assert fsi(area_type="suburbs", zone="residential", road_width_m=12) == 2.2
+    assert fsi(area_type="suburbs", zone="commercial", road_width_m=40) == 2.5
+    assert fsi(area_type="suburbs", zone="industrial", road_width_m=40) == 1.0
+
+
+def test_hard_constraints_are_ups_valid_with_code_provenance() -> None:
+    result = evaluate("dcpr", {"area_type": "suburbs", "zone": "residential", "road_width_m": 18,
+                               "plot_area_m2": 12000, "building_height_m": 45,
+                               "building_type": "high_rise", "use": "residential"})
+    assert result.hard_constraints
+    for hc in result.hard_constraints:
+        assert is_valid("HardConstraint", hc), hc
+        assert hc["provenance"]["code_ref"]["pack"] == "dcpr"
+        assert hc["provenance"]["code_ref"]["clause"]
+
+
+def test_missing_inputs_are_reported_not_guessed() -> None:
+    result = evaluate("dcpr", {"zone": "residential"})
+    assert not any(h["kind"] == "fsi_max" for h in result.hard_constraints)
+    assert "area_type" in {m.name for m in result.missing_inputs}
+    assert not result.complete
+
+
+def test_unmatched_zone_is_reported() -> None:
+    result = evaluate("dcpr", {"area_type": "suburbs", "zone": "ndz", "road_width_m": 12})
+    assert "dcpr.30.table12.permissible_fsi" in result.unmatched
+
+
+def test_unreviewed_rules_are_flagged() -> None:
+    result = evaluate("dcpr", {"area_type": "suburbs", "zone": "residential", "road_width_m": 18})
+    assert "dcpr.30.table12.permissible_fsi" in result.needs_review
+
+
+def test_evaluation_is_deterministic() -> None:
+    inputs = {"area_type": "island_city", "zone": "commercial", "road_width_m": 15}
+    assert evaluate("dcpr", inputs) == evaluate("dcpr", dict(reversed(list(inputs.items()))))
+
+
+def test_manifest_declares_every_used_input() -> None:
+    declared = manifest("dcpr")["inputs"]
+    for name in pack_inputs("dcpr"):
+        assert name in declared, f"input {name} used by rules but not declared in pack.yaml"
+
+
+def test_rule_files_are_plain_yaml() -> None:
+    for path in (REPO / "libs/codepacks/rules").rglob("*.yaml"):
+        assert yaml.safe_load(path.read_text(encoding="utf-8"))

@@ -68,7 +68,7 @@ paths:
             schema:
               type: object
               properties:
-                code_pack: { type: string, enum: [udcpr, gdcr, generic] }
+                code_pack: { type: string, enum: [dcpr, udcpr, gdcr, generic] }
                 zone: { type: string }
                 user_limits: { $ref: 'ups:UserLimits' }
               required: [code_pack]

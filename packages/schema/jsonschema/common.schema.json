@@ -58,7 +58,7 @@
         "precedent_refs": { "type": "array", "items": { "$ref": "#/$defs/PrecedentRef" } },
         "code_ref": {
           "type": "object", "additionalProperties": false, "required": ["pack", "clause"],
-          "properties": { "pack": { "type": "string", "enum": ["udcpr", "gdcr", "generic"] }, "clause": { "type": "string", "minLength": 1 } }
+          "properties": { "pack": { "type": "string", "enum": ["dcpr", "udcpr", "gdcr", "generic"] }, "clause": { "type": "string", "minLength": 1 } }
         },
         "user_ref": {
           "type": "object", "additionalProperties": false, "required": ["user_id"],

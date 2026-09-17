@@ -143,11 +143,11 @@ story label for team routing: {A} Data M1 · {B} Morphology M2 · {C} Perception
 
 ### Intent engine (M5)
 
-- [ ] T069 [US1] {E} Claude client with tools (`search_precedents`, `get_site_limits`, `propose_intent` strict schema) in `services/intent/src/llm.py`
-- [ ] T070 [US1] {E} Brief → DesignIntent pipeline (extract, retrieve, blend, headline values, summary, assumptions, schema-validation retry) in `services/intent/src/interpret.py`
-- [ ] T071 [US1] {E} Deterministic conflict detector (brief vs site/user limits) in `services/intent/src/conflicts.py`
-- [ ] T072 [US1] {E} Explain endpoint (JSON pointer → plain language + provenance) in `services/intent/src/explain.py`
-- [ ] T073 [US1] {E} Intents API + state machine (draft → awaiting_review → confirmed) in `services/intent/src/api.py`
+- [X] T069 [US1] {E} Claude client with tools (`search_precedents`, `get_site_limits`, `propose_intent` strict schema) in `services/intent/src/llm.py` _(done as self-hosted Gemma 4 client `local_llm.py` — no external APIs per constitution 1.1.0; rule-based fallback)_
+- [X] T070 [US1] {E} Brief → DesignIntent pipeline (extract, retrieve, blend, headline values, summary, assumptions, schema-validation retry) in `services/intent/src/interpret.py` _(done: rules/Gemma brief reader + seed-library retrieval + archetype blend in `builder.py`)_
+- [X] T071 [US1] {E} Deterministic conflict detector (brief vs site/user limits) in `services/intent/src/conflicts.py` _(done: `conflicts.py`, incl. code-pack limits)_
+- [X] T072 [US1] {E} Explain endpoint (JSON pointer → plain language + provenance) in `services/intent/src/explain.py`
+- [X] T073 [US1] {E} Intents API + state machine (draft → awaiting_review → confirmed) in `services/intent/src/api.py`
 
 ### Geometry kernel & generator (M7)
 
@@ -202,14 +202,14 @@ story label for team routing: {A} Data M1 · {B} Morphology M2 · {C} Perception
 
 ### Implementation
 
-- [ ] T103 [US2] {F} Rule DSL + evaluator (conditions: zone, plot area, road width, use → HardConstraint with clause refs) in `libs/codepacks/pingala_codepacks/evaluator.py`
-- [ ] T104 [P] [US2] {F} Maharashtra UDCPR rule files in `libs/codepacks/rules/udcpr/`
+- [X] T103 [US2] {F} Rule DSL + evaluator (conditions: zone, plot area, road width, use → HardConstraint with clause refs) in `libs/codepacks/pingala_codepacks/evaluator.py` _(done: `libs/codepacks` evaluator + pack.schema.json + citation tests)_
+- [ ] T104 [P] [US2] {F} Maharashtra UDCPR rule files in `libs/codepacks/rules/udcpr/` _(re-scoped 2026-09-17: DCPR 2034 Greater Mumbai first — `libs/codepacks/rules/dcpr/`; UDCPR follows)_
 - [ ] T105 [P] [US2] {F} Gujarat GDCR rule files in `libs/codepacks/rules/gdcr/`
 - [ ] T106 [P] [US2] {F} Generic pack (user FSI/setback/height only, "no local code applied" label) in `libs/codepacks/rules/generic/`
 - [ ] T107 [US2] {F} Constraint merge (stricter wins, `strictest_of`) + buildable envelope in `services/site/src/constraints.py`
 - [ ] T108 [US2] {F} `/sites/{id}/constraints` + `/codepacks` endpoints in `services/site/src/api.py`
 - [ ] T109 [US2] {F} Jurisdiction auto-suggest from site location in `services/site/src/jurisdiction.py`
-- [ ] T110 [US2] {E} Code-aware conflicts (brief vs code) with max achievable values in `services/intent/src/conflicts.py`
+- [X] T110 [US2] {E} Code-aware conflicts (brief vs code) with max achievable values in `services/intent/src/conflicts.py` _(done in `services/intent/src/pingala_intent/conflicts.py`)_
 - [ ] T111 [US2] {G} Constraint enforcement as feasibility filter in every kernel stage + ConstraintReport in `libs/kernel/pingala_kernel/constraints.py`
 - [ ] T112 [US2] {H} Describe step: one-click limits + quiet code-pack chip in `apps/web/src/features/describe/Limits.tsx`
 - [ ] T113 [US2] {H} Review step: conflicts banner (only when present) → choices list in `apps/web/src/features/review/Conflicts.tsx`
@@ -409,6 +409,18 @@ story label for team routing: {A} Data M1 · {B} Morphology M2 · {C} Perception
 - [ ] T195 Production infra (Kubernetes CPU/GPU pools, managed Postgres, object storage, backups, 99.5% SLO) in `infra/terraform/`
 - [ ] T196 Pilot with 3–5 client projects; capture outcomes vs PRD §10 metrics in `docs/pilot/`
 - [ ] T197 Run full quickstart.md validation (V0–V10) and publish Gate 2 report in `docs/gates/gate-2.md`
+
+---
+
+### Added 2026-09-17 (owner decisions: DCPR first, self-hosted model)
+
+- [X] T198 [US2] {F} RFC-0001: add `dcpr` code pack to UPS (v1.1.0) in `docs/rfcs/0001-dcpr-code-pack.md`
+- [ ] T199 [US2] {F} Planner verification of every DCPR rule (`review.status: verified`) in `libs/codepacks/rules/dcpr/`
+- [X] T200 [US1] {E} ML scaffolding for self-hosted Gemma 4 intent model: dataset builder, QLoRA script, evaluator in `ml/intent/`, plan in `docs/ml/gemma-intent-model.md`
+- [ ] T201 [US1] {E} Obtain `gemma-4-12b-it` weights (transformers + GGUF) and run local llama.cpp server; record in `models/MODELS.md`
+- [ ] T202 [US1] {E} Designer review of 300 brief labels; first QLoRA run; beat rule-reader baseline on verified val set
+- [ ] T204 [US2] {G} Kernel: apply side/rear setbacks (DCPR Reg. 41 Table A, height-dependent) and tower/podium massing when setbacks preclude perimeter blocks in `libs/kernel/pingala_kernel/stages/s4_massing.py`
+- [X] T203 {H} In-process real modules for single-machine preview (`<MODULE>_URL=inprocess`) in `services/gateway/src/pingala_gateway/modules.py`
 
 ---
 

@@ -13,7 +13,8 @@ Spec-driven project (GitHub Spec Kit). Read before working:
   `specs/001-urban-fabric-engine/contracts/ui-disclosure.md`.
 - **Contract first**: modules talk only via the Urban Parameter Schema in `packages/schema`; changes need an RFC.
 - **Own geometry kernel** in `libs/kernel` — never Rhino.Compute. Output must be deterministic per seed.
-- **Hard constraints win**: UDCPR / GDCR code packs only in v1; conflicts are surfaced, never silent.
+- **Hard constraints win**: code packs DCPR 2034 (Mumbai, first), UDCPR, GDCR; conflicts are surfaced, never silent.
+- **No external AI APIs**: the intent model is self-hosted Gemma 4 (fine-tuned); never call hosted LLM APIs.
 - **Responsible data**: every dataset records source, licence, terms and date.
 
 ## Workflow
@@ -22,5 +23,6 @@ Spec-driven project (GitHub Spec Kit). Read before working:
 
 ## Environment
 
-Windows 11; Python via `uv` (target 3.12); Node 22 + pnpm required for `apps/web` (not yet installed);
-Docker for PostGIS/pgvector, Temporal, MinIO, Redis.
+Windows 11; Python via `uv` (3.12); Node 24 + npm installed per-user via `uv tool install nodejs-wheel`
+(`~/.local/bin`); GPU RTX 5070 12 GB; Docker not installed (dev runs on SQLite + in-process jobs).
+DCPR source text: `docs/codes/DCPR-2034-clean.md`. Gemma files under `D:\P1_QWIT\`.

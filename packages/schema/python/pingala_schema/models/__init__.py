@@ -188,6 +188,7 @@ class Source(StrEnum):
 
 
 class Pack(StrEnum):
+    dcpr = 'dcpr'
     udcpr = 'udcpr'
     gdcr = 'gdcr'
     generic = 'generic'
@@ -1591,6 +1592,7 @@ class Context(BaseModel):
 
 
 class Id1(Enum):
+    dcpr = 'dcpr'
     udcpr = 'udcpr'
     gdcr = 'gdcr'
     generic = 'generic'

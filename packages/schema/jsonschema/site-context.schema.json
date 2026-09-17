@@ -61,7 +61,7 @@
     "code_pack": {
       "type": "object", "additionalProperties": false, "required": ["id", "version"],
       "properties": {
-        "id": { "enum": ["udcpr", "gdcr", "generic"] },
+        "id": { "enum": ["dcpr", "udcpr", "gdcr", "generic"] },
         "version": { "type": "string" },
         "zone": { "type": "string" },
         "inputs": { "type": "object" }

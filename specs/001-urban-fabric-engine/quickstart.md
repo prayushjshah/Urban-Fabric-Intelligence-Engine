@@ -7,7 +7,7 @@ How to prove the feature works end-to-end. Implementation details live in `tasks
 - Python 3.12 (`uv python install 3.12`), uv ≥ 0.11
 - Node.js ≥ 22 + npm (dev host: Node 24 installed per-user via `uv tool install nodejs-wheel`)
 - Docker Desktop (PostGIS + pgvector, Temporal, MinIO, Redis)
-- `ANTHROPIC_API_KEY` in `.env` (intent engine), ODA File Converter (DWG) for site tests
+- Optional: local Gemma 4 server (`LOCAL_LLM_URL`, see `docs/ml/gemma-intent-model.md`); without it the intent engine uses rule-based brief reading. ODA File Converter (DWG) for site tests
 - Seed data: `benchmarks/golden-sites/` (10 sites), seed library (≈ 30 fabrics)
 
 ## Setup

@@ -1,0 +1,48 @@
+pack: dcpr
+regulation: "45(B)"
+title: Height Restrictions in the Vicinity of Aerodromes
+source:
+  document: docs/codes/DCPR-2034-clean.md
+  lines: [7096, 7114]
+rules:
+  - id: dcpr.45.b.aai_cczm_height
+    clause: Reg. 45(B)(I)(a)-(c)
+    kind: advisory
+    unit: m
+    applies_to: { scope: site }
+    inputs: [building_height_m]
+    statement: "Check the proposed {value} m height against the AAI Colour Coded Zoning Map: allowed height above ground = CCZM top elevation (above mean sea level) minus the site's ground level. Taller, or in a red CCZM area, needs a prior AAI NOC."
+    quote: "height shall be restricted to permissible top elevation as mentioned on Colour Coded Zoning Maps (CCZM) ... prior NOC from AAI shall be submitted"
+    cases:
+      # The value is the proposed height echoed back, NOT a regulatory limit (the limit is site-specific on the CCZM).
+      - when: { building_height_m: { gt: 0 } }
+        formula: { input: building_height_m, factor: 1 }
+        lines: [7099, 7111]
+    review:
+      status: needs_expert_review
+      notes: >-
+        No numeric limit is encoded: the permissible top elevation is site-specific on AAI's CCZM
+        (published on its website) and must be looked up per plot; AGL height = CCZM height (AMSL) minus
+        site elevation. The advisory value is the designer's own proposed height, repeated for context.
+        CCZM heights include appurtenant structures (Reg. 45(6): rooftop tanks, lift rooms etc. are
+        counted for Civil Aviation purposes). Note: if the CCZM limit prevents using full zonal (basic)
+        FSI / protected BUA, the unused part may be taken as TDR (line 7105). Reg. 45(A) funnels of vision
+        in D Ward (RL 75.44 outer funnel; 21.35 m Backbay/Marine Drive funnel) and 45(C)-(E) are not
+        encoded - no location input exists.
+
+  - id: dcpr.45.b.civil_aviation_150m
+    clause: Reg. 45(B), Explanation (I)
+    kind: advisory
+    unit: m
+    applies_to: { scope: site }
+    inputs: [building_height_m]
+    statement: "Buildings taller than {value} {unit} need Civil Aviation Authorities' permission wherever the site is, even beyond 20 km from the airport."
+    quote: "no building, radio masts or similar installation exceeding 150 m in height shall be erected without the permission of the Civil Aviation Authorities"
+    cases:
+      - when: { building_height_m: { gt: 150 } }
+        value: 150
+        lines: [7113, 7113]
+    default: { when: {}, not_applicable: true }
+    review:
+      status: needs_expert_review
+      notes: A permission requirement, not an absolute cap, so it is an advisory rather than height_max.

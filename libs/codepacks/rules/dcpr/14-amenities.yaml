@@ -1,0 +1,59 @@
+pack: dcpr
+regulation: "14"
+title: Amenities in Plots/Layouts of 4000 sq m or more
+source:
+  document: docs/codes/DCPR-2034-clean.md
+  lines: [764, 791]
+rules:
+  - id: dcpr.14.a.amenity_area
+    clause: Reg. 14(A)(i)-(ii)
+    kind: advisory
+    unit: m2
+    applies_to: { scope: site }
+    inputs: [zone, plot_area_m2]
+    statement: "About {value} sq m of land (fronting a public road or with its own right of way) must be handed over to MCGM as amenity space, in addition to the plot's recreational open space."
+    quote: "4,000 sqm and more and up to 10,000 sq. m shall require handing over 5%of plot area ... 500 sq. m plus 10% of plot area in excess of 10000 sq. m"
+    cases:
+      - when: { zone: [residential, commercial], plot_area_m2: { lt: 4000 } }
+        not_applicable: true
+      # line 770: 4,000 - 10,000 sq m -> 5% of plot area as POS
+      - when: { zone: [residential, commercial], plot_area_m2: { gte: 4000, lte: 10000 } }
+        formula: { input: plot_area_m2, factor: 0.05 }
+        lines: [770, 770]
+      # line 774: > 10,000 sq m -> 500 sq m + 10% of area above 10,000 = 0.10 x area - 500
+      - when: { zone: [residential, commercial], plot_area_m2: { gt: 10000 } }
+        formula: { input: plot_area_m2, factor: 0.10, offset: -500 }
+        note: "50% as public open space, 50% for education, health, social or other amenities"
+        lines: [774, 774]
+    default: { when: {}, not_applicable: true }
+    review:
+      status: needs_expert_review
+      notes: >-
+        Encoded in sq m (not share) because the >10,000 sq m band is 500 sq m plus 10% of the excess,
+        which is not a constant share. Plot area here must EXCLUDE road set-back / DP road area (line
+        768). Applies to Residential and Commercial zones only; Reg. 14(B) (conversion of industrial
+        zone, 10%/2000+20%/8000+25% table) is not encoded. Not modelled: DP reservations handed over on
+        the plot count towards (and can remove) this requirement (14(A) proviso a-b); amenity is
+        deducted from plot area for FSI (c); amenity is in addition to Reg. 27 LOS (d); redevelopment
+        under 33(7), 33(7)(A), 33(10) reduces amenity to 35% (Note ii - "reduced to 35%" presumably of the
+        normal requirement, planner to confirm); amalgamated plots: no amenity for original plots under
+        4000 sq m unless the amalgamated area exceeds 20000 sq m (Note iii); no amenity plot from land
+        entirely reserved (Note i). The 50/50 POS/amenity split and its use are at the Commissioner's
+        special permission, with regard to ward deficits.
+
+  - id: dcpr.14.a.amenity_min_dimension
+    clause: Reg. 14(A), proviso (e)
+    kind: advisory
+    unit: m
+    applies_to: { scope: site }
+    inputs: [zone, plot_area_m2]
+    statement: "No side of the amenity space may be under {value} {unit}; if its average width is under 16.6 m, its length may not exceed 2.5 times that width."
+    quote: "minimum dimension of any side of such amenity shall not be less than 7.5 m"
+    cases:
+      - when: { zone: [residential, commercial], plot_area_m2: { gte: 4000 } }
+        value: 7.5
+        lines: [783, 783]
+    default: { when: {}, not_applicable: true }
+    review:
+      status: needs_expert_review
+      notes: Same plot-area basis and exceptions as dcpr.14.a.amenity_area.
