@@ -1,0 +1,36 @@
+[project]
+name = "pingala-datahub"
+version = "0.1.0"
+description = "Data Hub: on-demand and background city data collection, quality checks, professional validation, versioned library"
+requires-python = ">=3.12"
+dependencies = [
+  "pingala-schema",
+  "pingala-common",
+  "pingala-ingest",
+  "pingala-analysis",
+  "pingala-knowledge",
+  "fastapi>=0.115",
+  "uvicorn>=0.32",
+  "sqlalchemy>=2.0",
+  "alembic>=1.14",
+  "shapely>=2.0",
+  "pyproj>=3.6",
+  "httpx>=0.27",
+]
+
+[project.optional-dependencies]
+heavy = ["duckdb>=1.1", "rasterio>=1.4", "pystac-client>=0.8"]
+
+[tool.uv.sources]
+pingala-schema = { workspace = true }
+pingala-common = { workspace = true }
+pingala-ingest = { workspace = true }
+pingala-analysis = { workspace = true }
+pingala-knowledge = { workspace = true }
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/pingala_datahub"]
