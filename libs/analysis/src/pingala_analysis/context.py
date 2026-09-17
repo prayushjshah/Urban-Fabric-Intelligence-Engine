@@ -41,8 +41,8 @@ class Building:
 
     @property
     def floors_estimated(self) -> bool:
-        """Floors are estimated when not recorded (derived from height) or height is estimated."""
-        return self.floors is None or self.height_estimated
+        """Floors are estimated when not recorded (derived from height / storey height)."""
+        return self.floors is None
 
     def floor_count(self, storey_height_m: float = DEFAULT_STOREY_HEIGHT_M) -> int:
         if self.floors is not None:
