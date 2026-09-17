@@ -1,50 +1,147 @@
-# [PROJECT_NAME] Constitution
-<!-- Example: Spec Constitution, TaskFlow Constitution, etc. -->
+<!--
+Sync Impact Report
+- Version change: template (unversioned) → 1.0.0
+- Principles defined (new):
+  I. Calm, Clutter-Free Experience (NON-NEGOTIABLE)
+  II. Contract-First Urban Parameter Schema
+  III. Traceable, Not Magic
+  IV. Deterministic Geometry Core (Own Kernel)
+  V. Hard Constraints Win
+  VI. Designer Stays in Control
+  VII. Gate-Driven Quality
+  VIII. Responsible Data
+- Added sections: Technology & Platform Constraints; Development Workflow & Quality Gates; Governance
+- Removed sections: none
+- Templates reviewed: plan-template.md (Constitution Check reads this file at runtime — no edit needed),
+  spec-template.md, tasks-template.md (no principle-specific task types required beyond runtime read)
+- Deferred TODOs: none
+-->
+
+# Pingala 1 (Urban Fabric Intelligence Engine) Constitution
 
 ## Core Principles
 
-### [PRINCIPLE_1_NAME]
-<!-- Example: I. Library-First -->
-[PRINCIPLE_1_DESCRIPTION]
-<!-- Example: Every feature starts as a standalone library; Libraries must be self-contained, independently testable, documented; Clear purpose required - no organizational-only libraries -->
+### I. Calm, Clutter-Free Experience (NON-NEGOTIABLE)
 
-### [PRINCIPLE_2_NAME]
-<!-- Example: II. CLI Interface -->
-[PRINCIPLE_2_DESCRIPTION]
-<!-- Example: Every library exposes functionality via CLI; Text in/out protocol: stdin/args → stdout, errors → stderr; Support JSON + human-readable formats -->
+The end user's experience is the primary design constraint for every user-facing surface.
 
-### [PRINCIPLE_3_NAME]
-<!-- Example: III. Test-First (NON-NEGOTIABLE) -->
-[PRINCIPLE_3_DESCRIPTION]
-<!-- Example: TDD mandatory: Tests written → User approved → Tests fail → Then implement; Red-Green-Refactor cycle strictly enforced -->
+- Every screen MUST have exactly one primary action. Secondary actions are visually subordinate;
+  tertiary actions live behind an overflow ("More") or contextual menu.
+- Progressive disclosure is mandatory: the default view shows only what the current step of the
+  user's journey needs (brief → site → review intent → variants → refine → export). Advanced
+  parameters, raw schema values, metrics and debug data MUST be hidden until asked for.
+- A first-time user MUST be able to go from brief + site to a first 3D result without opening any
+  settings panel, reading documentation, or touching a parameter.
+- No screen may show more than 7 (±2) interactive controls in its default state. Parameter groups are
+  collapsed by default and expose at most 3 "headline" controls each (e.g. density, height, street
+  character) before "Show all".
+- Language over knobs: where a change can be expressed in plain language (chat edit), that path is
+  offered first; sliders are the refinement path.
+- Sensible defaults everywhere; empty states explain the single next step.
+- Accessibility: WCAG 2.2 AA, full keyboard operation, visible focus, reduced-motion support.
+- Every new UI feature spec MUST state where it lives in the disclosure hierarchy
+  (default / one click / advanced) and justify anything placed in the default view.
 
-### [PRINCIPLE_4_NAME]
-<!-- Example: IV. Integration Testing -->
-[PRINCIPLE_4_DESCRIPTION]
-<!-- Example: Focus areas requiring integration tests: New library contract tests, Contract changes, Inter-service communication, Shared schemas -->
+Rationale: urban design tooling fails users by exposing its entire parameter space at once. The
+product's value is speed from intent to defensible massing; clutter destroys that.
 
-### [PRINCIPLE_5_NAME]
-<!-- Example: V. Observability, VI. Versioning & Breaking Changes, VII. Simplicity -->
-[PRINCIPLE_5_DESCRIPTION]
-<!-- Example: Text I/O ensures debuggability; Structured logging required; Or: MAJOR.MINOR.BUILD format; Or: Start simple, YAGNI principles -->
+### II. Contract-First Urban Parameter Schema
 
-## [SECTION_2_NAME]
-<!-- Example: Additional Constraints, Security Requirements, Performance Standards, etc. -->
+- One canonical, versioned Urban Parameter Schema (JSON Schema + Protobuf) defines CitySample,
+  FormVector, FeelVector, DesignIntent, SiteContext, DesignVariant and ExportBundle.
+- Every module (M1–M8) reads and writes only schema objects across its boundary. No private
+  cross-module formats.
+- Schema v1 is frozen at Gate 0; changes go through a written RFC, a version bump and updated
+  fixtures. Breaking changes require a MAJOR version and a migration.
+- Every module MUST ship a mock that returns schema-valid fixtures, so any module can be built and
+  tested before its dependencies exist.
 
-[SECTION_2_CONTENT]
-<!-- Example: Technology stack requirements, compliance standards, deployment policies, etc. -->
+### III. Traceable, Not Magic
 
-## [SECTION_3_NAME]
-<!-- Example: Development Workflow, Review Process, Quality Gates, etc. -->
+- Every generated rule, parameter value and guideline MUST carry provenance: source
+  (precedent / code pack / user), precedent IDs and blend weights.
+- The user-facing explanation is available on demand ("Why?") but never forced into the default view
+  (see Principle I).
+- LLM output MUST be structured (schema-validated JSON) and its reasoning summarised for the user.
 
-[SECTION_3_CONTENT]
-<!-- Example: Code review requirements, testing gates, deployment approval process, etc. -->
+### IV. Deterministic Geometry Core (Own Kernel)
+
+- The LLM interprets intent; all geometry is generated by our own deterministic kernel
+  (open-source foundations such as OCCT/CGAL/Shapely). Rhino.Compute MUST NOT be used.
+- Same DesignIntent + SiteContext + seed + versions MUST produce byte-identical geometry.
+- Every DesignVariant stores schema version, model versions, kernel version, seed and precedent IDs.
+
+### V. Hard Constraints Win
+
+- Local code packs (v1: Maharashtra UDCPR, Gujarat GDCR) and user limits are hard constraints that
+  override any stylistic match.
+- Conflicts MUST be surfaced to the user in plain language with the affected rules — never silently
+  resolved.
+- No variant that violates a hard constraint may be shown as valid or exported without an explicit
+  violation label.
+
+### VI. Designer Stays in Control
+
+- Every generated parameter is editable; user locks (roads, attractors, height zones) persist across
+  regenerations.
+- Intent review before generation is mandatory (the user confirms the interpreted brief).
+- Exports MUST be clean, layered and open without repair in Rhino 8, Revit (IFC), AutoCAD and QGIS.
+
+### VII. Gate-Driven Quality
+
+- Each module has a measurable "ready when" gate (PRD §5); a module is not production-ready until it
+  passes its gate on the agreed benchmark.
+- Contract tests are required for every schema object and module boundary. Tests for a contract are
+  written before its implementation.
+- A golden-site regression suite (10 sites at Gate 0, 50 at launch) runs on every release; regressions
+  block release.
+- UI changes require an end-user flow test for the core journey and an accessibility check.
+
+### VIII. Responsible Data
+
+- Every acquired dataset (street imagery, satellite, 3D models, footprints, pricing, etc.) records its
+  source, licence, terms and acquisition date. Sources whose terms forbid automated collection are
+  used only via official APIs or excluded.
+- Imagery is used for derived features only; OSM attribution is carried into exports.
+- Client uploads are encrypted at rest, isolated per project and never used for training without
+  explicit opt-in.
+
+## Technology & Platform Constraints
+
+- Backend: Python (FastAPI) services, job queue (Temporal or Celery), PostGIS, object storage.
+- Geo & analysis: GeoPandas, Shapely, momepy, OSMnx; analyses are plugins in an extensible metric
+  registry (solar, isovist, wind proxy, tree cover, permeability, density, access, pricing, …).
+- Vector store: pgvector or Qdrant with metadata filters.
+- Intent: Claude API with tool use and structured JSON output.
+- Geometry: own kernel (Python/C++ on OCCT/CGAL). No Rhino.Compute.
+- Frontend: React + TypeScript, three.js / deck.gl viewer, MapLibre for site picking; a single design
+  system with tokens, light and dark themes.
+- Exports: rhino3dm, IfcOpenShell, ezdxf, glTF writer, PDF renderer, XLSX.
+- Scope: 0.5–50 ha sites; code packs UDCPR and GDCR only in v1; metric units default, imperial toggle.
+- Delivery target: production-ready commercial SaaS (SSO, RBAC, 99.5% availability, tracing).
+
+## Development Workflow & Quality Gates
+
+- Spec-driven: every feature flows constitution → `/speckit-specify` → `/speckit-clarify` (when
+  ambiguous) → `/speckit-plan` → `/speckit-tasks` → `/speckit-implement`.
+- Every plan MUST pass the Constitution Check, with explicit answers for Principle I (disclosure
+  placement) and Principle II (schema objects touched).
+- Parallel build: modules are developed in independent workstreams against mocks; real services
+  replace mocks behind feature flags once their gate passes.
+- Weekly end-to-end run on the golden sites; results published to the quality dashboard.
+- Code review verifies: schema compliance, provenance, determinism, constraint handling, UX
+  disclosure placement, accessibility and data licence records.
 
 ## Governance
-<!-- Example: Constitution supersedes all other practices; Amendments require documentation, approval, migration plan -->
 
-[GOVERNANCE_RULES]
-<!-- Example: All PRs/reviews must verify compliance; Complexity must be justified; Use [GUIDANCE_FILE] for runtime development guidance -->
+- This constitution supersedes other practices. Where a spec or plan conflicts with it, the
+  constitution wins until amended.
+- Amendments require a written proposal, owner approval (@Prayush), a version bump and a Sync Impact
+  Report. Versioning: MAJOR for principle removal/redefinition, MINOR for new principles or material
+  expansion, PATCH for clarifications.
+- Any complexity or deviation from a principle MUST be justified in the plan's Complexity Tracking
+  table.
+- Compliance is reviewed at every Gate (0, 1, 2) and at each release.
+- Source requirements: `docs/PRD.md`.
 
-**Version**: [CONSTITUTION_VERSION] | **Ratified**: [RATIFICATION_DATE] | **Last Amended**: [LAST_AMENDED_DATE]
-<!-- Example: Version: 2.1.1 | Ratified: 2025-06-13 | Last Amended: 2025-07-16 -->
+**Version**: 1.0.0 | **Ratified**: 2026-09-17 | **Last Amended**: 2026-09-17
