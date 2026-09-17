@@ -96,3 +96,20 @@ def test_streets_are_clipped_to_tile() -> None:
         streets=(Street(LineString([(-50, 50), (150, 50)]), 8.0),),
     )
     assert sum(s.geometry.length for s in ctx.clipped_streets) == pytest.approx(100.02, abs=1e-6)
+
+
+def test_grid_rotated_onto_bin_edge_matches_aligned_grid() -> None:
+    # A 45-degree grid (bearings on 36-bin edges) with slight survey noise must score like an
+    # aligned grid (~ln 4 / ln 36), not ~ln 8 / ln 36 as with fixed bins (analysis 0.2.0).
+    def grid(angle_deg: float, jitter: float) -> list[LineString]:
+        out = []
+        for i in range(10):
+            for base in (angle_deg, angle_deg + 90.0):
+                a = math.radians(base + (jitter if i % 2 else -jitter))
+                out.append(LineString([(0, 0), (100 * math.sin(a), 100 * math.cos(a))]))
+        return out
+
+    aligned = orientation_entropy(grid(0.0, 1.0))
+    rotated = orientation_entropy(grid(45.0, 1.0))
+    assert aligned == pytest.approx(math.log(4) / math.log(36), abs=1e-9)
+    assert rotated == pytest.approx(aligned, abs=1e-9)

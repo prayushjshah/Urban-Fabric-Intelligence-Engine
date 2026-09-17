@@ -15,6 +15,8 @@ from pingala_analysis.registry import Analysis, Result, log_minmax, register
 
 NODE_SNAP_M = 1e-3
 ORIENTATION_BINS = 36
+#: Sub-bin alignments tried; the lowest entropy wins (removes the bin-edge artefact).
+ORIENTATION_OFFSETS = 9  # odd: no alignment puts an edge exactly on a bin centre
 
 
 def _key(x: float, y: float) -> tuple[float, float]:
@@ -46,29 +48,45 @@ def intersection_density(lines: Sequence[LineString], area_m2: float) -> float:
     return intersection_count(lines) / (area_m2 / 1e6)
 
 
-def orientation_entropy(lines: Sequence[LineString], bins: int = ORIENTATION_BINS) -> float:
+def orientation_entropy(
+    lines: Sequence[LineString], bins: int = ORIENTATION_BINS, offsets: int = ORIENTATION_OFFSETS
+) -> float:
     """Boeing (2019) street orientation entropy, normalised by ln(bins) to [0, 1].
 
     Each straight segment contributes its compass bearing and the reverse bearing, weighted by
-    length, to ``bins`` equal bins centred on 0 degrees. A perfect N-S/E-W grid gives
-    ln(4)/ln(36) ~= 0.387; a uniform spread gives 1. Returns 0 with no segments.
+    length, to ``bins`` equal bins. A perfect grid gives ln(4)/ln(36) ~= 0.387; a uniform spread
+    gives 1. Returns 0 with no segments.
+
+    Fixed bins centred on 0 degrees split a grid rotated onto a bin edge (e.g. Barcelona's
+    Eixample at ~45 degrees) across two bins and overstate its entropy. The histogram is
+    therefore evaluated at ``offsets`` sub-bin alignments and the lowest entropy is kept, which
+    makes the metric independent of how the grid happens to be rotated (analysis 0.2.0).
     """
     width = 360.0 / bins
-    hist = np.zeros(bins)
+    bearings_all: list[np.ndarray] = []
+    weights_all: list[np.ndarray] = []
     for ln in lines:
         xy = np.asarray(ln.coords, dtype=float)[:, :2]
         d = np.diff(xy, axis=0)
         lengths = np.hypot(d[:, 0], d[:, 1])
         keep = lengths > 0
         bearings = np.degrees(np.arctan2(d[keep, 0], d[keep, 1])) % 360.0
-        for b in (bearings, (bearings + 180.0) % 360.0):
-            idx = np.floor(((b + width / 2.0) % 360.0) / width).astype(int) % bins
-            np.add.at(hist, idx, lengths[keep])
-    total = hist.sum()
-    if total <= 0:
+        bearings_all += [bearings, (bearings + 180.0) % 360.0]
+        weights_all += [lengths[keep], lengths[keep]]
+    if not bearings_all:
         return 0.0
-    p = hist[hist > 0] / total
-    return float(-(p * np.log(p)).sum() / math.log(bins))
+    bearing = np.concatenate(bearings_all)
+    weight = np.concatenate(weights_all)
+    if weight.sum() <= 0:
+        return 0.0
+    best = math.inf
+    for k in range(max(1, offsets)):
+        shift = width / 2.0 + k * width / max(1, offsets)
+        idx = np.floor(((bearing + shift) % 360.0) / width).astype(int) % bins
+        hist = np.bincount(idx, weights=weight, minlength=bins)
+        p = hist[hist > 0] / hist.sum()
+        best = min(best, float(-(p * np.log(p)).sum() / math.log(bins)))
+    return max(0.0, best)
 
 
 @register
@@ -95,6 +113,7 @@ class OrientationEntropy(Analysis):
     title = "Street orientation entropy (normalised)"
     inputs = ("streets",)
     unit = "ratio"
+    version = "0.2.0"  # bin-edge artefact removed (alignment-invariant histogram)
 
     def compute(self, ctx: AnalysisContext) -> Result:
         lines = [s.geometry for s in ctx.clipped_streets]
