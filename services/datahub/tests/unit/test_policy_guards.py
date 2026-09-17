@@ -213,7 +213,16 @@ def test_no_route_returns_bulk_library_layers(settings: Settings, stages: Any) -
             if any(w in getattr(route, "path", "") for w in layer_words)
         }
     )
-    assert exposing == ["/cells/{key}/resolved"]
+    # Review routes serve one area under review to its organisation's validators (paged items and
+    # map GeoJSON); library routes move pointers or list version ids. None returns bulk layers.
+    assert exposing == [
+        "/cells/{key}/resolved",
+        "/library/cells/{cell_key}/rollback",
+        "/library/cells/{cell_key}/versions",
+        "/review/areas/{area_version_id}/layers/{layer}/complete",
+        "/review/areas/{area_version_id}/layers/{layer}/geojson",
+        "/review/areas/{area_version_id}/layers/{layer}/items",
+    ]
 
     async def call(headers: dict[str, str]) -> int:
         transport = httpx.ASGITransport(app=app)
@@ -223,3 +232,16 @@ def test_no_route_returns_bulk_library_layers(settings: Settings, stages: Any) -
 
     for capabilities in ((), ("validator",), ("data_admin", "senior_validator")):
         assert asyncio.run(call(user_headers(settings, capabilities))) == 404
+
+    async def call_review(path: str, headers: dict[str, str]) -> int:
+        transport = httpx.ASGITransport(app=app)
+        async with httpx.AsyncClient(transport=transport, base_url="http://x") as client:
+            return (await client.get(path, headers=headers)).status_code
+
+    for path in (
+        "/review/areas/01J0000000000000000000000Z/layers/streets/items",
+        "/review/areas/01J0000000000000000000000Z/layers/streets/geojson",
+        "/library/cells/g5:3703:14761/versions",
+    ):
+        for capabilities in ((), ("data_admin",)):
+            assert asyncio.run(call_review(path, user_headers(settings, capabilities))) == 404

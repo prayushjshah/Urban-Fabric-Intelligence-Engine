@@ -4,6 +4,8 @@ Implemented: ``db migrate``, ``db check``, ``serve``, ``preview``, ``auth dev-to
 ``golden run`` (delegates to ``benchmarks.runner.golden``), ``ingest`` (OSM tile -> analysed
 library sample), ``library list`` and ``library report``. Placeholders say plainly what is not
 built yet and exit with code 2: ``seed``, ``analyses``, ``bench``.
+Feature 002: ``data queue add|seed|list|pause``,
+``data run --lane on_demand|background|all [--max-areas N]``, ``data status``.
 """
 
 from __future__ import annotations
@@ -437,6 +439,238 @@ def library_report(
 def analyses() -> None:
     """List or back-fill analyses."""
     _not_implemented("analyses", "T045 and M2 back-fill tasks")
+
+
+# ---------------------------------------------------------------------------------------------
+# data (feature 002, T053): the Data Hub background queue from the command line
+
+data_app = typer.Typer(
+    help="Local city data: background queue and collection runs.", no_args_is_help=True
+)
+data_queue_app = typer.Typer(help="The background collection queue.", no_args_is_help=True)
+data_app.add_typer(data_queue_app, name="queue")
+app.add_typer(data_app, name="data")
+
+
+def _hub() -> object:
+    """The Data Hub state (database, queue, worker) for this environment's settings."""
+    try:
+        from pingala_datahub.app import create_app
+    except ImportError:
+        _fail("The Data Hub is not installed. Run `uv sync --all-packages --all-extras` first.")
+    return create_app(get_settings()).state.datahub
+
+
+def _org(org: str | None) -> str:
+    return org or get_settings().datahub_background_org
+
+
+@data_queue_app.command("add")
+def data_queue_add(
+    name: Annotated[str, typer.Option(help='Area name, e.g. "Mumbai - Dadar (G/North ward)"')],
+    bbox: Annotated[
+        str | None, typer.Option(help="min_lon,min_lat,max_lon,max_lat (WGS84 degrees)")
+    ] = None,
+    cells: Annotated[str | None, typer.Option(help="Grid cell keys, comma separated")] = None,
+    priority: Annotated[int, typer.Option(help="Higher runs first")] = 0,
+    region: Annotated[str, typer.Option(help="Quota region, e.g. south_asia")] = "unassigned",
+    tags: Annotated[str | None, typer.Option(help="Comma separated tags")] = None,
+    org: Annotated[str | None, typer.Option(help="Owning organisation (validators)")] = None,
+) -> None:
+    """Queue an area for background collection (idempotent: the same cells give the same area)."""
+    from pingala_datahub.app import parse_bbox
+    from pingala_datahub.cells import Cell, cells_for_bbox
+
+    from pingala_common.errors import PingalaError
+
+    try:
+        if cells:
+            keys = sorted({Cell.from_key(k.strip()).key for k in cells.split(",") if k.strip()})
+            box = None
+        elif bbox:
+            box = parse_bbox(bbox)
+            keys = [c.key for c in cells_for_bbox(*box)]
+        else:
+            _fail("Give the area as --bbox or --cells.")
+    except (PingalaError, ValueError) as exc:
+        _fail(getattr(exc, "message", str(exc)))
+    hub = _hub()
+    request, created = hub.queue.submit(  # type: ignore[attr-defined]
+        cells=keys,
+        lane="background",
+        org_id=_org(org),
+        name=name,
+        priority=priority,
+        meta={
+            "bbox": list(box) if box else None,
+            "region": region,
+            "tags": [t.strip() for t in (tags or "").split(",") if t.strip()],
+        },
+    )
+    verb = "Queued" if created else "Already queued"
+    typer.secho(f"{verb}: {name} ({len(keys)} cells) area {request.area_id}", fg=typer.colors.GREEN)
+
+
+@data_queue_app.command("seed")
+def data_queue_seed(
+    limit: Annotated[int | None, typer.Option(help="Only the first N priority areas")] = None,
+    file: Annotated[Path | None, typer.Option(help="Priority file (YAML)")] = None,
+    org: Annotated[str | None, typer.Option(help="Owning organisation (validators)")] = None,
+) -> None:
+    """Queue the priority areas (services/datahub/queue/priority-areas.yaml)."""
+    from pingala_datahub.worker import PRIORITY_FILE, load_priority_file, seed_queue
+
+    hub = _hub()
+    priority = load_priority_file(file or PRIORITY_FILE)
+    for row in seed_queue(hub.queue, _org(org), priority, limit=limit):  # type: ignore[attr-defined]
+        mark = "+" if row["created"] else "="
+        typer.echo(f"  {mark} {row['name']}  area {row['area_id']}")
+
+
+@data_queue_app.command("list")
+def data_queue_list(
+    lane: Annotated[str | None, typer.Option(help="on_demand | background")] = None,
+    org: Annotated[str | None, typer.Option(help="Organisation (default: all)")] = None,
+) -> None:
+    """Queue entries with progress and failures, then regional quota coverage."""
+    from pingala_datahub.app import latest_requests, queue_item_view
+    from pingala_datahub.models import Area
+    from pingala_datahub.worker import is_lane_paused, region_coverage
+    from sqlalchemy import select
+
+    hub = _hub()
+    with hub.db.session() as s:  # type: ignore[attr-defined]
+        query = select(Area).order_by(Area.priority.desc(), Area.created_at)
+        if lane:
+            query = query.where(Area.origin == lane)
+        if org:
+            query = query.where(Area.org_id == org)
+        areas = list(s.execute(query).scalars())
+        requests = latest_requests(s, [a.id for a in areas])
+        if not areas:
+            typer.echo("The queue is empty. Add areas with `pingala data queue add` or `seed`.")
+        for area in areas:
+            item = queue_item_view(area, requests.get(area.id))
+            progress = item["progress"]
+            typer.echo(
+                f"{item['status']:>11}  {progress['done']:>2}/{progress['of']:<2} "
+                f"p{item['priority']:<4} {item['lane']:<10} {item['region'] or '-':<14} "
+                f"{item['name']}"
+            )
+            for failure in item["failures"]:
+                typer.echo(
+                    f"             ! {failure['layer']}/{failure['source_id']}: "
+                    f"{failure['message']}"
+                )
+        paused = is_lane_paused(s, "background")
+        typer.echo(f"Background lane: {'paused' if paused else 'running when started'}")
+        for row in region_coverage(s, org, hub.quotas):  # type: ignore[attr-defined]
+            typer.echo(
+                f"  {row['region']:<15} collected {row['collected']:>3}/{row['areas']:<3} "
+                f"share {row['collected_share']:.0%} (quota {row['quota_share']:.0%})"
+            )
+
+
+@data_queue_app.command("pause")
+def data_queue_pause(
+    area: Annotated[
+        str | None, typer.Option(help="Pause one area (default: the whole lane)")
+    ] = None,
+    lane: Annotated[str, typer.Option(help="Lane to pause")] = "background",
+    resume: Annotated[bool, typer.Option("--resume", help="Resume instead of pausing")] = False,
+    reason: Annotated[str, typer.Option(help="Why (audited)")] = "",
+) -> None:
+    """Pause (or --resume) the background lane or a single area. Paused work is kept."""
+    from pingala_datahub import audit
+    from pingala_datahub.models import Area
+    from pingala_datahub.worker import set_lane_paused
+
+    hub = _hub()
+    with hub.db.session() as s:  # type: ignore[attr-defined]
+        if area:
+            row = s.get(Area, area)
+            if row is None:
+                _fail(f"No queue area {area}.")
+            before = bool((row.meta or {}).get("paused"))
+            row.meta = {**(row.meta or {}), "paused": not resume}
+            audit.record(
+                s,
+                actor_id="cli",
+                org_id=row.org_id,
+                action="setting_change",
+                entity="queue",
+                entity_id=row.id,
+                before={"paused": before},
+                after={"paused": not resume},
+                reason=reason or None,
+            )
+            typer.echo(f"{'Resumed' if resume else 'Paused'} {row.name}.")
+        else:
+            set_lane_paused(s, lane, not resume, actor_id="cli", reason=reason)
+            typer.echo(f"{'Resumed' if resume else 'Paused'} the {lane} lane.")
+
+
+@data_app.command("run")
+def data_run(
+    lane: Annotated[str, typer.Option(help="on_demand | background | all")] = "all",
+    max_areas: Annotated[
+        int | None, typer.Option("--max-areas", help="Stop after N areas finish")
+    ] = None,
+    forever: Annotated[bool, typer.Option(help="Keep polling for new work")] = False,
+) -> None:
+    """Collect queued areas now (on-demand work always first; background yields to it)."""
+    import logging
+
+    from pingala_datahub.worker import Worker
+
+    if lane not in ("on_demand", "background", "all"):
+        _fail("Choose --lane on_demand, background or all.")
+    logging.basicConfig(level=logging.WARNING)
+    hub = _hub()
+    lanes = ["on_demand", "background"] if lane == "all" else [lane]
+    worker: Worker = hub.queue.worker  # type: ignore[attr-defined]
+
+    def show(record: object) -> None:
+        r = record.to_json()  # type: ignore[attr-defined]
+        typer.echo(f"  {r['status']:>9}  {r['seconds']:>7.1f} s  {r['lane']:<10} {r['name']}")
+
+    records = worker.run(lanes, max_areas=max_areas, idle_exit=not forever, on_record=show)
+    finished = [r for r in records if r.status not in ("preempted", "deferred")]
+    total = sum(r.seconds for r in finished)
+    typer.secho(f"{len(finished)} area(s) collected in {total:.1f} s", fg=typer.colors.GREEN)
+
+
+@data_app.command("status")
+def data_status(
+    org: Annotated[str | None, typer.Option(help="Organisation (default: all)")] = None,
+) -> None:
+    """Queue counts per lane and status, areas waiting for review, library versions."""
+    from pingala_datahub.models import Area, AreaVersion, CollectionRequest, LibraryVersion
+    from pingala_datahub.worker import is_lane_paused
+    from sqlalchemy import func, select
+
+    hub = _hub()
+    with hub.db.session() as s:  # type: ignore[attr-defined]
+        query = (
+            select(CollectionRequest.lane, CollectionRequest.status, func.count())
+            .join(Area, Area.id == CollectionRequest.area_id)
+            .group_by(CollectionRequest.lane, CollectionRequest.status)
+        )
+        if org:
+            query = query.where(Area.org_id == org)
+        rows = s.execute(query).all()
+        for name in ("on_demand", "background"):
+            counts = {status: n for lane_name, status, n in rows if lane_name == name}
+            paused = " (paused)" if is_lane_paused(s, name) else ""
+            summary = ", ".join(f"{k} {v}" for k, v in sorted(counts.items())) or "empty"
+            typer.echo(f"{name}{paused}: {summary}")
+        review = select(func.count(AreaVersion.id)).where(
+            AreaVersion.status.in_(("open", "awaiting_reviews"))
+        )
+        typer.echo(f"Areas waiting for review: {s.execute(review).scalar_one()}")
+        typer.echo(
+            f"Library versions: {s.execute(select(func.count(LibraryVersion.id))).scalar_one()}"
+        )
 
 
 def main() -> None:

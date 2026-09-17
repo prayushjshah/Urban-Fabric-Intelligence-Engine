@@ -1,0 +1,288 @@
+# Background collection priority queue (T054, spec US4, FR-015).
+#
+# Loaded by `pingala data queue seed` and the Data Hub worker (regional quotas). Areas are small tiles
+# (about 500 m square: centre +/- half_size_deg) so one queue entry is a few grid cells. Order and
+# priority: Mumbai wards first (DCPR 2034 is the first code pack), then Pune peths and Ahmedabad pols,
+# then the precedent cities of services/knowledge/seed/library.json (by regional quota; three
+# precedents already covered above are not repeated). Centres are approximate neighbourhood centres
+# (validators confirm boundaries); nothing here is collected from non-open sources.
+version: 1
+updated: 2026-09-17
+
+# Share of collected background areas each region should reach (sums to 1).
+regions:
+  south_asia: {quota: 0.4}
+  east_asia: {quota: 0.1}
+  southeast_asia: {quota: 0.08}
+  west_asia: {quota: 0.07}
+  africa: {quota: 0.12}
+  latin_america: {quota: 0.1}
+  europe: {quota: 0.1}
+  north_america: {quota: 0.015}
+  oceania: {quota: 0.015}
+
+areas:
+  - name: "Mumbai - Fort (A ward)"
+    center: [72.835, 18.932]
+    half_size_deg: 0.0025
+    priority: 100
+    region: south_asia
+    tags: [india, mumbai, dcpr]
+  - name: "Mumbai - Girgaon (D ward)"
+    center: [72.815, 18.956]
+    half_size_deg: 0.0025
+    priority: 100
+    region: south_asia
+    tags: [india, mumbai, dcpr]
+  - name: "Mumbai - Dadar (G/North ward)"
+    center: [72.843, 19.019]
+    half_size_deg: 0.0025
+    priority: 100
+    region: south_asia
+    tags: [india, mumbai, dcpr]
+  - name: "Mumbai - Bandra West (H/West ward)"
+    center: [72.831, 19.058]
+    half_size_deg: 0.0025
+    priority: 100
+    region: south_asia
+    tags: [india, mumbai, dcpr]
+  - name: "Mumbai - Andheri West (K/West ward)"
+    center: [72.836, 19.136]
+    half_size_deg: 0.0025
+    priority: 100
+    region: south_asia
+    tags: [india, mumbai, dcpr]
+  - name: "Pune - Kasba Peth"
+    center: [73.857, 18.519]
+    half_size_deg: 0.0025
+    priority: 90
+    region: south_asia
+    tags: [india, pune, udcpr, peth]
+  - name: "Pune - Shaniwar Peth"
+    center: [73.8545, 18.5215]
+    half_size_deg: 0.0025
+    priority: 90
+    region: south_asia
+    tags: [india, pune, udcpr, peth]
+  - name: "Pune - Budhwar Peth"
+    center: [73.8575, 18.5145]
+    half_size_deg: 0.0025
+    priority: 90
+    region: south_asia
+    tags: [india, pune, udcpr, peth]
+  - name: "Pune - Raviwar Peth"
+    center: [73.861, 18.5155]
+    half_size_deg: 0.0025
+    priority: 90
+    region: south_asia
+    tags: [india, pune, udcpr, peth]
+  - name: "Pune - Shukrawar Peth"
+    center: [73.8565, 18.509]
+    half_size_deg: 0.0025
+    priority: 90
+    region: south_asia
+    tags: [india, pune, udcpr, peth]
+  - name: "Pune - Sadashiv Peth"
+    center: [73.849, 18.509]
+    half_size_deg: 0.0025
+    priority: 90
+    region: south_asia
+    tags: [india, pune, udcpr, peth]
+  - name: "Ahmedabad - Khadia pols"
+    center: [72.593, 23.022]
+    half_size_deg: 0.0025
+    priority: 80
+    region: south_asia
+    tags: [india, ahmedabad, gdcr, pol]
+  - name: "Ahmedabad - Raipur pols"
+    center: [72.596, 23.017]
+    half_size_deg: 0.0025
+    priority: 80
+    region: south_asia
+    tags: [india, ahmedabad, gdcr, pol]
+  - name: "Ahmedabad - Kalupur pols"
+    center: [72.6, 23.028]
+    half_size_deg: 0.0025
+    priority: 80
+    region: south_asia
+    tags: [india, ahmedabad, gdcr, pol]
+  - name: "Ahmedabad - Shahpur pols"
+    center: [72.583, 23.034]
+    half_size_deg: 0.0025
+    priority: 80
+    region: south_asia
+    tags: [india, ahmedabad, gdcr, pol]
+  - name: "Ahmedabad - Dariyapur pols"
+    center: [72.594, 23.034]
+    half_size_deg: 0.0025
+    priority: 80
+    region: south_asia
+    tags: [india, ahmedabad, gdcr, pol]
+  - name: "Chandigarh - Sector 22"
+    center: [76.772, 30.734]
+    half_size_deg: 0.0025
+    priority: 50
+    region: south_asia
+    tags: [precedent, chandigarh-sector-22]
+  - name: "Delhi - Shahjahanabad (Chandni Chowk)"
+    center: [77.23, 28.656]
+    half_size_deg: 0.0025
+    priority: 50
+    region: south_asia
+    tags: [precedent, delhi-shahjahanabad]
+  - name: "Jaipur - Walled City"
+    center: [75.826, 26.924]
+    half_size_deg: 0.0025
+    priority: 50
+    region: south_asia
+    tags: [precedent, jaipur-walled-city]
+  - name: "Kochi - Fort Kochi"
+    center: [76.242, 9.966]
+    half_size_deg: 0.0025
+    priority: 50
+    region: south_asia
+    tags: [precedent, kochi-fort-kochi]
+  - name: "Mumbai - Kalbadevi and Bhuleshwar"
+    center: [72.829, 18.95]
+    half_size_deg: 0.0025
+    priority: 50
+    region: south_asia
+    tags: [precedent, mumbai-kalbadevi]
+  - name: "Lalitpur - Patan Durbar and bahals"
+    center: [85.325, 27.673]
+    half_size_deg: 0.0025
+    priority: 50
+    region: south_asia
+    tags: [precedent, patan-durbar]
+  - name: "Varanasi - Ghats and galis"
+    center: [83.01, 25.307]
+    half_size_deg: 0.0025
+    priority: 50
+    region: south_asia
+    tags: [precedent, varanasi-ghats]
+  - name: "Beijing - Nanluoguxiang hutongs"
+    center: [116.403, 39.94]
+    half_size_deg: 0.0025
+    priority: 50
+    region: east_asia
+    tags: [precedent, beijing-hutong]
+  - name: "Kyoto - Machiya district"
+    center: [135.768, 35.003]
+    half_size_deg: 0.0025
+    priority: 50
+    region: east_asia
+    tags: [precedent, kyoto-machiya]
+  - name: "Tokyo - Yanaka"
+    center: [139.767, 35.726]
+    half_size_deg: 0.0025
+    priority: 50
+    region: east_asia
+    tags: [precedent, tokyo-yanaka]
+  - name: "Hanoi - Old Quarter (36 Streets)"
+    center: [105.851, 21.035]
+    half_size_deg: 0.0025
+    priority: 50
+    region: southeast_asia
+    tags: [precedent, hanoi-old-quarter]
+  - name: "Singapore - Chinatown shophouses"
+    center: [103.844, 1.283]
+    half_size_deg: 0.0025
+    priority: 50
+    region: southeast_asia
+    tags: [precedent, singapore-chinatown]
+  - name: "Istanbul - Balat and Fener"
+    center: [28.948, 41.029]
+    half_size_deg: 0.0025
+    priority: 50
+    region: west_asia
+    tags: [precedent, istanbul-balat]
+  - name: "Yazd - Old City"
+    center: [54.368, 31.901]
+    half_size_deg: 0.0025
+    priority: 50
+    region: west_asia
+    tags: [precedent, yazd-old-city]
+  - name: "Cairo - Al-Darb al-Ahmar"
+    center: [31.26, 30.045]
+    half_size_deg: 0.0025
+    priority: 50
+    region: africa
+    tags: [precedent, cairo-historic]
+  - name: "Lamu - Old Town"
+    center: [40.902, -2.27]
+    half_size_deg: 0.0025
+    priority: 50
+    region: africa
+    tags: [precedent, lamu-old-town]
+  - name: "Marrakech - Medina"
+    center: [-7.989, 31.629]
+    half_size_deg: 0.0025
+    priority: 50
+    region: africa
+    tags: [precedent, marrakech-medina]
+  - name: "Zanzibar - Stone Town"
+    center: [39.19, -6.162]
+    half_size_deg: 0.0025
+    priority: 50
+    region: africa
+    tags: [precedent, zanzibar-stone-town]
+  - name: "Buenos Aires - San Telmo"
+    center: [-58.372, -34.621]
+    half_size_deg: 0.0025
+    priority: 50
+    region: latin_america
+    tags: [precedent, buenos-aires-san-telmo]
+  - name: "Cartagena - Walled City"
+    center: [-75.55, 10.424]
+    half_size_deg: 0.0025
+    priority: 50
+    region: latin_america
+    tags: [precedent, cartagena-walled-city]
+  - name: "Havana - La Habana Vieja"
+    center: [-82.35, 23.138]
+    half_size_deg: 0.0025
+    priority: 50
+    region: latin_america
+    tags: [precedent, havana-vieja]
+  - name: "Oaxaca - Centro Histórico"
+    center: [-96.725, 17.062]
+    half_size_deg: 0.0025
+    priority: 50
+    region: latin_america
+    tags: [precedent, oaxaca-centro]
+  - name: "Amsterdam - Canal Ring"
+    center: [4.885, 52.37]
+    half_size_deg: 0.0025
+    priority: 50
+    region: europe
+    tags: [precedent, amsterdam-grachtengordel]
+  - name: "Barcelona - Eixample"
+    center: [2.162, 41.392]
+    half_size_deg: 0.0025
+    priority: 50
+    region: europe
+    tags: [precedent, barcelona-eixample]
+  - name: "Paris - Haussmannian 9th arrondissement"
+    center: [2.33, 48.873]
+    half_size_deg: 0.0025
+    priority: 50
+    region: europe
+    tags: [precedent, paris-haussmann]
+  - name: "Siena - Terzo di Città"
+    center: [11.331, 43.318]
+    half_size_deg: 0.0025
+    priority: 50
+    region: europe
+    tags: [precedent, siena]
+  - name: "Savannah - Oglethorpe ward plan"
+    center: [-81.093, 32.077]
+    half_size_deg: 0.0025
+    priority: 50
+    region: north_america
+    tags: [precedent, savannah-historic]
+  - name: "Melbourne - CBD laneways (Hoddle Grid)"
+    center: [144.965, -37.815]
+    half_size_deg: 0.0025
+    priority: 50
+    region: oceania
+    tags: [precedent, melbourne-laneways]

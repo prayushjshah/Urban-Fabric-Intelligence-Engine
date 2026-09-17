@@ -74,6 +74,8 @@ MISSING_INPUTS_HEADER = "X-Pingala-Missing-Inputs"
 class SiteBody(BaseModel):
     geometry: dict[str, Any]
     project_id: str | None = Field(default=None, pattern=ULID)
+    #: The project's organisation (from the gateway): Data Hub work is done on its behalf.
+    org_id: str | None = Field(default=None, max_length=64)
     crs: str | None = Field(default=None, max_length=64)
     units: str | None = Field(default=None, max_length=8)
     adjacent_roads: list[RoadInput] | None = Field(default=None, max_length=20)
@@ -119,6 +121,7 @@ class SiteRecord:
     derived: dict[str, str] = field(default_factory=dict)
     evaluation: Evaluation | None = None
     local: LocalDataState | None = None
+    org_id: str | None = None
 
 
 # ---------------------------------------------------------------------------------------------
@@ -364,7 +367,12 @@ def create_app(local_data: LocalDataService | None = None) -> FastAPI:
             return
         prepared = record.prepared
         record.local = await local_service.start(
-            prepared.geometry, prepared.crs, prepared.basis, record.site.get("project_id")
+            prepared.geometry,
+            prepared.crs,
+            prepared.basis,
+            record.site.get("project_id"),
+            org_id=record.org_id,
+            site_id=record.site["id"],
         )
         apply_local(record)
 
@@ -390,6 +398,7 @@ def create_app(local_data: LocalDataService | None = None) -> FastAPI:
         crs: str | None,
         units: str | None,
         roads: list[RoadInput],
+        org_id: str | None = None,
     ) -> dict[str, Any]:
         prepared = prepare(raw, crs=crs, units=units)
         site_id = new_id()
@@ -408,7 +417,13 @@ def create_app(local_data: LocalDataService | None = None) -> FastAPI:
         }
         _check(site)
         records[site_id] = SiteRecord(
-            site=site, raw=raw, prepared=prepared, crs=crs, units=units, roads=roads
+            site=site,
+            raw=raw,
+            prepared=prepared,
+            crs=crs,
+            units=units,
+            roads=roads,
+            org_id=org_id,
         )
         return site
 
@@ -445,6 +460,7 @@ def create_app(local_data: LocalDataService | None = None) -> FastAPI:
                 field_text("crs"),
                 field_text("units"),
                 _roads(field_text("adjacent_roads")),
+                field_text("org_id"),
             )
         else:
             try:
@@ -463,6 +479,7 @@ def create_app(local_data: LocalDataService | None = None) -> FastAPI:
                 body.crs,
                 body.units,
                 body.adjacent_roads or [],
+                body.org_id,
             )
         return respond(request, "SiteContext", site, status_code=201)
 
@@ -585,6 +602,15 @@ def create_app(local_data: LocalDataService | None = None) -> FastAPI:
         if body.user_limits:
             site["user_limits"] = body.user_limits
         record.inputs_used, record.derived, record.evaluation = inputs, derived, evaluation
+        if record.local is not None and local_service.enabled:
+            # the designer is told later if verified data changes these limits (FR-025)
+            await local_service.register_usage(
+                record.local,
+                record.prepared.geometry,
+                record.prepared.crs,
+                code_pack=body.code_pack,
+                inputs=inputs,
+            )
         response = respond(request, "SiteContext", _check(site))
         missing = [m.name for m in evaluation.missing_inputs] if evaluation else []
         response.headers[MISSING_INPUTS_HEADER] = ",".join(missing)

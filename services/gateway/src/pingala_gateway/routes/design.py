@@ -61,7 +61,8 @@ async def upload_site(
                 "VALIDATION_FAILED",
                 "That file is larger than 50 MB. Export only the site boundary.",
             )
-        fields: dict[str, Any] = {"project_id": project.id}
+        # the site service acts for the project's organisation with the Data Hub (feature 002)
+        fields: dict[str, Any] = {"project_id": project.id, "org_id": project.org_id}
         for key in SITE_FORM_FIELDS:
             value = form.get(key)
             if isinstance(value, str) and value.strip():
@@ -87,7 +88,12 @@ async def upload_site(
                 detail=str(exc)[:300],
             ) from exc
         site = await site_module.post(
-            "/sites", json={**payload.model_dump(exclude_none=True), "project_id": project.id}
+            "/sites",
+            json={
+                **payload.model_dump(exclude_none=True),
+                "project_id": project.id,
+                "org_id": project.org_id,
+            },
         )
     await register_resource(
         session,

@@ -1,8 +1,8 @@
 """T007: Data Hub contract (contracts/datahub-api.md) against the stand-in and the real service.
 
-Coverage, collections and resolved layers are live now. Queue, review, library rollback and
-settings routes belong to later tasks; their contract tests are recorded here as ``xfail`` with the
-owning task so the suite turns green as those land.
+Coverage, collections, resolved layers, sources, the background queue, the review workflow
+(queue, area detail, claims, items, reviews, history), library rollback, settings and the
+designer-facing data status run against both the stand-in and the real service.
 """
 
 from __future__ import annotations
@@ -15,7 +15,12 @@ from typing import Any, ClassVar
 import pytest
 import pytest_asyncio
 from pingala_common.config import Settings
-from pingala_common.testing.contract import ContractClient, ContractSuite, contract_client
+from pingala_common.testing.contract import (
+    ContractClient,
+    ContractSuite,
+    assert_schema,
+    contract_client,
+)
 from pingala_datahub import shapes, testing
 from pingala_datahub.plan import recorded_stage_set
 
@@ -29,10 +34,6 @@ def _settings(tmp_path: Path) -> Settings:
         data_root=tmp_path / "data",
         datahub_database_url=f"sqlite:///{(tmp_path / 'datahub.db').as_posix()}",
     )
-
-
-def later(task: str) -> pytest.MarkDecorator:
-    return pytest.mark.xfail(reason=f"route lands with {task}", strict=False, raises=Exception)
 
 
 class DataHubContract(ContractSuite):
@@ -158,49 +159,233 @@ class DataHubContract(ContractSuite):
         ids = {s["id"] for s in body}
         assert {"osm_overpass", "overture_buildings"} <= ids
 
-    # -- later tasks (recorded contract, expected to fail until implemented) ----------------
+    # -- background queue (T052) -------------------------------------------------------------
 
-    @later("T052 (US4 queue routes)")
     async def test_queue_list(self, client: ContractClient) -> None:
-        await client.call("GET", "/queue", expect=200)
+        admin = testing.user_headers(client.settings, ("data_admin",))  # type: ignore[attr-defined]
+        body = await client.call(
+            "GET", "/queue", expect=200, schema=shapes.QUEUE_LIST_SCHEMA, headers=admin
+        )
+        assert body["lanes"]["background"]["paused"] is False
+        await client.problem(
+            "GET",
+            "/queue",
+            expect=404,
+            code="NOT_FOUND",
+            headers=testing.user_headers(client.settings, ("validator",)),  # type: ignore[attr-defined]
+        )
 
-    @later("T052 (US4 queue routes)")
     async def test_queue_add_is_idempotent(self, client: ContractClient) -> None:
-        body = {"name": "Mumbai G/North", "bbox": BBOX, "priority": 5, "region": "IN-MH"}
-        first = await client.call("POST", "/queue", expect=202, json=body)
-        second = await client.call("POST", "/queue", expect=202, json=body)
+        admin = testing.user_headers(client.settings, ("data_admin",))  # type: ignore[attr-defined]
+        body = {"name": "Mumbai G/North", "bbox": BBOX, "priority": 5, "region": "south_asia"}
+        first = await client.call(
+            "POST",
+            "/queue",
+            expect=202,
+            json=body,
+            schema=shapes.QUEUE_ACCEPTED_SCHEMA,
+            headers=admin,
+        )
+        second = await client.call("POST", "/queue", expect=202, json=body, headers=admin)
         assert first["area_id"] == second["area_id"]
+        listed = await client.call("GET", "/queue", expect=200, headers=admin)
+        assert [i["area_id"] for i in listed["items"] if i["lane"] == "background"] == [
+            first["area_id"]
+        ]
+        paused = await client.call(
+            "PATCH",
+            f"/queue/{first['area_id']}",
+            expect=200,
+            json={"paused": True},
+            headers=admin,
+        )
+        assert paused["paused"] is True
 
-    @later("T031/T034 (US2 review queue)")
+    # -- review (T031-T034, T041-T044) -------------------------------------------------------
+
     async def test_review_queue(self, client: ContractClient) -> None:
         settings = client.settings  # type: ignore[attr-defined]
-        await client.call(
-            "GET", "/review/queue", expect=200,
-            headers=testing.user_headers(settings, ("validator",)),
+        await self._collect(client)
+        queue = await client.call(
+            "GET",
+            "/review/queue",
+            expect=200,
+            schema=shapes.REVIEW_QUEUE_SCHEMA,
+            headers=testing.validator_headers(settings, "a"),
+        )
+        row = queue["areas"][0]
+        assert row["status"] == "awaiting_first_review" and row["can_review"] is True
+        detail = await client.call(
+            "GET",
+            f"/review/areas/{row['area_version_id']}",
+            expect=200,
+            schema=shapes.AREA_DETAIL_SCHEMA,
+            headers=testing.validator_headers(settings, "a"),
+        )
+        assert detail["my_role"] == "first_review"
+        await client.problem(
+            "GET",
+            "/review/queue",
+            expect=404,
+            code="NOT_FOUND",
+            headers=testing.user_headers(settings, ()),
         )
 
-    @later("T032/T034 (US2 claims and actions)")
     async def test_review_claim(self, client: ContractClient) -> None:
         settings = client.settings  # type: ignore[attr-defined]
+        await self._collect(client)
+        a = testing.validator_headers(settings, "a")
+        avid = (await client.call("GET", "/review/queue", expect=200, headers=a))["areas"][0][
+            "area_version_id"
+        ]
+        lease = await client.call(
+            "POST",
+            f"/review/areas/{avid}/claim",
+            expect=200,
+            json={"layer": "streets"},
+            schema=shapes.LEASE_SCHEMA,
+            headers=a,
+        )
+        assert lease["holder"]["id"] == "val-a"
+        await client.problem(
+            "POST",
+            f"/review/areas/{avid}/claim",
+            expect=409,
+            code="CONFLICT",
+            json={"layer": "streets"},
+            headers=testing.validator_headers(settings, "b"),
+        )
+        page = await client.call(
+            "GET",
+            f"/review/areas/{avid}/layers/streets/items",
+            expect=200,
+            schema=shapes.ITEMS_PAGE_SCHEMA,
+            headers=a,
+        )
+        assert page["items"] and page["items"][0]["value"]["key"] == "width_m"
+
+    async def test_review_merge_history_and_library_rollback(self, client: ContractClient) -> None:
+        settings = client.settings  # type: ignore[attr-defined]
+        collected = await self._collect(client)
+        avid = await testing.review_and_approve(client.http, settings, "a")
+        again = await client.problem(
+            "POST",
+            f"/review/areas/{avid}/reviews",
+            expect=409,
+            code="CONFLICT",
+            json={"outcome": "approved"},
+            headers=testing.validator_headers(settings, "a"),
+        )
+        assert "already reviewed" in again["message"]
+        merged = await testing.review_and_approve(client.http, settings, "b", avid=avid)
+        assert_schema(merged, schema=shapes.REVIEW_OUTCOME_SCHEMA)
+        assert merged["merged"] is True and merged["status"] == "merged"
         await client.call(
-            "POST", "/review/areas/01J0000000000000000000000Z/claim", expect=200,
-            json={"layer": "streets"}, headers=testing.user_headers(settings, ("validator",)),
+            "GET",
+            f"/review/areas/{avid}/history",
+            expect=200,
+            schema=shapes.HISTORY_SCHEMA,
+            many=True,
+            headers=testing.validator_headers(settings, "a"),
+        )
+        senior = testing.user_headers(settings, ("validator", "senior_validator"))
+        key = collected["cells"][0]
+        rolled = await client.call(
+            "POST",
+            f"/library/cells/{key}/rollback",
+            expect=200,
+            json={"to_version_id": "provisional", "reason": "Re-check"},
+            schema=shapes.ROLLBACK_SCHEMA,
+            headers=senior,
+        )
+        assert rolled["current_version_id"] is None and rolled["previous_version_id"]
+        await client.problem(
+            "POST",
+            f"/library/cells/{key}/rollback",
+            expect=404,
+            code="NOT_FOUND",
+            json={"to_version_id": "01J0000000000000000000000Z", "reason": "test"},
+            headers=senior,
         )
 
-    @later("T043 (US6 rollback)")
     async def test_library_rollback(self, client: ContractClient) -> None:
         settings = client.settings  # type: ignore[attr-defined]
-        await client.call(
-            "POST", "/library/cells/g5:3703:14761/rollback", expect=200,
+        await client.problem(
+            "POST",
+            "/library/cells/g5:3703:14761/rollback",
+            expect=404,
+            code="NOT_FOUND",
             json={"to_version_id": "01J0000000000000000000000Z", "reason": "test"},
             headers=testing.user_headers(settings, ("senior_validator",)),
         )
 
-    @later("T044 (US6 settings)")
     async def test_settings(self, client: ContractClient) -> None:
         settings = client.settings  # type: ignore[attr-defined]
+        admin = testing.user_headers(settings, ("data_admin",))
+        body = await client.call(
+            "GET", "/settings", expect=200, schema=shapes.SETTINGS_SCHEMA, headers=admin
+        )
+        assert body["required_reviews"] == 2
+        changed = await client.call(
+            "PATCH",
+            "/settings",
+            expect=200,
+            json={"required_reviews": 3},
+            schema=shapes.SETTINGS_SCHEMA,
+            headers=admin,
+        )
+        assert changed["required_reviews"] == 3
+        await client.problem(
+            "PATCH",
+            "/settings",
+            expect=422,
+            code="VALIDATION_FAILED",
+            json={"required_reviews": 6},
+            headers=admin,
+        )
+
+    # -- designer status (T048) -------------------------------------------------------------
+
+    async def test_project_data_status(self, client: ContractClient) -> None:
+        project = "01J9PR0JECTC0NTRACT0000001"
+        empty = await client.call(
+            "GET",
+            f"/projects/{project}/data-status",
+            expect=200,
+            schema=shapes.DATA_STATUS_SCHEMA,
+        )
+        assert empty["status"] == "none"
+        accepted = await client.call(
+            "POST",
+            "/collections",
+            expect=202,
+            json={"bbox": list(testing.GRID_BBOX), "context_band_m": 0, "project_id": project},
+        )
+        for _ in range(500):
+            state = await client.call(
+                "GET", f"/collections/{accepted['collection_id']}", expect=200
+            )
+            if state["status"] not in ("queued", "running"):
+                break
+            await asyncio.sleep(0.02)
+        status = await client.call(
+            "GET",
+            f"/projects/{project}/data-status",
+            expect=200,
+            schema=shapes.DATA_STATUS_SCHEMA,
+        )
+        assert status["status"] == "provisional" and status["notices"] == []
         await client.call(
-            "GET", "/settings", expect=200, headers=testing.user_headers(settings, ("data_admin",))
+            "POST",
+            "/usage",
+            expect=200,
+            json={"project_id": project, "site_id": "site-1", "bbox": list(testing.GRID_BBOX)},
+        )
+        await client.problem(
+            "POST",
+            f"/projects/{project}/notices/01J0000000000000000000000Z/seen",
+            expect=404,
+            code="NOT_FOUND",
         )
 
 

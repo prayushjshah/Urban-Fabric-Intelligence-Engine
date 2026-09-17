@@ -169,3 +169,54 @@ async def test_without_data_hub_nothing_changes() -> None:
     async with contract_client(create_app(local_data=LocalDataService(None))) as client:
         confirmed = await _site(client)
     assert "local_data" not in confirmed
+
+
+async def test_collection_belongs_to_the_projects_organisation(
+    site_and_hub: tuple[ContractClient, Any],
+) -> None:
+    """The gateway passes the project's organisation through, so that organisation's validators
+    see the collected area and the designer's project is registered for notices."""
+    client, hub = site_and_hub
+    project = "01J9PR0JECTS1TE0RG00000001"
+    site: dict[str, Any] = await client.call(
+        "POST",
+        "/sites",
+        expect=201,
+        ups="SiteContext",
+        json={"geometry": SITE, "project_id": project, "org_id": "org-studio-a"},
+    )
+    await client.call("POST", f"/sites/{site['id']}/confirm", expect=200, ups="SiteContext")
+    await _until_ready(client, hub, site["id"])
+    constrained = await client.call(
+        "POST",
+        f"/sites/{site['id']}/constraints",
+        expect=200,
+        json={"code_pack": "dcpr", "zone": "residential", "inputs": {"area_type": "suburbs"}},
+    )
+    assert constrained["status"] == "constrained"
+
+    settings = hub.state.datahub.settings
+    transport = httpx.ASGITransport(app=hub)
+    async with httpx.AsyncClient(transport=transport, base_url="http://hub.test") as direct:
+        mine = await direct.get(
+            "/review/queue", headers=hub_testing.validator_headers(settings, "a")
+        )
+        assert [a["projects_waiting"] for a in mine.json()["areas"]] == [1]
+        other = await direct.get(
+            "/review/queue",
+            headers=hub_testing.user_headers(settings, ("validator",), org_id="pingala-site"),
+        )
+        assert other.json() == {"areas": []}
+        status = await direct.get(
+            f"/projects/{project}/data-status", headers=hub_testing.service_headers(settings)
+        )
+        assert status.json()["status"] == "provisional"
+
+    from pingala_datahub.models import HubState
+
+    with hub.state.datahub.db.session() as s:
+        usage = s.get(HubState, f"usage:org-studio-a:{project}")
+        assert usage is not None
+        assert usage.value["site_id"] == site["id"] and usage.value["code_pack"] == "dcpr"
+        assert usage.value["inputs"]["area_type"] == "suburbs"
+        assert usage.value["inputs"]["zone"] == "residential"

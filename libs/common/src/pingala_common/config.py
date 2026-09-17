@@ -132,6 +132,12 @@ class Settings(BaseSettings):
     context_band_m: float = Field(default=300.0, ge=0, le=1000)
     #: Distinct validator approvals needed before an area merges (org default; allowed 2..5).
     required_reviews: int = Field(default=2, ge=2, le=5)
+    #: Run the background collection lane inside the Data Hub process (always-on queue, T051).
+    #: Off by default in development; ``pingala data run --lane background`` runs it on demand.
+    datahub_background_worker: bool = False
+    #: Organisation that owns background queue areas added from the command line / priority file
+    #: (its validators review them). Use the gateway organisation id of your validation team.
+    datahub_background_org: str = "pingala-internal"
     #: Mapillary developer token (heavy stage; derived measurements only). Empty = stage skipped.
     mapillary_token: SecretStr | None = None
     #: Overture Maps release read by the buildings stage (pinned; see docs/data-sources.md).

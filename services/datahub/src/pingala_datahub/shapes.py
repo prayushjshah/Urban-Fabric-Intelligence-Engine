@@ -134,3 +134,280 @@ SOURCE_SCHEMA: dict[str, Any] = {
         "terms_url": {"type": "string", "minLength": 1},
     },
 }
+
+
+# ---------------------------------------------------------------------------------------------
+# Validation window (apps/web/src/api/types.ts is the consumer; keep the two in step)
+
+REVIEW_LAYER = {"enum": ["streets", "buildings", "land_use", "code"]}
+AREA_REVIEW_STATUS = {"enum": ["awaiting_first_review", "awaiting_reviews", "returned", "merged"]}
+PERSON = {
+    "type": "object",
+    "required": ["id", "name"],
+    "properties": {"id": {"type": "string"}, "name": {"type": "string"}},
+}
+NULLABLE_PERSON = {"anyOf": [PERSON, {"type": "null"}]}
+FLAG = {
+    "type": "object",
+    "required": ["kind", "severity", "message"],
+    "properties": {
+        "kind": {
+            "enum": [
+                "estimated", "missing", "conflict", "outlier", "sparse", "uncertain_jurisdiction",
+            ]
+        },
+        "severity": {"enum": ["info", "warn", "high"]},
+        "message": {"type": "string", "minLength": 1},
+    },
+}
+
+REVIEW_QUEUE_SCHEMA: dict[str, Any] = {
+    "type": "object",
+    "required": ["areas"],
+    "properties": {
+        "areas": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "required": [
+                    "area_version_id", "area_id", "name", "status", "flags_by_layer",
+                    "flags_total", "projects_waiting", "reviews_done", "reviews_required",
+                    "reviewers", "max_reviewers", "mine", "can_review", "created_at",
+                ],
+                "properties": {
+                    "status": AREA_REVIEW_STATUS,
+                    "flags_by_layer": {
+                        "type": "object",
+                        "required": ["streets", "buildings", "land_use", "code"],
+                        "additionalProperties": {"type": "integer"},
+                    },
+                    "reviews_required": {"type": "integer", "minimum": 2, "maximum": 5},
+                    "max_reviewers": {"const": 5},
+                    "mine": {"type": "boolean"},
+                    "can_review": {"type": "boolean"},
+                },
+            },
+        }
+    },
+}
+
+AREA_REVIEW = {
+    "type": "object",
+    "required": ["reviewer", "ordinal", "outcome", "started_at", "completed_at"],
+    "properties": {
+        "reviewer": PERSON,
+        "ordinal": {"type": "integer", "minimum": 1, "maximum": 5},
+        "outcome": {"enum": ["approved", "flagged", None]},
+        "completed_at": {"type": ["string", "null"]},
+    },
+}
+
+AREA_DETAIL_SCHEMA: dict[str, Any] = {
+    "type": "object",
+    "required": [
+        "area_version_id", "area_id", "number", "name", "status", "required_reviews",
+        "max_reviewers", "reviews", "layers", "my_role", "bbox", "boundary", "projects_waiting",
+    ],
+    "properties": {
+        "status": AREA_REVIEW_STATUS,
+        "my_role": {
+            "enum": ["first_review", "later_review", "already_reviewed", "panel_full", "merged"]
+        },
+        "reviews": {"type": "array", "items": AREA_REVIEW, "maxItems": 5},
+        "layers": {
+            "type": "array",
+            "minItems": 4,
+            "maxItems": 4,
+            "items": {
+                "type": "object",
+                "required": [
+                    "layer", "label", "review_state", "lease_holder", "lease_expires_at",
+                    "flags", "items",
+                ],
+                "properties": {
+                    "layer": REVIEW_LAYER,
+                    "review_state": {"enum": ["not_started", "in_progress", "reviewed"]},
+                    "lease_holder": NULLABLE_PERSON,
+                },
+            },
+        },
+        "bbox": {"type": "array", "minItems": 4, "maxItems": 4},
+        "boundary": {"type": "object", "required": ["type", "coordinates"]},
+    },
+}
+
+LEASE_SCHEMA: dict[str, Any] = {
+    "type": "object",
+    "required": ["layer", "holder", "expires_at"],
+    "properties": {"layer": REVIEW_LAYER, "holder": PERSON, "expires_at": {"type": "string"}},
+}
+
+ITEMS_PAGE_SCHEMA: dict[str, Any] = {
+    "type": "object",
+    "required": ["items", "next_cursor"],
+    "properties": {
+        "next_cursor": {"type": ["string", "null"]},
+        "items": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "required": [
+                    "id", "layer", "external_ref", "label", "geometry", "value", "flags",
+                    "evidence", "resolution",
+                ],
+                "properties": {
+                    "layer": REVIEW_LAYER,
+                    "value": {
+                        "type": "object",
+                        "required": ["key", "label", "value", "unit", "estimated"],
+                        "properties": {
+                            "value": {"type": ["number", "string"]},
+                            "unit": {"enum": ["m", "floors", None]},
+                            "estimated": {"type": "boolean"},
+                            "options": {"type": "array", "items": {"type": "string"}},
+                        },
+                    },
+                    "flags": {"type": "array", "items": FLAG},
+                    "evidence": {
+                        "type": "object",
+                        "required": ["sources", "photos"],
+                        "properties": {
+                            "sources": {
+                                "type": "array",
+                                "items": {
+                                    "type": "object",
+                                    "required": ["source", "value", "licence"],
+                                },
+                            },
+                            "method": {"type": "string"},
+                            "conflicting_values": {"type": "array"},
+                            "photos": {"type": "array"},
+                        },
+                    },
+                    "resolution": {
+                        "anyOf": [
+                            {"type": "null"},
+                            {
+                                "type": "object",
+                                "required": ["action", "by", "at"],
+                                "properties": {
+                                    "action": {"enum": ["accept", "correct", "reject"]},
+                                    "by": PERSON,
+                                },
+                            },
+                        ]
+                    },
+                },
+            },
+        },
+    },
+}
+
+REVIEW_OUTCOME_SCHEMA: dict[str, Any] = {
+    "type": "object",
+    "required": ["review", "status", "merged", "message"],
+    "properties": {
+        "review": AREA_REVIEW,
+        "status": AREA_REVIEW_STATUS,
+        "merged": {"type": "boolean"},
+        "message": {"type": "string", "minLength": 1},
+    },
+}
+
+HISTORY_SCHEMA: dict[str, Any] = {
+    "type": "object",
+    "required": ["id", "at", "actor", "action", "entity"],
+    "properties": {
+        "actor": {"type": "string", "minLength": 1},
+        "action": {"type": "string", "minLength": 1},
+        "before": {"type": "string"},
+        "after": {"type": "string"},
+        "reason": {"type": "string"},
+    },
+}
+
+SETTINGS_SCHEMA: dict[str, Any] = {
+    "type": "object",
+    "required": ["required_reviews", "context_band_m"],
+    "properties": {
+        "required_reviews": {"type": "integer", "minimum": 2, "maximum": 5},
+        "context_band_m": {"type": "number", "minimum": 0},
+    },
+}
+
+ROLLBACK_SCHEMA: dict[str, Any] = {
+    "type": "object",
+    "required": [
+        "cell_key", "current_version_id", "previous_version_id", "status", "versions", "message",
+    ],
+    "properties": {
+        "cell_key": CELL_KEY,
+        "current_version_id": {"type": ["string", "null"]},
+        "status": {"enum": ["verified", "provisional"]},
+        "versions": {"type": "array"},
+    },
+}
+
+QUEUE_LIST_SCHEMA: dict[str, Any] = {
+    "type": "object",
+    "required": ["items", "lanes", "regions"],
+    "properties": {
+        "items": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "required": [
+                    "area_id", "name", "lane", "priority", "paused", "status", "progress",
+                    "failures",
+                ],
+            },
+        },
+        "lanes": {"type": "object", "required": ["on_demand", "background"]},
+        "regions": {"type": "array"},
+    },
+}
+
+QUEUE_ACCEPTED_SCHEMA: dict[str, Any] = {
+    "type": "object",
+    "required": ["area_id", "collection_id", "created", "lane"],
+    "properties": {"area_id": ULID, "collection_id": ULID, "lane": {"const": "background"}},
+}
+
+DATA_STATUS_SCHEMA: dict[str, Any] = {
+    "type": "object",
+    "required": ["project_id", "status", "layers", "notices"],
+    "properties": {
+        "status": DESIGNER_STATUS,
+        "layers": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "required": ["layer", "label", "status"],
+                "properties": {
+                    "status": {"enum": ["collecting", "provisional", "verified", "missing"]}
+                },
+            },
+        },
+        "notices": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "required": ["id", "kind", "summary", "changes", "created_at"],
+                "properties": {
+                    "kind": {
+                        "enum": [
+                            "now_provisional", "verified", "verified_with_changes",
+                            "returned_to_review", "rolled_back", "layer_missing",
+                        ]
+                    }
+                },
+            },
+        },
+        "collection": {
+            "anyOf": [
+                {"type": "null"},
+                {"type": "object", "required": ["id", "progress", "label"]},
+            ]
+        },
+    },
+}

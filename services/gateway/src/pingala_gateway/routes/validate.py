@@ -17,12 +17,16 @@ Route map (gateway ``/v1`` → Data Hub, contracts/datahub-api.md):
 - ``POST /validate/areas/{id}/layers/{layer}/complete`` → ``POST /review/.../complete``
 - ``POST /validate/areas/{id}/reviews`` → ``POST /review/areas/{id}/reviews``
 - ``GET  /validate/areas/{id}/history`` → ``GET /review/areas/{id}/history``
+- ``GET  /validate/areas/{id}/layers/{layer}/geojson`` → review map GeoJSON (T035)
+- ``GET  /validate/areas/{id}/imagery`` → Sentinel-2 overlay descriptor (``url`` or ``null`` with
+  a plain reason)
+- ``GET  /validate/library/cells/{key}/versions`` → library versions of a place (validator)
 - ``POST /validate/library/cells/{key}/rollback`` → ``POST /library/cells/{key}/rollback``
   (senior_validator)
 - ``GET|PATCH /validate/settings`` → ``GET|PATCH /settings`` (data_admin)
 - ``GET|POST /validate/collection-queue``, ``PATCH /validate/collection-queue/{area_id}``,
   ``GET /validate/sources``, ``PATCH /validate/sources/{id}`` → ``/queue``, ``/sources``
-  (data_admin)
+  (data_admin); ``PATCH /validate/collection-queue/lanes/{lane}`` pauses or resumes a lane
 
 ``GET /me/capabilities`` tells the web app whether to offer the validation window at all.
 """
@@ -105,6 +109,11 @@ class QueuePatch(BaseModel):
     paused: bool | None = None
 
 
+class LanePatch(BaseModel):
+    paused: bool
+    reason: str | None = Field(default=None, max_length=500)
+
+
 class SourcePatch(BaseModel):
     status: Literal["enabled", "paused"]
     reason: str = Field(min_length=1, max_length=2000)
@@ -128,6 +137,7 @@ async def _relay(
         capabilities=ctx.capabilities,
         json=json,
         params=params,
+        name=ctx.actor.name or ctx.actor.email,
     )
 
 
@@ -233,6 +243,25 @@ async def submit_review(
     )
 
 
+@router.get("/validate/areas/{area_version_id}/layers/{layer}/geojson")
+async def layer_geojson(
+    area_version_id: AreaVersionId, layer: Layer, ctx: ValidatorDep, state: StateDep
+) -> Any:
+    return await _relay(
+        state, ctx, "GET", f"/review/areas/{area_version_id}/layers/{layer}/geojson"
+    )
+
+
+@router.get("/validate/areas/{area_version_id}/imagery")
+async def area_imagery(area_version_id: AreaVersionId, ctx: ValidatorDep, state: StateDep) -> Any:
+    return await _relay(state, ctx, "GET", f"/review/areas/{area_version_id}/imagery")
+
+
+@router.get("/validate/library/cells/{cell_key}/versions")
+async def cell_versions(cell_key: EntityId, ctx: ValidatorDep, state: StateDep) -> Any:
+    return await _relay(state, ctx, "GET", f"/library/cells/{cell_key}/versions")
+
+
 @router.get("/validate/areas/{area_version_id}/history")
 async def area_history(area_version_id: AreaVersionId, ctx: ValidatorDep, state: StateDep) -> Any:
     return await _relay(state, ctx, "GET", f"/review/areas/{area_version_id}/history")
@@ -278,6 +307,15 @@ async def collection_queue(
 @router.post("/validate/collection-queue", status_code=202)
 async def queue_area(body: QueueAreaCreate, ctx: AdminDep, state: StateDep) -> Any:
     return await _relay(state, ctx, "POST", "/queue", json=body.model_dump(exclude_none=True))
+
+
+@router.patch("/validate/collection-queue/lanes/{lane}")
+async def patch_queue_lane(
+    lane: Literal["on_demand", "background"], body: LanePatch, ctx: AdminDep, state: StateDep
+) -> Any:
+    return await _relay(
+        state, ctx, "PATCH", f"/queue/lanes/{lane}", json=body.model_dump(exclude_none=True)
+    )
 
 
 @router.patch("/validate/collection-queue/{area_id}")

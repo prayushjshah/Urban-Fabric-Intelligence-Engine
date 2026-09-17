@@ -20,11 +20,11 @@ from __future__ import annotations
 import hashlib
 import json
 import logging
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from concurrent.futures import Future, ThreadPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import Any, Protocol
 
 from pingala_common.errors import PingalaError
 from sqlalchemy import func, select
@@ -54,12 +54,33 @@ from pingala_datahub.quality import (
     check_sparse,
     check_streets,
 )
+from pingala_datahub.quality.heights import CHECK as HEIGHT_CHECK
+from pingala_datahub.quality.heights import (
+    HeightSource,
+    check_heights,
+    footprint_sources,
+    ghsl_sources,
+)
 from pingala_datahub.registry import SourceRegister, check_stage_allowed, org_settings
 from pingala_datahub.stages.base import Stage, StageItem, StageResult
 
 log = logging.getLogger("pingala.datahub.collect")
 
 PRIMARY_BUILDINGS_SOURCE = "osm_overpass"
+
+
+class Preempted(Exception):
+    """A background request gave way to on-demand work; its progress is kept (T051)."""
+
+
+class SourceLimiter(Protocol):
+    """Per-source politeness shared by all lanes (see :mod:`pingala_datahub.worker`)."""
+
+    def acquire(self, source_id: str, lane: str) -> None: ...
+
+    def penalise(self, source_id: str) -> float: ...
+
+    def succeeded(self, source_id: str) -> None: ...
 
 
 def idempotency_key(cells: Iterable[str], layer: str, source_id: str, source_version: str) -> str:
@@ -115,7 +136,9 @@ class Collector:
         *,
         default_required_reviews: int = 2,
         default_context_band_m: float = 300.0,
+        limiter: SourceLimiter | None = None,
     ) -> None:
+        self.limiter = limiter
         self.db = db
         self.register = register
         self.stages = stages
@@ -127,8 +150,16 @@ class Collector:
 
     # -- public ------------------------------------------------------------------------------
 
-    def run(self, request_id: str, *, refresh: bool = False) -> str:
-        """Run (or resume) a request to the end. Returns the final request status."""
+    def run(
+        self,
+        request_id: str,
+        *,
+        refresh: bool = False,
+        should_yield: Callable[[], bool] | None = None,
+    ) -> str:
+        """Run (or resume) a request to the end. Returns the final request status, or
+        ``"preempted"`` when ``should_yield`` asked it to give way to on-demand work (the request
+        goes back to ``queued`` with its progress kept)."""
         with self.db.session() as s:
             req = s.get(CollectionRequest, request_id)
             if req is None:
@@ -137,17 +168,23 @@ class Collector:
             assert area is not None
             cells = list(area.cells)
             org_id = area.org_id
+            lane = req.lane
             req.status = "running"
+            req.heartbeat_at = utcnow()
             self._mark_cells_collecting(s, cells)
             switches = dict(org_settings(s, org_id, self.defaults).source_switches or {})
             entries = [dict(e) for e in req.stages]
 
-        with ThreadPoolExecutor(max_workers=4, thread_name_prefix="datahub-fetch") as pool:
-            fetches = self._start_fetches(pool, entries, cells, switches, refresh)
+        pool = ThreadPoolExecutor(max_workers=4, thread_name_prefix="datahub-fetch")
+        try:
+            fetches = self._start_fetches(pool, entries, cells, switches, refresh, lane)
             for index, entry in enumerate(entries):
                 if entry["status"] in ("done", "skipped", "failed"):
                     continue
-                self._run_stage(request_id, index, entry, cells, switches, refresh, fetches)
+                self._run_stage(
+                    request_id, index, entry, cells, switches, refresh, fetches,
+                    lane=lane, should_yield=should_yield,
+                )
             for index, entry in enumerate(entries):  # one more try for cells that failed
                 if entry.get("cells_failed") and entry["status"] in ("done", "failed"):
                     log.info(
@@ -157,7 +194,19 @@ class Collector:
                         entry["cells_failed"],
                     )
                     entry["cells_failed"] = []
-                    self._run_stage(request_id, index, entry, cells, switches, refresh, {})
+                    self._run_stage(
+                        request_id, index, entry, cells, switches, refresh, {},
+                        lane=lane, should_yield=should_yield,
+                    )
+        except Preempted:
+            pool.shutdown(wait=False, cancel_futures=True)
+            with self.db.session() as s:
+                req = s.get(CollectionRequest, request_id)
+                if req is not None and req.status == "running":
+                    req.status = "queued"
+            log.info("Background collection %s gave way to on-demand work", request_id)
+            return "preempted"
+        pool.shutdown(wait=True)
 
         return self._finish(request_id, cells, org_id)
 
@@ -168,6 +217,7 @@ class Collector:
         cells: list[str],
         switches: dict[str, Any],
         refresh: bool,
+        lane: str = "on_demand",
     ) -> dict[str, Future[None]]:
         """Start one area-wide prefetch per source, in parallel (it only fills caches)."""
         fetches: dict[str, Future[None]] = {}
@@ -190,10 +240,13 @@ class Collector:
                     if refresh or latest_dataset(s, k, entry["layer"], source_id, version) is None
                 ]
             if need:
-                fetches[source_id] = pool.submit(
-                    stage.prefetch, need, cache_dir=str(self.cache_dir), refresh=refresh
-                )
+                fetches[source_id] = pool.submit(self._prefetch, stage, need, refresh, lane)
         return fetches
+
+    def _prefetch(self, stage: Stage, cells: list[Cell], refresh: bool, lane: str) -> None:
+        if self.limiter is not None:
+            self.limiter.acquire(stage.source_id, lane)
+        stage.prefetch(cells, cache_dir=str(self.cache_dir), refresh=refresh)
 
     # -- stages ------------------------------------------------------------------------------
 
@@ -204,6 +257,7 @@ class Collector:
             stages = [dict(e) for e in req.stages]
             stages[index] = dict(entry)
             req.stages = stages  # reassign so the JSON column is flushed
+            req.heartbeat_at = utcnow()
 
     def _run_stage(
         self,
@@ -214,6 +268,9 @@ class Collector:
         switches: dict[str, Any],
         refresh: bool,
         fetches: dict[str, Future[None]] | None = None,
+        *,
+        lane: str = "on_demand",
+        should_yield: Callable[[], bool] | None = None,
     ) -> None:
         layer, source_id = entry["layer"], entry["source_id"]
         stage: Stage | None = self.stages.get(layer, source_id)
@@ -255,25 +312,30 @@ class Collector:
                 if background is not None:
                     background.result()  # started in parallel at the beginning of the request
                 else:
-                    stage.prefetch(
-                        [Cell.from_key(k) for k in need],
-                        cache_dir=str(self.cache_dir),
-                        refresh=refresh,
-                    )
+                    self._prefetch(stage, [Cell.from_key(k) for k in need], refresh, lane)
             except PingalaError as exc:
                 log.warning("Prefetch %s/%s failed: %s (%s)", layer, source_id, exc, exc.detail)
                 if not exc.retryable:  # e.g. the source can't be read on this server at all
                     entry.update(status="failed", finished_at=_iso(utcnow()), message=exc.message)
                     self._save_entry(request_id, index, entry)
                     return
+                entry["retryable"] = True
+                if self.limiter is not None:
+                    self.limiter.penalise(source_id)
                 # busy source: fall back to cell-by-cell requests below
             except Exception:  # network or parsing trouble: try cell by cell, never fake data
                 log.exception("Prefetch %s/%s failed; trying cell by cell", layer, source_id)
+                entry["retryable"] = True
 
         errors: list[str] = []
         for key in todo:
+            if should_yield is not None and should_yield():
+                self._save_entry(request_id, index, entry)
+                raise Preempted(request_id)
             try:
                 if key in need:
+                    if self.limiter is not None and _needs_network(fetches, source_id):
+                        self.limiter.acquire(source_id, lane)
                     result = stage.run(
                         Cell.from_key(key), cache_dir=str(self.cache_dir), refresh=refresh
                     )
@@ -286,10 +348,17 @@ class Collector:
                 log.warning("Stage %s/%s cell %s: %s (%s)", layer, source_id, key, exc, exc.detail)
                 errors.append(exc.message)
                 entry["cells_failed"] = [*entry.get("cells_failed", []), key]
+                if exc.retryable:
+                    entry["retryable"] = True
+                    if self.limiter is not None:
+                        self.limiter.penalise(source_id)
             except Exception as exc:
                 log.exception("Stage %s/%s cell %s failed", layer, source_id, key)
                 errors.append(_plain_failure(entry, exc))
                 entry["cells_failed"] = [*entry.get("cells_failed", []), key]
+                entry["retryable"] = True
+                if self.limiter is not None:
+                    self.limiter.penalise(source_id)
             self._save_entry(request_id, index, entry)
 
         entry["finished_at"] = _iso(utcnow())
@@ -302,6 +371,9 @@ class Collector:
             )
         else:
             entry["status"] = "done"
+            entry.pop("retryable", None)
+            if self.limiter is not None:
+                self.limiter.succeeded(source_id)
         self._save_entry(request_id, index, entry)
 
     # -- storage -----------------------------------------------------------------------------
@@ -381,6 +453,9 @@ class Collector:
                         source_dataset_id=dataset.id,
                     )
                 )
+            if result.layer in ("buildings", "heights") and not result.missing:
+                s.flush()
+                self._height_flags(s, cell_key, dataset.id)
             audit.record(
                 s,
                 actor_id=audit.SYSTEM_ACTOR,
@@ -401,6 +476,64 @@ class Collector:
                 reason=f"collection {request_id}",
             )
             return StoredCell(dataset, len(rows), duplicates, len(flags))
+
+    def _height_flags(self, s: Session, cell_key: str, dataset_id: str) -> int:
+        """Height disagreement flags (>= 3 floors) once another height source has landed (T064).
+        An unresolved disagreement flag on the same building isn't raised twice."""
+        primary = latest_dataset(s, cell_key, "buildings", PRIMARY_BUILDINGS_SOURCE)
+        if primary is None or primary.missing:
+            return 0
+        others: list[HeightSource] = []
+        for source_id in self._sources_for(s, cell_key, "buildings"):
+            if source_id == PRIMARY_BUILDINGS_SOURCE:
+                continue
+            ds = latest_dataset(s, cell_key, "buildings", source_id)
+            if ds is not None and not ds.missing:
+                others.extend(footprint_sources(self._items(s, ds.id), source_id))
+        ghsl = latest_dataset(s, cell_key, "heights", "ghsl")
+        if ghsl is not None and not ghsl.missing:
+            others.extend(ghsl_sources(self._items(s, ghsl.id)))
+        if not others:
+            return 0
+        buildings = self._items(s, primary.id)
+        by_ref = {i.external_ref: i.id for i in buildings}
+        existing = {
+            f.item_id
+            for f in s.execute(
+                select(QualityFlag).where(
+                    QualityFlag.cell_key == cell_key,
+                    QualityFlag.kind == "conflict",
+                    QualityFlag.resolved_by_action_id.is_(None),
+                )
+            ).scalars()
+            if (f.evidence or {}).get("check") == HEIGHT_CHECK
+        }
+        added = 0
+        for flag in check_heights(buildings, others):
+            item_id = by_ref.get(flag.item_ref or "")
+            if item_id is None or item_id in existing:
+                continue
+            s.add(
+                QualityFlag(
+                    item_id=item_id,
+                    cell_key=cell_key,
+                    layer="buildings",
+                    kind=flag.kind,
+                    severity=flag.severity,
+                    message=flag.message,
+                    evidence=flag.evidence,
+                    source_dataset_id=dataset_id,
+                )
+            )
+            added += 1
+        return added
+
+    def _items(self, s: Session, dataset_id: str) -> list[Item]:
+        return list(
+            s.execute(
+                select(Item).where(Item.source_dataset_id == dataset_id).order_by(Item.id)
+            ).scalars()
+        )
 
     def _mark_available(self, s: Session, cell_key: str, layer: str) -> None:
         """Layers show up for designers as they land; core layers make the cell provisional."""
@@ -598,8 +731,9 @@ class Collector:
             s.execute(
                 select(AreaVersion).where(
                     AreaVersion.area_id == area.id,
-                    AreaVersion.status.in_(("open", "awaiting_reviews", "returned")),
+                    AreaVersion.status.in_(("open", "awaiting_reviews")),
                 )
+                .order_by(AreaVersion.number.desc())
             )
             .scalars()
             .first()
@@ -639,3 +773,11 @@ def _plain_failure(entry: dict[str, Any], exc: Exception) -> str:
     source = planned(entry["layer"], entry["source_id"])
     name = source.source_name if source else entry["source_id"]
     return f"{name} couldn't be reached for this layer right now ({type(exc).__name__})."
+
+
+def _needs_network(fetches: dict[str, Future[None]] | None, source_id: str) -> bool:
+    """A per-cell request goes to the network only when no area prefetch served the source."""
+    future = (fetches or {}).get(source_id)
+    if future is None:
+        return True
+    return future.done() and future.exception() is not None

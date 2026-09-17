@@ -79,6 +79,9 @@ VALIDATOR_ROUTES: list[tuple[str, str, dict[str, Any] | None]] = [
     ("POST", f"/v1/validate/areas/{AREA}/layers/streets/complete", None),
     ("POST", f"/v1/validate/areas/{AREA}/reviews", {"outcome": "approved"}),
     ("GET", f"/v1/validate/areas/{AREA}/history", None),
+    ("GET", f"/v1/validate/areas/{AREA}/layers/streets/geojson", None),
+    ("GET", f"/v1/validate/areas/{AREA}/imagery", None),
+    ("GET", "/v1/validate/library/cells/g5:4000:14756/versions", None),
 ]
 SENIOR_ROUTES: list[tuple[str, str, dict[str, Any] | None]] = [
     (
@@ -93,6 +96,7 @@ ADMIN_ROUTES: list[tuple[str, str, dict[str, Any] | None]] = [
     ("GET", "/v1/validate/collection-queue", None),
     ("POST", "/v1/validate/collection-queue", {"name": "Pune peths", "priority": 5}),
     ("PATCH", "/v1/validate/collection-queue/area1", {"paused": True}),
+    ("PATCH", "/v1/validate/collection-queue/lanes/background", {"paused": True}),
     ("GET", "/v1/validate/sources", None),
     ("PATCH", "/v1/validate/sources/osm", {"status": "paused", "reason": "Terms changed"}),
 ]
@@ -144,6 +148,9 @@ async def test_validator_routes_relay_to_the_datahub_with_actor_context(
         ("POST", f"/review/areas/{AREA}/layers/streets/complete"),
         ("POST", f"/review/areas/{AREA}/reviews"),
         ("GET", f"/review/areas/{AREA}/history"),
+        ("GET", f"/review/areas/{AREA}/layers/streets/geojson"),
+        ("GET", f"/review/areas/{AREA}/imagery"),
+        ("GET", "/library/cells/g5:4000:14756/versions"),
     ]
     secret = gateway.settings.service_secret()
     for call in fake.calls:
@@ -154,6 +161,7 @@ async def test_validator_routes_relay_to_the_datahub_with_actor_context(
         assert signed.org_id == org_id
         assert signed.capabilities == frozenset({"validator"})
         assert signed.id
+        assert signed.name  # shown to other validators (lease holder, reviews, history)
     items = next(c for c in fake.calls if c["path"].endswith("/items"))
     assert items["params"] == {"flagged_first": "true"}
 
@@ -379,3 +387,40 @@ async def test_relays_over_the_module_http_client_with_a_signed_actor(
     gateway.app.state.gateway.modules._clients["datahub"] = unconfigured
     await validator.problem("GET", "/v1/validate/queue", expect=503, code="UPSTREAM_UNAVAILABLE")
     gateway.app.state.gateway.modules._clients["datahub"] = client
+
+
+async def test_local_data_events_follow_the_designer_status() -> None:
+    from pingala_gateway.routes.local_data import LocalDataWatch, local_data_events
+
+    watch = LocalDataWatch()
+    layers = [{"layer": "streets", "label": "Streets", "status": "collecting"}]
+    collecting = {
+        "status": "collecting",
+        "layers": layers,
+        "notices": [],
+        "collection": {"id": "c1", "progress": 0.2, "label": "Getting streets…"},
+    }
+    first = local_data_events("p1", collecting, watch)
+    assert [e["event"] for e in first] == ["local_data.collecting"]
+    assert local_data_events("p1", collecting, watch) == []
+    provisional = {
+        "status": "provisional",
+        "layers": [
+            {"layer": "streets", "label": "Streets", "status": "provisional"},
+            {"layer": "heights", "label": "Building heights", "status": "missing"},
+        ],
+        "notices": [],
+        "collection": None,
+    }
+    names = [e["event"] for e in local_data_events("p1", provisional, watch)]
+    assert names == ["local_data.stage_done", "local_data.stage_done", "local_data.provisional"]
+    verified = {
+        **provisional,
+        "status": "verified",
+        "notices": [{"id": "n1", "kind": "verified", "summary": "Checked.", "changes": [],
+                     "created_at": "2026-09-17T00:00:00+00:00"}],
+    }
+    changed = local_data_events("p1", verified, watch)
+    assert [e["event"] for e in changed] == ["local_data.changed"]
+    assert '"kind": "verified"' in changed[0]["data"]
+    assert local_data_events("p1", verified, watch) == []

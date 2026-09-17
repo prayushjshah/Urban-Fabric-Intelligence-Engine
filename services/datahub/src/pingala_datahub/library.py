@@ -303,12 +303,20 @@ def resolve_cell(
 
 
 def write_snapshot(
-    storage_root: Path, cell_key: str, number: int, resolved: dict[str, Any]
+    storage_root: Path,
+    cell_key: str,
+    number: int,
+    resolved: dict[str, Any],
+    version_id: str | None = None,
 ) -> tuple[str, str]:
-    """Store an immutable resolved snapshot; returns ``(uri, checksum)``."""
+    """Store an immutable resolved snapshot; returns ``(uri, checksum)``.
+
+    ``version_id`` makes the file name unique per library version, so two databases sharing one
+    storage root (e.g. a test copy) never collide."""
     data = json.dumps(resolved, sort_keys=True, separators=(",", ":")).encode()
     storage = LocalStorage(storage_root)
-    key = f"library/{cell_key.replace(':', '_')}/v{number:04d}.json"
+    suffix = f"-{version_id}" if version_id else ""
+    key = f"library/{cell_key.replace(':', '_')}/v{number:04d}{suffix}.json"
     if storage.exists(key):
         raise PingalaError("CONFLICT", "That library version already exists.", detail=key)
     stored = storage.put_bytes(key, data, "application/json")
@@ -322,3 +330,218 @@ def read_snapshot(uri: str) -> dict[str, Any]:
     path = Path(unquote(parsed.path.lstrip("/") if ":" in parsed.path[:4] else parsed.path))
     data: dict[str, Any] = json.loads(path.read_text(encoding="utf-8"))
     return data
+
+
+# ---------------------------------------------------------------------------------------------
+# Merge and rollback (T042, T043; research D5)
+
+
+def area_version_ids(session: Session, area_id: str) -> list[str]:
+    return list(
+        session.execute(
+            select(AreaVersion.id)
+            .where(AreaVersion.area_id == area_id)
+            .order_by(AreaVersion.number)
+        ).scalars()
+    )
+
+
+def merge_area_version(
+    session: Session,
+    version: AreaVersion,
+    *,
+    cells: Sequence[str],
+    storage_root: Path,
+    actor_id: str,
+    org_id: str | None,
+    reviewers: list[dict[str, Any]],
+    code: dict[str, Any] | None = None,
+) -> list[dict[str, Any]]:
+    """Write one immutable ``LibraryVersion`` per cell and move each cell's current pointer.
+
+    The snapshot is the resolved cell (raw layers of every source with all validator corrections
+    of the area applied) plus the reviewed code decision. Provenance lists the source datasets
+    with licences, the corrections applied and the reviewers. Returns ``[{cell_key,
+    previous_version_id, version_id, number}]``.
+    """
+    from pingala_schema import new_id
+
+    from pingala_datahub import audit
+
+    merged: list[dict[str, Any]] = []
+    version_ids = area_version_ids(session, version.area_id)
+    corrections = [
+        {
+            "action_id": a.id,
+            "actor_id": a.actor_id,
+            "at": a.at.isoformat() if a.at else None,
+            "layer": a.layer,
+            "action": a.action,
+            "items": len(a.item_ids or []),
+            "before": a.before,
+            "after": a.after,
+            "reason": a.reason,
+        }
+        for a in session.execute(
+            select(ValidationAction)
+            .where(
+                ValidationAction.area_version_id.in_(version_ids),
+                ValidationAction.action.in_(("correct", "reject")),
+            )
+            .order_by(ValidationAction.at, ValidationAction.id)
+        ).scalars()
+    ]
+    for cell_key in sorted(cells):
+        row = session.get(Cell, cell_key)
+        if row is None:
+            continue
+        layers = sorted(
+            set(
+                session.execute(
+                    select(SourceDataset.layer).where(SourceDataset.cell_key == cell_key)
+                ).scalars()
+            )
+        )
+        resolved = resolve_provisional(session, cell_key, layers)
+        number = (
+            session.execute(
+                select(func.max(LibraryVersion.number)).where(LibraryVersion.cell_key == cell_key)
+            ).scalar_one_or_none()
+            or 0
+        ) + 1
+        lib_id = str(new_id())
+        snapshot = {
+            "cell_key": cell_key,
+            "number": number,
+            "area_version_id": version.id,
+            "layers": resolved["layers"],
+            "sources": resolved["sources"],
+            "missing_layers": resolved["missing_layers"],
+            "corrections_applied": resolved["corrections_applied"],
+            "code": code or {},
+        }
+        uri, checksum = write_snapshot(storage_root, cell_key, number, snapshot, lib_id)
+        lib = LibraryVersion(
+            id=lib_id,
+            cell_key=cell_key,
+            number=number,
+            created_by_merge_of=version.id,
+            resolved_layers=uri,
+            checksum=checksum,
+            provenance={
+                "area_id": version.area_id,
+                "area_version_id": version.id,
+                "area_version_number": version.number,
+                "required_reviews": version.required_reviews,
+                "sources": [
+                    {k: s[k] for k in ("dataset_id", "layer", "source_id", "source_version",
+                                        "licence", "attribution", "checksum")}
+                    for s in resolved["sources"]
+                ],
+                "corrections": corrections,
+                "reviewers": reviewers,
+                "code": code or {},
+            },
+        )
+        session.add(lib)
+        previous = row.current_version_id
+        row.current_version_id = lib_id
+        row.status = "verified"
+        session.flush()
+        audit.record(
+            session,
+            actor_id=actor_id,
+            org_id=org_id,
+            action="merge",
+            entity="cell",
+            entity_id=cell_key,
+            before={"version_id": previous},
+            after={"version_id": lib_id, "number": number, "area_version_id": version.id},
+        )
+        merged.append(
+            {
+                "cell_key": cell_key,
+                "previous_version_id": previous,
+                "version_id": lib_id,
+                "number": number,
+            }
+        )
+    version.status = "merged"
+    return merged
+
+
+def cell_versions(session: Session, cell_key: str) -> list[LibraryVersion]:
+    return list(
+        session.execute(
+            select(LibraryVersion)
+            .where(LibraryVersion.cell_key == cell_key)
+            .order_by(LibraryVersion.number)
+        ).scalars()
+    )
+
+
+def rollback_cell(
+    session: Session,
+    cell_key: str,
+    to_version_id: str,
+    *,
+    actor_id: str,
+    org_id: str | None,
+    reason: str,
+) -> dict[str, Any]:
+    """Point the cell at an earlier library version (or back to provisional data) in one step.
+
+    Nothing is deleted: every later version stays in history and can be selected again."""
+    from pingala_datahub import audit
+
+    row = session.get(Cell, cell_key)
+    if row is None:
+        raise PingalaError("NOT_FOUND", "There's no local data for that place yet.")
+    target: LibraryVersion | None = None
+    if to_version_id != "provisional":
+        target = session.get(LibraryVersion, to_version_id)
+        if target is None or target.cell_key != cell_key:
+            raise PingalaError("NOT_FOUND", "That library version doesn't exist for this place.")
+    new_pointer = target.id if target else None
+    if new_pointer == row.current_version_id:
+        raise PingalaError(
+            "CONFLICT", "That version is already the current one. Choose an earlier version."
+        )
+    if not (reason or "").strip():
+        raise PingalaError("VALIDATION_FAILED", "Say why the data is being rolled back.")
+    previous = row.current_version_id
+    row.current_version_id = new_pointer
+    row.status = "verified" if target else "provisional"
+    entry = audit.record(
+        session,
+        actor_id=actor_id,
+        org_id=org_id,
+        action="rollback",
+        entity="cell",
+        entity_id=cell_key,
+        before={"version_id": previous},
+        after={"version_id": new_pointer, "number": target.number if target else None},
+        reason=reason,
+    )
+    versions = cell_versions(session, cell_key)
+    return {
+        "cell_key": cell_key,
+        "current_version_id": new_pointer,
+        "previous_version_id": previous,
+        "status": row.status,
+        "audit_id": entry.id,
+        "rolled_back_at": entry.at.isoformat() if entry.at else None,
+        "message": (
+            f"Rolled back to version {target.number}." if target
+            else "Rolled back to provisional data; it needs verifying again."
+        ),
+        "versions": [
+            {
+                "id": v.id,
+                "number": v.number,
+                "created_at": v.created_at.isoformat() if v.created_at else None,
+                "current": v.id == new_pointer,
+            }
+            for v in versions
+        ],
+    }

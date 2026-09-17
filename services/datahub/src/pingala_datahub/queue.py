@@ -17,6 +17,7 @@ from __future__ import annotations
 import asyncio
 import logging
 from collections.abc import Sequence
+from datetime import UTC, timedelta
 from typing import Any
 
 from pingala_common.workflows import LocalJobRunner, Progress
@@ -45,6 +46,7 @@ class CollectionQueue:
         self.runner = runner or LocalJobRunner()
         self._workers: dict[str, asyncio.Task[None] | Any] = {}
         self._resumed = False
+        self._worker: Any = None
 
     # -- submission --------------------------------------------------------------------------
 
@@ -116,31 +118,49 @@ class CollectionQueue:
 
     # -- picking -----------------------------------------------------------------------------
 
+    @property
+    def worker(self) -> Any:
+        if self._worker is None:
+            from pingala_datahub.worker import Worker
+
+            self._worker = Worker(self)
+        return self._worker
+
     def next_request_id(self, lane: str) -> str | None:
+        """Next runnable request of a lane (paused areas and deferred requests are skipped)."""
         with self.db.session() as s:
-            row = s.execute(
+            running = s.execute(
                 select(CollectionRequest.id)
-                .where(CollectionRequest.lane == lane, CollectionRequest.status.in_(ACTIVE))
-                .order_by(
-                    CollectionRequest.priority.desc(),
-                    CollectionRequest.requested_at.asc(),
-                    CollectionRequest.id.asc(),
-                )
+                .where(CollectionRequest.lane == lane, CollectionRequest.status == "running")
                 .limit(1)
             ).first()
-            return str(row[0]) if row else None
+        if running is not None:
+            return str(running[0])
+        return self.worker.pick(lane)
 
-    def resume_incomplete(self) -> list[str]:
-        """After a restart: running requests go back to queued (their stages keep progress)."""
+    def resume_incomplete(self, stale_after_s: float = 120.0) -> list[str]:
+        """After a restart: running requests go back to queued: on the first call in a process
+        all of them (nothing runs yet), later only those without a heartbeat for
+        ``stale_after_s``. Stages keep ``cells_done`` and datasets are reused, so nothing is
+        collected twice. Requests running in this process are never touched. (One worker process
+        per database: a second process started while another runs would take over its work.)"""
+        cutoff = utcnow() - timedelta(seconds=stale_after_s)
+        mine = set(self.worker.running_ids)
         with self.db.session() as s:
             rows = list(
                 s.execute(
                     select(CollectionRequest).where(CollectionRequest.status == "running")
                 ).scalars()
             )
+            ids = []
             for row in rows:
-                row.status = "queued"
-            ids = [r.id for r in rows]
+                beat = row.heartbeat_at
+                if beat is not None and beat.tzinfo is None:
+                    beat = beat.replace(tzinfo=UTC)
+                first_call = not self._resumed  # a (re)started process owns no running work
+                if row.id not in mine and (first_call or beat is None or beat <= cutoff):
+                    row.status = "queued"
+                    ids.append(row.id)
         self._resumed = True
         return ids
 
@@ -160,18 +180,33 @@ class CollectionQueue:
 
     def _worker_fn(self, lane: str) -> Any:
         async def work(progress: Progress) -> None:
+            idle_rounds = 0
             while True:
-                request_id = self.next_request_id(lane)
-                if request_id is None:
-                    return
                 progress.stage(0, f"Collecting local data ({lane.replace('_', '-')})")
-                try:
-                    await asyncio.to_thread(self.collector.run, request_id)
-                except Exception:
-                    log.exception("Collection %s failed", request_id)
-                    self._mark_failed(request_id)
+                record = await asyncio.to_thread(self.worker.run_one, lane)
+                if record is None:
+                    # deferred or paused work: look again shortly, then stop (kick restarts it)
+                    idle_rounds += 1
+                    if idle_rounds > 3 or not self._has_active(lane):
+                        return
+                    await asyncio.sleep(0.2)
+                    continue
+                idle_rounds = 0
+                if record.status == "preempted":
+                    await asyncio.sleep(0.05)
 
         return work
+
+    def _has_active(self, lane: str) -> bool:
+        with self.db.session() as s:
+            return (
+                s.execute(
+                    select(CollectionRequest.id)
+                    .where(CollectionRequest.lane == lane, CollectionRequest.status.in_(ACTIVE))
+                    .limit(1)
+                ).first()
+                is not None
+            )
 
     def _mark_failed(self, request_id: str) -> None:
         with self.db.session() as s:
@@ -185,10 +220,23 @@ class CollectionQueue:
         deadline = asyncio.get_running_loop().time() + timeout_s
         while True:
             busy = [j for j in self._workers.values() if j is not None and not j.done]
-            if not busy and all(self.next_request_id(lane) is None for lane in LANES):
+            if not busy and all(self.worker.pick(lane) is None for lane in LANES) and not any(
+                self._running(lane) for lane in LANES
+            ):
                 return
             if asyncio.get_running_loop().time() > deadline:
                 raise TimeoutError("collection queue did not become idle")
             if not busy:
                 self.kick()
             await asyncio.sleep(0.05)
+
+    def _running(self, lane: str) -> bool:
+        with self.db.session() as s:
+            return (
+                s.execute(
+                    select(CollectionRequest.id)
+                    .where(CollectionRequest.lane == lane, CollectionRequest.status == "running")
+                    .limit(1)
+                ).first()
+                is not None
+            )

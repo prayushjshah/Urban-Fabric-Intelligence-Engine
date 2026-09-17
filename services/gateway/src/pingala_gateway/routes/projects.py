@@ -19,6 +19,7 @@ from pingala_gateway.auth.rbac import require_role
 from pingala_gateway.db.models import Brief, Project, ProjectResource, ShareLink, Version
 from pingala_gateway.db.session import iso, set_tenant_context
 from pingala_gateway.jobs import fetch_job, register_results
+from pingala_gateway.routes.local_data import LOCAL_DATA_POLL_S, LocalDataWatch, poll_local_data
 from pingala_gateway.schemas import BriefCreate, ProjectCreate, ShareLinkCreate
 from pingala_gateway.state import ActorDep, SessionDep, StateDep
 
@@ -184,12 +185,22 @@ async def project_events(
     interval_s: Annotated[float, Query(ge=0, le=10)] = 0.5,
 ) -> EventSourceResponse:
     """Server-sent events: ``stage_progress``, ``variant_ready``, ``export_ready``,
-    ``fingerprint_ready``, ``job_failed`` (and ``idle`` when ``until_idle`` closes the stream)."""
+    ``fingerprint_ready``, ``job_failed``, ``local_data.*`` (feature 002: collecting, stage_done,
+    provisional, changed) and ``idle`` when ``until_idle`` closes the stream."""
     project = await require_role(session, actor, project_id, "viewer")
 
     async def stream() -> AsyncIterator[dict[str, Any]]:
         seen: dict[str, tuple[str, int]] = {}
+        watch = LocalDataWatch()
+        looked_at = -LOCAL_DATA_POLL_S
         while True:
+            now = asyncio.get_running_loop().time()
+            if now - looked_at >= LOCAL_DATA_POLL_S:
+                looked_at = now
+                for event in await poll_local_data(
+                    state, project.id, project.org_id, actor.user_id, watch
+                ):
+                    yield event
             busy = False
             async with state.db.session() as s:
                 await set_tenant_context(s, actor.org_ids)

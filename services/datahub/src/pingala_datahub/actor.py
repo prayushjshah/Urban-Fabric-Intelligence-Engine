@@ -3,7 +3,7 @@
 Callers (the gateway, the site service) send two headers:
 
 - ``X-Pingala-Actor``: base64url JSON
-  ``{kind: "service"|"user", id, org_id, service?, capabilities[]}``
+  ``{kind: "service"|"user", id, org_id, service?, capabilities[], name?}``
 - ``X-Pingala-Actor-Signature``: hex HMAC-SHA256 of the header value with the shared service secret
   (``DATAHUB_SERVICE_SECRET``; derived from the dev secret in development)
 
@@ -34,6 +34,8 @@ class Actor:
     org_id: str
     service: str | None = None
     capabilities: frozenset[str] = field(default_factory=frozenset)
+    #: Display name for validators' work (reviews, leases, history); optional.
+    name: str | None = None
 
     @property
     def is_service(self) -> bool:
@@ -51,6 +53,8 @@ class Actor:
         }
         if self.service:
             out["service"] = self.service
+        if self.name:
+            out["name"] = self.name
         return out
 
 
@@ -92,6 +96,7 @@ def parse_actor(value: str | None, signature: str | None, secret: str) -> Actor:
             org_id=str(data["org_id"]),
             service=data.get("service"),
             capabilities=frozenset(c for c in data.get("capabilities", []) if c in CAPABILITIES),
+            name=str(data["name"])[:120] if data.get("name") else None,
         )
     except (ValueError, KeyError, TypeError) as exc:
         raise _unauthenticated("malformed actor header") from exc

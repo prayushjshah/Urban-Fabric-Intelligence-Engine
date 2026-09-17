@@ -1,6 +1,6 @@
-"""Data Hub service (T014, T022, T023): coverage, on-demand collections and internal resolved
-layers. Review, queue administration, library rollback and settings routes are added by their own
-tasks (T031-T052) on the same app and state.
+"""Data Hub service: coverage, on-demand collections, internal resolved layers (T014, T022, T023),
+review workflow (T031-T035), reviews / merge / rollback / settings / history (T041-T044), designer
+status and notices (T047, T048) and the background queue (T051, T052).
 
 Routes (contracts/datahub-api.md; every route needs a signed actor, see :mod:`.actor`):
 
@@ -10,6 +10,17 @@ Routes (contracts/datahub-api.md; every route needs a signed actor, see :mod:`.a
 - ``GET /cells/{key}/resolved?layers=streets,buildings,land_use&version=current|<id>``
   (service actors only; there is no bulk export route, FR-003)
 - ``GET /sources``; ``PATCH /sources/{id}`` ``{status, reason}`` (data_admin)
+- validators: ``GET /review/queue``; ``GET /review/areas/{id}``; ``POST|DELETE .../claim``;
+  ``GET .../layers/{layer}/items``; ``POST .../actions``; ``POST .../layers/{layer}/complete``;
+  ``POST .../reviews``; ``GET .../history``; ``GET .../layers/{layer}/geojson``;
+  ``GET .../imagery`` (+ ``.../imagery/{cell}/{file}``); ``GET /library/cells/{key}/versions``
+- senior validators: ``POST /library/cells/{key}/rollback``
+  ``{to_version_id|"provisional", reason}``
+- data admins: ``GET|PATCH /settings``; ``GET|POST /queue``; ``PATCH /queue/{area_id}``;
+  ``PATCH /queue/lanes/{lane}``
+- services and designers (org-scoped): ``POST /usage`` (services);
+  ``GET /projects/{id}/data-status``;
+  ``POST /projects/{id}/notices/{notice_id}/seen``; ``POST /sites/{id}/refresh-local-data``
 """
 
 from __future__ import annotations
@@ -21,20 +32,22 @@ from pathlib import Path
 from typing import Annotated, Any
 
 from fastapi import Depends, FastAPI, Query, Request
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
 from pingala_common.config import Settings, get_settings
 from pingala_common.errors import PingalaError, not_found
 from pingala_common.service import create_service_app
 from pingala_common.workflows import LocalJobRunner
 from pydantic import BaseModel, Field, field_validator
 from shapely.geometry import box
+from sqlalchemy import select
 
-from pingala_datahub import library
+from pingala_datahub import audit, library, notices, review, tiles
 from pingala_datahub.actor import Actor, actor_from_request, require_capability, require_service
 from pingala_datahub.cells import Cell, cells_for_bbox, cells_for_geometry, context_band
 from pingala_datahub.collect import Collector
 from pingala_datahub.db import Database
-from pingala_datahub.models import Area, CollectionRequest
+from pingala_datahub.models import LANES, Area, CollectionRequest
+from pingala_datahub.models import Cell as CellRow
 from pingala_datahub.plan import (
     CORE_LAYERS,
     LAYER_NAMES,
@@ -44,6 +57,13 @@ from pingala_datahub.plan import (
 )
 from pingala_datahub.queue import CollectionQueue
 from pingala_datahub.registry import SourceRegister, default_register, set_source_status
+from pingala_datahub.worker import (
+    RateLimiter,
+    is_lane_paused,
+    load_priority_file,
+    region_coverage,
+    set_lane_paused,
+)
 
 log = logging.getLogger("pingala.datahub.app")
 
@@ -75,6 +95,9 @@ class DataHubState:
     stages: StageSet
     queue: CollectionQueue
     cache_dir: Path
+    hooks: review.ReviewHooks
+    quotas: dict[str, float]
+    background_kicked: bool = False
 
     @property
     def secret(self) -> str:
@@ -99,7 +122,18 @@ def current_actor(request: Request) -> Actor:
     return actor
 
 
-ActorDep = Annotated[Actor, Depends(current_actor)]
+async def current_actor_async(request: Request) -> Actor:
+    """Async variant (runs on the event loop) that also starts the always-on background lane when
+    ``DATAHUB_BACKGROUND_WORKER`` is set (T051)."""
+    actor = current_actor(request)
+    state = get_state(request)
+    if state.settings.datahub_background_worker and not state.background_kicked:
+        state.background_kicked = True
+        state.queue.kick("background")
+    return actor
+
+
+ActorDep = Annotated[Actor, Depends(current_actor_async)]
 
 
 # ---------------------------------------------------------------------------------------------
@@ -203,6 +237,60 @@ class SourcePatch(BaseModel):
     reason: str | None = Field(default=None, max_length=500)
 
 
+class ClaimBody(BaseModel):
+    layer: str = Field(max_length=16)
+
+
+class ActionBody(BaseModel):
+    layer: str = Field(max_length=16)
+    item_ids: list[str] = Field(min_length=1, max_length=10_000)
+    action: str = Field(pattern="^(accept|correct|reject)$")
+    after: dict[str, Any] | None = None
+    reason: str | None = Field(default=None, max_length=2000)
+
+
+class ReviewBody(BaseModel):
+    outcome: str = Field(pattern="^(approved|flagged)$")
+    notes: str | None = Field(default=None, max_length=4000)
+
+
+class RollbackBody(BaseModel):
+    to_version_id: str = Field(min_length=1, max_length=64)
+    reason: str = Field(default="", max_length=2000)
+
+
+class SettingsBody(BaseModel):
+    required_reviews: Any = None
+    context_band_m: float | None = None
+
+
+class QueueBody(BaseModel):
+    name: str = Field(min_length=1, max_length=200)
+    bbox: list[float] | str | None = None
+    cells: list[str] | None = Field(default=None, max_length=MAX_COVERAGE_CELLS)
+    priority: int = Field(default=0, ge=-1000, le=999)
+    region: str | None = Field(default=None, max_length=64)
+    tags: list[str] = Field(default_factory=list, max_length=20)
+
+
+class QueuePatch(BaseModel):
+    priority: int | None = Field(default=None, ge=-1000, le=999)
+    paused: bool | None = None
+
+
+class LanePatch(BaseModel):
+    paused: bool
+    reason: str | None = Field(default=None, max_length=500)
+
+
+class UsageBody(BaseModel):
+    project_id: str = Field(min_length=1, max_length=64)
+    bbox: list[float] | str
+    site_id: str | None = Field(default=None, max_length=64)
+    code_pack: str | None = Field(default=None, max_length=40)
+    inputs: dict[str, Any] | None = None
+
+
 # ---------------------------------------------------------------------------------------------
 # app
 
@@ -234,9 +322,22 @@ def create_app(
         cache_dir,
         default_required_reviews=settings.required_reviews,
         default_context_band_m=settings.context_band_m,
+        limiter=RateLimiter.from_settings(settings, register),
     )
     queue = CollectionQueue(db, collector, LocalJobRunner())
-    app.state.datahub = DataHubState(settings, db, register, stages, queue, cache_dir)
+    hooks = review.ReviewHooks(
+        storage_root=Path(settings.data_root),
+        on_merge=notices.on_merge,
+        on_returned=notices.on_returned,
+    )
+    try:
+        quotas = load_priority_file().regions
+    except (OSError, ValueError):
+        quotas = {}
+    queue.worker.quotas = quotas
+    app.state.datahub = DataHubState(
+        settings, db, register, stages, queue, cache_dir, hooks, quotas
+    )
 
     @app.get("/coverage")
     async def get_coverage(
@@ -363,7 +464,410 @@ def create_app(
                 defaults=state.defaults(),
             )
 
+    install_review_routes(app)
+    install_queue_routes(app)
+    install_designer_routes(app)
     return app
+
+
+# ---------------------------------------------------------------------------------------------
+# Review, library and settings (validators, senior validators, data admins)
+
+
+def install_review_routes(app: FastAPI) -> None:
+    @app.get("/review/queue")
+    def review_queue(request: Request, actor: ActorDep) -> dict[str, Any]:
+        with get_state(request).db.session() as s:
+            return review.review_queue(s, actor)
+
+    @app.get("/review/areas/{area_version_id}")
+    def review_area(area_version_id: str, request: Request, actor: ActorDep) -> dict[str, Any]:
+        with get_state(request).db.session() as s:
+            return review.area_detail(s, actor, area_version_id)
+
+    @app.post("/review/areas/{area_version_id}/claim")
+    def claim_layer(
+        area_version_id: str, body: ClaimBody, request: Request, actor: ActorDep
+    ) -> dict[str, Any]:
+        with get_state(request).db.session() as s:
+            return review.claim(s, actor, area_version_id, body.layer)
+
+    @app.delete("/review/areas/{area_version_id}/claim/{layer}")
+    def release_layer(
+        area_version_id: str, layer: str, request: Request, actor: ActorDep
+    ) -> dict[str, Any]:
+        with get_state(request).db.session() as s:
+            return review.release(s, actor, area_version_id, layer)
+
+    @app.get("/review/areas/{area_version_id}/layers/{layer}/items")
+    def layer_items(
+        area_version_id: str,
+        layer: str,
+        request: Request,
+        actor: ActorDep,
+        flagged_first: bool = True,
+        cursor: str | None = Query(default=None, max_length=256),
+        limit: int = Query(default=review.DEFAULT_PAGE, ge=1, le=review.MAX_PAGE),
+    ) -> dict[str, Any]:
+        with get_state(request).db.session() as s:
+            return review.items_page(
+                s, actor, area_version_id, layer,
+                flagged_first=flagged_first, cursor=cursor, limit=limit,
+            )
+
+    @app.get("/review/areas/{area_version_id}/layers/{layer}/geojson")
+    def layer_geojson(
+        area_version_id: str, layer: str, request: Request, actor: ActorDep
+    ) -> dict[str, Any]:
+        review.check_layer(layer)
+        with get_state(request).db.session() as s:
+            return tiles.layer_geojson(s, actor, area_version_id, layer)
+
+    @app.get("/review/areas/{area_version_id}/imagery")
+    def area_imagery(area_version_id: str, request: Request, actor: ActorDep) -> dict[str, Any]:
+        state = get_state(request)
+        with state.db.session() as s:
+            return tiles.imagery(
+                s, actor, area_version_id, state.cache_dir,
+                f"/review/areas/{area_version_id}/imagery",
+            )
+
+    @app.get("/review/areas/{area_version_id}/imagery/{cell_key}/{name}")
+    def area_imagery_file(
+        area_version_id: str, cell_key: str, name: str, request: Request, actor: ActorDep
+    ) -> FileResponse:
+        state = get_state(request)
+        with state.db.session() as s:
+            path = tiles.imagery_file(s, actor, area_version_id, state.cache_dir, cell_key, name)
+        return FileResponse(path, media_type="image/png")
+
+    @app.post("/review/areas/{area_version_id}/actions")
+    def validation_action(
+        area_version_id: str, body: ActionBody, request: Request, actor: ActorDep
+    ) -> dict[str, Any]:
+        with get_state(request).db.session() as s:
+            return review.act(
+                s, actor, area_version_id,
+                layer=body.layer, item_ids=body.item_ids, action=body.action,
+                after=body.after, reason=body.reason,
+            )
+
+    @app.post("/review/areas/{area_version_id}/layers/{layer}/complete")
+    def complete_layer(
+        area_version_id: str, layer: str, request: Request, actor: ActorDep
+    ) -> dict[str, Any]:
+        with get_state(request).db.session() as s:
+            return review.complete_layer(s, actor, area_version_id, layer)
+
+    @app.post("/review/areas/{area_version_id}/reviews")
+    def submit_review(
+        area_version_id: str, body: ReviewBody, request: Request, actor: ActorDep
+    ) -> dict[str, Any]:
+        state = get_state(request)
+        with state.db.session() as s:
+            return review.submit_review(
+                s, actor, area_version_id, outcome=body.outcome, notes=body.notes,
+                hooks=state.hooks,
+            )
+
+    @app.get("/review/areas/{area_version_id}/history")
+    def area_history(
+        area_version_id: str, request: Request, actor: ActorDep
+    ) -> list[dict[str, Any]]:
+        with get_state(request).db.session() as s:
+            return review.history(s, actor, area_version_id)
+
+    @app.post("/library/cells/{cell_key}/rollback")
+    def rollback(
+        cell_key: str, body: RollbackBody, request: Request, actor: ActorDep
+    ) -> dict[str, Any]:
+        require_capability(actor, "senior_validator")
+        state = get_state(request)
+        with state.db.session() as s:
+            require_org_cell(s, actor, cell_key)
+            result = library.rollback_cell(
+                s, cell_key, body.to_version_id,
+                actor_id=actor.id, org_id=actor.org_id, reason=body.reason,
+            )
+            result["notices"] = len(notices.on_rollback(s, result))
+            return result
+
+    @app.get("/library/cells/{cell_key}/versions")
+    def cell_versions(cell_key: str, request: Request, actor: ActorDep) -> dict[str, Any]:
+        require_capability(actor, "validator")
+        state = get_state(request)
+        with state.db.session() as s:
+            require_org_cell(s, actor, cell_key)
+            row = s.get(CellRow, cell_key)
+            return {
+                "cell_key": cell_key,
+                "current_version_id": row.current_version_id if row else None,
+                "versions": [
+                    {
+                        "id": v.id,
+                        "number": v.number,
+                        "created_at": v.created_at.isoformat() if v.created_at else None,
+                        "area_version_id": v.created_by_merge_of,
+                        "reviewers": [r.get("name") for r in v.provenance.get("reviewers", [])],
+                        "corrections": len(v.provenance.get("corrections", [])),
+                        "current": row is not None and v.id == row.current_version_id,
+                    }
+                    for v in library.cell_versions(s, cell_key)
+                ],
+            }
+
+    @app.get("/settings")
+    def get_data_settings(request: Request, actor: ActorDep) -> dict[str, Any]:
+        state = get_state(request)
+        with state.db.session() as s:
+            return review.get_settings(s, actor, state.defaults())
+
+    @app.patch("/settings")
+    def patch_data_settings(
+        body: SettingsBody, request: Request, actor: ActorDep
+    ) -> dict[str, Any]:
+        state = get_state(request)
+        with state.db.session() as s:
+            return review.patch_settings(
+                s, actor, state.defaults(),
+                required_reviews=body.required_reviews, context_band_m=body.context_band_m,
+                hooks=state.hooks,
+            )
+
+
+def require_org_cell(session: Any, actor: Actor, cell_key: str) -> None:
+    """Rollback and version lists only for places the organisation has collected."""
+    for area in session.execute(select(Area).where(Area.org_id == actor.org_id)).scalars():
+        if cell_key in area.cells:
+            return
+    raise review.hidden("cell not collected by this organisation")
+
+
+# ---------------------------------------------------------------------------------------------
+# Background queue (data_admin)
+
+
+def queue_item_view(area: Area, req: CollectionRequest | None) -> dict[str, Any]:
+    meta = area.meta or {}
+    out: dict[str, Any] = {
+        "area_id": area.id,
+        "name": area.name,
+        "lane": area.origin,
+        "priority": area.priority,
+        "region": meta.get("region"),
+        "tags": meta.get("tags", []),
+        "paused": bool(meta.get("paused")),
+        "cells": list(area.cells),
+        "created_at": area.created_at.isoformat() if area.created_at else None,
+        "status": "not_started",
+        "progress": {"done": 0, "of": 0},
+        "failures": [],
+    }
+    if req is not None:
+        stages = list(req.stages or [])
+        out.update(
+            collection_id=req.id,
+            status="paused" if meta.get("paused") and req.status == "queued" else req.status,
+            progress={
+                "done": sum(1 for e in stages if e["status"] in ("done", "skipped", "failed")),
+                "of": len(stages),
+            },
+            requested_at=req.requested_at.isoformat() if req.requested_at else None,
+            finished_at=req.finished_at.isoformat() if req.finished_at else None,
+            attempts=req.attempts,
+            not_before=req.not_before.isoformat() if req.not_before else None,
+            failures=[
+                {"layer": e["layer"], "source_id": e["source_id"], "message": e.get("message", "")}
+                for e in stages
+                if e["status"] == "failed" or e.get("cells_failed")
+            ],
+        )
+    return out
+
+
+def latest_requests(session: Any, area_ids: list[str]) -> dict[str, CollectionRequest]:
+    out: dict[str, CollectionRequest] = {}
+    rows = session.execute(
+        select(CollectionRequest)
+        .where(CollectionRequest.area_id.in_(area_ids))
+        .order_by(CollectionRequest.requested_at)
+    ).scalars()
+    for row in rows:
+        out[row.area_id] = row
+    return out
+
+
+def install_queue_routes(app: FastAPI) -> None:
+    @app.get("/queue")
+    def list_queue(
+        request: Request,
+        actor: ActorDep,
+        lane: str | None = Query(default=None, pattern="^(on_demand|background)$"),
+        status: str | None = Query(default=None, max_length=32),
+    ) -> dict[str, Any]:
+        require_capability(actor, "data_admin")
+        state = get_state(request)
+        with state.db.session() as s:
+            query = select(Area).where(Area.org_id == actor.org_id)
+            if lane:
+                query = query.where(Area.origin == lane)
+            areas = list(s.execute(query).scalars())
+            requests = latest_requests(s, [a.id for a in areas])
+            items = [queue_item_view(a, requests.get(a.id)) for a in areas]
+            if status:
+                items = [i for i in items if i["status"] == status]
+            items.sort(key=lambda i: (-i["priority"], i["created_at"] or ""))
+            lanes = {
+                name: {
+                    **{
+                        st: sum(1 for i in items if i["lane"] == name and i["status"] == st)
+                        for st in ("queued", "running", "complete", "partial", "failed", "paused")
+                    },
+                    "paused": is_lane_paused(s, name),
+                }
+                for name in LANES
+            }
+            return {
+                "items": items,
+                "lanes": lanes,
+                "regions": region_coverage(s, actor.org_id, state.quotas),
+            }
+
+    @app.post("/queue", status_code=202)
+    async def add_to_queue(body: QueueBody, request: Request, actor: ActorDep) -> JSONResponse:
+        require_capability(actor, "data_admin")
+        state = get_state(request)
+        bbox: BBox | None = None
+        if body.cells:
+            try:
+                cells = sorted({Cell.from_key(k).key for k in body.cells})
+            except ValueError as exc:
+                raise PingalaError("VALIDATION_FAILED", "Some cell keys aren't valid.") from exc
+        elif body.bbox is not None:
+            bbox = parse_bbox(body.bbox)
+            cells = [c.key for c in cells_for_bbox(*bbox)]
+        else:
+            raise PingalaError("VALIDATION_FAILED", "Give the area as a bbox or a list of cells.")
+        if len(cells) > MAX_COVERAGE_CELLS:
+            raise PingalaError("VALIDATION_FAILED", "That area is too large for one queue entry.")
+        req, created = state.queue.submit(
+            cells=cells,
+            lane="background",
+            org_id=actor.org_id,
+            name=body.name,
+            requested_by=actor.id,
+            priority=body.priority,
+            meta={
+                "bbox": list(bbox) if bbox else None,
+                "region": body.region or "unassigned",
+                "tags": body.tags,
+            },
+        )
+        with state.db.session() as s:
+            if created:
+                audit.record(
+                    s, actor_id=actor.id, org_id=actor.org_id, action="setting_change",
+                    entity="queue", entity_id=req.area_id,
+                    after={"name": body.name, "cells": len(cells), "priority": body.priority,
+                           "region": body.region},
+                    reason="Queued for background collection",
+                )
+            paused = is_lane_paused(s, "background")
+        if not paused:
+            state.queue.kick("background")
+        return JSONResponse(
+            {
+                "area_id": req.area_id,
+                "collection_id": req.id,
+                "created": created,
+                "cells": cells,
+                "lane": "background",
+            },
+            status_code=202,
+        )
+
+    @app.patch("/queue/lanes/{lane}")
+    async def patch_lane(
+        lane: str, body: LanePatch, request: Request, actor: ActorDep
+    ) -> dict[str, Any]:
+        require_capability(actor, "data_admin")
+        if lane not in LANES:
+            raise not_found("lane")
+        state = get_state(request)
+        with state.db.session() as s:
+            result = set_lane_paused(
+                s, lane, body.paused, actor_id=actor.id, reason=body.reason or ""
+            )
+        if not body.paused:
+            state.queue.kick(lane)
+        return result
+
+    @app.patch("/queue/{area_id}")
+    async def patch_queue(
+        area_id: str, body: QueuePatch, request: Request, actor: ActorDep
+    ) -> dict[str, Any]:
+        require_capability(actor, "data_admin")
+        state = get_state(request)
+        with state.db.session() as s:
+            area = s.get(Area, area_id)
+            if area is None or area.org_id != actor.org_id:
+                raise not_found("queue entry")
+            before = {"priority": area.priority, "paused": bool((area.meta or {}).get("paused"))}
+            if body.priority is not None and area.origin == "background":
+                area.priority = body.priority
+                for req in s.execute(
+                    select(CollectionRequest).where(
+                        CollectionRequest.area_id == area.id,
+                        CollectionRequest.status.in_(("queued", "running")),
+                    )
+                ).scalars():
+                    req.priority = body.priority
+            if body.paused is not None:
+                area.meta = {**(area.meta or {}), "paused": body.paused}
+            after = {"priority": area.priority, "paused": bool((area.meta or {}).get("paused"))}
+            if after != before:
+                audit.record(
+                    s, actor_id=actor.id, org_id=actor.org_id, action="setting_change",
+                    entity="queue", entity_id=area.id, before=before, after=after,
+                )
+            s.flush()
+            view = queue_item_view(area, latest_requests(s, [area.id]).get(area.id))
+        if body.paused is False:
+            state.queue.kick(area.origin)
+        return view
+
+
+# ---------------------------------------------------------------------------------------------
+# Designer-facing status and notices (through the gateway and the site service)
+
+
+def install_designer_routes(app: FastAPI) -> None:
+    @app.post("/usage")
+    def register_usage(body: UsageBody, request: Request, actor: ActorDep) -> dict[str, Any]:
+        require_service(actor)
+        bbox = parse_bbox(body.bbox)
+        with get_state(request).db.session() as s:
+            return notices.register_usage(
+                s, org_id=actor.org_id, project_id=body.project_id, bbox=bbox,
+                site_id=body.site_id, code_pack=body.code_pack, inputs=body.inputs,
+            )
+
+    @app.get("/projects/{project_id}/data-status")
+    def data_status(project_id: str, request: Request, actor: ActorDep) -> dict[str, Any]:
+        with get_state(request).db.session() as s:
+            return notices.data_status(s, actor, project_id)
+
+    @app.post("/projects/{project_id}/notices/{notice_id}/seen")
+    def notice_seen(
+        project_id: str, notice_id: str, request: Request, actor: ActorDep
+    ) -> dict[str, Any]:
+        with get_state(request).db.session() as s:
+            return notices.mark_seen(s, actor, project_id, notice_id)
+
+    @app.post("/sites/{site_id}/refresh-local-data")
+    def refresh_local_data(site_id: str, request: Request, actor: ActorDep) -> dict[str, Any]:
+        with get_state(request).db.session() as s:
+            return notices.refresh_site(s, actor, site_id)
 
 
 @lru_cache(maxsize=1)

@@ -35,17 +35,25 @@ def datahub_unavailable() -> PingalaError:
 
 
 def actor_headers(
-    state: GatewayState, *, actor_id: str, org_id: str, capabilities: Iterable[str]
+    state: GatewayState,
+    *,
+    actor_id: str,
+    org_id: str,
+    capabilities: Iterable[str],
+    name: str | None = None,
 ) -> dict[str, str]:
-    """Signed actor headers for a person acting through the gateway."""
+    """Signed actor headers for a person acting through the gateway (``name`` is shown to other
+    validators: lease holder, reviewers, history)."""
     from pingala_datahub.actor import sign_actor
 
-    payload = {
+    payload: dict[str, Any] = {
         "kind": "user",
         "id": actor_id,
         "org_id": org_id,
         "capabilities": sorted(set(capabilities)),
     }
+    if name:
+        payload["name"] = name
     return sign_actor(payload, state.settings.service_secret())
 
 
@@ -66,13 +74,16 @@ async def call_datahub(
     capabilities: Iterable[str] = (),
     json: Any = None,
     params: dict[str, Any] | None = None,
+    name: str | None = None,
 ) -> Any:
     """Relay one request to the Data Hub on behalf of the signed-in person."""
     try:
         client = state.modules[MODULE]
     except KeyError as exc:
         raise datahub_unavailable() from exc
-    headers = actor_headers(state, actor_id=actor_id, org_id=org_id, capabilities=capabilities)
+    headers = actor_headers(
+        state, actor_id=actor_id, org_id=org_id, capabilities=capabilities, name=name
+    )
     query = {k: v for k, v in (params or {}).items() if v is not None} or None
 
     request = getattr(client, "request", None)

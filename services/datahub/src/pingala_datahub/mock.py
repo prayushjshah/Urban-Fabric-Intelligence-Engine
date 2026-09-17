@@ -2,7 +2,8 @@
 canned, deterministic data and no database or network (Constitution II: every module has a mock).
 
 Behaviour: any bbox is "none" until a collection is requested; a collection completes immediately
-with a small provisional street and building around the bbox centre.
+with a small provisional street and building around the bbox centre, and waits in the review queue.
+Review, library, settings, queue and designer-status routes live in :mod:`.mock_review`.
 """
 
 from __future__ import annotations
@@ -26,6 +27,7 @@ from pingala_datahub.app import (
 )
 from pingala_datahub.cells import Cell, cells_for_bbox
 from pingala_datahub.library import STATUS_LABELS
+from pingala_datahub.mock_review import MockState, install_mock_review
 from pingala_datahub.plan import CORE_LAYERS, FAST_LAYERS, FAST_PLAN, LAYER_NAMES
 from pingala_datahub.registry import default_register
 
@@ -120,6 +122,7 @@ def create_app() -> FastAPI:
     app = create_service_app("datahub", mock=True, description="Data Hub stand-in.")
     collected: dict[str, str] = {}  # cell key -> collection id
     collections: dict[str, dict[str, Any]] = {}
+    review_state = MockState()
 
     def actor(request: Request) -> Any:
         return actor_from_request(request, get_settings().service_secret())
@@ -156,6 +159,9 @@ def create_app() -> FastAPI:
         area_id = str(fid(f"mock-area:{','.join(cells)}"))
         for key in cells:
             collected[key] = collection_id
+        review_state.register_collection(
+            who.org_id, cells, body.project_id, body.name or "Site and surroundings"
+        )
         collections[collection_id] = {
             "id": collection_id,
             "area_id": area_id,
@@ -225,4 +231,5 @@ def create_app() -> FastAPI:
             )
         return entry.to_api(body.status)
 
+    install_mock_review(app, actor, review_state)
     return app

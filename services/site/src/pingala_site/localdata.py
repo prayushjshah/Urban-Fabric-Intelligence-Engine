@@ -12,6 +12,12 @@ Later reads of the site check the collection; once the fast layers are ready the
   site is still ``confirmed``: a site with constraints applied is never changed silently
   (Constitution VI); its ``local_data`` status still updates.
 
+Calls are signed as the site service acting for the project's organisation (``org_id`` passed
+through from the gateway), so collections and review areas belong to the designer's organisation
+and its validators see them; without an organisation the service's own (``pingala-site``) is used.
+The site's bbox, id and, once rules are applied, its code pack and inputs are recorded with the
+Data Hub (``POST /usage``) so the designer is told when verified data changes their limits.
+
 The Data Hub is optional: with ``DATAHUB_URL`` unset nothing changes (feature-001 behaviour); when
 it is set but unreachable, ``local_data.status`` is ``unavailable`` with a plain notice and the
 designer keeps designing with their own inputs.
@@ -86,6 +92,10 @@ class LocalDataState:
     #: False while the collection still runs after the core layers were shown (slower sources,
     #: e.g. extra building footprints, are picked up on a later read).
     final: bool = True
+    #: Organisation the site belongs to (Data Hub calls act for it) and the ids used for notices.
+    org_id: str | None = None
+    project_id: str | None = None
+    site_id: str | None = None
 
 
 class DataHubClient:
@@ -113,18 +123,20 @@ class DataHubClient:
             http = httpx.AsyncClient(base_url=url, timeout=15)
         return cls(http, settings.service_secret())
 
-    def _headers(self) -> dict[str, str]:
+    def _headers(self, org_id: str | None = None) -> dict[str, str]:
         from pingala_datahub.actor import service_actor, sign_actor
 
-        return sign_actor(service_actor("site", SITE_ORG), self.secret)
+        return sign_actor(service_actor("site", org_id or SITE_ORG), self.secret)
 
-    async def get(self, path: str, **params: Any) -> Any:
-        response = await self.http.get(path, params=params or None, headers=self._headers())
+    async def get(self, path: str, *, org_id: str | None = None, **params: Any) -> Any:
+        response = await self.http.get(
+            path, params=params or None, headers=self._headers(org_id)
+        )
         response.raise_for_status()
         return response.json()
 
-    async def post(self, path: str, body: dict[str, Any]) -> Any:
-        response = await self.http.post(path, json=body, headers=self._headers())
+    async def post(self, path: str, body: dict[str, Any], *, org_id: str | None = None) -> Any:
+        response = await self.http.post(path, json=body, headers=self._headers(org_id))
         response.raise_for_status()
         return response.json()
 
@@ -244,29 +256,76 @@ class LocalDataService:
         return self.client is not None
 
     async def start(
-        self, geometry: BaseGeometry, crs: str, basis: str, project_id: str | None
+        self,
+        geometry: BaseGeometry,
+        crs: str,
+        basis: str,
+        project_id: str | None,
+        *,
+        org_id: str | None = None,
+        site_id: str | None = None,
     ) -> LocalDataState | None:
         """On confirm: check coverage, trigger collection if needed, resolve if ready."""
         if self.client is None or basis not in KNOWN_BASES:
             return None
         bbox = site_bbox_wgs84(geometry, crs)
+        ids: dict[str, Any] = {"org_id": org_id, "project_id": project_id, "site_id": site_id}
         try:
-            coverage = await self.client.get("/coverage", bbox=",".join(map(str, bbox)))
+            coverage = await self.client.get(
+                "/coverage", org_id=org_id, bbox=",".join(map(str, bbox))
+            )
             if coverage.get("core_ready"):
-                state = LocalDataState()
+                state = LocalDataState(**ids)
                 await self._resolve(state, geometry, crs)
+                await self.register_usage(state, geometry, crs)
                 return state
             body: dict[str, Any] = {"bbox": list(bbox)}
             if project_id:
                 body["project_id"] = project_id
-            accepted = await self.client.post("/collections", body)
+            accepted = await self.client.post("/collections", body, org_id=org_id)
         except (httpx.HTTPError, ValueError) as exc:
             log.warning("Data Hub unavailable: %s", exc)
-            return LocalDataState(local_data=unavailable())
-        return LocalDataState(
+            return LocalDataState(local_data=unavailable(), **ids)
+        state = LocalDataState(
             collection_id=accepted["collection_id"],
             local_data=collecting(accepted["collection_id"]),
+            **ids,
         )
+        await self.register_usage(state, geometry, crs)
+        return state
+
+    async def register_usage(
+        self,
+        state: LocalDataState,
+        geometry: BaseGeometry,
+        crs: str,
+        *,
+        code_pack: str | None = None,
+        inputs: dict[str, Any] | None = None,
+    ) -> bool:
+        """Tell the Data Hub which project's site uses this place (and, once rules are applied,
+        its code pack and inputs) so the designer is notified when verified data changes their
+        limits. Best effort: never breaks the site service."""
+        if self.client is None or not state.project_id:
+            return False
+        body: dict[str, Any] = {
+            "project_id": state.project_id,
+            "bbox": list(site_bbox_wgs84(geometry, crs)),
+        }
+        if state.site_id:
+            body["site_id"] = state.site_id
+        if code_pack:
+            body["code_pack"] = code_pack
+        if inputs is not None:
+            body["inputs"] = {
+                k: v for k, v in inputs.items() if isinstance(v, str | int | float | bool)
+            }
+        try:
+            await self.client.post("/usage", body, org_id=state.org_id)
+        except (httpx.HTTPError, ValueError) as exc:
+            log.warning("Data Hub usage not recorded: %s", exc)
+            return False
+        return True
 
     async def refresh(self, state: LocalDataState, geometry: BaseGeometry, crs: str) -> bool:
         """While collecting: check progress; returns True when (more) data became available.
@@ -278,11 +337,15 @@ class LocalDataService:
         if state.local_data["status"] != "collecting" and state.final:
             return False
         try:
-            collection = await self.client.get(f"/collections/{state.collection_id}")
+            collection = await self.client.get(
+                f"/collections/{state.collection_id}", org_id=state.org_id
+            )
             running = collection["status"] in ("queued", "running")
             if running:
                 bbox = site_bbox_wgs84(geometry, crs)
-                coverage = await self.client.get("/coverage", bbox=",".join(map(str, bbox)))
+                coverage = await self.client.get(
+                    "/coverage", org_id=state.org_id, bbox=",".join(map(str, bbox))
+                )
                 if not coverage.get("core_ready") or not state.final:
                     return False
             await self._resolve(state, geometry, crs)
@@ -303,13 +366,17 @@ class LocalDataService:
         missing: set[str] = set()
         near = geometry.buffer(NEIGHBOUR_RADIUS_M)
         near_bbox = site_bbox_wgs84(near, crs)
-        wanted = await self.client.get("/coverage", bbox=",".join(map(str, near_bbox)))
+        wanted = await self.client.get(
+            "/coverage", org_id=state.org_id, bbox=",".join(map(str, near_bbox))
+        )
         for cell in wanted["cells"]:
             if cell["status"] in ("none", "collecting"):
                 missing.update(CORE_LAYERS)
                 continue
             resolved = await self.client.get(
-                f"/cells/{cell['key']}/resolved", layers=",".join(CORE_LAYERS)
+                f"/cells/{cell['key']}/resolved",
+                org_id=state.org_id,
+                layers=",".join(CORE_LAYERS),
             )
             statuses.append(resolved["status"])
             if resolved.get("version_id"):

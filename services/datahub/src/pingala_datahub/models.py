@@ -137,6 +137,11 @@ class CollectionRequest(Base):
     requested_by: Mapped[str | None] = mapped_column(String(64))
     project_id: Mapped[str | None] = mapped_column(String(26))
     finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    #: Last progress write by the worker running it (a stale heartbeat is resumed after a restart).
+    heartbeat_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    #: Background requests deferred by a busy source wait until this time (backoff, T051).
+    not_before: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    attempts: Mapped[int] = mapped_column(Integer, default=0)
 
     __table_args__ = (
         _enum_check("lane", LANES, "lane"),
@@ -361,8 +366,15 @@ class DataNotice(Base):
     changes: Mapped[list[Any]] = mapped_column(JSON, default=list)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     seen_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    site_id: Mapped[str | None] = mapped_column(String(64))
+    area_id: Mapped[str | None] = mapped_column(String(26))
+    #: One notice per (project, event): e.g. ``merge:<area_version_id>`` or ``rollback:<audit id>``.
+    event_key: Mapped[str | None] = mapped_column(String(120))
 
-    __table_args__ = (_enum_check("kind", NOTICE_KINDS, "kind"),)
+    __table_args__ = (
+        _enum_check("kind", NOTICE_KINDS, "kind"),
+        UniqueConstraint("project_id", "event_key", name="uq_data_notices_project_event"),
+    )
 
 
 class OrgDataSettings(Base):
@@ -379,6 +391,16 @@ class OrgDataSettings(Base):
         ),
         CheckConstraint("context_band_m >= 0 AND context_band_m <= 1000", name="band_range"),
     )
+
+
+class HubState(Base):
+    """Small key/value rows: lane pause switches (T051) and project data usage (T047)."""
+
+    __tablename__ = "hub_state"
+
+    key: Mapped[str] = mapped_column(String(160), primary_key=True)
+    value: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
 
 # ---------------------------------------------------------------------------------------------

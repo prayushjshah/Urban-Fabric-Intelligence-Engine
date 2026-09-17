@@ -90,3 +90,39 @@ def test_preview_refuses_production(monkeypatch: pytest.MonkeyPatch) -> None:
     result = runner.invoke(cli.app, ["preview"])
     assert result.exit_code != 0
     reset_settings()
+
+
+def test_data_queue_commands(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    """T053: queue add / list / pause, run (paused lane: no network) and status."""
+    monkeypatch.setenv("DATA_ROOT", str(tmp_path / "data"))
+    monkeypatch.setenv("DATAHUB_DATABASE_URL", f"sqlite:///{(tmp_path / 'hub.db').as_posix()}")
+    monkeypatch.setenv("DATAHUB_BACKGROUND_ORG", "org-cli")
+    reset_settings()
+    add = ["data", "queue", "add", "--name", "Mumbai - Dadar", "--cells", "g5:3803:14568",
+           "--priority", "7", "--region", "south_asia"]
+    first = runner.invoke(cli.app, add)
+    assert first.exit_code == 0, first.output
+    assert "Queued: Mumbai - Dadar (1 cells)" in first.output
+    again = runner.invoke(cli.app, add)
+    assert "Already queued" in again.output
+
+    listed = runner.invoke(cli.app, ["data", "queue", "list"])
+    assert listed.exit_code == 0, listed.output
+    assert "queued" in listed.output and "Mumbai - Dadar" in listed.output
+    assert "south_asia" in listed.output
+
+    paused = runner.invoke(cli.app, ["data", "queue", "pause", "--reason", "maintenance"])
+    assert paused.exit_code == 0 and "Paused the background lane" in paused.output
+    run = runner.invoke(cli.app, ["data", "run", "--lane", "background", "--max-areas", "1"])
+    assert run.exit_code == 0, run.output
+    assert "0 area(s) collected" in run.output
+
+    status = runner.invoke(cli.app, ["data", "status"])
+    assert status.exit_code == 0, status.output
+    assert "background (paused): queued 1" in status.output
+    assert "Areas waiting for review: 0" in status.output
+
+    resumed = runner.invoke(cli.app, ["data", "queue", "pause", "--resume"])
+    assert "Resumed the background lane" in resumed.output
+    bad = runner.invoke(cli.app, ["data", "run", "--lane", "sideways"])
+    assert bad.exit_code == 1
