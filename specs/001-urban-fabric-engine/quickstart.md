@@ -5,7 +5,7 @@ How to prove the feature works end-to-end. Implementation details live in `tasks
 ## Prerequisites
 
 - Python 3.12 (`uv python install 3.12`), uv ≥ 0.11
-- Node.js 22 LTS + pnpm 9 (**not yet installed on the dev host**)
+- Node.js ≥ 22 + npm (dev host: Node 24 installed per-user via `uv tool install nodejs-wheel`)
 - Docker Desktop (PostGIS + pgvector, Temporal, MinIO, Redis)
 - `ANTHROPIC_API_KEY` in `.env` (intent engine), ODA File Converter (DWG) for site tests
 - Seed data: `benchmarks/golden-sites/` (10 sites), seed library (≈ 30 fabrics)
@@ -14,7 +14,7 @@ How to prove the feature works end-to-end. Implementation details live in `tasks
 
 ```bash
 uv sync --all-packages
-pnpm install
+npm install
 docker compose -f infra/dev/docker-compose.yml up -d
 uv run pingala db migrate
 uv run pingala seed --library seed --golden-sites
@@ -26,7 +26,7 @@ uv run pingala seed --library seed --golden-sites
 
 ```bash
 uv run pytest packages/schema services/*/tests/contract
-PINGALA_MOCKS=all pnpm --filter web e2e -- journey.spec.ts
+PINGALA_MOCKS=all npm run -w apps/web e2e -- journey.spec.ts
 ```
 
 Expected: all fixtures validate; every mock passes its module's contract tests; the full UI journey
@@ -36,7 +36,7 @@ Expected: all fixtures validate; every mock passes its module's contract tests; 
 ### V1 — Core journey (User Story 1)
 
 ```bash
-pnpm --filter web e2e -- first-time-journey.spec.ts
+npm run -w apps/web e2e -- first-time-journey.spec.ts
 ```
 
 Steps the test performs as a first-time user: enter golden brief GS-01, drop `GS-01/boundary.dxf`,
@@ -47,8 +47,8 @@ Expected: intent card < 30 s with 3 headline numbers + top-3 precedents; first v
 ### V2 — Clutter-free budgets (Principle I)
 
 ```bash
-pnpm --filter web test:ux-budget
-pnpm --filter web test:a11y
+npm run -w apps/web test:ux-budget
+npm run -w apps/web test:a11y
 ```
 
 Expected: every route ≤ its control budget in [ui-disclosure.md](./contracts/ui-disclosure.md), exactly
@@ -75,7 +75,7 @@ Expected: identical `content_hash` for same seed across runs; 25 ha < 90 s; char
 ### V5 — Refine (User Story 3)
 
 ```bash
-pnpm --filter web e2e -- refine.spec.ts
+npm run -w apps/web e2e -- refine.spec.ts
 ```
 
 Expected: 5 chat edits each < 30 s with one-line change summary; locked road unchanged after

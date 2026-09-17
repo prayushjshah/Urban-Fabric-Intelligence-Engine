@@ -27,16 +27,16 @@ story label for team routing: {A} Data M1 · {B} Morphology M2 · {C} Perception
 
 **Purpose**: Monorepo, toolchains, local environment
 
-- [ ] T001 Create monorepo layout per plan.md (packages/, libs/, services/, apps/, benchmarks/, infra/, docs/rfcs/, docs/adr/)
-- [ ] T002 Create root `pyproject.toml` uv workspace (Python 3.12) listing packages/schema, libs/*, services/*
-- [ ] T003 [P] Create root `package.json` + `pnpm-workspace.yaml` for apps/web and packages/schema/ts (Node 22 LTS)
-- [ ] T004 [P] Configure ruff, mypy (strict) and pre-commit in `pyproject.toml` and `.pre-commit-config.yaml`
+- [X] T001 Create monorepo layout per plan.md (packages/, libs/, services/, apps/, benchmarks/, infra/, docs/rfcs/, docs/adr/)
+- [X] T002 Create root `pyproject.toml` uv workspace (Python 3.12) listing packages/schema, libs/*, services/*
+- [X] T003 [P] Create root `package.json` npm workspaces for apps/web and packages/schema/ts (deviation: npm instead of pnpm; Node 24 via nodejs-wheel on dev host)
+- [X] T004 [P] Configure ruff, mypy (strict) and pre-commit in `pyproject.toml` and `.pre-commit-config.yaml`
 - [ ] T005 [P] Configure ESLint, Prettier, TypeScript strict config in `apps/web/`
-- [ ] T006 [P] Create local stack `infra/dev/docker-compose.yml` (PostGIS 16 + pgvector, Temporal + UI, MinIO, Redis)
+- [X] T006 [P] Create local stack `infra/dev/docker-compose.yml` (PostGIS 16 + pgvector, Temporal + UI, MinIO, Redis)
 - [ ] T007 [P] Create `.env.example` (ANTHROPIC_API_KEY, DB, S3, Temporal, OIDC) and `libs/common/pingala_common/config.py` settings loader
-- [ ] T008 [P] Create CI pipeline `infra/ci/pipeline.yml` (lint, type-check, unit, contract, UX budget, a11y, golden-site stages)
+- [X] T008 [P] Create CI pipeline `infra/ci/pipeline.yml` (lint, type-check, unit, contract, UX budget, a11y, golden-site stages)
 - [ ] T009 [P] Create CLI entrypoint `libs/common/pingala_common/cli.py` (`pingala db|seed|ingest|analyses|bench|golden`)
-- [ ] T010 [P] Add ADR-0001 own geometry kernel (no Rhino.Compute) and ADR-0002 UPS source of truth in `docs/adr/`
+- [X] T010 [P] Add ADR-0001 own geometry kernel (no Rhino.Compute) and ADR-0002 UPS source of truth in `docs/adr/`
 
 ---
 
@@ -48,15 +48,15 @@ story label for team routing: {A} Data M1 · {B} Morphology M2 · {C} Perception
 
 ### Schema (UPS v1)
 
-- [ ] T011 Author `packages/schema/jsonschema/common.schema.json` (Envelope, Provenance, Param, VersionStamp, DatasetRecord, geometry refs)
-- [ ] T012 [P] Author `packages/schema/jsonschema/city-sample.schema.json`, `analysis.schema.json`, `form-vector.schema.json`, `feel-vector.schema.json`
-- [ ] T013 [P] Author `packages/schema/jsonschema/site-context.schema.json` (SiteContext, HardConstraint, UserLimits)
-- [ ] T014 [P] Author `packages/schema/jsonschema/design-intent.schema.json` (all parameter groups, Conflict, Lock)
-- [ ] T015 [P] Author `packages/schema/jsonschema/design-variant.schema.json`, `export-bundle.schema.json`, `errors.schema.json`
-- [ ] T016 Create codegen `packages/schema/scripts/generate.py` → Pydantic (`python/pingala_schema/`), Protobuf (`proto/`), TS (`ts/`)
-- [ ] T017 [P] Create fixtures (≥3 valid, ≥5 invalid per object) in `packages/schema/fixtures/`
-- [ ] T018 Write invariant contract tests (UPS contract §Invariants 1–8) in `packages/schema/tests/test_invariants.py`
-- [ ] T019 Write schema-version negotiation tests (`UNSUPPORTED_SCHEMA_VERSION`) in `packages/schema/tests/test_versioning.py`
+- [X] T011 Author `packages/schema/jsonschema/common.schema.json` (Envelope, Provenance, Param, VersionStamp, DatasetRecord, geometry refs)
+- [X] T012 [P] Author `packages/schema/jsonschema/city-sample.schema.json`, `analysis.schema.json`, `form-vector.schema.json`, `feel-vector.schema.json`
+- [X] T013 [P] Author `packages/schema/jsonschema/site-context.schema.json` (SiteContext, HardConstraint, UserLimits)
+- [X] T014 [P] Author `packages/schema/jsonschema/design-intent.schema.json` (all parameter groups, Conflict, Lock)
+- [X] T015 [P] Author `packages/schema/jsonschema/design-variant.schema.json`, `export-bundle.schema.json`, `errors.schema.json`
+- [X] T016 Create codegen `packages/schema/scripts/generate.py` → Pydantic (`python/pingala_schema/`), Protobuf (`proto/`), TS (`ts/`)
+- [X] T017 [P] Create fixtures (≥3 valid, ≥5 invalid per object) in `packages/schema/fixtures/`
+- [X] T018 Write invariant contract tests (UPS contract §Invariants 1–8) in `packages/schema/tests/test_invariants.py`
+- [X] T019 Write schema-version negotiation tests (`UNSUPPORTED_SCHEMA_VERSION`) in `packages/schema/tests/test_versioning.py`
 
 ### Shared platform
 

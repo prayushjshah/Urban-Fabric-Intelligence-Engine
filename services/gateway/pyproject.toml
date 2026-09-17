@@ -6,17 +6,35 @@ requires-python = ">=3.12"
 dependencies = [
   "pingala-schema",
   "pingala-common",
+  "pingala-ingest",
+  "pingala-fabric",
+  "pingala-perception",
+  "pingala-knowledge",
+  "pingala-intent",
+  "pingala-site",
+  "pingala-generator",
   "fastapi>=0.115",
   "uvicorn>=0.32",
-  "sqlalchemy>=2.0",
+  "sqlalchemy[asyncio]>=2.0",
+  "aiosqlite>=0.20",
+  "psycopg[binary]>=3.2",
   "alembic>=1.14",
-  "pyjwt>=2.9",
+  "pyjwt[crypto]>=2.9",
   "sse-starlette>=2.1",
+  "python-multipart>=0.0.12",
+  "pyyaml>=6.0",
 ]
 
 [tool.uv.sources]
 pingala-schema = { workspace = true }
 pingala-common = { workspace = true }
+pingala-ingest = { workspace = true }
+pingala-fabric = { workspace = true }
+pingala-perception = { workspace = true }
+pingala-knowledge = { workspace = true }
+pingala-intent = { workspace = true }
+pingala-site = { workspace = true }
+pingala-generator = { workspace = true }
 
 [build-system]
 requires = ["hatchling"]
