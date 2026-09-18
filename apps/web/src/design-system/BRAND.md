@@ -61,6 +61,26 @@ Other tokens:
 - **Page background**: light mode uses a faint warm neutral (`#F8F6F0`), not full Cream Gelato. Cream
   behind maps and the 3D view would tint the massing and weaken plot colours.
 
+### 3D model
+
+The 3D view looks like a physical massing model. Its colours live in `src/viewer/useSceneColors.ts`.
+WebGL can't read CSS variables, so they aren't in `tokens.ts`.
+
+- **Proposed buildings**: warm off-white, lightly tinted by use. Homes are near-white, mixed use is a
+  pale Citrus/Cream tint, shops and offices a pale Sea Breeze tint, and civic a deeper Amalfi tint.
+  Parking and podiums are neutral stone. The tints sit on the blue–orange axis and step in
+  lightness, so people with common colour-vision deficiencies can still tell them apart. A small key
+  and the text summary give the same information.
+- **Existing surroundings**: light neutral grey with lower contrast, so they sit behind the proposal.
+- **Ground**: stone. Streets are asphalt with lighter footpaths, open space is soft green, and trees
+  are low-poly canopies placed from the variant seed (deterministic).
+- **Selection** uses the primary (Amalfi, or Sea Breeze in dark mode). **Locked** uses `warning`.
+  The site boundary is a dashed line in the primary colour.
+- **Dark mode** is a navy night version of the same model, not an inverted one.
+
+Before and after screenshots are in [`docs/viewer-screens/`](../../docs/viewer-screens/). To
+regenerate them, run `VIEWER_SCREENS=after npx playwright test tests/visual`.
+
 Use colour sparingly. Each screen has one Amalfi (or Sea Breeze) primary button. Citrus shows up only
 as the dark-mode focus ring and in tiny touches.
 

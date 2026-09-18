@@ -13,6 +13,9 @@ export interface Origin {
 
 export type Ring = [number, number][];
 
+/** Fallback point for out-of-range ring access (never hit for valid rings). */
+export const ZERO: [number, number] = [0, 0];
+
 export interface Bounds {
   minX: number;
   minY: number;

@@ -159,6 +159,7 @@ export function RefineStep({ projectId }: StepProps) {
         <ModelView
           variant={variant}
           boundary={ctx.site?.boundary ?? null}
+          surroundings={ctx.site?.context ?? null}
           interactive
           selectedId={selection?.id ?? null}
           lockedIds={ctx.locked}
@@ -350,6 +351,7 @@ export function RefineStep({ projectId }: StepProps) {
         }}
         options={comparing ?? []}
         boundary={ctx.site?.boundary ?? null}
+        surroundings={ctx.site?.context ?? null}
         currentVariantId={variant.id}
         onUse={(option) => void applyOption(option)}
         busyId={promoting}

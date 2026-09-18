@@ -1,15 +1,30 @@
 import { Canvas } from '@react-three/fiber';
-import { Component, useId, useMemo, useState, type KeyboardEvent, type ReactNode } from 'react';
+import {
+  Component,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type ReactNode,
+} from 'react';
+import * as THREE from 'three';
 import type { DesignVariant, MultiPolygon, Polygon } from '@pingala/schema';
+import { usePreferences } from '@/state/preferences';
 import type { CameraSync } from './cameraSync';
 import { describeVariant } from './geometry';
+import { legendOf } from './marks';
 import { PlanFallback } from './PlanFallback';
-import { SiteScene } from './SiteScene';
+import { SiteScene, type SiteSurroundings } from './SiteScene';
 import { usePrefersReducedMotion, useSceneColors } from './useSceneColors';
+import { MarksUpdater, ViewerMarks } from './ViewerMarks';
+import './viewer.css';
 
 export interface ModelViewProps {
   variant: DesignVariant;
   boundary?: Polygon | MultiPolygon | null;
+  /** Existing surroundings from the site context (neighbours, adjacent roads, trees). */
+  surroundings?: SiteSurroundings | null;
   stage?: number;
   interactive?: boolean;
   /** Pointer orbit without building picking (compare views); keyboard users get the summary. */
@@ -47,12 +62,15 @@ class SceneBoundary extends Component<
 }
 
 /**
- * The 3D model: extruded massing, road ribbons and open space on a calm, neutral ground.
+ * The 3D model, styled as an architectural massing model: soft sun and shadows, warm off-white
+ * buildings tinted by use, asphalt streets, green open space and low-poly trees, with a north
+ * arrow, scale bar and colour key. Double-click (or Home) returns to the default view.
  * Includes a text alternative, and a 2D plan when WebGL is unavailable.
  */
 export function ModelView({
   variant,
   boundary,
+  surroundings = null,
   stage = 8,
   interactive = false,
   orbit = false,
@@ -68,6 +86,13 @@ export function ModelView({
   const [webgl] = useState(hasWebGL);
   const summaryId = useId();
   const summary = useMemo(() => describeVariant(variant), [variant]);
+  const units = usePreferences((s) => s.units);
+  const marks = useRef<HTMLDivElement>(null);
+  const resetView = useRef<(() => void) | null>(null);
+  const legend = useMemo(
+    () => legendOf(variant, colors, (surroundings?.neighbours?.length ?? 0) > 0),
+    [variant, colors, surroundings],
+  );
 
   const fallback = (
     <PlanFallback
@@ -95,6 +120,9 @@ export function ModelView({
       onSelect(selectedId, centre);
     } else if (event.key === 'Escape' && selectedId) {
       onSelect(null);
+    } else if (event.key === 'Home') {
+      event.preventDefault();
+      resetView.current?.();
     }
   };
 
@@ -108,11 +136,12 @@ export function ModelView({
             role: 'application',
             tabIndex: 0,
             'aria-roledescription': '3D model',
-            'aria-label': `${label}. Use arrow keys to pick a building and Enter for options.`,
+            'aria-label': `${label}. Use arrow keys to pick a building, Enter for options and Home to reset the view.`,
             onKeyDown: handleKeyDown,
           }
         : { role: 'img', 'aria-label': label })}
       aria-describedby={summaryId}
+      style={{ background: colors.scene }}
     >
       <p id={summaryId} className="visually-hidden">
         {summary}
@@ -121,16 +150,26 @@ export function ModelView({
       {webgl ? (
         <SceneBoundary fallback={fallback}>
           <Canvas
-            shadows
+            shadows={{ enabled: true, type: THREE.PCFShadowMap }}
             dpr={[1, 2]}
             frameloop="demand"
+            gl={{ antialias: true, powerPreference: 'high-performance' }}
             camera={{ position: [-260, 300, 380], fov: 35, near: 1, far: 6000 }}
-            onPointerMissed={() => interactive && onSelect?.(null)}
+            onCreated={({ gl }) => {
+              gl.toneMapping = THREE.NeutralToneMapping;
+              gl.toneMappingExposure = 1;
+            }}
+            onPointerMissed={(event) => {
+              if (event.type === 'dblclick') resetView.current?.();
+              else if (interactive) onSelect?.(null);
+            }}
             aria-hidden="true"
           >
             <SiteScene
               variant={variant}
               boundary={boundary ?? null}
+              surroundings={surroundings}
+              resetRef={resetView}
               stage={stage}
               selectedId={selectedId}
               lockedIds={lockedIds}
@@ -141,7 +180,9 @@ export function ModelView({
               colors={colors}
               {...(onSelect ? { onSelect } : {})}
             />
+            <MarksUpdater marksRef={marks} units={units} />
           </Canvas>
+          <ViewerMarks marksRef={marks} legend={legend} />
         </SceneBoundary>
       ) : (
         fallback

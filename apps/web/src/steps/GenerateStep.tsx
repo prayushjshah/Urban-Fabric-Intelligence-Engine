@@ -44,6 +44,7 @@ export function GenerateStep({ projectId }: StepProps) {
           <ModelView
             variant={preview}
             boundary={ctx.site?.boundary ?? null}
+            surroundings={ctx.site?.context ?? null}
             stage={stage}
             label="Your district, building up"
           />
