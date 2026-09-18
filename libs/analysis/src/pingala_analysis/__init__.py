@@ -9,7 +9,12 @@ The same code runs in M2 (library fingerprints) and M7 (variant re-analysis)::
 """
 
 from pingala_analysis.context import AnalysisContext, Building, Street
-from pingala_analysis.form import FEATURE_INDEX, FEATURE_INDEX_VERSION, form_vector
+from pingala_analysis.form import (
+    FEATURE_INDEX,
+    FEATURE_INDEX_VERSION,
+    feature_analysis_versions,
+    form_vector,
+)
 from pingala_analysis.registry import (
     CATALOGUE_VERSION,
     Analysis,
@@ -17,6 +22,7 @@ from pingala_analysis.registry import (
     Distribution,
     Normalisation,
     Result,
+    analysis_versions,
     catalogue,
     get,
     ids,
@@ -37,7 +43,9 @@ __all__ = [
     "Normalisation",
     "Result",
     "Street",
+    "analysis_versions",
     "catalogue",
+    "feature_analysis_versions",
     "form_vector",
     "get",
     "ids",

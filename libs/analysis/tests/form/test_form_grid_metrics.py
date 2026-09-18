@@ -132,3 +132,24 @@ def test_estimated_street_widths_propagate() -> None:
     ):
         assert run(analysis_id, ctx)["estimated"] is True, analysis_id
     assert run("form.block.mean_area", ctx)["estimated"] is False
+
+
+def test_fsi_uses_floors_and_skips_podiums() -> None:
+    """RFC-0007: floors count above the podium base; parking podiums earn no FSI."""
+    from pingala_analysis import Building
+    from shapely.geometry import box
+
+    tile = box(0, 0, 100, 100)
+    tower = Building(box(40, 40, 60, 60), 3.2 + 6 * 3.2, floors=6, structure="building", base_m=3.2)
+    ring = box(30, 30, 70, 70).difference(box(40, 40, 60, 60))
+    podium = Building(ring, 3.2, floors=1, use="parking", structure="podium")
+    ctx = AnalysisContext(
+        subject_id=GRID_SUBJECT, tile=tile, crs="EPSG:32643", buildings=(tower, podium)
+    )
+    assert scalar("form.fsi", ctx) == pytest.approx(400 * 6 / 10_000)
+    assert run("form.fsi", ctx)["analysis_version"] == "0.2.0"
+    # Without recorded floors: derived from the height above the base, not the full height.
+    unrecorded = Building(tower.footprint, tower.height_m, floors=None, base_m=3.2)
+    assert unrecorded.floor_count() == 6 and not podium.counts_in_fsi
+    # The podium still covers ground.
+    assert scalar("form.building.coverage", ctx) == pytest.approx(1600 / 10_000)

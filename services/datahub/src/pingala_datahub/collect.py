@@ -27,6 +27,7 @@ from pathlib import Path
 from typing import Any, Protocol
 
 from pingala_common.errors import PingalaError
+from pingala_common.storage import is_storage_uri, legacy_storage_uri
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
@@ -147,6 +148,15 @@ class Collector:
             "required_reviews": default_required_reviews,
             "context_band_m": default_context_band_m,
         }
+
+    def storage_uri(self, raw_uri: str) -> str:
+        """UPS 1.3.0 ``StorageUri`` for a stage's raw payload (RFC-0005): stages already return
+        ``store://<key>`` (a key under the raw cache, ``<DATA_ROOT>/raw``); a legacy ``file://``
+        URI inside the cache is rewritten to its key. Anything else is kept and logged."""
+        uri = legacy_storage_uri(raw_uri, self.cache_dir, marker="")
+        if not is_storage_uri(uri):
+            log.warning("stage payload URI is not a storage URI: %s", uri)
+        return uri
 
     # -- public ------------------------------------------------------------------------------
 
@@ -416,7 +426,7 @@ class Collector:
                 terms_url=result.terms_url,
                 attribution=result.attribution,
                 checksum=result.checksum,
-                storage_uri=result.raw_uri,
+                storage_uri=self.storage_uri(result.raw_uri),
                 derived_only=result.derived_only,
                 missing=result.missing,
                 message=result.message,

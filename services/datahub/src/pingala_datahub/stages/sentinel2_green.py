@@ -243,6 +243,7 @@ class Sentinel2GreenStage(Stage):
             cell,
             payload=payload,
             payload_path=path,
+            cache_dir=cache_dir,
             items=items,
             source_version=(
                 f"earth-search-v1/{COLLECTION}/{scene['id']}" if scene else self.source_version()

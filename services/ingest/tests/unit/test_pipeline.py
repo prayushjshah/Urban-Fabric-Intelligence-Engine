@@ -70,7 +70,8 @@ def test_library_files_and_provenance(ingested: pipeline.IngestResult, settings:
     )
     feel = json.loads((d / "feel_vector.json").read_text("utf-8"))
     assert is_valid("FeelVector", feel)
-    assert feel["version_stamp"]["perception_model"] == "synthetic-seed"
+    assert feel["version_stamp"]["perception_model"] == "synthetic-seed"  # kept one release
+    assert feel["origin"] == "synthetic-seed"
     run = ingested.run
     assert set(run["timings_s"]) == {"acquire", "normalise", "analyse", "index", "total"}
     assert run["counts"]["buildings"] == 8 and run["counts"]["blocks_interior"] == 4
@@ -105,6 +106,82 @@ def test_analysed_samples_replace_seed_entries_in_the_store(
     hits = search(merged, query_text="Pune peth wada lanes", k=3)
     assert any(h["sample_id"] == ingested.sample["id"] for h in hits)
     assert load_seed(InMemoryStore(), analysed_dir=Path(settings.library_dir) / "missing") == n_seed
+
+
+def test_ups_1_3_provenance(ingested: pipeline.IngestResult, settings: Settings) -> None:
+    """RFC-0005: layers manifest, source versions, store:// URIs, vector origins, analysis
+    versions; RFC-0004: the knowledge entry carries a compact, versioned headline."""
+    from pingala_analysis import feature_analysis_versions
+    from pingala_common.storage import sha256_file
+
+    sample, run = ingested.sample, ingested.run
+    d = Path(settings.library_dir) / "samples" / "pune-kasba"
+    layers = sample["layers"]
+    assert layers["uri"] == "store://samples/pune-kasba/layers.json"
+    assert layers["checksum"] == sha256_file(d / "layers.json")
+    assert layers["crs"] == sample["local_crs"] and layers["format"] == "pingala-layers/0.1"
+    assert layers["counts"] == run["counts"]
+    assert layers["dataset_ids"] == [ds["id"] for ds in sample["datasets"]]
+    for ds in sample["datasets"]:
+        assert ds["source_version"] == run["source_version"]
+        assert ds["storage_uri"].startswith("store://osm/")
+    fv = ingested.form_vector
+    assert fv["origin"] == "analysed"
+    assert fv["version_stamp"]["analysis_versions"] == feature_analysis_versions()
+    entry = json.loads((d / "knowledge.json").read_text("utf-8"))
+    assert entry["feel"]["origin"] == "synthetic-seed" and entry["feel"]["confidence"] <= 0.3
+    assert entry["vector_origins"] == {"form": "analysed", "feel": "synthetic-seed"}
+    headline = entry["headline"]
+    assert 0 < len(headline["metrics"]) <= 4 and headline["indexed_at"]
+    by_id = {m["analysis_id"]: m for m in ingested.metrics}
+    for m in headline["metrics"]:
+        assert (
+            headline["analysis_versions"][m["analysis_id"]]
+            == (by_id[m["analysis_id"]]["analysis_version"])
+        )
+    index = json.loads((Path(settings.library_dir) / "index.json").read_text("utf-8"))
+    assert index["samples"]["pune-kasba"]["pipeline_version"] == pipeline.PIPELINE_VERSION
+
+
+def test_reindex_rebuilds_headline_when_an_analysis_version_changes(
+    ingested: pipeline.IngestResult, settings: Settings, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from pingala_analysis import get
+
+    assert pipeline.reindex_library(settings) == []  # nothing stale right after ingest
+    monkeypatch.setattr(type(get("form.fsi")), "version", "9.9.9")
+    assert pipeline.reindex_library(settings) == ["pune-kasba"]
+    d = Path(settings.library_dir) / "samples" / "pune-kasba"
+    entry = json.loads((d / "knowledge.json").read_text("utf-8"))
+    assert entry["headline"]["analysis_versions"]["form.fsi"] == "9.9.9"
+    metrics = json.loads((d / "metrics.json").read_text("utf-8"))
+    assert {m["analysis_version"] for m in metrics if m["analysis_id"] == "form.fsi"} == {"9.9.9"}
+    fv = json.loads((d / "form_vector.json").read_text("utf-8"))
+    assert fv["version_stamp"]["analysis_versions"]["form.fsi"] == "9.9.9"
+    assert pipeline.reindex_library(settings) == []  # idempotent once current
+    store = InMemoryStore()
+    load_seed(store, analysed_dir=Path(settings.library_dir))
+    record = store.get(ingested.sample["id"])
+    assert record is not None
+    assert record.metadata["headline"]["analysis_versions"]["form.fsi"] == "9.9.9"
+
+
+def test_reindex_migrates_legacy_samples(
+    ingested: pipeline.IngestResult, settings: Settings
+) -> None:
+    """A 1.2.0-era sample (absolute file:// URIs, no layers manifest) is brought to 1.3.0."""
+    d = Path(settings.library_dir) / "samples" / "pune-kasba"
+    sample = json.loads((d / "sample.json").read_text("utf-8"))
+    del sample["layers"]
+    for ds in sample["datasets"]:
+        key = ds["storage_uri"].removeprefix("store://")
+        ds["storage_uri"] = (Path(settings.raw_data_root) / key).resolve().as_uri()
+    (d / "sample.json").write_text(json.dumps(sample), "utf-8")
+    assert pipeline.reindex_library(settings) == ["pune-kasba"]
+    migrated = json.loads((d / "sample.json").read_text("utf-8"))
+    assert _errors("CitySample", migrated) == []
+    assert all(ds["storage_uri"].startswith("store://osm/") for ds in migrated["datasets"])
+    assert migrated["layers"]["uri"] == "store://samples/pune-kasba/layers.json"
 
 
 def test_uncurated_key_needs_place_metadata(make_adapter: Any, settings: Settings) -> None:

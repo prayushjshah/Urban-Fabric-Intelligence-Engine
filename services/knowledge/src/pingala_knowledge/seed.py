@@ -26,9 +26,11 @@ from pingala_schema import schema_dir, validate
 from pingala_schema.factories import fid
 
 from pingala_knowledge.embedding import sample_text, text_embedding
+from pingala_knowledge.headline import empty_headline
 from pingala_knowledge.store import SampleRecord, SampleVectors, VectorStore, open_store
 from pingala_knowledge.synthetic import (
     SYNTHETIC_PROVENANCE,
+    cap_synthetic_confidence,
     synthetic_feel_vector,
     synthetic_form_vector,
 )
@@ -162,6 +164,9 @@ def build_sample(
         vectors_provenance=SYNTHETIC_PROVENANCE,
         metadata={
             "vectors_provenance": SYNTHETIC_PROVENANCE,
+            "vector_origins": {"form": SYNTHETIC_PROVENANCE, "feel": SYNTHETIC_PROVENANCE},
+            # Placeholder vectors carry no measured metrics, so the headline is honestly empty.
+            "headline": empty_headline(),
             "library_version": library["library_version"],
             "approx_centroid_wgs84": entry.get("approx_centroid_wgs84"),
         },
@@ -177,7 +182,9 @@ def build_sample(
     )
     vectors = SampleVectors(
         form=synthetic_form_vector(sid, entry["key"], tags),
-        feel=synthetic_feel_vector(sid, entry["key"], tags, entry["description"]),
+        feel=cap_synthetic_confidence(
+            synthetic_feel_vector(sid, entry["key"], tags, entry["description"])
+        ),
         text=text_embedding(text),
         source_text=text,
     )

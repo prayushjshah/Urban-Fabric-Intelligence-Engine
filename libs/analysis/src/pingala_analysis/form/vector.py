@@ -13,7 +13,7 @@ from pingala_schema import UPS_VERSION, validate
 
 from pingala_analysis.context import AnalysisContext
 from pingala_analysis.form.streets import WIDTH_BIN_EDGES
-from pingala_analysis.registry import CATALOGUE_VERSION, get, run
+from pingala_analysis.registry import CATALOGUE_VERSION, analysis_versions, get, run
 
 FEATURE_INDEX_VERSION = "0.1.0"
 SCHEMA_VERSION = UPS_VERSION  # stamped on vectors; follows the UPS bindings (RFC-0005)
@@ -39,10 +39,28 @@ FEATURE_INDEX: tuple[str, ...] = SCALAR_FEATURES + tuple(
 )
 
 
+def feature_analysis_versions() -> dict[str, str]:
+    """Version of every analysis behind a ``FEATURE_INDEX`` entry
+    (``VersionStamp.analysis_versions``, RFC-0005), so vectors made before and after an analysis
+    fix can be told apart."""
+    return analysis_versions([*SCALAR_FEATURES, DISTRIBUTION_FEATURE])
+
+
+def default_version_stamp() -> dict[str, Any]:
+    """``{schema, analysis_catalogue (deprecated, kept until UPS 2.0), analysis_versions}``."""
+    return {
+        "schema": SCHEMA_VERSION,
+        "analysis_catalogue": CATALOGUE_VERSION,
+        "analysis_versions": feature_analysis_versions(),
+    }
+
+
 def form_vector(
     ctx: AnalysisContext, version_stamp: dict[str, Any] | None = None
 ) -> dict[str, Any]:
-    """Run the base form analyses and return a schema-valid, normalised UPS ``FormVector``."""
+    """Run the base form analyses and return a schema-valid, normalised UPS ``FormVector``.
+
+    ``version_stamp`` entries override the defaults; ``analysis_versions`` is always recorded."""
     features: list[float] = []
     mask: list[bool] = []
     for analysis_id in SCALAR_FEATURES:
@@ -60,8 +78,7 @@ def form_vector(
         "features": features,
         "feature_index_version": FEATURE_INDEX_VERSION,
         "estimated_mask": mask,
-        "version_stamp": version_stamp
-        or {"schema": SCHEMA_VERSION, "analysis_catalogue": CATALOGUE_VERSION},
+        "version_stamp": {**default_version_stamp(), **(version_stamp or {})},
     }
     validate("FormVector", fv)
     return fv

@@ -6,12 +6,40 @@ from typing import Any
 
 from fastapi import APIRouter
 from pingala_common.errors import PingalaError
+from pingala_common.schemas import ups_errors
+from pingala_schema.invariants import InvariantViolation, check_precedent_headline
 
 from pingala_gateway.auth.rbac import register_resource, require_resource
 from pingala_gateway.schemas import FingerprintCreate, PrecedentSearch
 from pingala_gateway.state import ActorDep, SessionDep, StateDep
 
 router = APIRouter(tags=["library"])
+
+
+def checked_matches(result: Any) -> list[dict[str, Any]]:
+    """UPS 1.3.0 ``PrecedentMatch[]`` from the knowledge module (RFC-0004): each match is
+    validated, with its headline naming the analysis version of every value, before it reaches
+    people. A wrapped ``PrecedentSearchResult`` is unwrapped. Invalid output is never passed on."""
+    matches = result.get("matches") if isinstance(result, dict) else result
+    if not isinstance(matches, list):
+        matches = [matches]
+    problems: list[str] = []
+    for i, match in enumerate(matches):
+        errors = ups_errors("PrecedentMatch", match)
+        if not errors:
+            try:
+                check_precedent_headline(match)
+            except InvariantViolation as exc:
+                errors = [str(exc)]
+        problems += [f"[{i}] {e}" for e in errors]
+    if problems:
+        raise PingalaError(
+            "INTERNAL",
+            "The precedent library sent results we couldn't check, so we didn't show them. "
+            "Try again in a moment.",
+            detail="; ".join(problems[:5]),
+        )
+    return matches
 
 
 @router.post("/precedents/search")
@@ -21,8 +49,8 @@ async def search_precedents(
     payload: dict[str, Any] = {"filters": body.filters.model_dump(exclude_none=True), "k": body.k}
     if body.query:
         payload["text"] = body.query
-    matches: list[dict[str, Any]] = await state.modules["knowledge"].post("/search", json=payload)
-    return matches
+    result: Any = await state.modules["knowledge"].post("/search", json=payload)
+    return checked_matches(result)
 
 
 @router.get("/precedents/{sample_id}/fingerprint")

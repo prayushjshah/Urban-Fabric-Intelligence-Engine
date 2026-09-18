@@ -8,6 +8,7 @@ import { HeadlineControls, type HeadlineKey } from './shared/HeadlineControls';
 import { StepSurface } from './shared/StepSurface';
 import { parameterGroups } from './review/parameterGroups';
 import { PrecedentCards } from './review/PrecedentCards';
+import { precedentFactsQuery } from './review/precedentFacts';
 import { RulesDrawer } from './review/RulesDrawer';
 import { CODE_PACK_SHORT, uncheckedSummary } from '@/journey/siteRules';
 import { codeCheckQuery } from './describe/siteRulesQueries';
@@ -123,6 +124,7 @@ export function ReviewStep({ projectId }: StepProps) {
   const [error, setError] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
   const dataStatus = useDataStatus(projectId);
+  const facts = useQuery(precedentFactsQuery(intent?.precedents ?? []));
 
   if (!intent) return null;
 
@@ -233,7 +235,12 @@ export function ReviewStep({ projectId }: StepProps) {
           <HeadlineControls intent={intent} onChange={onHeadline} />
         </section>
 
-        <PrecedentCards precedents={intent.precedents} onWeight={onWeight} onRemove={onRemove} />
+        <PrecedentCards
+          precedents={intent.precedents}
+          facts={facts.data}
+          onWeight={onWeight}
+          onRemove={onRemove}
+        />
 
         <form className="edit-by-typing" onSubmit={onTyped}>
           <label htmlFor="edit-by-typing" className="section-title">

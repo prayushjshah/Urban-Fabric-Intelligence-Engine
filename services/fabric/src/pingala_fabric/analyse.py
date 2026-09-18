@@ -19,16 +19,18 @@ from pingala_analysis import (
     AnalysisContext,
     Building,
     Street,
+    feature_analysis_versions,
     form_vector,
     run_many,
 )
+from pingala_schema import UPS_VERSION
 from shapely.geometry import LineString, MultiPolygon, Polygon, shape
 
 LAYERS_FORMAT = "pingala-layers/0.1"
 #: Use interior blocks for block metrics when at least this many exist (edge blocks are cut by the
 #: tile boundary and would drag the mean area down).
 MIN_INTERIOR_BLOCKS = 3
-SCHEMA_VERSION = "1.0.0"
+SCHEMA_VERSION = UPS_VERSION  # stamped on vectors; follows the UPS bindings (RFC-0005)
 
 
 @dataclass(frozen=True, slots=True)
@@ -141,7 +143,12 @@ def analyse_context(ctx: AnalysisContext) -> dict[str, Any]:
     """
     metrics = run_many(ctx)
     fv = form_vector(
-        ctx, version_stamp={"schema": SCHEMA_VERSION, "analysis_catalogue": CATALOGUE_VERSION}
+        ctx,
+        version_stamp={
+            "schema": SCHEMA_VERSION,
+            "analysis_catalogue": CATALOGUE_VERSION,  # deprecated (RFC-0005), kept until UPS 2.0
+            "analysis_versions": feature_analysis_versions(),
+        },
     )
     return {"metrics": [metrics[k] for k in sorted(metrics)], "form_vector": fv}
 

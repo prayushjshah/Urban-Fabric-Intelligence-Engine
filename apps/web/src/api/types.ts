@@ -6,12 +6,16 @@ import type {
   DesignIntent,
   DesignVariant,
   ExportBundle,
+  HeadlineMetric,
   Lock,
   Polygon,
+  PrecedentHeadline,
+  PrecedentMatch,
   Problem,
   Provenance,
   SiteContext,
   UserLimits,
+  VectorOrigin,
 } from '@pingala/schema';
 
 export type {
@@ -23,12 +27,20 @@ export type {
   DesignIntent,
   DesignVariant,
   ExportBundle,
+  HeadlineMetric,
   Lock,
   Polygon,
+  PrecedentHeadline,
+  /**
+   * UPS 1.3.0 (RFC-0004): the generated binding, as `/v1/precedents/search` returns it — a
+   * compact `headline` (<= 4 values with their analysis versions) and `vector_origins`.
+   */
+  PrecedentMatch,
   Problem,
   Provenance,
   SiteContext,
   UserLimits,
+  VectorOrigin,
 };
 
 /** Shapes from contracts/public-api.openapi.yaml `components.schemas`. */
@@ -149,13 +161,6 @@ export interface Explanation {
   statement: string;
   rationale: string;
   provenance: Provenance;
-}
-
-export interface PrecedentMatch {
-  sample_id: string;
-  name: string;
-  similarity: number;
-  headline_metrics?: Record<string, number>;
 }
 
 export interface ShareLink {

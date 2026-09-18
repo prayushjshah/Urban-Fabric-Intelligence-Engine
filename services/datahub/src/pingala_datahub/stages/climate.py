@@ -385,6 +385,7 @@ class ClimateOneBuildingStage(Stage):
             cell,
             payload=payload,
             payload_path=path,
+            cache_dir=cache_dir,
             items=items,
             source_version=(
                 f"tmyx:{Path(station['url']).name}" if station else self.source_version()
@@ -509,6 +510,7 @@ class OpenMeteoWindStage(Stage):
             cell,
             payload=payload,
             payload_path=path,
+            cache_dir=cache_dir,
             items=items,
             source_version=self.source_version(),
             missing=missing,

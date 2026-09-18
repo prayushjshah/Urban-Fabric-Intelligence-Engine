@@ -157,11 +157,11 @@ CASES: list[tuple[str, Callable[[], OfficialStage], Cell]] = [
 ]
 
 
-def raw_path(result: StageResult) -> Path:
-    from urllib.parse import urlparse
-    from urllib.request import url2pathname
+def raw_path(result: StageResult, cache_dir: Path) -> Path:
+    """UPS 1.3.0 (RFC-0005): raw payloads are store://<key> under the stage cache, never paths."""
+    from pingala_common.storage import LocalStorage
 
-    return Path(url2pathname(urlparse(result.raw_uri).path))
+    return LocalStorage(cache_dir).path_for_uri(result.raw_uri)
 
 
 def centroid_in(cell: Cell, geometry: dict[str, Any]) -> bool:
@@ -189,7 +189,7 @@ def test_stage_collects_the_cell_with_a_licence_record(
     cached = stage.run(cell, cache_dir=str(tmp_path))
     again = stage.run(cell, cache_dir=str(tmp_path), refresh=True)
     assert first.checksum == cached.checksum == again.checksum
-    assert first.checksum.startswith("sha256:") and first.raw_uri.startswith("file:")
+    assert first.checksum.startswith("sha256:") and first.raw_uri.startswith("store://")
     assert not first.missing and first.items, first.message
     assert first.licence and first.terms_url.startswith("https://") and first.attribution
     assert first.source_version.endswith(("@2026-09", "/MP2019"))
@@ -238,7 +238,7 @@ def test_pluto_maps_zoning_and_far_without_owner_fields(tmp_path: Path) -> None:
     assert first["zone_code"] and first["plan_name"].startswith("NYC Zoning Resolution (PLUTO 26v2")
     assert {"far_max_residential", "far_built", "lot_area_m2"} <= set(first)
     assert result.items[0].geometry["type"] == "Point"
-    stored = json.loads(raw_path(result).read_text("utf-8"))
+    stored = json.loads(raw_path(result, tmp_path).read_text("utf-8"))
     for feat in stored["features"]:
         assert not {"ownername", "address"} & set(feat["properties"])
     from pingala_datahub.stages.official_nyc import PLUTO_FIELDS

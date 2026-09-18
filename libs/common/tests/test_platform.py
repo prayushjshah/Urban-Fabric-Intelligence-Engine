@@ -12,7 +12,15 @@ from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanE
 from pingala_common.config import Settings, UnsafeConfiguration
 from pingala_common.errors import PingalaError, error_from_problem, install_error_handlers
 from pingala_common.jsonpatch import PatchError, apply_patch, resolve
-from pingala_common.storage import LocalStorage, S3Storage, is_checksum, sha256_bytes, sha256_file
+from pingala_common.storage import (
+    LocalStorage,
+    S3Storage,
+    is_checksum,
+    is_storage_uri,
+    legacy_storage_uri,
+    sha256_bytes,
+    sha256_file,
+)
 from pingala_common.telemetry import (
     TraceMiddleware,
     context_from_envelope,
@@ -174,12 +182,42 @@ def test_local_storage_round_trip(tmp_path: Path) -> None:
     assert obj.size_bytes == 2 and store.exists("exports/a/model.geojson")
     assert store.get_verified("exports/a/model.geojson", obj.checksum) == b"{}"
     assert sha256_file(tmp_path / "exports/a/model.geojson") == obj.checksum
-    assert obj.uri.startswith("file://")
+    # UPS 1.3.0 StorageUri (RFC-0005): a key relative to the root, never a local path.
+    assert obj.uri == "store://exports/a/model.geojson" == store.uri_for(obj.key)
+    assert is_storage_uri(obj.uri)
+    assert store.path_for_uri(obj.uri) == (tmp_path / "exports/a/model.geojson").resolve()
+    assert store.download_url(obj.key).startswith("file:")  # dev-only browser link
     store.delete("exports/a/model.geojson")
     assert not store.exists("exports/a/model.geojson")
     with pytest.raises(PingalaError) as missing:
         store.get_bytes("exports/a/model.geojson")
     assert missing.value.code == "NOT_FOUND"
+
+
+def test_local_storage_uris_and_legacy_file_uris(tmp_path: Path) -> None:
+    store = LocalStorage(tmp_path / "root")
+    path = store.root / "osm" / "cells" / "a.json"
+    path.parent.mkdir(parents=True)
+    path.write_bytes(b"{}")
+    assert store.uri_for_path(path) == "store://osm/cells/a.json"
+    legacy = path.as_uri()  # what 1.2.0-era records hold (file:///C:/Users/...)
+    assert store.key_for_uri(legacy) == "osm/cells/a.json"
+    assert store.key_for_uri("store://osm/cells/a.json") == "osm/cells/a.json"
+    assert legacy_storage_uri(legacy, store.root) == "store://osm/cells/a.json"
+    # Without a root, the raw-data root convention: what follows the last /raw/ segment.
+    assert legacy_storage_uri("file:///C:/Users/x/data/raw/osm/k.json") == "store://osm/k.json"
+    assert legacy_storage_uri("file:///tmp/elsewhere.json") == "file:///tmp/elsewhere.json"
+    assert legacy_storage_uri("s3://b/k") == "s3://b/k"
+    outside = (tmp_path / "other.json").as_uri()
+    for bad in (outside, "s3://b/k", "store://../x"):
+        with pytest.raises(PingalaError):
+            store.key_for_uri(bad)
+    with pytest.raises(PingalaError):
+        store.uri_for_path(tmp_path / "other.json")
+    for uri in ("store://a/b.json", "s3://bucket/k", "seed://library/x/osm/streets"):
+        assert is_storage_uri(uri)
+    for uri in (legacy, "C:/x.json", "/home/x", "store:///C:/x", "https://x.test/a", ""):
+        assert not is_storage_uri(uri)
 
 
 @pytest.mark.parametrize("key", ["../escape.txt", "/abs.txt", "a//b", ""])

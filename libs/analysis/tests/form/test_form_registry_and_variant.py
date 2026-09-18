@@ -157,3 +157,36 @@ def test_variant_without_site_uses_bbox() -> None:
     ctx = AnalysisContext.from_design_variant(factories.design_variant())
     assert ctx.tile_area_m2 > 0
     assert is_valid("MetricValue", run("form.building.coverage", ctx))
+
+
+def test_form_vector_records_analysis_versions() -> None:
+    """RFC-0005: every feature analysis version is stamped (analysis_catalogue kept until 2.0)."""
+    from pingala_analysis import analysis_versions, feature_analysis_versions, get
+    from pingala_schema import UPS_VERSION
+
+    fv = form_vector(grid_context())
+    stamp = fv["version_stamp"]
+    assert stamp["schema"] == UPS_VERSION and stamp["analysis_catalogue"]
+    assert stamp["analysis_versions"] == feature_analysis_versions()
+    assert stamp["analysis_versions"]["form.network.orientation_entropy"] == "0.2.0"
+    assert set(stamp["analysis_versions"]) == {n.split("[")[0] for n in FEATURE_INDEX}
+    assert analysis_versions(["form.fsi"]) == {"form.fsi": get("form.fsi").version}
+    custom = form_vector(grid_context(), version_stamp={"schema": "1.3.0", "kernel": "0.2.0"})
+    assert custom["version_stamp"]["kernel"] == "0.2.0"
+    assert custom["version_stamp"]["analysis_versions"] == stamp["analysis_versions"]
+
+
+def test_podium_variant_fsi_matches_plain_variant() -> None:
+    """RFC-0007: adding a parking podium under a tower leaves FSI unchanged (no FSI for parking)."""
+    site = factories.site_context()
+    plain = AnalysisContext.from_design_variant(factories.design_variant(), site)
+    podium = AnalysisContext.from_design_variant(
+        factories.podium_variant(), factories.site_context()
+    )
+    assert [b.structure for b in podium.buildings].count("podium") == 1
+    assert podium.buildings[0].base_m == pytest.approx(3.2)
+    assert run("form.fsi", podium)["scalar"] == pytest.approx(run("form.fsi", plain)["scalar"])
+    assert (
+        run("form.building.coverage", podium)["scalar"]
+        > run("form.building.coverage", plain)["scalar"]
+    )

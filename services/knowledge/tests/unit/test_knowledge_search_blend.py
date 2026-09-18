@@ -9,11 +9,13 @@ from pingala_knowledge import (
     Filters,
     InMemoryStore,
     PgVectorStore,
+    SearchError,
     blend,
     load_seed,
     open_store,
     sample_id,
     search,
+    search_result,
 )
 from pingala_knowledge.embedding import (
     FEEL_KEYS,
@@ -24,6 +26,7 @@ from pingala_knowledge.embedding import (
     text_embedding,
     tokens,
 )
+from pingala_knowledge.search import wrap_search_result
 from pingala_knowledge.store import nearest_sql, vector_literal
 from pingala_schema import is_valid
 
@@ -131,7 +134,8 @@ def test_blend_weighted_average(store: InMemoryStore) -> None:
     assert out["feel"]["scores"]["enclosure"] == pytest.approx(
         0.7 * va.feel["scores"]["enclosure"] + 0.3 * vb.feel["scores"]["enclosure"], abs=1e-6
     )
-    assert out["vectors_provenance"] == ["synthetic-seed"]
+    assert out["vector_origins"] == {"form": ["synthetic-seed"], "feel": ["synthetic-seed"]}
+    assert is_valid("BlendResult", out)
     single = blend(store, [{"sample_id": a, "weight": 1.0}])
     assert single["feel"]["scores"] == pytest.approx(va.feel["scores"])
 
@@ -174,3 +178,40 @@ def test_pgvector_sql_shape() -> None:
 def test_query_dimension_checked(store: InMemoryStore) -> None:
     with pytest.raises(ValueError):
         store.nearest("feel", np.zeros(3), Filters(), 3)
+
+
+# ---- RFC-0004 shapes
+
+
+def test_matches_are_ups_precedent_matches(store: InMemoryStore) -> None:
+    results = search(store, query_text="courtyard houses", k=5)
+    for m in results:
+        assert is_valid("PrecedentMatch", m)
+        assert set(m["components"]) == {"text"}  # only the queried modality
+        assert m["vector_origins"] == {"form": "synthetic-seed", "feel": "synthetic-seed"}
+        assert m["headline"] == {"metrics": [], "analysis_versions": {}}  # seeds: nothing measured
+        assert "metrics" not in m and "vectors_provenance" not in m
+    browse = search(store, filters={"region": "south_asia"}, k=3)
+    assert browse and all("components" not in m for m in browse)
+
+
+def test_full_metrics_only_on_request(store: InMemoryStore) -> None:
+    with_metrics = search(store, query_text="courtyard", k=2, include=["metrics"])
+    assert all(m["metrics"] == [] for m in with_metrics)  # seeds have no measured metrics
+    with pytest.raises(SearchError):
+        search(store, query_text="courtyard", include=["everything"])
+
+
+def test_search_result_wraps_and_validates(store: InMemoryStore) -> None:
+    target = store.get_vectors(sample_id("siena"))
+    assert target is not None
+    result = search_result(store, query_text="hill town", feel=target.feel, k=3)
+    assert result["modalities"] == ["text", "feel"]
+    assert is_valid("PrecedentSearchResult", result) and len(result["matches"]) == 3
+    assert "query" not in result  # never stores brief text
+    with_metrics = search_result(store, query_text="hill town", k=1, include=["metrics"])
+    assert with_metrics["include"] == ["metrics"] and "metrics" in with_metrics["matches"][0]
+    with pytest.raises(SearchError):  # UPS needs at least one modality to store a result
+        search_result(store, filters={"region": "europe"})
+    with pytest.raises(SearchError):
+        wrap_search_result([], [])

@@ -138,6 +138,12 @@ def ids() -> list[str]:
     return sorted(_REGISTRY)
 
 
+def analysis_versions(analysis_ids: Iterable[str] | None = None) -> dict[str, str]:
+    """``{analysis_id: version}`` from the registry (UPS ``AnalysisVersions``, RFC-0005), sorted."""
+    selected = sorted(analysis_ids) if analysis_ids is not None else ids()
+    return {i: get(i).version for i in selected}
+
+
 def catalogue() -> list[dict[str, Any]]:
     """All registered analyses as schema-valid UPS ``Analysis`` dicts, sorted by id."""
     return [_REGISTRY[i].describe() for i in ids()]
