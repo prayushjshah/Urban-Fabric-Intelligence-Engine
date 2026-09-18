@@ -596,3 +596,1567 @@ areas:
     priority: 50
     region: oceania
     tags: [precedent, melbourne-laneways]
+
+  # Urban OpenGen city set (Differential, github.com/differential-studio/urban-opengen, phase0/
+  # cities_60.json + cities_120.json, 2026-09-18). Centres only (their 10 km windows are far larger).
+  # Priority 95 for the 60 training cities (two 500 m areas: centre + 1 km east), 70 for the 120 extra.
+  - name: "Abidjan - centre (OpenGen)"
+    center: [-4.0083, 5.36]
+    half_size_deg: 0.0025
+    priority: 95
+    region: africa
+    tags: [opengen, opengen-60]
+  - name: "Abidjan - 1 km east (OpenGen)"
+    center: [-3.9983, 5.36]
+    half_size_deg: 0.0025
+    priority: 95
+    region: africa
+    tags: [opengen, opengen-60]
+  - name: "Addis Ababa - centre (OpenGen)"
+    center: [38.74, 9.03]
+    half_size_deg: 0.0025
+    priority: 95
+    region: africa
+    tags: [opengen, opengen-60]
+  - name: "Addis Ababa - 1 km east (OpenGen)"
+    center: [38.75, 9.03]
+    half_size_deg: 0.0025
+    priority: 95
+    region: africa
+    tags: [opengen, opengen-60]
+  - name: "Adelaide - centre (OpenGen)"
+    center: [138.6007, -34.9285]
+    half_size_deg: 0.0025
+    priority: 95
+    region: oceania
+    tags: [opengen, opengen-60]
+  - name: "Adelaide - 1 km east (OpenGen)"
+    center: [138.6107, -34.9285]
+    half_size_deg: 0.0025
+    priority: 95
+    region: oceania
+    tags: [opengen, opengen-60]
+  - name: "Alexandria - centre (OpenGen)"
+    center: [29.9187, 31.2001]
+    half_size_deg: 0.0025
+    priority: 95
+    region: africa
+    tags: [opengen, opengen-60]
+  - name: "Alexandria - 1 km east (OpenGen)"
+    center: [29.9287, 31.2001]
+    half_size_deg: 0.0025
+    priority: 95
+    region: africa
+    tags: [opengen, opengen-60]
+  - name: "Athens - centre (OpenGen)"
+    center: [23.7275, 37.9838]
+    half_size_deg: 0.0025
+    priority: 95
+    region: africa
+    tags: [opengen, opengen-60]
+  - name: "Athens - 1 km east (OpenGen)"
+    center: [23.7375, 37.9838]
+    half_size_deg: 0.0025
+    priority: 95
+    region: africa
+    tags: [opengen, opengen-60]
+  - name: "Auckland - centre (OpenGen)"
+    center: [174.7633, -36.8485]
+    half_size_deg: 0.0025
+    priority: 95
+    region: oceania
+    tags: [opengen, opengen-60]
+  - name: "Auckland - 1 km east (OpenGen)"
+    center: [174.7733, -36.8485]
+    half_size_deg: 0.0025
+    priority: 95
+    region: oceania
+    tags: [opengen, opengen-60]
+  - name: "Barcelona - centre (OpenGen)"
+    center: [2.1686, 41.3874]
+    half_size_deg: 0.0025
+    priority: 95
+    region: europe
+    tags: [opengen, opengen-60]
+  - name: "Barcelona - 1 km east (OpenGen)"
+    center: [2.1786, 41.3874]
+    half_size_deg: 0.0025
+    priority: 95
+    region: europe
+    tags: [opengen, opengen-60]
+  - name: "Beijing - centre (OpenGen)"
+    center: [116.4074, 39.9042]
+    half_size_deg: 0.0025
+    priority: 95
+    region: east_asia
+    tags: [opengen, opengen-60]
+  - name: "Beijing - 1 km east (OpenGen)"
+    center: [116.4174, 39.9042]
+    half_size_deg: 0.0025
+    priority: 95
+    region: east_asia
+    tags: [opengen, opengen-60]
+  - name: "Belo Horizonte - centre (OpenGen)"
+    center: [-43.9345, -19.9167]
+    half_size_deg: 0.0025
+    priority: 95
+    region: latin_america
+    tags: [opengen, opengen-60]
+  - name: "Belo Horizonte - 1 km east (OpenGen)"
+    center: [-43.9245, -19.9167]
+    half_size_deg: 0.0025
+    priority: 95
+    region: latin_america
+    tags: [opengen, opengen-60]
+  - name: "Berlin - centre (OpenGen)"
+    center: [13.405, 52.52]
+    half_size_deg: 0.0025
+    priority: 95
+    region: europe
+    tags: [opengen, opengen-60]
+  - name: "Berlin - 1 km east (OpenGen)"
+    center: [13.415, 52.52]
+    half_size_deg: 0.0025
+    priority: 95
+    region: europe
+    tags: [opengen, opengen-60]
+  - name: "Bogota - centre (OpenGen)"
+    center: [-74.0721, 4.711]
+    half_size_deg: 0.0025
+    priority: 95
+    region: latin_america
+    tags: [opengen, opengen-60]
+  - name: "Bogota - 1 km east (OpenGen)"
+    center: [-74.0621, 4.711]
+    half_size_deg: 0.0025
+    priority: 95
+    region: latin_america
+    tags: [opengen, opengen-60]
+  - name: "Brisbane - centre (OpenGen)"
+    center: [153.026, -27.4705]
+    half_size_deg: 0.0025
+    priority: 95
+    region: oceania
+    tags: [opengen, opengen-60]
+  - name: "Brisbane - 1 km east (OpenGen)"
+    center: [153.036, -27.4705]
+    half_size_deg: 0.0025
+    priority: 95
+    region: oceania
+    tags: [opengen, opengen-60]
+  - name: "Buenos Aires - centre (OpenGen)"
+    center: [-58.3816, -34.6037]
+    half_size_deg: 0.0025
+    priority: 95
+    region: latin_america
+    tags: [opengen, opengen-60]
+  - name: "Buenos Aires - 1 km east (OpenGen)"
+    center: [-58.3716, -34.6037]
+    half_size_deg: 0.0025
+    priority: 95
+    region: latin_america
+    tags: [opengen, opengen-60]
+  - name: "Cairo - centre (OpenGen)"
+    center: [31.2357, 30.0444]
+    half_size_deg: 0.0025
+    priority: 95
+    region: africa
+    tags: [opengen, opengen-60]
+  - name: "Cairo - 1 km east (OpenGen)"
+    center: [31.2457, 30.0444]
+    half_size_deg: 0.0025
+    priority: 95
+    region: africa
+    tags: [opengen, opengen-60]
+  - name: "Canberra - centre (OpenGen)"
+    center: [149.13, -35.2809]
+    half_size_deg: 0.0025
+    priority: 95
+    region: oceania
+    tags: [opengen, opengen-60]
+  - name: "Canberra - 1 km east (OpenGen)"
+    center: [149.14, -35.2809]
+    half_size_deg: 0.0025
+    priority: 95
+    region: oceania
+    tags: [opengen, opengen-60]
+  - name: "Caracas - centre (OpenGen)"
+    center: [-66.9036, 10.4806]
+    half_size_deg: 0.0025
+    priority: 95
+    region: latin_america
+    tags: [opengen, opengen-60]
+  - name: "Caracas - 1 km east (OpenGen)"
+    center: [-66.8936, 10.4806]
+    half_size_deg: 0.0025
+    priority: 95
+    region: latin_america
+    tags: [opengen, opengen-60]
+  - name: "Chicago - centre (OpenGen)"
+    center: [-87.6298, 41.8781]
+    half_size_deg: 0.0025
+    priority: 95
+    region: north_america
+    tags: [opengen, opengen-60]
+  - name: "Chicago - 1 km east (OpenGen)"
+    center: [-87.6198, 41.8781]
+    half_size_deg: 0.0025
+    priority: 95
+    region: north_america
+    tags: [opengen, opengen-60]
+  - name: "Dallas - centre (OpenGen)"
+    center: [-96.797, 32.7767]
+    half_size_deg: 0.0025
+    priority: 95
+    region: north_america
+    tags: [opengen, opengen-60]
+  - name: "Dallas - 1 km east (OpenGen)"
+    center: [-96.787, 32.7767]
+    half_size_deg: 0.0025
+    priority: 95
+    region: north_america
+    tags: [opengen, opengen-60]
+  - name: "Dar es Salaam - centre (OpenGen)"
+    center: [39.2083, -6.7924]
+    half_size_deg: 0.0025
+    priority: 95
+    region: africa
+    tags: [opengen, opengen-60]
+  - name: "Dar es Salaam - 1 km east (OpenGen)"
+    center: [39.2183, -6.7924]
+    half_size_deg: 0.0025
+    priority: 95
+    region: africa
+    tags: [opengen, opengen-60]
+  - name: "Delhi - centre (OpenGen)"
+    center: [77.209, 28.6139]
+    half_size_deg: 0.0025
+    priority: 95
+    region: south_asia
+    tags: [opengen, opengen-60]
+  - name: "Delhi - 1 km east (OpenGen)"
+    center: [77.219, 28.6139]
+    half_size_deg: 0.0025
+    priority: 95
+    region: south_asia
+    tags: [opengen, opengen-60]
+  - name: "Dhaka - centre (OpenGen)"
+    center: [90.4125, 23.8103]
+    half_size_deg: 0.0025
+    priority: 95
+    region: south_asia
+    tags: [opengen, opengen-60]
+  - name: "Dhaka - 1 km east (OpenGen)"
+    center: [90.4225, 23.8103]
+    half_size_deg: 0.0025
+    priority: 95
+    region: south_asia
+    tags: [opengen, opengen-60]
+  - name: "Gold Coast - centre (OpenGen)"
+    center: [153.4, -28.0167]
+    half_size_deg: 0.0025
+    priority: 95
+    region: oceania
+    tags: [opengen, opengen-60]
+  - name: "Gold Coast - 1 km east (OpenGen)"
+    center: [153.41, -28.0167]
+    half_size_deg: 0.0025
+    priority: 95
+    region: oceania
+    tags: [opengen, opengen-60]
+  - name: "Honolulu - centre (OpenGen)"
+    center: [-157.8583, 21.3069]
+    half_size_deg: 0.0025
+    priority: 95
+    region: north_america
+    tags: [opengen, opengen-60]
+  - name: "Honolulu - 1 km east (OpenGen)"
+    center: [-157.8483, 21.3069]
+    half_size_deg: 0.0025
+    priority: 95
+    region: north_america
+    tags: [opengen, opengen-60]
+  - name: "Houston - centre (OpenGen)"
+    center: [-95.3698, 29.7604]
+    half_size_deg: 0.0025
+    priority: 95
+    region: north_america
+    tags: [opengen, opengen-60]
+  - name: "Houston - 1 km east (OpenGen)"
+    center: [-95.3598, 29.7604]
+    half_size_deg: 0.0025
+    priority: 95
+    region: north_america
+    tags: [opengen, opengen-60]
+  - name: "Istanbul - centre (OpenGen)"
+    center: [28.9784, 41.0082]
+    half_size_deg: 0.0025
+    priority: 95
+    region: europe
+    tags: [opengen, opengen-60]
+  - name: "Istanbul - 1 km east (OpenGen)"
+    center: [28.9884, 41.0082]
+    half_size_deg: 0.0025
+    priority: 95
+    region: europe
+    tags: [opengen, opengen-60]
+  - name: "Jakarta - centre (OpenGen)"
+    center: [106.8456, -6.2088]
+    half_size_deg: 0.0025
+    priority: 95
+    region: southeast_asia
+    tags: [opengen, opengen-60]
+  - name: "Jakarta - 1 km east (OpenGen)"
+    center: [106.8556, -6.2088]
+    half_size_deg: 0.0025
+    priority: 95
+    region: southeast_asia
+    tags: [opengen, opengen-60]
+  - name: "Johannesburg - centre (OpenGen)"
+    center: [28.0473, -26.2041]
+    half_size_deg: 0.0025
+    priority: 95
+    region: africa
+    tags: [opengen, opengen-60]
+  - name: "Johannesburg - 1 km east (OpenGen)"
+    center: [28.0573, -26.2041]
+    half_size_deg: 0.0025
+    priority: 95
+    region: africa
+    tags: [opengen, opengen-60]
+  - name: "Karachi - centre (OpenGen)"
+    center: [67.0011, 24.8607]
+    half_size_deg: 0.0025
+    priority: 95
+    region: south_asia
+    tags: [opengen, opengen-60]
+  - name: "Karachi - 1 km east (OpenGen)"
+    center: [67.0111, 24.8607]
+    half_size_deg: 0.0025
+    priority: 95
+    region: south_asia
+    tags: [opengen, opengen-60]
+  - name: "Khartoum - centre (OpenGen)"
+    center: [32.5599, 15.5007]
+    half_size_deg: 0.0025
+    priority: 95
+    region: africa
+    tags: [opengen, opengen-60]
+  - name: "Khartoum - 1 km east (OpenGen)"
+    center: [32.5699, 15.5007]
+    half_size_deg: 0.0025
+    priority: 95
+    region: africa
+    tags: [opengen, opengen-60]
+  - name: "Kinshasa - centre (OpenGen)"
+    center: [15.2663, -4.4419]
+    half_size_deg: 0.0025
+    priority: 95
+    region: africa
+    tags: [opengen, opengen-60]
+  - name: "Kinshasa - 1 km east (OpenGen)"
+    center: [15.2763, -4.4419]
+    half_size_deg: 0.0025
+    priority: 95
+    region: africa
+    tags: [opengen, opengen-60]
+  - name: "Lagos - centre (OpenGen)"
+    center: [3.3792, 6.5244]
+    half_size_deg: 0.0025
+    priority: 95
+    region: africa
+    tags: [opengen, opengen-60]
+  - name: "Lagos - 1 km east (OpenGen)"
+    center: [3.3892, 6.5244]
+    half_size_deg: 0.0025
+    priority: 95
+    region: africa
+    tags: [opengen, opengen-60]
+  - name: "Lima Callao - centre (OpenGen)"
+    center: [-77.0428, -12.0464]
+    half_size_deg: 0.0025
+    priority: 95
+    region: latin_america
+    tags: [opengen, opengen-60]
+  - name: "Lima Callao - 1 km east (OpenGen)"
+    center: [-77.0328, -12.0464]
+    half_size_deg: 0.0025
+    priority: 95
+    region: latin_america
+    tags: [opengen, opengen-60]
+  - name: "London - centre (OpenGen)"
+    center: [-0.1278, 51.5074]
+    half_size_deg: 0.0025
+    priority: 95
+    region: europe
+    tags: [opengen, opengen-60]
+  - name: "London - 1 km east (OpenGen)"
+    center: [-0.1178, 51.5074]
+    half_size_deg: 0.0025
+    priority: 95
+    region: europe
+    tags: [opengen, opengen-60]
+  - name: "Los Angeles - centre (OpenGen)"
+    center: [-118.2437, 34.0522]
+    half_size_deg: 0.0025
+    priority: 95
+    region: north_america
+    tags: [opengen, opengen-60]
+  - name: "Los Angeles - 1 km east (OpenGen)"
+    center: [-118.2337, 34.0522]
+    half_size_deg: 0.0025
+    priority: 95
+    region: north_america
+    tags: [opengen, opengen-60]
+  - name: "Luanda - centre (OpenGen)"
+    center: [13.2894, -8.839]
+    half_size_deg: 0.0025
+    priority: 95
+    region: africa
+    tags: [opengen, opengen-60]
+  - name: "Luanda - 1 km east (OpenGen)"
+    center: [13.2994, -8.839]
+    half_size_deg: 0.0025
+    priority: 95
+    region: africa
+    tags: [opengen, opengen-60]
+  - name: "Madrid - centre (OpenGen)"
+    center: [-3.7038, 40.4168]
+    half_size_deg: 0.0025
+    priority: 95
+    region: europe
+    tags: [opengen, opengen-60]
+  - name: "Madrid - 1 km east (OpenGen)"
+    center: [-3.6938, 40.4168]
+    half_size_deg: 0.0025
+    priority: 95
+    region: europe
+    tags: [opengen, opengen-60]
+  - name: "Manila - centre (OpenGen)"
+    center: [120.9842, 14.5995]
+    half_size_deg: 0.0025
+    priority: 95
+    region: southeast_asia
+    tags: [opengen, opengen-60]
+  - name: "Manila - 1 km east (OpenGen)"
+    center: [120.9942, 14.5995]
+    half_size_deg: 0.0025
+    priority: 95
+    region: southeast_asia
+    tags: [opengen, opengen-60]
+  - name: "Melbourne - centre (OpenGen)"
+    center: [144.9631, -37.8136]
+    half_size_deg: 0.0025
+    priority: 95
+    region: oceania
+    tags: [opengen, opengen-60]
+  - name: "Melbourne - 1 km east (OpenGen)"
+    center: [144.9731, -37.8136]
+    half_size_deg: 0.0025
+    priority: 95
+    region: oceania
+    tags: [opengen, opengen-60]
+  - name: "Mexico City - centre (OpenGen)"
+    center: [-99.1332, 19.4326]
+    half_size_deg: 0.0025
+    priority: 95
+    region: north_america
+    tags: [opengen, opengen-60]
+  - name: "Mexico City - 1 km east (OpenGen)"
+    center: [-99.1232, 19.4326]
+    half_size_deg: 0.0025
+    priority: 95
+    region: north_america
+    tags: [opengen, opengen-60]
+  - name: "Miami - centre (OpenGen)"
+    center: [-80.1918, 25.7617]
+    half_size_deg: 0.0025
+    priority: 95
+    region: north_america
+    tags: [opengen, opengen-60]
+  - name: "Miami - 1 km east (OpenGen)"
+    center: [-80.1818, 25.7617]
+    half_size_deg: 0.0025
+    priority: 95
+    region: north_america
+    tags: [opengen, opengen-60]
+  - name: "Mumbai - centre (OpenGen)"
+    center: [72.8777, 19.076]
+    half_size_deg: 0.0025
+    priority: 95
+    region: south_asia
+    tags: [opengen, opengen-60]
+  - name: "Mumbai - 1 km east (OpenGen)"
+    center: [72.8877, 19.076]
+    half_size_deg: 0.0025
+    priority: 95
+    region: south_asia
+    tags: [opengen, opengen-60]
+  - name: "New York City - centre (OpenGen)"
+    center: [-74.006, 40.7128]
+    half_size_deg: 0.0025
+    priority: 95
+    region: north_america
+    tags: [opengen, opengen-60]
+  - name: "New York City - 1 km east (OpenGen)"
+    center: [-73.996, 40.7128]
+    half_size_deg: 0.0025
+    priority: 95
+    region: north_america
+    tags: [opengen, opengen-60]
+  - name: "Newcastle - centre (OpenGen)"
+    center: [151.7817, -32.9283]
+    half_size_deg: 0.0025
+    priority: 95
+    region: oceania
+    tags: [opengen, opengen-60]
+  - name: "Newcastle - 1 km east (OpenGen)"
+    center: [151.7917, -32.9283]
+    half_size_deg: 0.0025
+    priority: 95
+    region: oceania
+    tags: [opengen, opengen-60]
+  - name: "Osaka - centre (OpenGen)"
+    center: [135.5023, 34.6937]
+    half_size_deg: 0.0025
+    priority: 95
+    region: east_asia
+    tags: [opengen, opengen-60]
+  - name: "Osaka - 1 km east (OpenGen)"
+    center: [135.5123, 34.6937]
+    half_size_deg: 0.0025
+    priority: 95
+    region: east_asia
+    tags: [opengen, opengen-60]
+  - name: "Paris - centre (OpenGen)"
+    center: [2.3522, 48.8566]
+    half_size_deg: 0.0025
+    priority: 95
+    region: europe
+    tags: [opengen, opengen-60]
+  - name: "Paris - 1 km east (OpenGen)"
+    center: [2.3622, 48.8566]
+    half_size_deg: 0.0025
+    priority: 95
+    region: europe
+    tags: [opengen, opengen-60]
+  - name: "Perth - centre (OpenGen)"
+    center: [115.8605, -31.9505]
+    half_size_deg: 0.0025
+    priority: 95
+    region: oceania
+    tags: [opengen, opengen-60]
+  - name: "Perth - 1 km east (OpenGen)"
+    center: [115.8705, -31.9505]
+    half_size_deg: 0.0025
+    priority: 95
+    region: oceania
+    tags: [opengen, opengen-60]
+  - name: "Philadelphia - centre (OpenGen)"
+    center: [-75.1652, 39.9526]
+    half_size_deg: 0.0025
+    priority: 95
+    region: north_america
+    tags: [opengen, opengen-60]
+  - name: "Philadelphia - 1 km east (OpenGen)"
+    center: [-75.1552, 39.9526]
+    half_size_deg: 0.0025
+    priority: 95
+    region: north_america
+    tags: [opengen, opengen-60]
+  - name: "Porto Alegre - centre (OpenGen)"
+    center: [-51.2177, -30.0346]
+    half_size_deg: 0.0025
+    priority: 95
+    region: latin_america
+    tags: [opengen, opengen-60]
+  - name: "Porto Alegre - 1 km east (OpenGen)"
+    center: [-51.2077, -30.0346]
+    half_size_deg: 0.0025
+    priority: 95
+    region: latin_america
+    tags: [opengen, opengen-60]
+  - name: "Recife - centre (OpenGen)"
+    center: [-34.877, -8.0476]
+    half_size_deg: 0.0025
+    priority: 95
+    region: latin_america
+    tags: [opengen, opengen-60]
+  - name: "Recife - 1 km east (OpenGen)"
+    center: [-34.867, -8.0476]
+    half_size_deg: 0.0025
+    priority: 95
+    region: latin_america
+    tags: [opengen, opengen-60]
+  - name: "Rio de Janeiro - centre (OpenGen)"
+    center: [-43.1729, -22.9068]
+    half_size_deg: 0.0025
+    priority: 95
+    region: latin_america
+    tags: [opengen, opengen-60]
+  - name: "Rio de Janeiro - 1 km east (OpenGen)"
+    center: [-43.1629, -22.9068]
+    half_size_deg: 0.0025
+    priority: 95
+    region: latin_america
+    tags: [opengen, opengen-60]
+  - name: "Rome - centre (OpenGen)"
+    center: [12.4964, 41.9028]
+    half_size_deg: 0.0025
+    priority: 95
+    region: europe
+    tags: [opengen, opengen-60]
+  - name: "Rome - 1 km east (OpenGen)"
+    center: [12.5064, 41.9028]
+    half_size_deg: 0.0025
+    priority: 95
+    region: europe
+    tags: [opengen, opengen-60]
+  - name: "Saint Petersburg - centre (OpenGen)"
+    center: [30.3609, 59.9311]
+    half_size_deg: 0.0025
+    priority: 95
+    region: europe
+    tags: [opengen, opengen-60]
+  - name: "Saint Petersburg - 1 km east (OpenGen)"
+    center: [30.3709, 59.9311]
+    half_size_deg: 0.0025
+    priority: 95
+    region: europe
+    tags: [opengen, opengen-60]
+  - name: "Santiago - centre (OpenGen)"
+    center: [-70.6693, -33.4489]
+    half_size_deg: 0.0025
+    priority: 95
+    region: latin_america
+    tags: [opengen, opengen-60]
+  - name: "Santiago - 1 km east (OpenGen)"
+    center: [-70.6593, -33.4489]
+    half_size_deg: 0.0025
+    priority: 95
+    region: latin_america
+    tags: [opengen, opengen-60]
+  - name: "Sao Paulo - centre (OpenGen)"
+    center: [-46.6333, -23.5505]
+    half_size_deg: 0.0025
+    priority: 95
+    region: latin_america
+    tags: [opengen, opengen-60]
+  - name: "Sao Paulo - 1 km east (OpenGen)"
+    center: [-46.6233, -23.5505]
+    half_size_deg: 0.0025
+    priority: 95
+    region: latin_america
+    tags: [opengen, opengen-60]
+  - name: "Shanghai - centre (OpenGen)"
+    center: [121.4737, 31.2304]
+    half_size_deg: 0.0025
+    priority: 95
+    region: east_asia
+    tags: [opengen, opengen-60]
+  - name: "Shanghai - 1 km east (OpenGen)"
+    center: [121.4837, 31.2304]
+    half_size_deg: 0.0025
+    priority: 95
+    region: east_asia
+    tags: [opengen, opengen-60]
+  - name: "Sydney - centre (OpenGen)"
+    center: [151.2093, -33.8688]
+    half_size_deg: 0.0025
+    priority: 95
+    region: oceania
+    tags: [opengen, opengen-60]
+  - name: "Sydney - 1 km east (OpenGen)"
+    center: [151.2193, -33.8688]
+    half_size_deg: 0.0025
+    priority: 95
+    region: oceania
+    tags: [opengen, opengen-60]
+  - name: "Tokyo - centre (OpenGen)"
+    center: [139.6503, 35.6762]
+    half_size_deg: 0.0025
+    priority: 95
+    region: east_asia
+    tags: [opengen, opengen-60]
+  - name: "Tokyo - 1 km east (OpenGen)"
+    center: [139.6603, 35.6762]
+    half_size_deg: 0.0025
+    priority: 95
+    region: east_asia
+    tags: [opengen, opengen-60]
+  - name: "Toronto - centre (OpenGen)"
+    center: [-79.3832, 43.6532]
+    half_size_deg: 0.0025
+    priority: 95
+    region: north_america
+    tags: [opengen, opengen-60]
+  - name: "Toronto - 1 km east (OpenGen)"
+    center: [-79.3732, 43.6532]
+    half_size_deg: 0.0025
+    priority: 95
+    region: north_america
+    tags: [opengen, opengen-60]
+  - name: "Warsaw - centre (OpenGen)"
+    center: [21.0122, 52.2297]
+    half_size_deg: 0.0025
+    priority: 95
+    region: europe
+    tags: [opengen, opengen-60]
+  - name: "Warsaw - 1 km east (OpenGen)"
+    center: [21.0222, 52.2297]
+    half_size_deg: 0.0025
+    priority: 95
+    region: europe
+    tags: [opengen, opengen-60]
+  - name: "Washington DC - centre (OpenGen)"
+    center: [-77.0369, 38.9072]
+    half_size_deg: 0.0025
+    priority: 95
+    region: north_america
+    tags: [opengen, opengen-60]
+  - name: "Washington DC - 1 km east (OpenGen)"
+    center: [-77.0269, 38.9072]
+    half_size_deg: 0.0025
+    priority: 95
+    region: north_america
+    tags: [opengen, opengen-60]
+  - name: "Marrakesh - centre (OpenGen)"
+    center: [-7.9811, 31.6295]
+    half_size_deg: 0.0025
+    priority: 70
+    region: africa
+    tags: [opengen, opengen-120]
+    note: "medina, dense courtyard fabric"
+  - name: "Fez - centre (OpenGen)"
+    center: [-5.0078, 34.0181]
+    half_size_deg: 0.0025
+    priority: 70
+    region: africa
+    tags: [opengen, opengen-120]
+    note: "densest surviving medina, no vehicle grid"
+  - name: "Tunis - centre (OpenGen)"
+    center: [10.1815, 36.8065]
+    half_size_deg: 0.0025
+    priority: 70
+    region: africa
+    tags: [opengen, opengen-120]
+    note: "medina against French ville nouvelle grid"
+  - name: "Algiers - centre (OpenGen)"
+    center: [3.0588, 36.7538]
+    half_size_deg: 0.0025
+    priority: 70
+    region: africa
+    tags: [opengen, opengen-120]
+    note: "casbah against Haussmann seafront"
+  - name: "Casablanca - centre (OpenGen)"
+    center: [-7.5898, 33.5731]
+    half_size_deg: 0.0025
+    priority: 70
+    region: africa
+    tags: [opengen, opengen-120]
+    note: "art deco and modernist blocks"
+  - name: "Accra - centre (OpenGen)"
+    center: [-0.187, 5.6037]
+    half_size_deg: 0.0025
+    priority: 70
+    region: africa
+    tags: [opengen, opengen-120]
+    note: "low-rise organic, compound houses"
+  - name: "Nairobi - centre (OpenGen)"
+    center: [36.8172, -1.2864]
+    half_size_deg: 0.0025
+    priority: 70
+    region: africa
+    tags: [opengen, opengen-120]
+    note: "colonial core, informal settlement edge"
+  - name: "Kampala - centre (OpenGen)"
+    center: [32.5825, 0.3476]
+    half_size_deg: 0.0025
+    priority: 70
+    region: africa
+    tags: [opengen, opengen-120]
+    note: "hill city, organic"
+  - name: "Dakar - centre (OpenGen)"
+    center: [-17.4677, 14.7167]
+    half_size_deg: 0.0025
+    priority: 70
+    region: africa
+    tags: [opengen, opengen-120]
+    note: "Plateau colonial grid on a peninsula"
+  - name: "Bamako - centre (OpenGen)"
+    center: [-8.0029, 12.6392]
+    half_size_deg: 0.0025
+    priority: 70
+    region: africa
+    tags: [opengen, opengen-120]
+    note: "river city, low-rise compound"
+  - name: "Ouagadougou - centre (OpenGen)"
+    center: [-1.5197, 12.3714]
+    half_size_deg: 0.0025
+    priority: 70
+    region: africa
+    tags: [opengen, opengen-120]
+    note: "extreme low-rise regular grid"
+  - name: "Kano - centre (OpenGen)"
+    center: [8.592, 12.0022]
+    half_size_deg: 0.0025
+    priority: 70
+    region: africa
+    tags: [opengen, opengen-120]
+    note: "old walled Hausa city"
+  - name: "Ibadan - centre (OpenGen)"
+    center: [3.947, 7.3775]
+    half_size_deg: 0.0025
+    priority: 70
+    region: africa
+    tags: [opengen, opengen-120]
+    note: "organic Yoruba fabric, very fine grain"
+  - name: "Douala - centre (OpenGen)"
+    center: [9.7679, 4.0511]
+    half_size_deg: 0.0025
+    priority: 70
+    region: africa
+    tags: [opengen, opengen-120]
+    note: "port, mixed colonial and informal"
+  - name: "Abuja - centre (OpenGen)"
+    center: [7.3986, 9.0765]
+    half_size_deg: 0.0025
+    priority: 70
+    region: africa
+    tags: [opengen, opengen-120]
+    note: "planned modernist capital"
+  - name: "Cape Town - centre (OpenGen)"
+    center: [18.4241, -33.9249]
+    half_size_deg: 0.0025
+    priority: 70
+    region: africa
+    tags: [opengen, opengen-120]
+    note: "grid core, apartheid-era periphery"
+  - name: "Durban - centre (OpenGen)"
+    center: [31.0218, -29.8587]
+    half_size_deg: 0.0025
+    priority: 70
+    region: africa
+    tags: [opengen, opengen-120]
+    note: "coastal, mixed density"
+  - name: "Maputo - centre (OpenGen)"
+    center: [32.5732, -25.9692]
+    half_size_deg: 0.0025
+    priority: 70
+    region: africa
+    tags: [opengen, opengen-120]
+    note: "Portuguese cement city and reed city"
+  - name: "Harare - centre (OpenGen)"
+    center: [31.0522, -17.8292]
+    half_size_deg: 0.0025
+    priority: 70
+    region: africa
+    tags: [opengen, opengen-120]
+    note: "wide colonial grid, low coverage"
+  - name: "Antananarivo - centre (OpenGen)"
+    center: [47.5079, -18.8792]
+    half_size_deg: 0.0025
+    priority: 70
+    region: africa
+    tags: [opengen, opengen-120]
+    note: "hill city, terraced fine grain"
+  - name: "Kyoto - centre (OpenGen)"
+    center: [135.7681, 35.0116]
+    half_size_deg: 0.0025
+    priority: 70
+    region: east_asia
+    tags: [opengen, opengen-120]
+    note: "Heian grid, machiya fine grain"
+  - name: "Fukuoka - centre (OpenGen)"
+    center: [130.4017, 33.5904]
+    half_size_deg: 0.0025
+    priority: 70
+    region: east_asia
+    tags: [opengen, opengen-120]
+    note: "mid-size Japanese block"
+  - name: "Nagoya - centre (OpenGen)"
+    center: [136.9066, 35.1815]
+    half_size_deg: 0.0025
+    priority: 70
+    region: east_asia
+    tags: [opengen, opengen-120]
+    note: "postwar reconstruction superblock"
+  - name: "Seoul - centre (OpenGen)"
+    center: [126.978, 37.5665]
+    half_size_deg: 0.0025
+    priority: 70
+    region: east_asia
+    tags: [opengen, opengen-120]
+    note: "hillside fine grain plus tower estates"
+  - name: "Busan - centre (OpenGen)"
+    center: [129.0756, 35.1796]
+    half_size_deg: 0.0025
+    priority: 70
+    region: east_asia
+    tags: [opengen, opengen-120]
+    note: "extreme terrain, layered density"
+  - name: "Taipei - centre (OpenGen)"
+    center: [121.5654, 25.033]
+    half_size_deg: 0.0025
+    priority: 70
+    region: east_asia
+    tags: [opengen, opengen-120]
+    note: "arcade street block, uniform depth"
+  - name: "Hong Kong - centre (OpenGen)"
+    center: [114.1694, 22.3193]
+    half_size_deg: 0.0025
+    priority: 70
+    region: southeast_asia
+    tags: [opengen, opengen-120]
+    note: "highest density, podium and tower"
+  - name: "Singapore - centre (OpenGen)"
+    center: [103.8198, 1.3521]
+    half_size_deg: 0.0025
+    priority: 70
+    region: southeast_asia
+    tags: [opengen, opengen-120]
+    note: "planned estates, shophouse core"
+  - name: "Bangkok - centre (OpenGen)"
+    center: [100.5018, 13.7563]
+    half_size_deg: 0.0025
+    priority: 70
+    region: southeast_asia
+    tags: [opengen, opengen-120]
+    note: "soi network, deep interior blocks"
+  - name: "Ho Chi Minh City - centre (OpenGen)"
+    center: [106.6297, 10.8231]
+    half_size_deg: 0.0025
+    priority: 70
+    region: southeast_asia
+    tags: [opengen, opengen-120]
+    note: "tube houses, colonial boulevards"
+  - name: "Hanoi - centre (OpenGen)"
+    center: [105.8542, 21.0285]
+    half_size_deg: 0.0025
+    priority: 70
+    region: southeast_asia
+    tags: [opengen, opengen-120]
+    note: "Old Quarter, extremely narrow parcels"
+  - name: "Chennai - centre (OpenGen)"
+    center: [80.2707, 13.0827]
+    half_size_deg: 0.0025
+    priority: 70
+    region: south_asia
+    tags: [opengen, opengen-120]
+    note: "colonial grid and dense agraharam"
+  - name: "Ahmedabad - centre (OpenGen)"
+    center: [72.5714, 23.0225]
+    half_size_deg: 0.0025
+    priority: 70
+    region: south_asia
+    tags: [opengen, opengen-120]
+    note: "pols, introverted cluster fabric"
+  - name: "Kolkata - centre (OpenGen)"
+    center: [88.3639, 22.5726]
+    half_size_deg: 0.0025
+    priority: 70
+    region: south_asia
+    tags: [opengen, opengen-120]
+    note: "colonial core, very fine bustee grain"
+  - name: "Lahore - centre (OpenGen)"
+    center: [74.3587, 31.5204]
+    half_size_deg: 0.0025
+    priority: 70
+    region: south_asia
+    tags: [opengen, opengen-120]
+    note: "walled city and Mughal garden grid"
+  - name: "Tehran - centre (OpenGen)"
+    center: [51.389, 35.6892]
+    half_size_deg: 0.0025
+    priority: 70
+    region: west_asia
+    tags: [opengen, opengen-120]
+    note: "north-south slope, courtyard to tower"
+  - name: "Dubai - centre (OpenGen)"
+    center: [55.2708, 25.2048]
+    half_size_deg: 0.0025
+    priority: 70
+    region: west_asia
+    tags: [opengen, opengen-120]
+    note: "superblock, arterial spacing"
+  - name: "Riyadh - centre (OpenGen)"
+    center: [46.6753, 24.7136]
+    half_size_deg: 0.0025
+    priority: 70
+    region: west_asia
+    tags: [opengen, opengen-120]
+    note: "2 km superblock grid, villa fabric"
+  - name: "Tashkent - centre (OpenGen)"
+    center: [69.2401, 41.2995]
+    half_size_deg: 0.0025
+    priority: 70
+    region: south_asia
+    tags: [opengen, opengen-120]
+    note: "Soviet microrayon at full scale"
+  - name: "Chengdu - centre (OpenGen)"
+    center: [104.0668, 30.5728]
+    half_size_deg: 0.0025
+    priority: 70
+    region: east_asia
+    tags: [opengen, opengen-120]
+    note: "Chinese gated superblock, ring roads"
+  - name: "Prague - centre (OpenGen)"
+    center: [14.4378, 50.0755]
+    half_size_deg: 0.0025
+    priority: 70
+    region: europe
+    tags: [opengen, opengen-120]
+    note: "medieval core, perimeter block belt"
+  - name: "Vienna - centre (OpenGen)"
+    center: [16.3738, 48.2082]
+    half_size_deg: 0.0025
+    priority: 70
+    region: europe
+    tags: [opengen, opengen-120]
+    note: "Ringstrasse, Gemeindebau courtyards"
+  - name: "Budapest - centre (OpenGen)"
+    center: [19.0402, 47.4979]
+    half_size_deg: 0.0025
+    priority: 70
+    region: europe
+    tags: [opengen, opengen-120]
+    note: "deep courtyard perimeter blocks"
+  - name: "Bologna - centre (OpenGen)"
+    center: [11.3426, 44.4949]
+    half_size_deg: 0.0025
+    priority: 70
+    region: europe
+    tags: [opengen, opengen-120]
+    note: "porticoed medieval, radial"
+  - name: "Florence - centre (OpenGen)"
+    center: [11.2558, 43.7696]
+    half_size_deg: 0.0025
+    priority: 70
+    region: europe
+    tags: [opengen, opengen-120]
+    note: "Renaissance core, tight grain"
+  - name: "Naples - centre (OpenGen)"
+    center: [14.2681, 40.8518]
+    half_size_deg: 0.0025
+    priority: 70
+    region: europe
+    tags: [opengen, opengen-120]
+    note: "densest historic fabric in Europe"
+  - name: "Seville - centre (OpenGen)"
+    center: [-5.9845, 37.3891]
+    half_size_deg: 0.0025
+    priority: 70
+    region: europe
+    tags: [opengen, opengen-120]
+    note: "Moorish-derived irregular, patios"
+  - name: "Lisbon - centre (OpenGen)"
+    center: [-9.1393, 38.7223]
+    half_size_deg: 0.0025
+    priority: 70
+    region: europe
+    tags: [opengen, opengen-120]
+    note: "Pombaline grid against hill fabric"
+  - name: "Porto - centre (OpenGen)"
+    center: [-8.6291, 41.1579]
+    half_size_deg: 0.0025
+    priority: 70
+    region: europe
+    tags: [opengen, opengen-120]
+    note: "narrow deep parcels, steep"
+  - name: "Lyon - centre (OpenGen)"
+    center: [4.8357, 45.764]
+    half_size_deg: 0.0025
+    priority: 70
+    region: europe
+    tags: [opengen, opengen-120]
+    note: "traboule blocks, two-river confluence"
+  - name: "Marseille - centre (OpenGen)"
+    center: [5.3698, 43.2965]
+    half_size_deg: 0.0025
+    priority: 70
+    region: europe
+    tags: [opengen, opengen-120]
+    note: "port core plus modernist slabs"
+  - name: "Amsterdam - centre (OpenGen)"
+    center: [4.9041, 52.3676]
+    half_size_deg: 0.0025
+    priority: 70
+    region: europe
+    tags: [opengen, opengen-120]
+    note: "canal ring, extreme parcel regularity"
+  - name: "Copenhagen - centre (OpenGen)"
+    center: [12.5683, 55.6761]
+    half_size_deg: 0.0025
+    priority: 70
+    region: europe
+    tags: [opengen, opengen-120]
+    note: "perimeter block with green courtyards"
+  - name: "Stockholm - centre (OpenGen)"
+    center: [18.0686, 59.3293]
+    half_size_deg: 0.0025
+    priority: 70
+    region: europe
+    tags: [opengen, opengen-120]
+    note: "archipelago, Malmgard and functionalism"
+  - name: "Helsinki - centre (OpenGen)"
+    center: [24.9384, 60.1699]
+    half_size_deg: 0.0025
+    priority: 70
+    region: europe
+    tags: [opengen, opengen-120]
+    note: "rock terrain, large perimeter blocks"
+  - name: "Edinburgh - centre (OpenGen)"
+    center: [-3.1883, 55.9533]
+    half_size_deg: 0.0025
+    priority: 70
+    region: europe
+    tags: [opengen, opengen-120]
+    note: "Old Town closes against New Town grid"
+  - name: "Dublin - centre (OpenGen)"
+    center: [-6.2603, 53.3498]
+    half_size_deg: 0.0025
+    priority: 70
+    region: europe
+    tags: [opengen, opengen-120]
+    note: "Georgian terrace, low-rise field"
+  - name: "Krakow - centre (OpenGen)"
+    center: [19.945, 50.0647]
+    half_size_deg: 0.0025
+    priority: 70
+    region: europe
+    tags: [opengen, opengen-120]
+    note: "medieval ring plus Nowa Huta"
+  - name: "Kyiv - centre (OpenGen)"
+    center: [30.5234, 50.4501]
+    half_size_deg: 0.0025
+    priority: 70
+    region: europe
+    tags: [opengen, opengen-120]
+    note: "microrayon slabs, ravine terrain"
+  - name: "Bucharest - centre (OpenGen)"
+    center: [26.1025, 44.4268]
+    half_size_deg: 0.0025
+    priority: 70
+    region: europe
+    tags: [opengen, opengen-120]
+    note: "Ceausescu boulevards over old fabric"
+  - name: "Phoenix - centre (OpenGen)"
+    center: [-112.074, 33.4484]
+    half_size_deg: 0.0025
+    priority: 70
+    region: north_america
+    tags: [opengen, opengen-120]
+    note: "mile grid sprawl, lowest density"
+  - name: "Atlanta - centre (OpenGen)"
+    center: [-84.388, 33.749]
+    half_size_deg: 0.0025
+    priority: 70
+    region: north_america
+    tags: [opengen, opengen-120]
+    note: "forest suburb plus tower spine"
+  - name: "Denver - centre (OpenGen)"
+    center: [-104.9903, 39.7392]
+    half_size_deg: 0.0025
+    priority: 70
+    region: north_america
+    tags: [opengen, opengen-120]
+    note: "rotated core grid over cardinal grid"
+  - name: "Seattle - centre (OpenGen)"
+    center: [-122.3321, 47.6062]
+    half_size_deg: 0.0025
+    priority: 70
+    region: north_america
+    tags: [opengen, opengen-120]
+    note: "terrain-broken grid, mid-rise"
+  - name: "San Francisco - centre (OpenGen)"
+    center: [-122.4194, 37.7749]
+    half_size_deg: 0.0025
+    priority: 70
+    region: north_america
+    tags: [opengen, opengen-120]
+    note: "uniform grid ignoring topography"
+  - name: "Boston - centre (OpenGen)"
+    center: [-71.0589, 42.3601]
+    half_size_deg: 0.0025
+    priority: 70
+    region: north_america
+    tags: [opengen, opengen-120]
+    note: "irregular colonial, no grid"
+  - name: "New Orleans - centre (OpenGen)"
+    center: [-90.0715, 29.9511]
+    half_size_deg: 0.0025
+    priority: 70
+    region: north_america
+    tags: [opengen, opengen-120]
+    note: "river-following radial grid"
+  - name: "Savannah - centre (OpenGen)"
+    center: [-81.0912, 32.0809]
+    half_size_deg: 0.0025
+    priority: 70
+    region: north_america
+    tags: [opengen, opengen-120]
+    note: "Oglethorpe ward plan, unique type"
+  - name: "Minneapolis - centre (OpenGen)"
+    center: [-93.265, 44.9778]
+    half_size_deg: 0.0025
+    priority: 70
+    region: north_america
+    tags: [opengen, opengen-120]
+    note: "lake-broken grid, alley blocks"
+  - name: "Detroit - centre (OpenGen)"
+    center: [-83.0458, 42.3314]
+    half_size_deg: 0.0025
+    priority: 70
+    region: north_america
+    tags: [opengen, opengen-120]
+    note: "radial avenues, extreme vacancy"
+  - name: "Montreal - centre (OpenGen)"
+    center: [-73.5673, 45.5017]
+    half_size_deg: 0.0025
+    priority: 70
+    region: north_america
+    tags: [opengen, opengen-120]
+    note: "plateau triplex, external stairs"
+  - name: "Vancouver - centre (OpenGen)"
+    center: [-123.1207, 49.2827]
+    half_size_deg: 0.0025
+    priority: 70
+    region: north_america
+    tags: [opengen, opengen-120]
+    note: "point tower on townhouse podium"
+  - name: "Calgary - centre (OpenGen)"
+    center: [-114.0719, 51.0447]
+    half_size_deg: 0.0025
+    priority: 70
+    region: north_america
+    tags: [opengen, opengen-120]
+    note: "curvilinear suburb, plus-15 core"
+  - name: "Quebec City - centre (OpenGen)"
+    center: [-71.208, 46.8139]
+    half_size_deg: 0.0025
+    priority: 70
+    region: north_america
+    tags: [opengen, opengen-120]
+    note: "walled old town, French parcels"
+  - name: "Guadalajara - centre (OpenGen)"
+    center: [-103.3496, 20.6597]
+    half_size_deg: 0.0025
+    priority: 70
+    region: north_america
+    tags: [opengen, opengen-120]
+    note: "colonial grid, courtyard houses"
+  - name: "Monterrey - centre (OpenGen)"
+    center: [-100.3161, 25.6866]
+    half_size_deg: 0.0025
+    priority: 70
+    region: north_america
+    tags: [opengen, opengen-120]
+    note: "mountain-constrained industrial grid"
+  - name: "Puebla - centre (OpenGen)"
+    center: [-98.2063, 19.0414]
+    half_size_deg: 0.0025
+    priority: 70
+    region: north_america
+    tags: [opengen, opengen-120]
+    note: "Laws of the Indies grid intact"
+  - name: "Havana - centre (OpenGen)"
+    center: [-82.3666, 23.1136]
+    half_size_deg: 0.0025
+    priority: 70
+    region: north_america
+    tags: [opengen, opengen-120]
+    note: "colonial core, arcade streets"
+  - name: "Guatemala City - centre (OpenGen)"
+    center: [-90.5069, 14.6349]
+    half_size_deg: 0.0025
+    priority: 70
+    region: north_america
+    tags: [opengen, opengen-120]
+    note: "ravine-divided grid"
+  - name: "San Juan - centre (OpenGen)"
+    center: [-66.1057, 18.4655]
+    half_size_deg: 0.0025
+    priority: 70
+    region: north_america
+    tags: [opengen, opengen-120]
+    note: "walled old town plus Caribbean sprawl"
+  - name: "Quito - centre (OpenGen)"
+    center: [-78.4678, -0.1807]
+    half_size_deg: 0.0025
+    priority: 70
+    region: latin_america
+    tags: [opengen, opengen-120]
+    note: "long narrow valley, colonial core"
+  - name: "Cusco - centre (OpenGen)"
+    center: [-71.9675, -13.5319]
+    half_size_deg: 0.0025
+    priority: 70
+    region: latin_america
+    tags: [opengen, opengen-120]
+    note: "Inca walls under colonial grid"
+  - name: "Arequipa - centre (OpenGen)"
+    center: [-71.5375, -16.409]
+    half_size_deg: 0.0025
+    priority: 70
+    region: latin_america
+    tags: [opengen, opengen-120]
+    note: "sillar stone courtyard grid"
+  - name: "Montevideo - centre (OpenGen)"
+    center: [-56.1645, -34.9011]
+    half_size_deg: 0.0025
+    priority: 70
+    region: latin_america
+    tags: [opengen, opengen-120]
+    note: "peninsular grid, low-rise"
+  - name: "Cordoba AR - centre (OpenGen)"
+    center: [-64.1888, -31.4201]
+    half_size_deg: 0.0025
+    priority: 70
+    region: latin_america
+    tags: [opengen, opengen-120]
+    note: "colonial grid, mid-rise infill"
+  - name: "Rosario - centre (OpenGen)"
+    center: [-60.6505, -32.9442]
+    half_size_deg: 0.0025
+    priority: 70
+    region: latin_america
+    tags: [opengen, opengen-120]
+    note: "river grid, dense perimeter block"
+  - name: "La Paz - centre (OpenGen)"
+    center: [-68.1193, -16.4897]
+    half_size_deg: 0.0025
+    priority: 70
+    region: latin_america
+    tags: [opengen, opengen-120]
+    note: "extreme terrain, canyon city"
+  - name: "Medellin - centre (OpenGen)"
+    center: [-75.5812, 6.2442]
+    half_size_deg: 0.0025
+    priority: 70
+    region: latin_america
+    tags: [opengen, opengen-120]
+    note: "valley floor grid, hillside informal"
+  - name: "Cali - centre (OpenGen)"
+    center: [-76.532, 3.4516]
+    half_size_deg: 0.0025
+    priority: 70
+    region: latin_america
+    tags: [opengen, opengen-120]
+    note: "flat grid, wide blocks"
+  - name: "Cartagena - centre (OpenGen)"
+    center: [-75.4794, 10.391]
+    half_size_deg: 0.0025
+    priority: 70
+    region: latin_america
+    tags: [opengen, opengen-120]
+    note: "walled colonial plus tower strip"
+  - name: "Brasilia - centre (OpenGen)"
+    center: [-47.8828, -15.7939]
+    half_size_deg: 0.0025
+    priority: 70
+    region: latin_america
+    tags: [opengen, opengen-120]
+    note: "modernist superquadra, essential type"
+  - name: "Curitiba - centre (OpenGen)"
+    center: [-49.2733, -25.4284]
+    half_size_deg: 0.0025
+    priority: 70
+    region: latin_america
+    tags: [opengen, opengen-120]
+    note: "BRT structural axes shaping density"
+  - name: "Salvador - centre (OpenGen)"
+    center: [-38.5016, -12.9777]
+    half_size_deg: 0.0025
+    priority: 70
+    region: latin_america
+    tags: [opengen, opengen-120]
+    note: "upper and lower city, steep"
+  - name: "Fortaleza - centre (OpenGen)"
+    center: [-38.5267, -3.7319]
+    half_size_deg: 0.0025
+    priority: 70
+    region: latin_america
+    tags: [opengen, opengen-120]
+    note: "coastal grid, tower wall"
+  - name: "Manaus - centre (OpenGen)"
+    center: [-60.0217, -3.119]
+    half_size_deg: 0.0025
+    priority: 70
+    region: latin_america
+    tags: [opengen, opengen-120]
+    note: "river city, organic periphery"
+  - name: "Belem - centre (OpenGen)"
+    center: [-48.4902, -1.4558]
+    half_size_deg: 0.0025
+    priority: 70
+    region: latin_america
+    tags: [opengen, opengen-120]
+    note: "mango-lined colonial grid"
+  - name: "Asuncion - centre (OpenGen)"
+    center: [-57.5759, -25.2637]
+    half_size_deg: 0.0025
+    priority: 70
+    region: latin_america
+    tags: [opengen, opengen-120]
+    note: "low-density colonial grid"
+  - name: "Guayaquil - centre (OpenGen)"
+    center: [-79.8891, -2.1894]
+    half_size_deg: 0.0025
+    priority: 70
+    region: latin_america
+    tags: [opengen, opengen-120]
+    note: "estuary grid plus hill informal"
+  - name: "Valparaiso - centre (OpenGen)"
+    center: [-71.6127, -33.0472]
+    half_size_deg: 0.0025
+    priority: 70
+    region: latin_america
+    tags: [opengen, opengen-120]
+    note: "amphitheatre hills, no grid"
+  - name: "Georgetown - centre (OpenGen)"
+    center: [-58.1551, 6.8013]
+    half_size_deg: 0.0025
+    priority: 70
+    region: latin_america
+    tags: [opengen, opengen-120]
+    note: "Dutch canal grid, timber low-rise"
+  - name: "Wellington - centre (OpenGen)"
+    center: [174.7756, -41.2866]
+    half_size_deg: 0.0025
+    priority: 70
+    region: oceania
+    tags: [opengen, opengen-120]
+    note: "harbour bowl, constrained CBD"
+  - name: "Christchurch - centre (OpenGen)"
+    center: [172.6362, -43.5321]
+    half_size_deg: 0.0025
+    priority: 70
+    region: oceania
+    tags: [opengen, opengen-120]
+    note: "post-quake rebuilt grid"
+  - name: "Hamilton NZ - centre (OpenGen)"
+    center: [175.2793, -37.787]
+    half_size_deg: 0.0025
+    priority: 70
+    region: oceania
+    tags: [opengen, opengen-120]
+    note: "river town, suburban"
+  - name: "Dunedin - centre (OpenGen)"
+    center: [170.5028, -45.8788]
+    half_size_deg: 0.0025
+    priority: 70
+    region: oceania
+    tags: [opengen, opengen-120]
+    note: "Scottish octagon plan"
+  - name: "Tauranga - centre (OpenGen)"
+    center: [176.1651, -37.6878]
+    half_size_deg: 0.0025
+    priority: 70
+    region: oceania
+    tags: [opengen, opengen-120]
+    note: "coastal low density"
+  - name: "Hobart - centre (OpenGen)"
+    center: [147.3272, -42.8821]
+    half_size_deg: 0.0025
+    priority: 70
+    region: oceania
+    tags: [opengen, opengen-120]
+    note: "colonial grid on slope"
+  - name: "Darwin - centre (OpenGen)"
+    center: [130.8456, -12.4634]
+    half_size_deg: 0.0025
+    priority: 70
+    region: oceania
+    tags: [opengen, opengen-120]
+    note: "tropical, cyclone-code low-rise"
+  - name: "Cairns - centre (OpenGen)"
+    center: [145.7781, -16.9186]
+    half_size_deg: 0.0025
+    priority: 70
+    region: oceania
+    tags: [opengen, opengen-120]
+    note: "tropical grid, low coverage"
+  - name: "Townsville - centre (OpenGen)"
+    center: [146.8169, -19.259]
+    half_size_deg: 0.0025
+    priority: 70
+    region: oceania
+    tags: [opengen, opengen-120]
+    note: "wide-street tropical grid"
+  - name: "Geelong - centre (OpenGen)"
+    center: [144.3617, -38.1499]
+    half_size_deg: 0.0025
+    priority: 70
+    region: oceania
+    tags: [opengen, opengen-120]
+    note: "regional Victorian grid"
+  - name: "Wollongong - centre (OpenGen)"
+    center: [150.8931, -34.4278]
+    half_size_deg: 0.0025
+    priority: 70
+    region: oceania
+    tags: [opengen, opengen-120]
+    note: "escarpment-coast strip"
+  - name: "Toowoomba - centre (OpenGen)"
+    center: [151.9507, -27.5598]
+    half_size_deg: 0.0025
+    priority: 70
+    region: oceania
+    tags: [opengen, opengen-120]
+    note: "tableland grid"
+  - name: "Ballarat - centre (OpenGen)"
+    center: [143.8503, -37.5622]
+    half_size_deg: 0.0025
+    priority: 70
+    region: oceania
+    tags: [opengen, opengen-120]
+    note: "goldfields grid, very wide streets"
+  - name: "Bendigo - centre (OpenGen)"
+    center: [144.2794, -36.757]
+    half_size_deg: 0.0025
+    priority: 70
+    region: oceania
+    tags: [opengen, opengen-120]
+    note: "goldfields radial"
+  - name: "Launceston - centre (OpenGen)"
+    center: [147.1441, -41.4332]
+    half_size_deg: 0.0025
+    priority: 70
+    region: oceania
+    tags: [opengen, opengen-120]
+    note: "valley colonial"
+  - name: "Sunshine Coast - centre (OpenGen)"
+    center: [153.0667, -26.65]
+    half_size_deg: 0.0025
+    priority: 70
+    region: oceania
+    tags: [opengen, opengen-120]
+    note: "coastal sprawl, canal estates"
+  - name: "Port Moresby - centre (OpenGen)"
+    center: [147.1803, -9.4438]
+    half_size_deg: 0.0025
+    priority: 70
+    region: oceania
+    tags: [opengen, opengen-120]
+    note: "Melanesian, settlement fabric"
+  - name: "Suva - centre (OpenGen)"
+    center: [178.4419, -18.1416]
+    half_size_deg: 0.0025
+    priority: 70
+    region: oceania
+    tags: [opengen, opengen-120]
+    note: "Pacific island capital"
+  - name: "Noumea - centre (OpenGen)"
+    center: [166.458, -22.2758]
+    half_size_deg: 0.0025
+    priority: 70
+    region: oceania
+    tags: [opengen, opengen-120]
+    note: "French colonial Pacific"
+  - name: "Papeete - centre (OpenGen)"
+    center: [-149.5585, -17.5516]
+    half_size_deg: 0.0025
+    priority: 70
+    region: oceania
+    tags: [opengen, opengen-120]
+    note: "lagoon-edge linear"
