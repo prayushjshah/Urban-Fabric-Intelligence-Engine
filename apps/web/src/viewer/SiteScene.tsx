@@ -16,7 +16,7 @@ import type { CameraPose, CameraSync } from './cameraSync';
 import { direction, homePose, SUN_AZIMUTH, SUN_ELEVATION } from './framing';
 import { buildPrisms, paintPrisms, prismGeometry, type PrismItem } from './massing';
 import { flatGeometry, stripTriangles, type Strip } from './roads';
-import { placeTrees, segmentRects } from './trees';
+import { BASE_CANOPY_M, designTrees, placeTrees, segmentRects } from './trees';
 import type { SceneColors } from './useSceneColors';
 
 export type SiteSurroundings = SiteContext['context'];
@@ -533,7 +533,7 @@ function Trees({ trees, colors }: { trees: ReturnType<typeof placeTrees>; colors
     const tinted = new THREE.Color();
     trees.forEach((tree, i) => {
       const s = tree.scale;
-      const r = 2.7 * s;
+      const r = BASE_CANOPY_M * s;
       m.compose(
         new THREE.Vector3(tree.x, 3.4 * s + r * 0.7, -tree.y),
         q,
@@ -748,32 +748,49 @@ export function SiteScene({
     return () => c;
   }, [colors.context]);
 
-  const trees = useMemo(
-    () =>
-      placeTrees({
-        seed: Number(variant.seed) || 0,
-        streets: streets.map((s) => ({
-          id: s.id,
-          line: s.line,
-          rowWidth: s.rowWidth,
-          footpath: s.footpath,
-          kind: s.kind,
-        })),
-        spaces: spaces.map((s) => ({ id: s.id, ring: s.ring, kind: s.kind })),
-        obstacles: [
-          ...buildings.map((b) => b.item.rings[0] ?? []),
-          ...neighbours.map((n) => n.rings[0] ?? []),
-        ],
-        roads: [
-          ...streets.flatMap((s) => segmentRects(s.line, Math.min(s.carriageway, s.rowWidth) + 1)),
-          ...adjacent.flatMap((r) => segmentRects(r.line, r.width * 0.72 + 1)),
-        ],
-        existing: (surroundings?.trees ?? []).map(
-          (t) => lineOf([t.coordinates], origin)[0] ?? ZERO,
-        ),
-      }),
-    [variant.seed, streets, spaces, buildings, neighbours, adjacent, surroundings, origin],
-  );
+  const trees = useMemo(() => {
+    const existing = (surroundings?.trees ?? []).map(
+      (t) => lineOf([t.coordinates], origin)[0] ?? ZERO,
+    );
+    // The design's own planting (kernel stage 7) when present; otherwise seeded viewer trees.
+    const planted = designTrees(variant.rules, Number(variant.seed) || 0, (x, y) => {
+      const p = lineOf([[x, y]], origin)[0] ?? ZERO;
+      return [p[0], p[1]];
+    });
+    if (planted) {
+      return [...existing.map(([x, y]) => ({ x, y, scale: 1.1, tint: 0 })), ...planted];
+    }
+    return placeTrees({
+      seed: Number(variant.seed) || 0,
+      streets: streets.map((s) => ({
+        id: s.id,
+        line: s.line,
+        rowWidth: s.rowWidth,
+        footpath: s.footpath,
+        kind: s.kind,
+      })),
+      spaces: spaces.map((s) => ({ id: s.id, ring: s.ring, kind: s.kind })),
+      obstacles: [
+        ...buildings.map((b) => b.item.rings[0] ?? []),
+        ...neighbours.map((n) => n.rings[0] ?? []),
+      ],
+      roads: [
+        ...streets.flatMap((s) => segmentRects(s.line, Math.min(s.carriageway, s.rowWidth) + 1)),
+        ...adjacent.flatMap((r) => segmentRects(r.line, r.width * 0.72 + 1)),
+      ],
+      existing,
+    });
+  }, [
+    variant.rules,
+    variant.seed,
+    streets,
+    spaces,
+    buildings,
+    neighbours,
+    adjacent,
+    surroundings,
+    origin,
+  ]);
 
   const boundaryLines = useMemo(
     () =>

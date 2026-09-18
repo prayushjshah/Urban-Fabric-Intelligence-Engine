@@ -258,3 +258,39 @@ export function placeTrees(input: TreeInput): Tree[] {
   }
   return out;
 }
+
+/** Canopy radius (m) that a tree of `scale` 1 is drawn with in the scene. */
+export const BASE_CANOPY_M = 2.7;
+
+interface TreeGuideline {
+  id: string;
+  diagram_spec?: object;
+}
+
+/**
+ * Trees planted by the design engine (kernel stage 7), when the variant carries them. UPS has no
+ * tree layer yet, so positions travel with the `R-OS-TREES` guideline as `[x, y, canopy_m]` in the
+ * site's projected metres; `project` turns them into local plan metres. Returns `null` when the
+ * design has no planting, so the viewer falls back to its own seeded placement.
+ */
+export function designTrees(
+  rules: readonly TreeGuideline[] | undefined,
+  seed: number,
+  project: (x: number, y: number) => readonly [number, number],
+): Tree[] | null {
+  const rule = rules?.find((r) => r.id === 'R-OS-TREES');
+  const spec = rule?.diagram_spec as { layer?: unknown; trees?: unknown } | undefined;
+  if (spec?.layer !== 'trees' || !Array.isArray(spec.trees) || !spec.trees.length) return null;
+  const rand = rng(hashSeed(seed, 'R-OS-TREES'));
+  const out: Tree[] = [];
+  for (const row of spec.trees) {
+    if (!Array.isArray(row) || row.length < 2) continue;
+    const [x, y, canopy] = row as number[];
+    if (!Number.isFinite(x) || !Number.isFinite(y)) continue;
+    const [lx, ly] = project(x as number, y as number);
+    const radius =
+      Number.isFinite(canopy) && (canopy as number) > 0 ? (canopy as number) : BASE_CANOPY_M;
+    out.push({ x: lx, y: ly, scale: radius / BASE_CANOPY_M, tint: rand() * 2 - 1 });
+  }
+  return out.length ? out : null;
+}
