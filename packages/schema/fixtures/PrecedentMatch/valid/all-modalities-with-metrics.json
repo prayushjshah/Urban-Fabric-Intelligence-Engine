@@ -1,0 +1,58 @@
+{
+  "sample_id": "7FH5TKXYWMWDXJFVDGSPQDWP5R",
+  "name": "Pune — Kasba Peth",
+  "similarity": 0.77,
+  "key": "pune-kasba",
+  "region": "south_asia",
+  "climate_zone": "Aw",
+  "components": {
+    "text": 0.78,
+    "feel": 0.66,
+    "form": 0.9
+  },
+  "vector_origins": {
+    "form": "analysed",
+    "feel": "synthetic-seed"
+  },
+  "headline": {
+    "metrics": [
+      {
+        "analysis_id": "form.block.mean_area",
+        "label": "Typical block",
+        "value": 2400,
+        "unit": "m²",
+        "estimated": false
+      },
+      {
+        "analysis_id": "form.street.median_width",
+        "label": "Typical street width",
+        "value": 6.5,
+        "unit": "m",
+        "estimated": false
+      },
+      {
+        "analysis_id": "form.height.mean",
+        "label": "Average height",
+        "value": 14,
+        "unit": "m",
+        "estimated": true
+      }
+    ],
+    "analysis_versions": {
+      "form.block.mean_area": "0.1.0",
+      "form.street.median_width": "0.1.0",
+      "form.height.mean": "0.1.0"
+    },
+    "indexed_at": "2026-09-18T08:00:00Z"
+  },
+  "metrics": [
+    {
+      "subject_id": "7FH5TKXYWMWDXJFVDGSPQDWP5R",
+      "analysis_id": "form.block.mean_area",
+      "analysis_version": "0.1.0",
+      "scalar": 2400.0,
+      "estimated": false,
+      "confidence": 0.95
+    }
+  ]
+}

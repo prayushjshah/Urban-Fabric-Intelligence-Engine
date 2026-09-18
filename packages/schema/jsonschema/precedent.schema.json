@@ -1,0 +1,110 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schema.pingala.dev/ups/v1/precedent.schema.json",
+  "title": "UPS precedent objects",
+  "description": "M4 search and blend results (RFC-0004).",
+  "$defs": {
+    "HeadlineMetric": {
+      "type": "object", "additionalProperties": false,
+      "required": ["analysis_id", "label", "value", "unit", "estimated"],
+      "description": "One headline value. Same shape as FabricFingerprint.headline_metrics items, which become $ref HeadlineMetric in UPS 2.0",
+      "properties": {
+        "analysis_id": { "type": "string", "minLength": 1 },
+        "label": { "type": "string", "minLength": 1 },
+        "value": { "type": "number" },
+        "unit": { "type": "string" },
+        "estimated": { "type": "boolean" },
+        "confidence": { "$ref": "common.schema.json#/$defs/UnitScore" }
+      }
+    },
+    "PrecedentHeadline": {
+      "type": "object", "additionalProperties": false,
+      "required": ["metrics", "analysis_versions"],
+      "description": "Compact headline carried by every match. Precomputed and stored in the search index at library-index time; analysis_versions holds the version of each analysis the values came from (keys cover every metrics[].analysis_id) and the index rebuilds the headline when any differs from the registry",
+      "properties": {
+        "metrics": { "type": "array", "maxItems": 4, "items": { "$ref": "#/$defs/HeadlineMetric" } },
+        "analysis_versions": { "$ref": "common.schema.json#/$defs/AnalysisVersions" },
+        "indexed_at": { "type": "string", "format": "date-time" }
+      }
+    },
+    "SearchModality": { "enum": ["text", "feel", "form"] },
+    "MatchComponents": {
+      "type": "object", "additionalProperties": false,
+      "description": "Per-modality similarity, only for the modalities in the query",
+      "properties": {
+        "text": { "$ref": "common.schema.json#/$defs/UnitScore" },
+        "feel": { "$ref": "common.schema.json#/$defs/UnitScore" },
+        "form": { "$ref": "common.schema.json#/$defs/UnitScore" }
+      }
+    },
+    "MatchVectorOrigins": {
+      "type": "object", "additionalProperties": false, "required": ["form", "feel"],
+      "description": "Where the matched sample's vectors come from, so placeholder feel is never shown as measured",
+      "properties": {
+        "form": { "$ref": "common.schema.json#/$defs/VectorOrigin" },
+        "feel": { "$ref": "common.schema.json#/$defs/VectorOrigin" }
+      }
+    },
+    "PrecedentMatch": {
+      "type": "object", "additionalProperties": false,
+      "required": ["sample_id", "name", "similarity", "headline"],
+      "properties": {
+        "sample_id": { "$ref": "common.schema.json#/$defs/Id" },
+        "name": { "type": "string", "minLength": 1 },
+        "similarity": { "$ref": "common.schema.json#/$defs/UnitScore" },
+        "key": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
+        "region": { "type": "string", "minLength": 1, "description": "CitySample.region (a shared Region enum is on the UPS 2.0 cleanup list)" },
+        "climate_zone": { "type": "string", "pattern": "^[A-E][a-zA-Z]{0,2}$" },
+        "components": { "$ref": "#/$defs/MatchComponents" },
+        "vector_origins": { "$ref": "#/$defs/MatchVectorOrigins" },
+        "headline": { "$ref": "#/$defs/PrecedentHeadline" },
+        "metrics": {
+          "type": "array", "items": { "$ref": "analysis.schema.json#/$defs/MetricValue" },
+          "description": "Full metric set; present only when the request asked for include: [\"metrics\"]"
+        }
+      }
+    },
+    "PrecedentSearchResult": {
+      "type": "object", "additionalProperties": false,
+      "required": ["modalities", "matches"],
+      "description": "One /search answer, as stored or enveloped to replay how precedents were picked. Holds no brief text",
+      "properties": {
+        "modalities": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "$ref": "#/$defs/SearchModality" } },
+        "include": { "type": "array", "uniqueItems": true, "items": { "enum": ["metrics"] } },
+        "matches": { "type": "array", "maxItems": 100, "items": { "$ref": "#/$defs/PrecedentMatch" } },
+        "searched_at": { "type": "string", "format": "date-time" }
+      }
+    },
+    "BlendForm": {
+      "type": "object", "additionalProperties": false, "required": ["features", "feature_index_version"],
+      "properties": {
+        "features": { "type": "array", "minItems": 1, "items": { "$ref": "common.schema.json#/$defs/UnitScore" } },
+        "feature_index_version": { "$ref": "common.schema.json#/$defs/SemVer" },
+        "estimated_mask": { "type": "array", "items": { "type": "boolean" } }
+      }
+    },
+    "BlendFeel": {
+      "type": "object", "additionalProperties": false, "required": ["scores"],
+      "properties": { "scores": { "$ref": "common.schema.json#/$defs/FeelScores" } }
+    },
+    "BlendVectorOrigins": {
+      "type": "object", "additionalProperties": false,
+      "description": "Every origin among the blended vectors; a synthetic-seed input is never dropped",
+      "properties": {
+        "form": { "type": "array", "uniqueItems": true, "items": { "$ref": "common.schema.json#/$defs/VectorOrigin" } },
+        "feel": { "type": "array", "uniqueItems": true, "items": { "$ref": "common.schema.json#/$defs/VectorOrigin" } }
+      }
+    },
+    "BlendResult": {
+      "type": "object", "additionalProperties": false,
+      "required": ["form", "feel", "provenance"],
+      "description": "A weighted blend of precedent vectors. It has no subject, so it is not a FormVector/FeelVector",
+      "properties": {
+        "form": { "$ref": "#/$defs/BlendForm" },
+        "feel": { "$ref": "#/$defs/BlendFeel" },
+        "provenance": { "$ref": "common.schema.json#/$defs/Provenance" },
+        "vector_origins": { "$ref": "#/$defs/BlendVectorOrigins" }
+      }
+    }
+  }
+}

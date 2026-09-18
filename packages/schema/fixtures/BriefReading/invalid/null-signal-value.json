@@ -1,0 +1,32 @@
+{
+  "brief_id": "4SE48R2D9T8XESQAH3ZY5JPHHW",
+  "signals": {
+    "style_keywords": [
+      "medieval",
+      "organic"
+    ],
+    "precedent_places": [],
+    "car_access": "full",
+    "through_traffic": true,
+    "density": "medium",
+    "modern_twist": true,
+    "uses": [
+      "residential",
+      "commercial"
+    ],
+    "attractors": [
+      "plaza"
+    ],
+    "language": "en",
+    "notes": [
+      "Read 'modern twist' as taller, more glazed buildings on the main streets."
+    ],
+    "height": null
+  },
+  "reader": "gemini:gemini-flash-latest+rules:brief-reader-v1",
+  "filled_by_rules": [
+    "attractors"
+  ],
+  "read_at": "2026-09-18T09:30:00Z",
+  "confidentiality": "standard"
+}

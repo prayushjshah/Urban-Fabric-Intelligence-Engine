@@ -1,0 +1,116 @@
+{
+  "id": "5ADP5KHJM2XEDG2V7TFSBVKH5D",
+  "name": "Siena — Terzo di Città",
+  "city": "Siena",
+  "country": "IT",
+  "region": "europe",
+  "climate_zone": "Csa",
+  "era_tags": [
+    "medieval"
+  ],
+  "style_tags": [
+    "medieval",
+    "organic",
+    "hill-town"
+  ],
+  "tile": {
+    "type": "Polygon",
+    "coordinates": [
+      [
+        [
+          0,
+          0
+        ],
+        [
+          500,
+          0
+        ],
+        [
+          500,
+          500
+        ],
+        [
+          0,
+          500
+        ],
+        [
+          0,
+          0
+        ]
+      ]
+    ]
+  },
+  "local_crs": "EPSG:32643",
+  "area_ha": 25.0,
+  "datasets": [
+    {
+      "id": "7WATB2RR7BJ949EZZZM1FS3CC2",
+      "source_id": "osm",
+      "kind": "streets",
+      "access_mode": "bulk_download",
+      "licence": "ODbL-1.0",
+      "terms_url": "https://www.openstreetmap.org/copyright",
+      "attribution": "© OpenStreetMap contributors",
+      "acquired_at": "2026-09-01T00:00:00Z",
+      "checksum": "sha256:fc56962c60eb9248977fffa05f91b18220c657db93d95dfa26256582c43f1315",
+      "storage_uri": "s3://pingala/raw/siena/streets.parquet",
+      "derived_only": false
+    },
+    {
+      "id": "5YG61FZYFHHHMTF8PACG9Z3714",
+      "source_id": "osm",
+      "kind": "footprints",
+      "access_mode": "bulk_download",
+      "licence": "ODbL-1.0",
+      "terms_url": "https://www.openstreetmap.org/copyright",
+      "attribution": "© OpenStreetMap contributors",
+      "acquired_at": "2026-09-01T00:00:00Z",
+      "checksum": "sha256:be8182fff9f18c69a7a2ca6413f19c248073791ef216d306986a5325542b7859",
+      "storage_uri": "s3://pingala/raw/siena/footprints.parquet",
+      "derived_only": false
+    },
+    {
+      "id": "40BT28HKDT49Y2R0WXR1B4A6S4",
+      "source_id": "osm",
+      "kind": "heights",
+      "access_mode": "bulk_download",
+      "licence": "ODbL-1.0",
+      "terms_url": "https://www.openstreetmap.org/copyright",
+      "attribution": "© OpenStreetMap contributors",
+      "acquired_at": "2026-09-01T00:00:00Z",
+      "checksum": "sha256:805e8488cdba227c2c039dc056451b24f5581e902de73cb9b473b2f165af2798",
+      "storage_uri": "s3://pingala/raw/siena/heights.parquet",
+      "derived_only": false
+    }
+  ],
+  "coverage": {
+    "height_pct": 0.93,
+    "imagery_pct": 0.8,
+    "pricing_available": false,
+    "heights_estimated_flagged": true
+  },
+  "status": "indexed",
+  "layers": {
+    "format": "geojson",
+    "uri": "s3://pingala/library/samples/siena/layers.json",
+    "checksum": "sha256:7c1c950b393e9c63473e214236890872d2403335f3e260480275867c0963c60b",
+    "crs": "EPSG:32643",
+    "pipeline_version": "0.1.0",
+    "counts": {
+      "streets_all": 84,
+      "streets_analysis": 63,
+      "buildings": 770,
+      "blocks": 41,
+      "blocks_interior": 29,
+      "open_space": 6,
+      "land_use": 12,
+      "trees": 0,
+      "pois": 25,
+      "repaired_geometries": 3
+    },
+    "dataset_ids": [
+      "7WATB2RR7BJ949EZZZM1FS3CC2",
+      "5YG61FZYFHHHMTF8PACG9Z3714"
+    ]
+  }
+}

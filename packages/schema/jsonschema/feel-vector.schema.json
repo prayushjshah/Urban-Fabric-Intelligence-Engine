@@ -29,6 +29,10 @@
     "description": { "type": "string", "minLength": 1 },
     "embedding": { "type": "array", "items": { "type": "number" } },
     "confidence": { "$ref": "common.schema.json#/$defs/UnitScore" },
-    "version_stamp": { "$ref": "common.schema.json#/$defs/VersionStamp" }
+    "version_stamp": { "$ref": "common.schema.json#/$defs/VersionStamp" },
+    "origin": {
+      "$ref": "common.schema.json#/$defs/VectorOrigin",
+      "description": "synthetic-seed feel is a placeholder; the knowledge service caps its confidence at 0.3 (RFC-0005, enforced in code, not here)"
+    }
   }
 }

@@ -513,3 +513,257 @@ def export_bundle(label: str = "GS-01") -> dict[str, Any]:
 def problem(code: str = "BOUNDARY_UNREADABLE") -> dict[str, Any]:
     return {"code": code, "message": "We couldn't read this file. Try exporting the boundary as DXF or GeoJSON.",
             "retryable": False}
+
+
+# ---------------------------------------------------------------------------------------------
+# UPS 1.3.0 (RFC-0003 .. RFC-0008)
+
+GEMINI_READER = "gemini:gemini-flash-latest+rules:brief-reader-v1"
+RULES_READER = "rules:brief-reader-v1"
+BRIEF_TEXT = ("A medieval European city with a modern twist that supports car traffic, with small squares "
+              "and shops on the main streets.")
+
+
+def brief_signals(notes: bool = True) -> dict[str, Any]:
+    """``BriefSignals`` (RFC-0003): omitted fields mean 'the brief did not say'."""
+    out: dict[str, Any] = {
+        "style_keywords": ["medieval", "organic"],
+        "precedent_places": [],
+        "car_access": "full",
+        "through_traffic": True,
+        "density": "medium",
+        "modern_twist": True,
+        "uses": ["residential", "commercial"],
+        "attractors": ["plaza"],
+        "language": "en",
+    }
+    if notes:
+        out["notes"] = ["Read 'modern twist' as taller, more glazed buildings on the main streets."]
+    return out
+
+
+def brief_reading(label: str = "GS-01", reader: str = GEMINI_READER,
+                  confidentiality: str = "standard") -> dict[str, Any]:
+    """``BriefReading`` (RFC-0003). Restricted readings omit free-text fields."""
+    return {
+        "brief_id": fid(f"brief:{label}"),
+        "signals": brief_signals(notes=confidentiality != "restricted"),
+        "reader": reader,
+        "filled_by_rules": ["attractors"] if reader.startswith(("gemini:", "local:")) else [],
+        "read_at": "2026-09-18T09:30:00Z",
+        "confidentiality": confidentiality,
+    }
+
+
+def brief(label: str = "GS-01", confidentiality: str = "standard", with_reading: bool = True) -> dict[str, Any]:
+    """``Brief`` (RFC-0003)."""
+    out: dict[str, Any] = {
+        "id": fid(f"brief:{label}"),
+        "project_id": fid("project:demo"),
+        "text": BRIEF_TEXT,
+        "language": "en",
+        "reference_sample_ids": [fid("sample:siena")],
+        "user_limits": {"height_max_m": 45},
+        "created_at": "2026-09-18T09:29:00Z",
+        "confidentiality": confidentiality,
+        "reference_images": [],
+    }
+    if with_reading:
+        out["reading"] = brief_reading(label, confidentiality=confidentiality)
+    return out
+
+
+def intent_with_brief_reading(label: str = "GS-01", reader: str = GEMINI_READER) -> dict[str, Any]:
+    """RFC-0003: the intent keeps a snapshot of the reading it was built from."""
+    intent = design_intent(label)
+    intent["version_stamp"]["intent_model"] = reader
+    intent["brief_reading"] = brief_reading(label, reader)
+    return intent
+
+
+def intent_with_rfc_1_3_fields(label: str = "GS-02") -> dict[str, Any]:
+    """RFC-0006 conflict fields and RFC-0007 typology switches (plots kept small, no podiums)."""
+    intent = design_intent(label, "confirmed")
+    intent["massing"]["plot_amalgamation"] = pe("off", {"source": "user", "user_ref": {"user_id": fid("user:designer")},
+                                                        "note": "Keep the plots small."})
+    intent["massing"]["podium"] = pe("auto", prov_default("Kernel chooses where the code pack permits"))
+    conflict = intent["conflicts"][0]
+    conflict["rule_kind"] = "road_width_min"
+    conflict["code_ref"] = {"pack": "udcpr", "clause": "Reg. 3.3.1", "rule_id": "udcpr.3.3.1.min_access_width"}
+    return intent
+
+
+def headline_metric(analysis_id: str, label: str, value: float, unit: str, estimated: bool = False) -> dict[str, Any]:
+    return {"analysis_id": analysis_id, "label": label, "value": value, "unit": unit, "estimated": estimated}
+
+
+def precedent_match(key: str = "siena", modalities: tuple[str, ...] = ("text",), similarity: float = 0.82,
+                    include_metrics: bool = False, feel_origin: str = "synthetic-seed") -> dict[str, Any]:
+    """``PrecedentMatch`` (RFC-0004): a compact headline always, full metrics only on request."""
+    meta = next(s for s in SEED_SAMPLES if s["key"] == key)
+    components = {"text": 0.78, "feel": 0.66, "form": 0.9}
+    match: dict[str, Any] = {
+        "sample_id": fid(f"sample:{key}"),
+        "name": meta["name"],
+        "similarity": similarity,
+        "key": key,
+        "region": meta["region"],
+        "climate_zone": meta["climate"],
+        "components": {m: components[m] for m in modalities},
+        "vector_origins": {"form": "analysed", "feel": feel_origin},
+        "headline": {
+            "metrics": [
+                headline_metric("form.block.mean_area", "Typical block", 2400, "m²"),
+                headline_metric("form.street.median_width", "Typical street width", 6.5, "m"),
+                headline_metric("form.height.mean", "Average height", 14, "m", estimated=True),
+            ],
+            "analysis_versions": {"form.block.mean_area": "0.1.0", "form.street.median_width": "0.1.0",
+                                  "form.height.mean": "0.1.0"},
+            "indexed_at": "2026-09-18T08:00:00Z",
+        },
+    }
+    if include_metrics:
+        match["metrics"] = [metric_value(f"sample:{key}")]
+    return match
+
+
+def precedent_search_result(modalities: tuple[str, ...] = ("text",), include_metrics: bool = False) -> dict[str, Any]:
+    """``PrecedentSearchResult`` (RFC-0004): one /search answer, no brief text."""
+    out: dict[str, Any] = {
+        "modalities": list(modalities),
+        "matches": [precedent_match(k, modalities, s, include_metrics)
+                    for k, s in (("siena", 0.82), ("barcelona-eixample", 0.71), ("kyoto-machiya", 0.64))],
+        "searched_at": "2026-09-18T09:31:00Z",
+    }
+    if include_metrics:
+        out["include"] = ["metrics"]
+    return out
+
+
+def blend_result(weights: dict[str, float] | None = None) -> dict[str, Any]:
+    """``BlendResult`` (RFC-0004): partial form/feel shapes, no invented subject ids."""
+    form = form_vector("sample:siena")
+    return {
+        "form": {"features": form["features"], "feature_index_version": form["feature_index_version"],
+                 "estimated_mask": form["estimated_mask"]},
+        "feel": {"scores": feel_vector("sample:siena")["scores"]},
+        "provenance": prov_precedent(weights or BLEND),
+        "vector_origins": {"form": ["analysed", "synthetic-seed"], "feel": ["synthetic-seed"]},
+    }
+
+
+def layer_manifest(key: str = "siena") -> dict[str, Any]:
+    """``CitySample.layers`` (RFC-0005): a manifest of the layer bundle, not inline geometry."""
+    return {
+        "format": "pingala-layers/0.1",
+        "uri": f"s3://pingala/library/samples/{key}/layers.json",
+        "checksum": sha(f"layers:{key}"),
+        "crs": CRS,
+        "pipeline_version": "0.1.0",
+        "counts": {"streets_all": 84, "streets_analysis": 63, "buildings": 770, "blocks": 41, "blocks_interior": 29,
+                   "open_space": 6, "land_use": 12, "trees": 0, "pois": 25, "repaired_geometries": 3},
+        "dataset_ids": [fid(f"dataset:{key}:{k}") for k in ("streets", "footprints")],
+    }
+
+
+def city_sample_with_layers(key: str = "pune-kasba") -> dict[str, Any]:
+    """RFC-0005: a sample with its layer manifest and a source version on every dataset."""
+    sample = city_sample(key)
+    for record in sample["datasets"]:
+        record["source_version"] = "osm@0.1.0/osm-overpass-q1/osm_base=2026-09-17T10:03:12Z"
+    sample["layers"] = layer_manifest(key)
+    return sample
+
+
+def analysed_form_vector(subject: str = "sample:pune-kasba") -> dict[str, Any]:
+    """RFC-0005: a measured form vector stamped with the analysis versions that ran."""
+    vec = form_vector(subject)
+    vec["version_stamp"]["analysis_versions"] = {
+        "form.block.mean_area": "0.1.0", "form.network.orientation_entropy": "0.2.0"}
+    vec["origin"] = "analysed"
+    return vec
+
+
+def synthetic_feel_vector(subject: str = "sample:pune-kasba") -> dict[str, Any]:
+    """RFC-0005: placeholder feel; the knowledge service caps its confidence at 0.3 (not a schema rule)."""
+    vec = feel_vector(subject)
+    vec["origin"] = "synthetic-seed"
+    vec["confidence"] = 0.3
+    return vec
+
+
+def violation(kind: str = "setback_side", source: str = "code", label: str = "GS-01") -> dict[str, Any]:
+    """A ``constraint_report.violations[]`` item with the RFC-0006 fields."""
+    item: dict[str, Any] = {
+        "constraint_id": fid(f"hc:{label}:{kind}"),
+        "message": "Reg. 41 Table A: 2 buildings are closer to the side boundary than allowed.",
+        "actual": 2.4, "limit": 3.6, "element_ids": ["bl-0-0-0", "bl-0-0-1"],
+        "kind": kind, "outcome": "below_min", "unit": "m", "source": source,
+    }
+    if source == "code":
+        item["code_ref"] = {"pack": "udcpr", "clause": "Reg. 41 Table A", "rule_id": "udcpr.41.table_a.side"}
+        item["review_status"] = "needs_expert_review"
+    return item
+
+
+def site_with_design_rules(label: str = "GS-01") -> dict[str, Any]:
+    """RFC-0006: design-dependent rules and the envelope height cap get real HardConstraint ids."""
+    site = site_context(label)
+    site["hard_constraints"].append({
+        "id": fid(f"hc:{label}:setback_side"), "kind": "setback_side", "value": 3.0, "unit": "m",
+        "applies_to": {"scope": "site"},
+        "provenance": {"source": "code", "code_ref": {"pack": "udcpr", "clause": "Reg. 41 Table A",
+                                                      "rule_id": "udcpr.41.table_a.side"}},
+        "depends_on_design": True, "review_status": "needs_expert_review",
+    })
+    site["hard_constraints"].append({
+        "id": fid(f"hc:{label}:envelope_height"), "kind": "height_max", "value": 45, "unit": "m",
+        "applies_to": {"scope": "site"},
+        "provenance": {"source": "code", "code_ref": {"pack": "udcpr", "clause": "Reg. 43 (buildable envelope)"},
+                       "note": "Height cap of the buildable envelope"},
+        "review_status": "extracted",
+    })
+    return site
+
+
+def failed_variant(violations: list[dict[str, Any]], label: str = "GS-01", seed: int = 42) -> dict[str, Any]:
+    variant = design_variant(label, seed)
+    variant["constraint_report"] = {"passed": False, "violations": violations}
+    return variant
+
+
+def design_option(label: str = "Option 7", index: int = 7, params: dict[str, float] | None = None) -> dict[str, Any]:
+    """``DesignVariant.option`` (RFC-0008)."""
+    return {
+        "set_id": fid("options:GS-01"),
+        "label": label,
+        "index": index,
+        "base_seed": 42,
+        "origin": "offspring" if params else "explore",
+        "genome": {"block": 0.42, "height": 0.61} if params else {},
+        "params": params if params is not None else {},
+        "front": 1,
+        "method": "nsga2",
+    }
+
+
+def podium_variant(label: str = "GS-01", seed: int = 42) -> dict[str, Any]:
+    """RFC-0007: a tower standing on a parking podium, plus FSI-exempt area and kernel options."""
+    variant = design_variant(label, seed)
+    tower = variant["buildings"][0]
+    tower.update(base_m=3.2, structure="building", height_m=round(tower["height_m"] + 3.2, 3))  # height above ground
+    parcel = next(p for p in variant["parcels"] if p["id"] == tower["parcel_id"])
+    xs = [pt[0] for pt in parcel["geometry"]["coordinates"][0]]
+    ys = [pt[1] for pt in parcel["geometry"]["coordinates"][0]]
+    outer = _rect(min(xs) + 1, min(ys) + 1, max(xs) - min(xs) - 2, max(ys) - min(ys) - 2)["coordinates"][0]
+    hole = list(reversed(tower["footprint"]["coordinates"][0]))
+    variant["buildings"].append({  # footprints never overlap: the podium rings its tower
+        "id": f"{tower['id']}-podium", "parcel_id": tower["parcel_id"],
+        "footprint": {"type": "Polygon", "coordinates": [outer, hole]},
+        "height_m": 3.2, "floors": 1, "use": "parking", "structure": "podium", "rule_refs": [],
+    })
+    variant["metrics"]["fsi_exempt_area_m2"] = 812.5
+    variant["metrics"]["fsi_permissible"] = 2.5
+    variant["version_stamp"]["kernel_options"] = {"amalgamate": True, "podium": True}
+    variant["content_hash"] = content_hash(variant)
+    return variant

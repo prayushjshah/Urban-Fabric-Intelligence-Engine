@@ -1,0 +1,15 @@
+{
+  "sample_id": "5ADP5KHJM2XEDG2V7TFSBVKH5D",
+  "name": "Siena — Terzo di Città",
+  "similarity": 0.82,
+  "key": "siena",
+  "region": "europe",
+  "climate_zone": "Csa",
+  "components": {
+    "text": 0.78
+  },
+  "vector_origins": {
+    "form": "analysed",
+    "feel": "synthetic-seed"
+  }
+}

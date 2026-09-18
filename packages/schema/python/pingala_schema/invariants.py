@@ -97,8 +97,88 @@ def check_variant_geometry(variant: dict[str, Any], site: dict[str, Any]) -> Non
             raise InvariantViolation(f"network/{edge['id']}: invalid or zero-length")
 
 
+# --------------------------------------------------------------------------------- UPS 1.3.0
+
+
+def check_intent_brief_reading(intent: dict[str, Any]) -> None:
+    """RFC-0003: the reading snapshot on an intent belongs to its brief and to its intent_model."""
+    reading = intent.get("brief_reading")
+    if reading is None:
+        return
+    if reading["brief_id"] != intent["brief_id"]:
+        raise InvariantViolation("brief_reading belongs to another brief")
+    model = (intent.get("version_stamp") or {}).get("intent_model")
+    if model is not None and reading["reader"] != model:
+        raise InvariantViolation(f"brief_reading.reader {reading['reader']!r} differs from intent_model {model!r}")
+
+
+def check_brief(brief: dict[str, Any]) -> None:
+    """RFC-0003: a brief's reading is its own and follows the brief's confidentiality."""
+    reading = brief.get("reading")
+    if reading is None:
+        return
+    if reading["brief_id"] != brief["id"]:
+        raise InvariantViolation("Brief.reading belongs to another brief")
+    level = brief.get("confidentiality", "standard")
+    if reading.get("confidentiality", "standard") != level:
+        raise InvariantViolation(f"Brief is {level} but its reading is not")
+    if level == "restricted" and reading["signals"].get("notes"):
+        raise InvariantViolation("A restricted reading must not store free-text notes")
+
+
+def check_precedent_headline(match: dict[str, Any]) -> None:
+    """RFC-0004: every headline value names the analysis version it came from."""
+    headline = match["headline"]
+    missing = [m["analysis_id"] for m in headline["metrics"] if m["analysis_id"] not in headline["analysis_versions"]]
+    if missing:
+        raise InvariantViolation(f"headline metrics without an analysis version: {missing}")
+
+
+def check_search_result(result: dict[str, Any]) -> None:
+    """RFC-0004: components only for queried modalities; full metrics only when asked for."""
+    queried = set(result["modalities"])
+    wants_metrics = "metrics" in result.get("include", [])
+    for match in result["matches"]:
+        extra = set(match.get("components", {})) - queried
+        if extra:
+            raise InvariantViolation(f"{match['sample_id']}: components for modalities not queried: {sorted(extra)}")
+        if "metrics" in match and not wants_metrics:
+            raise InvariantViolation(f"{match['sample_id']}: full metrics sent without include: ['metrics']")
+        check_precedent_headline(match)
+
+
+def check_blend(blend: dict[str, Any]) -> None:
+    """RFC-0004: a blend is made of precedents and its weights sum to 1."""
+    if blend["provenance"]["source"] != "precedent":
+        raise InvariantViolation("BlendResult provenance must be 'precedent'")
+    check_provenance_weights(blend)
+
+
+def check_layer_datasets(sample: dict[str, Any]) -> None:
+    """RFC-0005: the layer manifest only cites datasets recorded on the sample."""
+    layers = sample.get("layers")
+    if layers is None:
+        return
+    known = {d["id"] for d in sample["datasets"]}
+    unknown = [i for i in layers.get("dataset_ids", []) if i not in known]
+    if unknown:
+        raise InvariantViolation(f"layers.dataset_ids not in datasets: {unknown}")
+
+
+def check_violation_sources(variant: dict[str, Any], site: dict[str, Any] | None = None) -> None:
+    """RFC-0006: a code violation cites its clause, from the site's own code pack."""
+    pack = ((site or {}).get("code_pack") or {}).get("id")
+    for i, v in enumerate(variant["constraint_report"]["violations"]):
+        if v.get("source") == "code" and "code_ref" not in v:
+            raise InvariantViolation(f"violations/{i}: source 'code' without code_ref")
+        if pack is not None and "code_ref" in v and v["code_ref"]["pack"] != pack:
+            raise InvariantViolation(f"violations/{i}: code_ref pack {v['code_ref']['pack']!r} is not the site's {pack!r}")
+
+
 def check_all(variant: dict[str, Any], site: dict[str, Any], intent: dict[str, Any]) -> None:
     check_provenance_weights(intent)
     check_provenance_weights(variant)
     check_content_hash(variant)
     check_variant_geometry(variant, site)
+    check_violation_sources(variant, site)
+    check_intent_brief_reading(intent)

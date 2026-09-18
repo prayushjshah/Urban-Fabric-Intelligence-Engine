@@ -33,6 +33,9 @@ TOP_LEVEL = [
     "CitySample", "Analysis", "MetricValue", "FormVector", "FeelVector", "FabricFingerprint", "SiteContext",
     "HardConstraint", "UserLimits", "DesignIntent", "Conflict", "Lock", "DesignVariant", "GuidelineRule",
     "ExportBundle", "Problem", "Envelope", "Provenance", "DatasetRecord", "VersionStamp",
+    # UPS 1.3.0 (RFC-0003..0008)
+    "Brief", "BriefSignals", "BriefReading", "PrecedentMatch", "PrecedentSearchResult", "BlendResult",
+    "HeadlineMetric", "FeelScores", "CodeRef", "LayerManifest", "DesignOption",
 ]
 
 

@@ -2,12 +2,12 @@
 
 | Field | Value |
 |---|---|
-| Status | Draft (awaiting owner review) |
+| Status | Accepted (2026-09-18, owner) |
 | Author(s) | Pingala engineering (for @Prayush) |
 | Schema owner reviewer | @Prayush |
 | Created | 2026-09-17 |
-| Target UPS version | 1.3.0 (MINOR) |
-| Implementation PR | none yet (kernel side is in place behind `KernelOptions`, see below) |
+| Target UPS version | 1.3.0 (MINOR; one bump for RFC-0003..0008) |
+| Implementation PR | Phase 1 (schema, UPS 1.3.0): `packages/schema` (JSON Schema, bindings, fixtures, invariants). Phase 2: producers and consumers (see section 2a) |
 
 ## 1. Motivation
 
@@ -70,6 +70,23 @@ represents a podium with fields that already exist (see section 2.3, "today").
 (Constitution IV). Until then only the defaults are used by the generator service, so the kernel
 version alone pins behaviour.
 
+## 2a. As implemented in UPS 1.3.0 (approved as written)
+
+- `DesignIntent.massing.plot_amalgamation` / `.podium`: `ParamEnum` whose `value` is the new common
+  enum `AutoOff` (`auto | off`), appended after `building_depth` (proto fields 10, 11).
+- `DesignVariant.buildings[]`: `base_m` (≥ 0, default 0) and `structure` (`building | podium`, default
+  `building`) appended (proto fields 11, 12). The building item has an `if/then`: `structure: podium`
+  ⇒ `use: parking`.
+- `DesignVariant.metrics.fsi_exempt_area_m2` (≥ 0) appended (proto field 7).
+- `VersionStamp.kernel_options`: the new common definition `KernelOptions {amalgamate?, podium?}`
+  (proto field 9 of `VersionStamp`).
+- Fixtures: `DesignIntent/valid/typology-off-and-code-conflict.json`,
+  `DesignVariant/valid/tower-on-podium.json` (tower `height_m` includes its 3.2 m base; the podium
+  footprint is the ring around the tower, so footprints never overlap; `fsi_exempt_area_m2`,
+  `kernel_options`); invalid `DesignIntent/invalid/{plot-amalgamation-always,kernel-options-unknown}.json`,
+  `DesignVariant/invalid/{negative-base-m,structure-tower,podium-not-parking,negative-fsi-exempt-area}.json`.
+  `factories.podium_variant()` builds the pair (the default `design_variant` is unchanged).
+
 ## 3. Semver impact
 
 - [ ] **PATCH**
@@ -128,12 +145,13 @@ plot it stands on and cites the clause.
 
 ## 8. Approval
 
-- [ ] Schema owner approval
-- [ ] Owners of every affected consumer acknowledged
-- [ ] Product owner approval (@Prayush) for MAJOR changes
-- [ ] Golden-site suite and all contract tests green on the implementation PR
+- [x] Schema owner approval (2026-09-18: approved as written)
+- [ ] Owners of every affected consumer acknowledged (phase 2)
+- [x] Product owner approval (@Prayush): not required for MINOR, given anyway
+- [ ] Golden-site suite and all contract tests green on the implementation PR (phase 1 schema: all
+  suites green; phase 2 consumers pending)
 
 | Role | Name | Decision | Date |
 |---|---|---|---|
-| Schema owner | | | |
-| Product owner | | | |
+| Schema owner | @Prayush | Accepted (approved as written), shipped in UPS 1.3.0 | 2026-09-18 |
+| Product owner | @Prayush | Accepted | 2026-09-18 |

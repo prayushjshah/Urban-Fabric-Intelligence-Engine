@@ -2,12 +2,12 @@
 
 | Field | Value |
 |---|---|
-| Status | Draft (awaiting owner review) |
+| Status | Accepted (2026-09-18, owner) |
 | Author(s) | Pingala engineering (for @Prayush) |
 | Schema owner reviewer | @Prayush |
 | Created | 2026-09-17 |
-| Target UPS version | 1.3.0 (MINOR) |
-| Implementation PR | none yet |
+| Target UPS version | 1.3.0 (MINOR; one bump for RFC-0003..0008) |
+| Implementation PR | Phase 1 (schema, UPS 1.3.0): `packages/schema` (JSON Schema, bindings, fixtures, invariants). Phase 2: producers and consumers (see section 2a) |
 
 ## 1. Motivation
 
@@ -75,6 +75,28 @@ This is the same shape as `Provenance.code_ref`, which stays inline (see §8 Q3)
   `allOf` removes properties from the generated TS type): `source == "code"` ⇒ `code_ref` present.
   If `code_ref` is present, `code_ref.pack` must equal `SiteContext.code_pack.id`.
 
+## 2a. As implemented in UPS 1.3.0 (owner decisions applied)
+
+Source of truth: `common.schema.json`, `design-variant.schema.json`, `design-intent.schema.json`,
+`site-context.schema.json`. Differences from section 2:
+
+- New common definitions (named, so bindings get stable names): `CodeRef {pack, clause, rule_id?}`,
+  `RuleId` (pattern `^[a-z]+\.[0-9a-z_.()-]+$`; all 83 rule ids in `libs/codepacks/rules` match),
+  `ConstraintKind`, `ConstraintUnit`, `ConstraintSource` (`code | user | site`),
+  `ViolationOutcome` (`above_max | below_min | no_matching_case`), `ReviewStatus`
+  (`extracted | needs_expert_review | verified`).
+- **Violation item** appends `kind`, `outcome`, `unit`, `source`, `code_ref` and **`review_status`**
+  (decision 4): proto fields 6–11 of `DesignVariantConstraintReportViolations`, after `element_ids`.
+- **`DesignIntent.Conflict`** appends `rule_kind` (`ConstraintKind`) and `code_ref` (`CodeRef`)
+  (decision 1): proto fields 8 and 9.
+- **Real ids for design-dependent rules and the envelope cap** (decision 2): `HardConstraint`
+  appends `depends_on_design` (bool, default false: the rule is resolved per building once the design
+  exists, `value` is the base-case limit and the violation reports the resolved one) and
+  `review_status`. `Provenance.code_ref` appends an optional `rule_id` (same shape as `CodeRef`), so
+  the kernel can copy clause, rule id and review status from the `HardConstraint` that won.
+- Invariant `check_violation_sources(variant, site?)`: `source == "code"` ⇒ `code_ref`; `code_ref.pack`
+  equals the site's pack. Added to `check_all`.
+
 ## 3. Semver impact
 
 - [x] **MINOR**: optional properties and one new definition. 1.2.0 → 1.3.0.
@@ -100,6 +122,12 @@ This is the same shape as `Provenance.code_ref`, which stays inline (see §8 Q3)
   `user-limit-violation.json` (`fsi_max`, `source: user`) and `no-matching-case.json`.
 - Invalid fixtures: an unknown `kind`, an unknown `outcome`, `code_ref` without `clause`, a bad
   `rule_id` pattern, and `source: code` without `code_ref` (invariant test).
+- As built, also: `DesignVariant/invalid/unknown-review-status.json`,
+  `DesignIntent/valid/typology-off-and-code-conflict.json`,
+  `DesignIntent/invalid/{conflict-unknown-rule-kind,conflict-code-ref-without-clause}.json`,
+  `SiteContext/valid/design-dependent-rules.json`,
+  `SiteContext/invalid/{unknown-review-status,depends-on-design-not-boolean}.json`; invariant tests for
+  a missing `code_ref` and a `code_ref` from another pack.
 - Existing `DesignVariant` fixtures (`seed-1/7/42`, `failed-without-violations`,
   `passed-with-violations`) stay as they are.
 - **Pydantic / TypeScript**: optional fields plus a new `CodeRef` class/interface.
@@ -129,20 +157,28 @@ controls appear in the default view.
    `user_ref.user_id`, which the kernel doesn't have, and `precedent`/`default` never apply here.
 3. **Add a `"unmatched"` value to `kind`.** That mixes "what rule" with "how it failed".
 
-## 8. Open questions for the owner
+## 8. Open questions: owner decisions (2026-09-18)
 
 1. Should the same fields (`kind`, `code_ref`) be added to `DesignIntent.Conflict` for
    brief-vs-code conflicts, in this RFC or a separate one?
+   **Decision: yes, in this RFC.** Implemented as `Conflict.rule_kind` and `Conflict.code_ref`
+   (`Conflict.kind` already exists with another meaning, so the rule kind is `rule_kind`).
 2. Should `constraint_id` for the envelope height cap and for design-dependent rules become real
    `HardConstraint` ids (a site-service change), rather than just labelling them `source: site`?
+   **Decision: yes.** The schema allows it (`HardConstraint.depends_on_design`, `review_status`,
+   `Provenance.code_ref.rule_id`); the site service emits them in phase 2.
 3. Should `Provenance.code_ref` switch to `$ref: CodeRef` in the 2.0 cleanup? That would rename a
    generated class.
+   **Decision: yes, in 2.0** ([cleanup list](ups-2.0-cleanup.md)). 1.3.0 gives the inline object
+   the same optional `rule_id`, so the switch will be a pure rename.
 4. Should violations also carry the rule's `review.status` (all 80 DCPR rules are
    `needs_expert_review`), so the web can say "rule not yet verified by a planner"?
+   **Decision: yes.** `violations[].review_status` (`ReviewStatus`: `extracted |
+   needs_expert_review | verified`, the codepack's own values).
 
 ## 9. Approval
 
 | Role | Name | Decision | Date |
 |---|---|---|---|
-| Schema owner | @Prayush | pending | |
-| Product owner | @Prayush | pending | |
+| Schema owner | @Prayush | Accepted with the decisions in section 8 | 2026-09-18 |
+| Product owner | @Prayush | Accepted | 2026-09-18 |

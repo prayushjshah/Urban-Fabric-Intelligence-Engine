@@ -31,20 +31,8 @@ METHODS = ("get", "post", "put", "patch", "delete")
 
 #: ``ups:`` names used by the spec that UPS v1 does not define. The gateway returns the shape
 #: below; remove an entry once the schema package adds the object (the test then fails loudly).
-MISSING_UPS: dict[str, dict[str, Any]] = {
-    "Brief": {
-        "type": "object",
-        "required": ["id", "project_id", "text", "created_at"],
-        "properties": {
-            "id": {"type": "string", "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$"},
-            "project_id": {"type": "string"},
-            "text": {"type": "string", "minLength": 1},
-            "reference_sample_ids": {"type": "array", "items": {"type": "string"}},
-            "user_limits": ups_schema_ref("UserLimits"),
-            "created_at": {"type": "string", "format": "date-time"},
-        },
-    },
-}
+#: (``Brief`` left this list in UPS 1.3.0, RFC-0003: responses now validate against ``ups:Brief``.)
+MISSING_UPS: dict[str, dict[str, Any]] = {}
 
 
 def load_spec() -> dict[str, Any]:

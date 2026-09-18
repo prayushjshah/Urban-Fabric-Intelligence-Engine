@@ -30,6 +30,10 @@ Receivers MUST reject envelopes with an unsupported MAJOR version with a typed e
 | `design-intent.schema.json` | DesignIntent, Conflict, Lock | M5 | M7, M8 |
 | `design-variant.schema.json` | DesignVariant, GuidelineRule | M7 | M8, M2/M3 (re-analysis) |
 | `export-bundle.schema.json` | ExportBundle | M8 | clients |
+| `brief.schema.json` (1.3.0, RFC-0003) | Brief, BriefSignals, BriefReading | M8 (brief), M5 (reading) | M5, M8, `ml/intent` |
+| `precedent.schema.json` (1.3.0, RFC-0004) | PrecedentMatch, PrecedentSearchResult, BlendResult, HeadlineMetric | M4 | M5, M8 |
+
+Current version: **UPS 1.3.0** (RFC-0003…0008). Deferred breaking changes: `docs/rfcs/ups-2.0-cleanup.md`.
 
 Field-level definitions: see [data-model.md](../data-model.md).
 

@@ -1,0 +1,53 @@
+{
+  "subject_id": "7FH5TKXYWMWDXJFVDGSPQDWP5R",
+  "features": [
+    0.8639,
+    0.458,
+    0.6015,
+    0.9062,
+    0.7103,
+    0.9783,
+    0.0704,
+    0.2794,
+    0.2436,
+    0.297,
+    0.6333,
+    0.8344,
+    0.3071,
+    0.1773,
+    0.6651,
+    0.8899
+  ],
+  "feature_index_version": "0.1.0",
+  "estimated_mask": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+  ],
+  "version_stamp": {
+    "schema": "1.0.0",
+    "kernel": "0.1.0",
+    "analysis_catalogue": "0.1.0",
+    "perception_model": "mock",
+    "intent_model": "mock",
+    "codepack": "udcpr-2020.1",
+    "analysis_versions": {
+      "form.block.mean_area": "0.1.0",
+      "form.network.orientation_entropy": "0.2.0"
+    }
+  },
+  "origin": "analysed"
+}

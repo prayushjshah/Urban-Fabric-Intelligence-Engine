@@ -2,13 +2,13 @@
 
 | Field | Value |
 |---|---|
-| Status | Draft (awaiting owner review) |
+| Status | Accepted (2026-09-18, owner) |
 | Author(s) | Pingala engineering (for @Prayush) |
 | Schema owner reviewer | @Prayush |
 | Created | 2026-09-17 |
-| Target UPS version | 1.3.0 (MINOR) |
+| Target UPS version | 1.3.0 (MINOR; one bump for RFC-0003..0008) |
 | Depends on | RFC-0005 (`VectorOrigin`) |
-| Implementation PR | none yet |
+| Implementation PR | Phase 1 (schema, UPS 1.3.0): `packages/schema` (JSON Schema, bindings, fixtures, invariants). Phase 2: producers and consumers (see section 2a) |
 
 ## 1. Motivation
 
@@ -133,6 +133,45 @@ This has the same eight required `UnitScore` keys as `FeelVector.scores` (enclos
 
 `OBJECT_SCHEMAS` and `TOP_LEVEL` get `PrecedentMatch`, `BlendResult`, `HeadlineMetric` and `FeelScores`.
 They are **not** added to `ObjectType`, because these results are not stored or enveloped (§8 Q2).
+*(Superseded by decision 2: see 2a.)*
+
+## 2a. As implemented in UPS 1.3.0 (owner decisions applied)
+
+Source of truth: `packages/schema/jsonschema/precedent.schema.json` (definitions only) and
+`common.schema.json`. Differences from section 2:
+
+- **Compact headline on every match, full metrics on request** (decision 1).
+  `PrecedentMatch.headline_metrics` is replaced by:
+  - `headline` (**required**) `PrecedentHeadline {metrics: HeadlineMetric[≤ 4], analysis_versions:
+    AnalysisVersions, indexed_at?}`. It is precomputed and stored in the search index at
+    library-index time. `analysis_versions` records which version of each analysis produced the
+    values, so the index rebuilds a headline whenever the registry version of any of them differs.
+    Invariant `check_precedent_headline`: every `metrics[].analysis_id` is a key of `analysis_versions`.
+  - `metrics` (optional) `MetricValue[]` (the existing `analysis.schema.json` object, with
+    `analysis_version`, `estimated`, `confidence`): the full metric set, sent only when the request
+    asks for `include: ["metrics"]`.
+- **Search and blend results can be stored/enveloped** (decision 2). `ObjectType` gains
+  `PrecedentSearchResult` and `BlendResult` (and `Brief` from RFC-0003). Because an envelope payload
+  is an object, a search answer is wrapped in `PrecedentSearchResult {modalities[], include?[],
+  matches: PrecedentMatch[≤ 100], searched_at?}`. It carries no brief text (a `query` field is
+  rejected), so storing it never stores client words. Invariant `check_search_result`: `components`
+  only for queried `modalities`; `metrics` only when `include` has `"metrics"`.
+- Sub-objects are named definitions (`MatchComponents`, `MatchVectorOrigins`, `BlendForm`,
+  `BlendFeel`, `BlendVectorOrigins`, `SearchModality`) so bindings get stable names.
+- `FeelScores` (common) and `HeadlineMetric` (precedent) are new definitions. They duplicate
+  `FeelVector.scores` and the `FabricFingerprint.headline_metrics` item; switching those to `$ref`
+  is on the [UPS 2.0 cleanup list](ups-2.0-cleanup.md) (decision 3). `PrecedentMatch.region` stays
+  a plain string for the same reason.
+- `VectorOrigin` comes from RFC-0005, shipped in the same 1.3.0 (decision 4).
+- Invariant `check_blend`: `provenance.source == "precedent"` and weights sum to 1 ± 0.001. The
+  "synthetic-seed input never dropped" rule needs the inputs, so it is tested in the knowledge
+  service (phase 2), not in UPS.
+- Registration: `OBJECT_SCHEMAS`/`TOP_LEVEL` get `PrecedentMatch`, `PrecedentSearchResult`,
+  `BlendResult`, `HeadlineMetric`, `FeelScores`.
+- Generated Python class names: because `HeadlineMetric` and `CodeRef` are now explicit definitions,
+  datamodel-code-generator renamed the *inline* Python classes `FabricFingerprint.headline_metrics`
+  item → `HeadlineMetric1` and `Provenance.code_ref` → `CodeRef1` (same fields). No code imports
+  `pingala_schema.models`; TypeScript and Protobuf names are unchanged.
 
 ## 3. Semver impact
 
@@ -154,10 +193,15 @@ They are **not** added to `ObjectType`, because these results are not stored or 
 
 ## 5. Fixtures and generated bindings
 
-- Valid fixtures: a text-only match, a match with `components` for all three modalities plus
-  `headline_metrics`, and a blend of a synthetic and an analysed sample.
-- Invalid fixtures: similarity above 1, feel scores missing a key, a blend without `provenance`,
-  a `vector_origins` value that isn't in the enum, and weights that don't sum to 1 (invariant).
+- As built: `PrecedentMatch/valid/{text-only,all-modalities-with-metrics,analysed-feel}.json`,
+  `PrecedentSearchResult/valid/{text,all-modalities-with-metrics,no-matches}.json`,
+  `BlendResult/valid/{two-samples,three-samples,analysed-only}.json`.
+- Invalid: `PrecedentMatch/invalid/{similarity-over-1,missing-headline,headline-over-4-metrics,headline-without-analysis-versions,unknown-vector-origin,unknown-component}.json`,
+  `PrecedentSearchResult/invalid/{no-modalities,unknown-modality,invalid-match,unknown-include,carries-brief-text}.json`,
+  `BlendResult/invalid/{feel-missing-key,no-provenance,unknown-origin,empty-features,invented-subject-id}.json`.
+  Invariant tests: weights not summing to 1, non-precedent provenance, components for a modality
+  not queried, metrics sent without `include`, headline metric without an analysis version.
+  Envelope round-trip test for `PrecedentSearchResult`, `BlendResult` and `Brief`.
 - **Pydantic / TypeScript**: new classes and interfaces.
 - **Protobuf**: new messages. `components` and `vector_origins` become typed sub-messages, not
   `Struct`, because they declare their properties. This is the main reason `headline_metrics` is a
@@ -184,19 +228,27 @@ UX: a match whose feel is `synthetic-seed` could show a quiet "feel estimated" n
 3. **Extract `HeadlineMetric` from `FabricFingerprint.headline_metrics` now.** That would rename the
    generated inline class (a binding break for Python and TS callers), so it is deferred.
 
-## 8. Open questions for the owner
+## 8. Open questions: owner decisions (2026-09-18)
 
 1. Should `headline_metrics` be part of every match? It costs a record lookup per result
    (p95 < 150 ms target), so it could be an opt-in `include` flag instead.
+   **Decision (lead's design):** every match ALWAYS carries a compact `headline` (≤ 4 precomputed
+   values, stored in the search index at library-index time, keyed by analysis version so it is
+   rebuilt when analyses change), so there is no per-result lookup. The full metric set comes only
+   on request (`include: ["metrics"]`).
 2. Should search and blend results ever be enveloped or stored (for example, to replay how
    precedents were picked)? If so, add them to `ObjectType`.
+   **Decision: yes.** `PrecedentSearchResult` and `BlendResult` are in `ObjectType`.
 3. Should the duplicated definitions (`FeelScores`, `HeadlineMetric`, region enum) be unified in
    the 2.0 cleanup, with `FeelVector.scores` and `FabricFingerprint.headline_metrics` switched to `$ref`?
+   **Decision: yes, but it is breaking**, so it goes on the
+   [UPS 2.0 cleanup list](ups-2.0-cleanup.md), not into 1.3.0.
 4. Should RFC-0004 and RFC-0005 ship together as one 1.3.0, given that `VectorOrigin` is defined in 0005?
+   **Decision: yes**, together (with 0003, 0006, 0007 and 0008) in one MINOR bump, 1.3.0.
 
 ## 9. Approval
 
 | Role | Name | Decision | Date |
 |---|---|---|---|
-| Schema owner | @Prayush | pending | |
-| Product owner | @Prayush | pending | |
+| Schema owner | @Prayush | Accepted with the decisions in section 8 | 2026-09-18 |
+| Product owner | @Prayush | Accepted | 2026-09-18 |

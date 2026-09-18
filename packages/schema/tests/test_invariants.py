@@ -134,6 +134,153 @@ def test_full_fixture_chain_passes_all_invariants() -> None:
     inv.check_all(f.design_variant(), f.site_context(), f.design_intent())
 
 
+# --------------------------------------------------------------------------------- UPS 1.3.0
+
+
+def test_rfc0003_intent_reading_matches_brief_and_model() -> None:
+    intent = f.intent_with_brief_reading()
+    assert not list(iter_errors("DesignIntent", intent))
+    inv.check_intent_brief_reading(intent)
+    inv.check_intent_brief_reading(f.design_intent())  # no reading: nothing to check
+    other = copy.deepcopy(intent)
+    other["version_stamp"]["intent_model"] = f.RULES_READER
+    with pytest.raises(inv.InvariantViolation, match="differs from intent_model"):
+        inv.check_intent_brief_reading(other)
+    other = copy.deepcopy(intent)
+    other["brief_reading"]["brief_id"] = f.fid("brief:elsewhere")
+    with pytest.raises(inv.InvariantViolation, match="another brief"):
+        inv.check_intent_brief_reading(other)
+
+
+def test_rfc0003_restricted_brief_keeps_no_free_text() -> None:
+    restricted = f.brief("GS-03", "restricted")
+    assert "notes" not in restricted["reading"]["signals"]
+    inv.check_brief(restricted)
+    inv.check_brief(f.brief())
+    leaked = copy.deepcopy(restricted)
+    leaked["reading"]["signals"]["notes"] = ["The client wants to keep the old mill."]
+    assert list(iter_errors("Brief", leaked)), "schema rejects notes on a restricted reading"
+    with pytest.raises(inv.InvariantViolation, match="free-text"):
+        inv.check_brief(leaked)
+    mismatch = copy.deepcopy(restricted)
+    mismatch["reading"]["confidentiality"] = "standard"
+    with pytest.raises(inv.InvariantViolation, match="restricted but its reading"):
+        inv.check_brief(mismatch)
+
+
+def test_rfc0003_brief_signals_use_omission_not_null() -> None:
+    signals = f.brief_signals()
+    assert not list(iter_errors("BriefSignals", signals))
+    assert not list(iter_errors("BriefSignals", {}))  # the brief said nothing
+    assert list(iter_errors("BriefSignals", {**signals, "car_access": None}))
+    assert not list(iter_errors("BriefSignals", {**signals, "style_keywords": ["brutalist-ish"]})), "free text"
+
+
+def test_rfc0004_search_result_rules() -> None:
+    result = f.precedent_search_result(("text", "feel"))
+    inv.check_search_result(result)
+    stray = copy.deepcopy(result)
+    stray["matches"][0]["components"]["form"] = 0.5
+    with pytest.raises(inv.InvariantViolation, match="not queried"):
+        inv.check_search_result(stray)
+    unasked = copy.deepcopy(result)
+    unasked["matches"][0]["metrics"] = [f.metric_value()]
+    with pytest.raises(inv.InvariantViolation, match="include"):
+        inv.check_search_result(unasked)
+    inv.check_search_result(f.precedent_search_result(("text",), include_metrics=True))
+    orphan = f.precedent_match()
+    orphan["headline"]["analysis_versions"].pop("form.height.mean")
+    with pytest.raises(inv.InvariantViolation, match="analysis version"):
+        inv.check_precedent_headline(orphan)
+
+
+def test_rfc0004_blend_weights_and_source() -> None:
+    blend = f.blend_result()
+    inv.check_blend(blend)
+    heavy = f.blend_result({"sample:siena": 0.7, "sample:pune-kasba": 0.7})
+    assert not list(iter_errors("BlendResult", heavy)), "JSON Schema cannot sum weights"
+    with pytest.raises(inv.InvariantViolation, match="sum to"):
+        inv.check_blend(heavy)
+    blend["provenance"] = f.prov_default()
+    with pytest.raises(inv.InvariantViolation, match="precedent"):
+        inv.check_blend(blend)
+
+
+def test_rfc0004_search_and_blend_results_can_be_enveloped() -> None:
+    from pingala_schema import make_envelope
+    from pingala_schema.envelope import open_envelope
+
+    for obj_type, payload in (("PrecedentSearchResult", f.precedent_search_result()),
+                              ("BlendResult", f.blend_result()), ("Brief", f.brief())):
+        env = make_envelope(obj_type, payload)
+        assert env["schema_version"] == "1.3.0"
+        assert open_envelope(env, obj_type) == payload
+
+
+def test_rfc0005_layer_manifest_cites_known_datasets() -> None:
+    sample = f.city_sample_with_layers()
+    inv.check_layer_datasets(sample)
+    inv.check_layer_datasets(f.city_sample())
+    sample["layers"]["dataset_ids"].append(f.fid("dataset:elsewhere"))
+    assert not list(iter_errors("CitySample", sample))
+    with pytest.raises(inv.InvariantViolation, match="not in datasets"):
+        inv.check_layer_datasets(sample)
+
+
+@pytest.mark.parametrize("uri", [
+    "file:///C:/Users/someone/ULM_P1/data/raw/osm/x.json", "C:/Users/someone/x.json", "/home/someone/x.json",
+    "store:///C:/Users/someone/x.json", "store://C:/Users/someone/x.json", "https://example.org/x.json", "",
+])
+def test_rfc0005_storage_uri_rejects_local_paths(uri: str) -> None:
+    record = f.dataset_record("siena")
+    record["storage_uri"] = uri
+    assert list(iter_errors("DatasetRecord", record))
+
+
+@pytest.mark.parametrize("uri", [
+    "s3://pingala/raw/siena/streets.parquet", "store://raw/osm/siena/streets.json", "seed://library/siena/osm/streets",
+])
+def test_rfc0005_storage_uri_accepts_object_store(uri: str) -> None:
+    record = f.dataset_record("siena")
+    record["storage_uri"] = uri
+    assert not list(iter_errors("DatasetRecord", record))
+
+
+def test_rfc0005_synthetic_feel_confidence_is_not_a_schema_rule() -> None:
+    """Owner decision: the 0.3 cap is enforced by the knowledge service, not by UPS."""
+    feel = f.synthetic_feel_vector()
+    feel["confidence"] = 0.9
+    assert not list(iter_errors("FeelVector", feel))
+
+
+def test_rfc0006_code_violation_cites_clause_from_site_pack() -> None:
+    site = f.site_with_design_rules()
+    variant = f.failed_variant([f.violation()])
+    ids = {hc["id"] for hc in site["hard_constraints"]}
+    assert variant["constraint_report"]["violations"][0]["constraint_id"] in ids, "a real HardConstraint id"
+    inv.check_violation_sources(variant, site)
+    no_ref = copy.deepcopy(variant)
+    del no_ref["constraint_report"]["violations"][0]["code_ref"]
+    assert not list(iter_errors("DesignVariant", no_ref))
+    with pytest.raises(inv.InvariantViolation, match="without code_ref"):
+        inv.check_violation_sources(no_ref)
+    other_pack = copy.deepcopy(variant)
+    other_pack["constraint_report"]["violations"][0]["code_ref"]["pack"] = "dcpr"
+    with pytest.raises(inv.InvariantViolation, match="not the site's"):
+        inv.check_violation_sources(other_pack, site)
+    inv.check_violation_sources(f.failed_variant([{**f.violation("fsi_max", "user")}]), site)
+
+
+def test_rfc0007_podium_pair_is_valid_geometry() -> None:
+    variant = f.podium_variant()
+    assert not list(iter_errors("DesignVariant", variant))
+    inv.check_content_hash(variant)
+    inv.check_variant_geometry(variant, f.site_context())
+    tower, podium = variant["buildings"][0], variant["buildings"][-1]
+    assert podium["structure"] == "podium" and podium["use"] == "parking"
+    assert tower["height_m"] == pytest.approx(tower["floors"] * 3.2 + tower["base_m"])
+
+
 def test_factory_variant_compliance_is_honest() -> None:
     """Regression: the fixture variant once reported passed=True above the site's FSI limit."""
     site = f.site_context()

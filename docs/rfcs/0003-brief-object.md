@@ -2,12 +2,12 @@
 
 | Field | Value |
 |---|---|
-| Status | Draft (awaiting owner review) |
+| Status | Accepted (2026-09-18, owner) |
 | Author(s) | Pingala engineering (for @Prayush) |
 | Schema owner reviewer | @Prayush |
 | Created | 2026-09-17 |
-| Target UPS version | 1.3.0 (MINOR) |
-| Implementation PR | none yet |
+| Target UPS version | 1.3.0 (MINOR; one bump for RFC-0003..0008) |
+| Implementation PR | Phase 1 (schema, UPS 1.3.0): `packages/schema` (JSON Schema, bindings, fixtures, invariants). Phase 2: producers and consumers (see section 2a) |
 
 ## 1. Motivation
 
@@ -137,6 +137,44 @@ present, `brief_reading.reader == version_stamp.intent_model` and `brief_reading
 - `pingala_schema/validate.py` `OBJECT_SCHEMAS`: `Brief`, `BriefSignals`, `BriefReading`.
 - `scripts/generate.py` `TOP_LEVEL`: `Brief`, `BriefSignals`, `BriefReading`.
 
+## 2a. As implemented in UPS 1.3.0 (owner decisions applied)
+
+Source of truth: `packages/schema/jsonschema/brief.schema.json` and `design-intent.schema.json`.
+Differences from section 2:
+
+- **Reading on both objects** (decision 1): `Brief.reading` (the latest reading of the text) and
+  `DesignIntent.brief_reading` (snapshot of the reading the intent was built from, appended last:
+  proto field 26). Invariants: `check_brief` (`reading.brief_id == id`, same confidentiality) and
+  `check_intent_brief_reading` (`reader == version_stamp.intent_model`, same `brief_id`).
+- **`style_keywords` stays free text** (decision 2): `string[]`, no vocabulary.
+- **`Brief.reference_images[]` reserved** (decision 3): optional, default `[]`, items
+  `ReferenceImage {uri (StorageUri, RFC-0005), caption?, licence?}`. Documented as "reserved; not
+  produced yet".
+- **Confidentiality** (decision 4): `Confidentiality` enum `standard | restricted` (default
+  `standard`) on `Brief.confidentiality` and `BriefReading.confidentiality`. `BriefReading` has a
+  root `if/then`: a `restricted` reading must not contain `signals.notes`. See 2b.
+- Enum fields of `BriefSignals` are named definitions (`CarAccess`, `SignalLevel`, `SignalUse`,
+  `SignalAttractor`), so the generated bindings get stable names instead of shifting numbered ones.
+- `BriefReading.filled_by_rules[]` items match `^[a-z_]+$` (BriefSignals field names).
+- `ObjectType` gains `Brief`; `OBJECT_SCHEMAS`/`TOP_LEVEL` gain `Brief`, `BriefSignals`, `BriefReading`.
+- `EditReading` is **not** defined (decision 5).
+
+### 2b. Retention policy for restricted briefs (constitution VIII)
+
+A project or brief whose client agreement restricts retention is marked
+`confidentiality: "restricted"`. For such a brief:
+
+1. The reading is still stored (on the brief and as the intent snapshot), because the designer's
+   review and the provenance chain need it.
+2. Free-text fields are omitted from the stored reading: `signals.notes` today, and any future
+   field that quotes or paraphrases the brief (quoted phrases). The schema rejects `notes` on a
+   restricted reading; new free-text fields must be added to the same rule when they are defined.
+3. Restricted readings are never used for training or evaluation (`ml/intent` dataset builders and
+   evaluators must filter on `confidentiality`).
+4. Readings are deleted with the project (gateway cascade; no copy outside the project store).
+5. The data boundary is unchanged for both levels: only `Brief.text` (and edit text) is ever sent
+   to the Gemini reader.
+
 ## 3. Semver impact
 
 - [x] **MINOR**: a new object, a new optional `DesignIntent` property and a new `ObjectType` enum
@@ -157,10 +195,13 @@ present, `brief_reading.reader == version_stamp.intent_model` and `brief_reading
 
 ## 5. Fixtures and generated bindings
 
-- Valid fixtures: `Brief/valid/{minimal,with-limits,with-reference-samples}.json`; plus
-  `DesignIntent/valid/with-brief-reading.json` in both forms (`gemini+rules` and `rules`-only).
-- Invalid fixtures: empty text, `null` signal value, unknown `car_access`, a bad `reader` string,
-  `storeys_max: 0`, and a `brief_reading.reader` that differs from `intent_model` (invariant test).
+- As built: `Brief/valid/{with-reading,minimal,restricted,reserved-reference-image}.json`;
+  `BriefReading/valid/{gemini-and-rules,rules-only,restricted}.json`;
+  `DesignIntent/valid/with-brief-reading-{gemini,rules-only}.json`.
+- Invalid: `Brief/invalid/{empty-text,bad-language,unknown-confidentiality,reference-image-local-path,null-signal-value,restricted-reading-with-notes}.json`;
+  `BriefReading/invalid/{bad-reader,storeys-zero,unknown-car-access,null-signal-value,restricted-with-notes,missing-signals}.json`;
+  `DesignIntent/invalid/brief-reading-bad-reader.json`. Invariant tests (`test_invariants.py`): reader
+  differs from `intent_model`, reading of another brief, restricted brief with a standard reading.
 - **Pydantic**: new `Brief`, `BriefSignals`, `BriefReading` classes, plus an optional
   `DesignIntent.brief_reading`.
 - **TypeScript**: new interfaces. `apps/web/src/api/types.ts` `Brief` can re-export the generated one.
@@ -190,20 +231,31 @@ UX: nothing new is shown by default. A later "What Pingala understood" view is o
 3. **Use `null` for "not said".** This matches Pydantic today, but the Protobuf generator does not
    support type unions, and it gives two ways to say the same thing.
 
-## 8. Open questions for the owner
+## 8. Open questions: owner decisions (2026-09-18)
 
 1. Where should the reading be stored: on `DesignIntent` (proposed), on `Brief`, or both?
+   **Decision: both** (`Brief.reading` and `DesignIntent.brief_reading`). This supersedes
+   alternative 2 in section 7: the brief keeps its latest reading, the intent keeps the snapshot it
+   was built from.
 2. Should `style_keywords` be a closed vocabulary (`STYLE_WORDS` in `signals.py`) or stay free
    text, given that Gemini can return words the rule reader doesn't know?
+   **Decision: free text.**
 3. Should `reference_images[]` (listed in data-model.md, not built yet) be reserved now or left
    for its own RFC?
+   **Decision: reserve now**: optional, empty by default, items `{uri, caption?, licence?}`,
+   documented as "reserved; not produced yet".
 4. Should readings be stored at all for client briefs with a restrictive agreement, or only for
    internal and demo projects? This is a retention question under VIII.
+   **Decision (lead's recommendation; the owner may revise):** a per-brief/project flag
+   `confidentiality: "standard" | "restricted"` (default `standard`). Restricted: the reading is
+   still stored, but free-text fields (notes, quoted phrases) are omitted, it is never used for
+   training or evaluation, and it is deleted with the project (section 2b).
 5. Should edit readings (chat edits, US3) reuse `BriefReading`, or get their own `EditReading` later?
+   **Decision: their own `EditReading`, in a later RFC.** Not defined in 1.3.0 (future work).
 
 ## 9. Approval
 
 | Role | Name | Decision | Date |
 |---|---|---|---|
-| Schema owner | @Prayush | pending | |
-| Product owner | @Prayush | pending | |
+| Schema owner | @Prayush | Accepted with the decisions in section 8 | 2026-09-18 |
+| Product owner | @Prayush | Accepted | 2026-09-18 |

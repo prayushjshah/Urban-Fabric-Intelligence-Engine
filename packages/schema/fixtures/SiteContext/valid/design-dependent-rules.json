@@ -1,0 +1,239 @@
+{
+  "id": "6Y9BVYJ8J10Y2A7X91B6XN9RHN",
+  "project_id": "1AFPPM38182SX2RS76QGAGZDPD",
+  "source_file": {
+    "format": "dxf",
+    "uri": "s3://pingala/uploads/GS-05/boundary.dxf",
+    "checksum": "sha256:1d16c8fd42734b9839350af4da57ec3a64a40a70e9ca21560fba4252be9d8e1a"
+  },
+  "boundary": {
+    "type": "Polygon",
+    "coordinates": [
+      [
+        [
+          373000.0,
+          2046000.0
+        ],
+        [
+          373400.0,
+          2046000.0
+        ],
+        [
+          373400.0,
+          2046300.0
+        ],
+        [
+          373000.0,
+          2046300.0
+        ],
+        [
+          373000.0,
+          2046000.0
+        ]
+      ]
+    ]
+  },
+  "crs": "EPSG:32643",
+  "area_ha": 12.0,
+  "repairs": [
+    {
+      "type": "closed_ring",
+      "description": "Closed a 0.4 m gap at the north-east corner."
+    }
+  ],
+  "confirmed_by_user": true,
+  "context": {
+    "adjacent_roads": [
+      {
+        "geometry": {
+          "type": "LineString",
+          "coordinates": [
+            [
+              372950.0,
+              2045991.0
+            ],
+            [
+              373450.0,
+              2045991.0
+            ]
+          ]
+        },
+        "width_m": 18.0,
+        "width_estimated": false,
+        "class": "arterial",
+        "name": "Bajirao Road"
+      },
+      {
+        "geometry": {
+          "type": "LineString",
+          "coordinates": [
+            [
+              372994.0,
+              2046000.0
+            ],
+            [
+              372994.0,
+              2046300.0
+            ]
+          ]
+        },
+        "width_m": 12.0,
+        "width_estimated": true,
+        "class": "collector"
+      }
+    ],
+    "access_points": [
+      {
+        "type": "Point",
+        "coordinates": [
+          373200.0,
+          2046000.0
+        ]
+      },
+      {
+        "type": "Point",
+        "coordinates": [
+          373000.0,
+          2046150.0
+        ]
+      }
+    ],
+    "neighbours": [],
+    "trees": [],
+    "easements": []
+  },
+  "code_pack": {
+    "id": "udcpr",
+    "version": "2020.1",
+    "zone": "residential",
+    "inputs": {
+      "road_width_m": 18
+    }
+  },
+  "user_limits": {
+    "height_max_m": 45
+  },
+  "hard_constraints": [
+    {
+      "id": "6D9RJEXRN927W2ZEDHW1YX5SZ0",
+      "kind": "fsi_max",
+      "value": 2.5,
+      "unit": "ratio",
+      "applies_to": {
+        "scope": "site"
+      },
+      "provenance": {
+        "source": "code",
+        "code_ref": {
+          "pack": "udcpr",
+          "clause": "Table 6-G (road width 18–24 m)"
+        }
+      }
+    },
+    {
+      "id": "2C499XJ36VS7HZTJP5Y33ZRHTW",
+      "kind": "height_max",
+      "value": 45,
+      "unit": "m",
+      "applies_to": {
+        "scope": "site"
+      },
+      "provenance": {
+        "source": "user",
+        "user_ref": {
+          "user_id": "7GCZD241GGKYMG7QS5X4FNKHC1"
+        }
+      },
+      "strictest_of": [
+        "5J3F975H70TH261T98W5VN01H7"
+      ]
+    },
+    {
+      "id": "5E18Y51C9J44XNSHRATWX9TMY4",
+      "kind": "setback_front",
+      "value": 3.0,
+      "unit": "m",
+      "applies_to": {
+        "scope": "road_class",
+        "road_class": "arterial"
+      },
+      "provenance": {
+        "source": "code",
+        "code_ref": {
+          "pack": "udcpr",
+          "clause": "Reg. 6.4.1"
+        }
+      }
+    },
+    {
+      "id": "3H6N0W6M18KTB8F6G14HSAEDYZ",
+      "kind": "setback_side",
+      "value": 3.0,
+      "unit": "m",
+      "applies_to": {
+        "scope": "site"
+      },
+      "provenance": {
+        "source": "code",
+        "code_ref": {
+          "pack": "udcpr",
+          "clause": "Reg. 41 Table A",
+          "rule_id": "udcpr.41.table_a.side"
+        }
+      },
+      "depends_on_design": true,
+      "review_status": "needs_expert_review"
+    },
+    {
+      "id": "7D994ZADSMHQ1A0QRVVSQMZM7Z",
+      "kind": "height_max",
+      "value": 45,
+      "unit": "m",
+      "applies_to": {
+        "scope": "site"
+      },
+      "provenance": {
+        "source": "code",
+        "code_ref": {
+          "pack": "udcpr",
+          "clause": "Reg. 43 (buildable envelope)"
+        },
+        "note": "Height cap of the buildable envelope"
+      },
+      "review_status": "extracted"
+    }
+  ],
+  "buildable_envelope": {
+    "footprint": {
+      "type": "MultiPolygon",
+      "coordinates": [
+        [
+          [
+            [
+              373003.0,
+              2046003.0
+            ],
+            [
+              373397.0,
+              2046003.0
+            ],
+            [
+              373397.0,
+              2046297.0
+            ],
+            [
+              373003.0,
+              2046297.0
+            ],
+            [
+              373003.0,
+              2046003.0
+            ]
+          ]
+        ]
+      ]
+    },
+    "height_cap_m": 45
+  },
+  "status": "constrained"
+}

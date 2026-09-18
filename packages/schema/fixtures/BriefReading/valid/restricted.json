@@ -1,0 +1,28 @@
+{
+  "brief_id": "72CD3J269H74V6X24E7ZRG88Z8",
+  "signals": {
+    "style_keywords": [
+      "medieval",
+      "organic"
+    ],
+    "precedent_places": [],
+    "car_access": "full",
+    "through_traffic": true,
+    "density": "medium",
+    "modern_twist": true,
+    "uses": [
+      "residential",
+      "commercial"
+    ],
+    "attractors": [
+      "plaza"
+    ],
+    "language": "en"
+  },
+  "reader": "gemini:gemini-flash-latest+rules:brief-reader-v1",
+  "filled_by_rules": [
+    "attractors"
+  ],
+  "read_at": "2026-09-18T09:30:00Z",
+  "confidentiality": "restricted"
+}

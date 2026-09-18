@@ -26,6 +26,36 @@
         "heights_estimated_flagged": { "type": "boolean", "description": "True when all missing heights are modelled and flagged estimated" }
       }
     },
-    "status": { "type": "string", "enum": ["acquiring", "acquired", "analysing", "analysed", "indexed", "failed"] }
+    "status": { "type": "string", "enum": ["acquiring", "acquired", "analysing", "analysed", "indexed", "failed"] },
+    "layers": { "$ref": "#/$defs/LayerManifest" }
+  },
+  "$defs": {
+    "LayerManifest": {
+      "type": "object", "additionalProperties": false,
+      "required": ["format", "uri", "checksum", "crs"],
+      "description": "Manifest of the normalised layer bundle M1 hands to M2 (RFC-0005). The bundle itself becomes a UPS LayerBundle in RFC-0009.",
+      "properties": {
+        "format": { "type": "string", "pattern": "^pingala-layers/[0-9]+\\.[0-9]+$" },
+        "uri": { "$ref": "common.schema.json#/$defs/StorageUri" },
+        "checksum": { "type": "string", "pattern": "^sha256:[0-9a-f]{64}$" },
+        "crs": { "type": "string", "pattern": "^EPSG:\\d+$" },
+        "pipeline_version": { "$ref": "common.schema.json#/$defs/SemVer" },
+        "counts": { "$ref": "#/$defs/LayerCounts" },
+        "dataset_ids": {
+          "type": "array", "uniqueItems": true, "items": { "$ref": "common.schema.json#/$defs/Id" },
+          "description": "DatasetRecord ids (in CitySample.datasets) the bundle was built from"
+        }
+      }
+    },
+    "LayerCounts": {
+      "type": "object", "additionalProperties": false,
+      "properties": {
+        "streets_all": { "type": "integer", "minimum": 0 }, "streets_analysis": { "type": "integer", "minimum": 0 },
+        "buildings": { "type": "integer", "minimum": 0 }, "blocks": { "type": "integer", "minimum": 0 },
+        "blocks_interior": { "type": "integer", "minimum": 0 }, "open_space": { "type": "integer", "minimum": 0 },
+        "land_use": { "type": "integer", "minimum": 0 }, "trees": { "type": "integer", "minimum": 0 },
+        "pois": { "type": "integer", "minimum": 0 }, "repaired_geometries": { "type": "integer", "minimum": 0 }
+      }
+    }
   }
 }

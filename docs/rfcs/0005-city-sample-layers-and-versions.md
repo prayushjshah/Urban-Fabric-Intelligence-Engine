@@ -2,12 +2,12 @@
 
 | Field | Value |
 |---|---|
-| Status | Draft (awaiting owner review) |
+| Status | Accepted (2026-09-18, owner) |
 | Author(s) | Pingala engineering (for @Prayush) |
 | Schema owner reviewer | @Prayush |
 | Created | 2026-09-17 |
-| Target UPS version | 1.3.0 (MINOR) |
-| Implementation PR | none yet |
+| Target UPS version | 1.3.0 (MINOR; one bump for RFC-0003..0008) |
+| Implementation PR | Phase 1 (schema, UPS 1.3.0): `packages/schema` (JSON Schema, bindings, fixtures, invariants). Phase 2: producers and consumers (see section 2a) |
 
 ## 1. Motivation
 
@@ -113,10 +113,69 @@ Append to both:
 The origin goes on the vector, not the sample, because vectors travel on their own
 (`knowledge.json`, `/blend`). New invariant: `origin == "synthetic-seed"` ⇒ `FeelVector.confidence ≤ 0.3`
 (the value `synthetic.py` emits today). This invariant is optional; see §8.
+*(Decision 5: not a schema invariant. See 2a.)*
+
+## 2a. As implemented in UPS 1.3.0 (owner decisions applied)
+
+Source of truth: `common.schema.json`, `city-sample.schema.json`, `form-vector.schema.json`,
+`feel-vector.schema.json`. Differences from section 2:
+
+- **`StorageUri`** (new common definition, decision 2): an object-store URI, never a local path.
+  Pattern `^(s3|store|seed)://[A-Za-z0-9][A-Za-z0-9._-]*(/[^\s]*)?$`, max 1024:
+  - `s3://<bucket>/<key>`: the object store (MinIO in development, `pingala_common.storage.S3Storage`);
+  - `store://<key>`: the development file store, **key relative to the storage root** (replaces the
+    `file:///C:/Users/…` URIs `LocalStorage` produces today, which leak the Windows user name and
+    break on any other machine);
+  - `seed://<path>`: the curated seed library (placeholder records with no stored bytes; what
+    `services/knowledge/.../seed.py` already writes).
+  `file://`, drive letters, absolute paths and `http(s)` are rejected. `DatasetRecord.storage_uri`,
+  `CitySample.layers.uri` and `Brief.reference_images[].uri` use it.
+- `CitySample.layers` is the named definition `LayerManifest` (counts: `LayerCounts`), appended
+  last (proto field 15); `layers.uri` is a `StorageUri` (not "library-relative").
+- `AnalysisVersions` keys use the analysis-id pattern of `analysis.schema.json`
+  (`^(form|env|spatial|access|socio|perception)\.…$`), values `SemVer`.
+- `VersionStamp.analysis_versions` added; **`VersionStamp.analysis_catalogue` is deprecated**
+  (description) and removed in 2.0 (decision 4). Producers keep writing both until then.
+- `VectorOrigin` is `synthetic-seed | analysed` only; no `perceived` (decision 3).
+- `FormVector.origin`, `FeelVector.origin` appended (proto fields 6 and 8). No confidence cap in
+  the schema (decision 5): a fixture with `origin: synthetic-seed, confidence: 0.9` is schema-valid
+  on purpose; the knowledge service enforces ≤ 0.3 in code and tests (phase 2).
+- Invariant `check_layer_datasets`: `layers.dataset_ids` ⊆ `datasets[].id`.
+- `libs/analysis/.../form/vector.py` `SCHEMA_VERSION` now follows `pingala_schema.UPS_VERSION`
+  (was hard-coded `1.0.0`).
+- Follow-up: the layer bundle itself becomes `LayerBundle` in [RFC-0009](0009-layer-bundle.md) (Draft).
+
+### 2b. `storage_uri` tightening and its migration
+
+`storage_uri` was `{type: string, minLength: 1}`; 1.3.0 adds the `StorageUri` pattern. Strictly this
+narrows an existing field, which the versioning table treats as MAJOR. The owner chose to ship it
+in 1.3.0 because no stored object leaves the development machine yet: the only affected data are
+the local library cache (`data/cache/library/samples/*/knowledge.json`, `sample.json`) and Data Hub
+rows produced by `LocalStorage`. Migration (phase 2, producers):
+
+1. `pingala_common.storage.LocalStorage.uri_for` returns `store://<key>`, and the readers that
+   resolve URIs to files accept `store://` (and, for one release, legacy `file://` inside the storage
+   root, rewriting it to `store://` on read).
+2. Ingest (`adapters/base.py`, `adapters/osm.py`) and the Data Hub (`collect.py`, `stages/*.py`)
+   write the storage URI they get from the storage object (never a path).
+3. Knowledge `analysed.py` (`build_analysed_sample`, `knowledge_entry`) rewrites legacy
+   `file://…/data/raw/<rest>` licences to `store://raw/<rest>` before validating, and the library
+   index is rebuilt (`pingala library …`, seconds for the current tiles).
+4. Data Hub: one Alembic data migration rewriting `source_datasets.storage_uri` the same way.
+
+Done already in phase 1 (only what kept tests and the running library green): the ingest OSM
+adapter writes `store://<key>` when its storage is the local file store
+(`services/ingest/.../adapters/osm.py`), and knowledge `build_analysed_sample` reads legacy
+`file://…/raw/<key>` licences as `store://<key>` (`legacy_storage_uri`), so the cached library
+(`data/cache/library`) still loads. Steps 1, 2 (Data Hub) and 4 remain for phase 2. Any other
+1.2.0-era record with a `file://` URI fails 1.3.0 validation with a clear pattern error; nothing
+is silently accepted.
 
 ## 3. Semver impact
 
-- [x] **MINOR**: optional properties and new definitions only. 1.2.0 → 1.3.0.
+- [x] **MINOR**: optional properties and new definitions, plus the owner-approved `storage_uri`
+  tightening (section 2b: only development data is affected, producers migrate in phase 2).
+  1.2.0 → 1.3.0.
 
 ## 4. Migration
 
@@ -137,11 +196,13 @@ The origin goes on the vector, not the sample, because vectors travel on their o
 
 ## 5. Fixtures and generated bindings
 
-- Valid fixtures: a `CitySample` with `layers` and `source_version` on every dataset; a `FormVector`
-  with `origin: analysed` and `analysis_versions`; a `FeelVector` with `origin: synthetic-seed`.
-- Invalid fixtures: a `layers` without `checksum`, a bad `format`, a `source_version` longer than
-  200, an `analysis_versions` value that isn't SemVer, an unknown `origin`, and a `dataset_ids`
-  entry not in `datasets` (invariant).
+- As built: `CitySample/valid/with-layers-and-source-versions.json`,
+  `FormVector/valid/analysed-with-analysis-versions.json`, `FeelVector/valid/synthetic-seed-origin.json`.
+- Invalid: `CitySample/invalid/{local-storage-path,source-version-too-long,layers-without-checksum,layers-bad-format,layers-local-path}.json`,
+  `FormVector/invalid/{unknown-origin,analysis-version-not-semver,analysis-versions-bad-id}.json`,
+  `FeelVector/invalid/unknown-origin.json`. Tests: `dataset_ids` not in `datasets` (invariant);
+  `StorageUri` accepts `s3://`, `store://`, `seed://` and rejects `file:///C:/Users/…`, `C:/…`,
+  `/home/…`, `store:///C:/…`, `https://…` and empty.
 - **Pydantic / TypeScript**: optional fields. `AnalysisVersions` becomes `dict[str, str]` /
   `Record<string, string>`.
 - **Protobuf**: `layers` and `counts` become typed messages. `AnalysisVersions` (no `properties`)
@@ -171,20 +232,28 @@ The origin goes on the vector, not the sample, because vectors travel on their o
 4. **Make `source_version` required.** That is a MAJOR change. It can be enforced with producer
    tests now and made required in 2.0.
 
-## 8. Open questions for the owner
+## 8. Open questions: owner decisions (2026-09-18)
 
 1. Should the layer bundle itself (`pingala-layers/0.1`: streets with `width_source`, buildings with
    `height_source`, blocks with `edge`/`sliver`) become a full UPS `LayerBundle` in a follow-up RFC,
    so the M1→M2 boundary is fully contract-first?
+   **Decision: yes, in a follow-up RFC**: [RFC-0009](0009-layer-bundle.md), Draft, not implemented.
 2. `DatasetRecord.storage_uri` currently holds absolute local paths that include the Windows user
    name (`file:///C:/Users/…`). Should UPS require library-relative or object-store URIs?
+   **Decision: object-store URIs only** (`s3://…` or our storage scheme), never an absolute local
+   path. Enforced by the `StorageUri` pattern; producers migrate in phase 2 (section 2b).
 3. Should `VectorOrigin` reserve `perceived` now (M3 output), or add it when M3 ships (a later MINOR)?
+   **Decision: do not reserve it; add it when M3 ships.**
 4. Should `analysis_versions` replace `analysis_catalogue` eventually, or live alongside it?
+   **Decision: it replaces it.** `analysis_versions` added now, `analysis_catalogue` marked
+   deprecated; removal is on the [UPS 2.0 cleanup list](ups-2.0-cleanup.md).
 5. Is the `confidence ≤ 0.3` invariant for synthetic feel wanted, or too tied to the current generator?
+   **Decision (lead's recommendation): not a schema invariant.** The schema carries `origin` and
+   `confidence`; the knowledge service enforces the cap in code and tests (phase 2).
 
 ## 9. Approval
 
 | Role | Name | Decision | Date |
 |---|---|---|---|
-| Schema owner | @Prayush | pending | |
-| Product owner | @Prayush | pending | |
+| Schema owner | @Prayush | Accepted with the decisions in section 8 | 2026-09-18 |
+| Product owner | @Prayush | Accepted | 2026-09-18 |

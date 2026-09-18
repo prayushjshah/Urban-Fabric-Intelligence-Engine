@@ -2,12 +2,12 @@
 
 | Field | Value |
 |---|---|
-| Status | Draft (awaiting owner review) |
+| Status | Accepted (2026-09-18, owner) |
 | Author(s) | Pingala engineering (for @Prayush) |
 | Schema owner reviewer | @Prayush |
 | Created | 2026-09-18 |
-| Target UPS version | 1.4.0 (MINOR) |
-| Implementation PR | none yet (US4 works today with the data carried as described in section 2, "today") |
+| Target UPS version | 1.3.0 (MINOR; one bump for RFC-0003..0008) |
+| Implementation PR | Phase 1 (schema, UPS 1.3.0): `packages/schema` (JSON Schema, bindings, fixtures, invariants). Phase 2: producers and consumers (see section 2a) |
 
 ## 1. Motivation
 
@@ -76,6 +76,25 @@ Promoting an option ("Use this option") writes `option.params` into a child inte
 normal edit path; each changed `Param` keeps its source and gains `provenance.note` =
 "Set by Option 7, chosen from the design options." No new provenance source is needed.
 
+## 2a. As implemented in UPS 1.3.0 (approved as written)
+
+- `DesignVariant.option` is the named definition `DesignOption` (design-variant `$defs`), appended
+  last (proto field 21). Two technical adjustments to 2.1:
+  - `front` is `{"type": "integer", "minimum": 1}` and is **omitted** when not ranked. The
+    generator cannot express `["integer", "null"]` (it has no type unions), and UPS writes "unknown"
+    by leaving a field out. The optimiser's `"front": None` becomes "no key" (phase 2).
+  - `params` pointers are restricted to the parameter groups:
+    `^/(network|mobility|blocks|massing|street_edge|facade|open_space|feel_targets)/[a-z_]+$`
+    (the "outside a parameter group" invalid fixture needs this; every optimiser `Target` path fits).
+- `scores.open_space` (0–1, proto field 6) and `metrics.fsi_permissible` (≥ 0, proto field 8, after
+  RFC-0007's `fsi_exempt_area_m2`) appended.
+- The carrier's extra `open_space_target` is not part of `DesignOption`; it may stay in
+  `block_metrics` or be dropped.
+- Fixtures: `DesignVariant/valid/{option-7,option-as-briefed}.json` (the latter with empty `params`
+  and `front: 2`); invalid `DesignVariant/invalid/{option-genome-over-1,option-params-outside-group,option-negative-index,option-front-null,open-space-score-over-1,negative-fsi-permissible}.json`.
+  `factories.design_option()` builds the object.
+- Target version moved from 1.4.0 to 1.3.0: shipped with RFC-0003..0007 in one bump.
+
 ## 3. Semver impact
 
 - [ ] **PATCH**
@@ -124,11 +143,12 @@ values from the current carrier (ui-disclosure.md, Step 4 "One click: variant ga
 
 ## 8. Approval
 
-- [ ] Schema owner approval
-- [ ] Owners of every affected consumer acknowledged
-- [ ] Golden-site suite and all contract tests green on the implementation PR
+- [x] Schema owner approval (2026-09-18: approved as written)
+- [ ] Owners of every affected consumer acknowledged (phase 2)
+- [ ] Golden-site suite and all contract tests green on the implementation PR (phase 1 schema: all
+  suites green; phase 2 consumers pending)
 
 | Role | Name | Decision | Date |
 |---|---|---|---|
-| Schema owner | | | |
-| Product owner | | | |
+| Schema owner | @Prayush | Accepted (approved as written), shipped in UPS 1.3.0 | 2026-09-18 |
+| Product owner | @Prayush | Accepted | 2026-09-18 |

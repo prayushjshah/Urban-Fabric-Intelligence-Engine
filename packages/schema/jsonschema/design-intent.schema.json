@@ -1064,6 +1064,36 @@
               }
             }
           ]
+        },
+        "plot_amalgamation": {
+          "allOf": [
+            {
+              "$ref": "common.schema.json#/$defs/ParamEnum"
+            },
+            {
+              "properties": {
+                "value": {
+                  "$ref": "common.schema.json#/$defs/AutoOff"
+                }
+              }
+            }
+          ],
+          "description": "RFC-0007. auto (default when absent) = the kernel joins plots wherever the code pack then permits more floor area; off = every plot is massed on its own"
+        },
+        "podium": {
+          "allOf": [
+            {
+              "$ref": "common.schema.json#/$defs/ParamEnum"
+            },
+            {
+              "properties": {
+                "value": {
+                  "$ref": "common.schema.json#/$defs/AutoOff"
+                }
+              }
+            }
+          ],
+          "description": "RFC-0007. auto (default when absent) = the kernel may put a tower on a parking podium where the pack permits it and FSI floor area is kept; off = no podiums"
         }
       }
     },
@@ -1679,6 +1709,9 @@
     },
     "version_stamp": {
       "$ref": "common.schema.json#/$defs/VersionStamp"
+    },
+    "brief_reading": {
+      "$ref": "brief.schema.json#/$defs/BriefReading"
     }
   },
   "$defs": {
@@ -1746,8 +1779,15 @@
               }
             }
           }
+        },
+        "rule_kind": {
+          "$ref": "common.schema.json#/$defs/ConstraintKind"
+        },
+        "code_ref": {
+          "$ref": "common.schema.json#/$defs/CodeRef"
         }
-      }
+      },
+      "description": "rule_kind and code_ref (RFC-0006) name the code rule in a brief_vs_code conflict; rule_kind is not called kind because kind already says what conflicts with what"
     },
     "Lock": {
       "type": "object",

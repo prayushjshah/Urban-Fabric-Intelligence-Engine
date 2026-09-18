@@ -138,7 +138,12 @@
           }
         },
         "provenance": { "$ref": "common.schema.json#/$defs/Provenance" },
-        "strictest_of": { "type": "array", "items": { "$ref": "common.schema.json#/$defs/Id" } }
+        "strictest_of": { "type": "array", "items": { "$ref": "common.schema.json#/$defs/Id" } },
+        "depends_on_design": {
+          "type": "boolean", "default": false,
+          "description": "True for a code rule resolved per building once the design exists (e.g. DCPR Table A side open space grows with building height). value is then the rule's base-case limit and the kernel reports the resolved limit on each violation, so constraint_id always resolves to a real HardConstraint (RFC-0006)"
+        },
+        "review_status": { "$ref": "common.schema.json#/$defs/ReviewStatus" }
       }
     }
   }

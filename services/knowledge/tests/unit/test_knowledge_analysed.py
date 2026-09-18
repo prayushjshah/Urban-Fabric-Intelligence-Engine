@@ -99,3 +99,13 @@ def test_entry_vectors_must_belong_to_sample(tmp_path: Path) -> None:
             headline_metrics=[],
             supersedes_seed_key=None,
         )
+
+
+def test_legacy_file_storage_uris_are_read_as_store_keys() -> None:
+    """UPS 1.3.0 (RFC-0005): entries written before 1.3.0 hold absolute file:// paths."""
+    from pingala_knowledge.analysed import legacy_storage_uri
+
+    legacy = "file:///C:/Users/someone/ULM_P1/data/raw/osm/pune-kasba/pune-kasba-merged-d63f.json"
+    assert legacy_storage_uri(legacy) == "store://osm/pune-kasba/pune-kasba-merged-d63f.json"
+    assert legacy_storage_uri("s3://pingala/raw/x.json") == "s3://pingala/raw/x.json"
+    assert legacy_storage_uri("file:///tmp/elsewhere.json") == "file:///tmp/elsewhere.json"

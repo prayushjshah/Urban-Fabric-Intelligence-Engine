@@ -1,0 +1,121 @@
+{
+  "id": "7FH5TKXYWMWDXJFVDGSPQDWP5R",
+  "name": "Pune — Kasba Peth",
+  "city": "Pune",
+  "country": "IN",
+  "region": "south_asia",
+  "climate_zone": "Aw",
+  "era_tags": [
+    "maratha",
+    "colonial"
+  ],
+  "style_tags": [
+    "peth",
+    "wada",
+    "organic",
+    "fine-grain"
+  ],
+  "tile": {
+    "type": "Polygon",
+    "coordinates": [
+      [
+        [
+          0,
+          0
+        ],
+        [
+          500,
+          0
+        ],
+        [
+          500,
+          500
+        ],
+        [
+          0,
+          500
+        ],
+        [
+          0,
+          0
+        ]
+      ]
+    ]
+  },
+  "local_crs": "EPSG:32643",
+  "area_ha": 25.0,
+  "datasets": [
+    {
+      "id": "544BWXYPZ60T69SZTH382B7ZNH",
+      "source_id": "osm",
+      "kind": "streets",
+      "access_mode": "bulk_download",
+      "licence": "ODbL-1.0",
+      "terms_url": "https://www.openstreetmap.org/copyright",
+      "attribution": "© OpenStreetMap contributors",
+      "acquired_at": "2026-09-01T00:00:00Z",
+      "checksum": "sha256:a422f9df5be6068c9cff511a04b3feb1f8e7bf81f88a8dfa678f53a010092dbe",
+      "storage_uri": "s3://pingala/raw/pune-kasba/streets.parquet",
+      "derived_only": false,
+      "source_version": "osm@0.1.0/osm-overpass-q1/osm_base=2026-09-17T10:03:12Z"
+    },
+    {
+      "id": "48GED6WEAVB6KH9J85ZAQ116WT",
+      "source_id": "osm",
+      "kind": "footprints",
+      "access_mode": "bulk_download",
+      "licence": "ODbL-1.0",
+      "terms_url": "https://www.openstreetmap.org/copyright",
+      "attribution": "© OpenStreetMap contributors",
+      "acquired_at": "2026-09-01T00:00:00Z",
+      "checksum": "sha256:88839a6e395b59a714c905faae109b9a0a1626ab01ecace349de6e948988da78",
+      "storage_uri": "s3://pingala/raw/pune-kasba/footprints.parquet",
+      "derived_only": false,
+      "source_version": "osm@0.1.0/osm-overpass-q1/osm_base=2026-09-17T10:03:12Z"
+    },
+    {
+      "id": "00S091D6S36TKRBKC0RRNFCH05",
+      "source_id": "osm",
+      "kind": "heights",
+      "access_mode": "bulk_download",
+      "licence": "ODbL-1.0",
+      "terms_url": "https://www.openstreetmap.org/copyright",
+      "attribution": "© OpenStreetMap contributors",
+      "acquired_at": "2026-09-01T00:00:00Z",
+      "checksum": "sha256:00c812169b2336a785cd80c62af644056067b57033e3107b54553810299db980",
+      "storage_uri": "s3://pingala/raw/pune-kasba/heights.parquet",
+      "derived_only": false,
+      "source_version": "osm@0.1.0/osm-overpass-q1/osm_base=2026-09-17T10:03:12Z"
+    }
+  ],
+  "coverage": {
+    "height_pct": 0.93,
+    "imagery_pct": 0.8,
+    "pricing_available": false,
+    "heights_estimated_flagged": true
+  },
+  "status": "indexed",
+  "layers": {
+    "format": "pingala-layers/0.1",
+    "uri": "s3://pingala/library/samples/pune-kasba/layers.json",
+    "checksum": "sha256:2f998041df7c324c71563052feb69b3cc8c4c875475e97ed9b23163399563569",
+    "crs": "EPSG:32643",
+    "pipeline_version": "0.1.0",
+    "counts": {
+      "streets_all": 84,
+      "streets_analysis": 63,
+      "buildings": 770,
+      "blocks": 41,
+      "blocks_interior": 29,
+      "open_space": 6,
+      "land_use": 12,
+      "trees": 0,
+      "pois": 25,
+      "repaired_geometries": 3
+    },
+    "dataset_ids": [
+      "544BWXYPZ60T69SZTH382B7ZNH",
+      "48GED6WEAVB6KH9J85ZAQ116WT"
+    ]
+  }
+}

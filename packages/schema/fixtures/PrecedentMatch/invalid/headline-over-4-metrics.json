@@ -1,0 +1,60 @@
+{
+  "sample_id": "5ADP5KHJM2XEDG2V7TFSBVKH5D",
+  "name": "Siena — Terzo di Città",
+  "similarity": 0.82,
+  "key": "siena",
+  "region": "europe",
+  "climate_zone": "Csa",
+  "components": {
+    "text": 0.78
+  },
+  "vector_origins": {
+    "form": "analysed",
+    "feel": "synthetic-seed"
+  },
+  "headline": {
+    "metrics": [
+      {
+        "analysis_id": "form.m0",
+        "label": "m",
+        "value": 1,
+        "unit": "m",
+        "estimated": false
+      },
+      {
+        "analysis_id": "form.m1",
+        "label": "m",
+        "value": 1,
+        "unit": "m",
+        "estimated": false
+      },
+      {
+        "analysis_id": "form.m2",
+        "label": "m",
+        "value": 1,
+        "unit": "m",
+        "estimated": false
+      },
+      {
+        "analysis_id": "form.m3",
+        "label": "m",
+        "value": 1,
+        "unit": "m",
+        "estimated": false
+      },
+      {
+        "analysis_id": "form.m4",
+        "label": "m",
+        "value": 1,
+        "unit": "m",
+        "estimated": false
+      }
+    ],
+    "analysis_versions": {
+      "form.block.mean_area": "0.1.0",
+      "form.street.median_width": "0.1.0",
+      "form.height.mean": "0.1.0"
+    },
+    "indexed_at": "2026-09-18T08:00:00Z"
+  }
+}

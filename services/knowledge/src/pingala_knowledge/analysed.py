@@ -21,6 +21,7 @@ import json
 from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any, Final
+from urllib.parse import unquote, urlparse
 
 from pingala_common.config import get_settings
 from pingala_schema import validate
@@ -116,10 +117,23 @@ def read_analysed(library_dir: Path | None) -> list[dict[str, Any]]:
     return entries
 
 
+def legacy_storage_uri(uri: str) -> str:
+    """Read shim for entries written before UPS 1.3.0 (RFC-0005): their ``storage_uri`` is an
+    absolute ``file://`` path under the raw-data root; map ``.../raw/<key>`` to ``store://<key>``.
+    Anything else is returned unchanged (and still has to pass validation)."""
+    if not uri.startswith("file:"):
+        return uri
+    path = unquote(urlparse(uri).path)
+    return "store://" + path.rsplit("/raw/", 1)[1] if "/raw/" in path else uri
+
+
 def build_analysed_sample(entry: Mapping[str, Any]) -> tuple[SampleRecord, SampleVectors]:
     validate("FormVector", entry["form"])
     validate("FeelVector", entry["feel"])
-    for lic in entry["licences"]:
+    licences = [
+        {**lic, "storage_uri": legacy_storage_uri(lic["storage_uri"])} for lic in entry["licences"]
+    ]
+    for lic in licences:
         validate("DatasetRecord", lic)
     text = sample_text(
         entry["name"],
@@ -141,7 +155,7 @@ def build_analysed_sample(entry: Mapping[str, Any]) -> tuple[SampleRecord, Sampl
         style_tags=tuple(entry["style_tags"]),
         era_tags=tuple(entry["era_tags"]),
         description=entry["description"],
-        licences=tuple(entry["licences"]),
+        licences=tuple(licences),
         vectors_provenance=ANALYSED_PROVENANCE,
         metadata={
             "vectors_provenance": ANALYSED_PROVENANCE,

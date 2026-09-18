@@ -33,7 +33,7 @@
     "Geometry": { "oneOf": [ { "$ref": "#/$defs/Point" }, { "$ref": "#/$defs/LineString" }, { "$ref": "#/$defs/Polygon" }, { "$ref": "#/$defs/MultiPolygon" } ] },
     "ObjectType": {
       "type": "string",
-      "enum": ["CitySample", "Analysis", "MetricValue", "FormVector", "FeelVector", "FabricFingerprint", "SiteContext", "DesignIntent", "DesignVariant", "ExportBundle", "Problem"]
+      "enum": ["CitySample", "Analysis", "MetricValue", "FormVector", "FeelVector", "FabricFingerprint", "SiteContext", "DesignIntent", "DesignVariant", "ExportBundle", "Problem", "Brief", "PrecedentSearchResult", "BlendResult"]
     },
     "Envelope": {
       "type": "object", "additionalProperties": false,
@@ -58,7 +58,11 @@
         "precedent_refs": { "type": "array", "items": { "$ref": "#/$defs/PrecedentRef" } },
         "code_ref": {
           "type": "object", "additionalProperties": false, "required": ["pack", "clause"],
-          "properties": { "pack": { "type": "string", "enum": ["dcpr", "udcpr", "gdcr", "generic"] }, "clause": { "type": "string", "minLength": 1 } }
+          "properties": {
+            "pack": { "type": "string", "enum": ["dcpr", "udcpr", "gdcr", "generic"] }, "clause": { "type": "string", "minLength": 1 },
+            "rule_id": { "$ref": "#/$defs/RuleId" }
+          },
+          "description": "Same shape as CodeRef (RFC-0006); becomes $ref CodeRef in UPS 2.0"
         },
         "user_ref": {
           "type": "object", "additionalProperties": false, "required": ["user_id"],
@@ -93,12 +97,18 @@
       "type": "object", "additionalProperties": false, "required": ["schema"],
       "properties": {
         "schema": { "$ref": "#/$defs/SemVer" }, "kernel": { "$ref": "#/$defs/SemVer" },
-        "analysis_catalogue": { "$ref": "#/$defs/SemVer" }, "perception_model": { "type": "string" },
+        "analysis_catalogue": {
+          "$ref": "#/$defs/SemVer",
+          "description": "DEPRECATED (RFC-0005): superseded by analysis_versions; removed in UPS 2.0. Producers keep writing it until then."
+        },
+        "perception_model": { "type": "string" },
         "intent_model": { "type": "string" }, "codepack": { "type": "string" },
         "data_versions": {
           "type": "array", "description": "Local data versions the object was made with (RFC-0002)",
           "items": { "$ref": "#/$defs/DataVersion" }
-        }
+        },
+        "analysis_versions": { "$ref": "#/$defs/AnalysisVersions" },
+        "kernel_options": { "$ref": "#/$defs/KernelOptions" }
       }
     },
     "CellKey": { "type": "string", "pattern": "^g5:-?[0-9]+:-?[0-9]+$", "description": "Data Hub grid cell (0.005 deg)" },
@@ -123,9 +133,84 @@
         "attribution": { "type": "string" },
         "acquired_at": { "type": "string", "format": "date-time" },
         "checksum": { "type": "string", "pattern": "^sha256:[0-9a-f]{64}$" },
-        "storage_uri": { "type": "string", "minLength": 1 },
-        "derived_only": { "type": "boolean" }
+        "storage_uri": { "$ref": "#/$defs/StorageUri" },
+        "derived_only": { "type": "boolean" },
+        "source_version": {
+          "type": "string", "minLength": 1, "maxLength": 200,
+          "description": "Source release, query and snapshot (RFC-0005), e.g. osm@0.1.0/osm-overpass-q1/osm_base=2026-09-17T10:03:12Z"
+        }
       }
+    },
+    "StorageUri": {
+      "type": "string", "maxLength": 1024,
+      "pattern": "^(s3|store|seed)://[A-Za-z0-9][A-Za-z0-9._-]*(/[^\\s]*)?$",
+      "description": "Object-store URI, never a local file path (RFC-0005): s3://<bucket>/<key> (object store, MinIO in dev), store://<key> (dev object store, key relative to the storage root) or seed://<path> (curated seed library, no stored bytes)"
+    },
+    "VectorOrigin": {
+      "enum": ["synthetic-seed", "analysed"],
+      "description": "synthetic-seed = placeholder derived from curated tags; analysed = measured from real data (RFC-0005)"
+    },
+    "AnalysisVersions": {
+      "type": "object",
+      "propertyNames": { "pattern": "^(form|env|spatial|access|socio|perception)\\.[a-z0-9_]+(\\.[a-z0-9_]+)*$" },
+      "additionalProperties": { "$ref": "#/$defs/SemVer" },
+      "description": "Analysis id -> version actually run (RFC-0005), e.g. {\"form.network.orientation_entropy\": \"0.2.0\"}"
+    },
+    "KernelOptions": {
+      "type": "object", "additionalProperties": false,
+      "description": "Kernel typology switches a variant was generated with (RFC-0007); absent = kernel defaults",
+      "properties": {
+        "amalgamate": { "type": "boolean", "description": "Plot amalgamation where the code pack permits more floor area" },
+        "podium": { "type": "boolean", "description": "Tower-on-podium where the code pack permits it and FSI floor area is kept" }
+      }
+    },
+    "FeelScores": {
+      "type": "object", "additionalProperties": false,
+      "description": "The eight feel scores (RFC-0004). Same shape as FeelVector.scores, which becomes $ref FeelScores in UPS 2.0",
+      "required": ["enclosure", "complexity", "legibility", "human_scale", "transparency", "imageability", "safety", "liveliness"],
+      "properties": {
+        "enclosure": { "$ref": "#/$defs/UnitScore" }, "complexity": { "$ref": "#/$defs/UnitScore" },
+        "legibility": { "$ref": "#/$defs/UnitScore" }, "human_scale": { "$ref": "#/$defs/UnitScore" },
+        "transparency": { "$ref": "#/$defs/UnitScore" }, "imageability": { "$ref": "#/$defs/UnitScore" },
+        "safety": { "$ref": "#/$defs/UnitScore" }, "liveliness": { "$ref": "#/$defs/UnitScore" }
+      }
+    },
+    "RuleId": {
+      "type": "string", "pattern": "^[a-z]+\\.[0-9a-z_.()-]+$",
+      "description": "Code-pack rule id, e.g. dcpr.19.table6.min_road_width"
+    },
+    "CodeRef": {
+      "type": "object", "additionalProperties": false, "required": ["pack", "clause"],
+      "description": "A code-pack clause (RFC-0006)",
+      "properties": {
+        "pack": { "type": "string", "enum": ["dcpr", "udcpr", "gdcr", "generic"] },
+        "clause": { "type": "string", "minLength": 1 },
+        "rule_id": { "$ref": "#/$defs/RuleId" }
+      }
+    },
+    "ReviewStatus": {
+      "enum": ["extracted", "needs_expert_review", "verified"],
+      "description": "Planner review status of a code-pack rule (same values as the pack's review.status)"
+    },
+    "ConstraintKind": {
+      "enum": ["fsi_max", "coverage_max", "height_max", "setback_front", "setback_side", "setback_rear", "road_width_min", "parking_min", "use_restriction", "open_space_min"],
+      "description": "Rule kind; same values as HardConstraint.kind (which becomes $ref ConstraintKind in UPS 2.0)"
+    },
+    "ConstraintUnit": {
+      "enum": ["ratio", "share", "m", "spaces_per_100m2", "none"],
+      "description": "Unit of a limit; same values as HardConstraint.unit"
+    },
+    "ConstraintSource": {
+      "enum": ["code", "user", "site"],
+      "description": "Where a limit came from: code pack rule, UserLimits, or buildable envelope / site geometry"
+    },
+    "AutoOff": {
+      "enum": ["auto", "off"],
+      "description": "auto = the kernel decides where the code pack permits it (default when absent); off = never (RFC-0007)"
+    },
+    "ViolationOutcome": {
+      "enum": ["above_max", "below_min", "no_matching_case"],
+      "description": "How a limit was broken; no_matching_case = the rule has no case for this design (limit = largest value it covers)"
     }
   }
 }

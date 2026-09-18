@@ -175,7 +175,7 @@ def test_fetch_stores_raw_and_returns_valid_records(
     for r in result.records:
         assert is_valid("DatasetRecord", r)
         assert r["licence"] == "ODbL-1.0" and r["access_mode"] == "official_api"
-        assert r["storage_uri"].startswith("file://")
+        assert r["storage_uri"].startswith("store://osm/")  # RFC-0005: no local paths
     assert result.requests_made == 1 and result.cache_hits == 0
     raw = list((settings.raw_data_root / "osm" / grid_tile.key).glob("*.json"))
     assert len(raw) == 3  # response, meta sidecar, merged

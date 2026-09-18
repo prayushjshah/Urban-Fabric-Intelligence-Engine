@@ -9,6 +9,7 @@
     "features": { "type": "array", "minItems": 1, "items": { "type": "number", "minimum": 0, "maximum": 1 } },
     "feature_index_version": { "$ref": "common.schema.json#/$defs/SemVer" },
     "estimated_mask": { "type": "array", "items": { "type": "boolean" } },
-    "version_stamp": { "$ref": "common.schema.json#/$defs/VersionStamp" }
+    "version_stamp": { "$ref": "common.schema.json#/$defs/VersionStamp" },
+    "origin": { "$ref": "common.schema.json#/$defs/VectorOrigin" }
   }
 }

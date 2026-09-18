@@ -64,6 +64,58 @@ VALID: dict[str, list[tuple[str, dict[str, Any]]]] = {
                 ("version", {**f.problem("UNSUPPORTED_SCHEMA_VERSION"), "message": "Please update the client."})],
 }
 
+# ------------------------------------------------------------------------------ UPS 1.3.0 (RFC-0003..0008)
+
+_OPTION_PARAMS = {"/blocks/size_max": 3600.0, "/massing/height_mean": 18.5}
+_USER_FSI = {**f.violation("fsi_max", "user"), "message": "FSI 2.7 is above your limit of 2.5.",
+             "actual": 2.7, "limit": 2.5, "unit": "ratio", "outcome": "above_max", "element_ids": []}
+_NO_CASE = {**f.violation("road_width_min"), "outcome": "no_matching_case", "actual": 34.0, "limit": 32.0,
+            "message": "Reg. 19 Table 6 has no case for buildings above 32 m on this road."}
+_LOCAL_PATH = "file:///C:/Users/someone/ULM_P1/data/raw/osm/siena/streets.json"
+
+VALID["CitySample"] += [("with-layers-and-source-versions", f.city_sample_with_layers("pune-kasba"))]
+VALID["FormVector"] += [("analysed-with-analysis-versions", f.analysed_form_vector())]
+VALID["FeelVector"] += [("synthetic-seed-origin", f.synthetic_feel_vector())]
+VALID["SiteContext"] += [("design-dependent-rules", f.site_with_design_rules("GS-05"))]
+VALID["DesignIntent"] += [("with-brief-reading-gemini", f.intent_with_brief_reading("GS-01")),
+                          ("with-brief-reading-rules-only", f.intent_with_brief_reading("GS-02", f.RULES_READER)),
+                          ("typology-off-and-code-conflict", f.intent_with_rfc_1_3_fields())]
+VALID["DesignVariant"] += [
+    ("code-violation", f.failed_variant([f.violation()])),
+    ("user-limit-violation", f.failed_variant([_USER_FSI])),
+    ("no-matching-case", f.failed_variant([_NO_CASE])),
+    ("tower-on-podium", f.podium_variant()),
+    ("option-7", {**f.design_variant("GS-01", 7), "option": f.design_option(params=_OPTION_PARAMS),
+                  "scores": {**f.design_variant("GS-01", 7)["scores"], "open_space": 0.62}}),
+    ("option-as-briefed", {**f.design_variant("GS-01", 42), "option": {**f.design_option("As briefed", 0), "front": 2}}),
+]
+VALID["Brief"] = [
+    ("with-reading", f.brief("GS-01")),
+    ("minimal", {k: v for k, v in f.brief("GS-02", with_reading=False).items()
+                 if k in ("id", "project_id", "text", "language")}),
+    ("restricted", f.brief("GS-03", "restricted")),
+    ("reserved-reference-image", {**f.brief("GS-04", with_reading=False), "reference_images": [
+        {"uri": "s3://pingala/uploads/GS-04/reference-1.jpg", "caption": "Street in Siena", "licence": "client-supplied"}]}),
+]
+VALID["BriefReading"] = [("gemini-and-rules", f.brief_reading()), ("rules-only", f.brief_reading("GS-02", f.RULES_READER)),
+                         ("restricted", f.brief_reading("GS-03", confidentiality="restricted"))]
+VALID["PrecedentMatch"] = [
+    ("text-only", f.precedent_match()),
+    ("all-modalities-with-metrics", f.precedent_match("pune-kasba", ("text", "feel", "form"), 0.77, True)),
+    ("analysed-feel", f.precedent_match("kyoto-machiya", ("form",), 0.58, feel_origin="analysed")),
+]
+VALID["PrecedentSearchResult"] = [
+    ("text", f.precedent_search_result()),
+    ("all-modalities-with-metrics", f.precedent_search_result(("text", "feel", "form"), True)),
+    ("no-matches", {**f.precedent_search_result(("feel",)), "matches": []}),
+]
+VALID["BlendResult"] = [
+    ("two-samples", f.blend_result()),
+    ("three-samples", f.blend_result({"sample:siena": 0.5, "sample:pune-kasba": 0.3, "sample:kyoto-machiya": 0.2})),
+    ("analysed-only", {**f.blend_result({"sample:pune-kasba": 1.0}),
+                       "vector_origins": {"form": ["analysed"], "feel": ["analysed"]}}),
+]
+
 INVALID: dict[str, list[Mutation]] = {
     "CitySample": [("missing-datasets", _del("/datasets")), ("bad-country", _set("/country", "Italy")),
                    ("height-pct-over-1", _set("/coverage/height_pct", 1.4)), ("bad-status", _set("/status", "done")),
@@ -103,18 +155,107 @@ INVALID: dict[str, list[Mutation]] = {
 }
 
 
+INVALID["CitySample"] += [
+    ("local-storage-path", _set("/datasets/0/storage_uri", _LOCAL_PATH)),
+    ("source-version-too-long", _set("/datasets/0/source_version", "osm@" + "x" * 200)),
+    ("layers-without-checksum", _set("/layers", {k: v for k, v in f.layer_manifest().items() if k != "checksum"})),
+    ("layers-bad-format", _set("/layers", {**f.layer_manifest(), "format": "geojson"})),
+    ("layers-local-path", _set("/layers", {**f.layer_manifest(), "uri": "C:/Users/someone/layers.json"})),
+]
+INVALID["FormVector"] += [
+    ("unknown-origin", _set("/origin", "perceived")),
+    ("analysis-version-not-semver", _set("/version_stamp/analysis_versions", {"form.block.mean_area": "latest"})),
+    ("analysis-versions-bad-id", _set("/version_stamp/analysis_versions", {"BlockArea": "0.1.0"})),
+]
+INVALID["FeelVector"] += [("unknown-origin", _set("/origin", "measured"))]
+INVALID["SiteContext"] += [
+    ("unknown-review-status", _set("/hard_constraints/0/review_status", "approved")),
+    ("depends-on-design-not-boolean", _set("/hard_constraints/0/depends_on_design", "yes")),
+]
+INVALID["DesignIntent"] += [
+    ("plot-amalgamation-always", _set("/massing/plot_amalgamation", f.pe("always"))),
+    ("conflict-unknown-rule-kind", _set("/conflicts/0/rule_kind", "setback")),
+    ("conflict-code-ref-without-clause", _set("/conflicts/0/code_ref", {"pack": "dcpr"})),
+    ("brief-reading-bad-reader", _set("/brief_reading", {**f.brief_reading(), "reader": "gpt-4"})),
+    ("kernel-options-unknown", _set("/version_stamp/kernel_options", {"towers": True})),
+]
+
+
+def _violations(**changes: Any) -> Callable[[dict[str, Any]], None]:
+    return _set("/constraint_report", {"passed": False, "violations": [{**f.violation(), **changes}]})
+
+
+INVALID["DesignVariant"] += [
+    ("unknown-violation-kind", _violations(kind="setback")),
+    ("unknown-outcome", _violations(outcome="unmatched")),
+    ("code-ref-without-clause", _violations(code_ref={"pack": "udcpr", "rule_id": "udcpr.41.table_a.side"})),
+    ("code-ref-bad-rule-id", _violations(code_ref={"pack": "udcpr", "clause": "Reg. 41", "rule_id": "Table A"})),
+    ("unknown-review-status", _violations(review_status="approved")),
+    ("negative-base-m", _set("/buildings/0/base_m", -1)),
+    ("structure-tower", _set("/buildings/0/structure", "tower")),
+    ("podium-not-parking", _set("/buildings/0/structure", "podium")),
+    ("negative-fsi-exempt-area", _set("/metrics/fsi_exempt_area_m2", -5)),
+    ("negative-fsi-permissible", _set("/metrics/fsi_permissible", -0.1)),
+    ("open-space-score-over-1", _set("/scores/open_space", 1.2)),
+    ("option-genome-over-1", _set("/option", {**f.design_option(params=_OPTION_PARAMS), "genome": {"block": 1.4}})),
+    ("option-params-outside-group", _set("/option", {**f.design_option(params=_OPTION_PARAMS), "params": {"/seed/value": 3.0}})),
+    ("option-negative-index", _set("/option", {**f.design_option(), "index": -1})),
+    ("option-front-null", _set("/option", {**f.design_option(), "front": None})),
+]
+INVALID["Brief"] = [
+    ("empty-text", _set("/text", "")),
+    ("bad-language", _set("/language", "English")),
+    ("unknown-confidentiality", _set("/confidentiality", "secret")),
+    ("reference-image-local-path", _set("/reference_images", [{"uri": _LOCAL_PATH}])),
+    ("null-signal-value", _set("/reading/signals/density", None)),
+    ("restricted-reading-with-notes", _set("/reading/confidentiality", "restricted")),
+]
+INVALID["BriefReading"] = [
+    ("bad-reader", _set("/reader", "gpt-4+rules")),
+    ("storeys-zero", _set("/signals/storeys_max", 0)),
+    ("unknown-car-access", _set("/signals/car_access", "some")),
+    ("null-signal-value", _set("/signals/height", None)),
+    ("restricted-with-notes", _set("/confidentiality", "restricted")),
+    ("missing-signals", _del("/signals")),
+]
+INVALID["PrecedentMatch"] = [
+    ("similarity-over-1", _set("/similarity", 1.2)),
+    ("missing-headline", _del("/headline")),
+    ("headline-over-4-metrics", _set("/headline/metrics", [f.headline_metric(f"form.m{i}", "m", 1, "m") for i in range(5)])),
+    ("headline-without-analysis-versions", _del("/headline/analysis_versions")),
+    ("unknown-vector-origin", _set("/vector_origins/feel", "perceived")),
+    ("unknown-component", _set("/components/image", 0.4)),
+]
+INVALID["PrecedentSearchResult"] = [
+    ("no-modalities", _set("/modalities", [])),
+    ("unknown-modality", _set("/modalities", ["image"])),
+    ("invalid-match", _set("/matches/0/similarity", 2)),
+    ("unknown-include", _set("/include", ["geometry"])),
+    ("carries-brief-text", _set("/query", f.BRIEF_TEXT)),
+]
+INVALID["BlendResult"] = [
+    ("feel-missing-key", _del("/feel/scores/safety")),
+    ("no-provenance", _del("/provenance")),
+    ("unknown-origin", _set("/vector_origins/feel", ["perceived"])),
+    ("empty-features", _set("/form/features", [])),
+    ("invented-subject-id", _set("/form/subject_id", f.fid("blend"))),
+]
+
+
 def main() -> None:
     for obj_type, valids in VALID.items():
         base = OUT / obj_type
         (base / "valid").mkdir(parents=True, exist_ok=True)
         (base / "invalid").mkdir(parents=True, exist_ok=True)
         for name, payload in valids:
-            (base / "valid" / f"{name}.json").write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+            (base / "valid" / f"{name}.json").write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n",
+                                                         encoding="utf-8", newline="\n")
         seed = valids[0][1]
         for name, mutate in INVALID[obj_type]:
             broken = copy.deepcopy(seed)
             mutate(broken)
-            (base / "invalid" / f"{name}.json").write_text(json.dumps(broken, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+            (base / "invalid" / f"{name}.json").write_text(json.dumps(broken, indent=2, ensure_ascii=False) + "\n",
+                                                           encoding="utf-8", newline="\n")
     print(f"fixtures written to {OUT}")
 
 

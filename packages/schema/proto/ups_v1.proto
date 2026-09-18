@@ -19,6 +19,73 @@ message AnalysisNormalisation {
   google.protobuf.Struct params = 2;
 }
 
+message BlendFeel {
+  FeelScores scores = 1;
+}
+
+message BlendForm {
+  repeated double features = 1;
+  string feature_index_version = 2;
+  repeated bool estimated_mask = 3;
+}
+
+message BlendResult {
+  BlendForm form = 1;
+  BlendFeel feel = 2;
+  Provenance provenance = 3;
+  BlendVectorOrigins vector_origins = 4;
+}
+
+message BlendVectorOrigins {
+  repeated string form = 1;
+  repeated string feel = 2;
+}
+
+message Brief {
+  string id = 1;
+  string project_id = 2;
+  string text = 3;
+  string language = 4;
+  repeated string reference_sample_ids = 5;
+  UserLimits user_limits = 6;
+  string created_at = 7;
+  string confidentiality = 8;
+  repeated ReferenceImage reference_images = 9;
+  BriefReading reading = 10;
+}
+
+message BriefReading {
+  string brief_id = 1;
+  BriefSignals signals = 2;
+  string reader = 3;
+  repeated string filled_by_rules = 4;
+  string read_at = 5;
+  string confidentiality = 6;
+}
+
+message BriefSignals {
+  repeated string style_keywords = 1;
+  repeated string precedent_places = 2;
+  string car_access = 3;
+  bool through_traffic = 4;
+  bool pedestrian_priority = 5;
+  bool cycling = 6;
+  bool transit = 7;
+  string density = 8;
+  string height = 9;
+  int64 storeys_max = 10;
+  double fsi_target = 11;
+  double open_space_share = 12;
+  bool green = 13;
+  bool modern_twist = 14;
+  repeated string uses = 15;
+  repeated string attractors = 16;
+  bool arcades = 17;
+  bool courtyards = 18;
+  string language = 19;
+  repeated string notes = 20;
+}
+
 message CitySample {
   string id = 1;
   string name = 2;
@@ -34,6 +101,7 @@ message CitySample {
   repeated DatasetRecord datasets = 12;
   CitySampleCoverage coverage = 13;
   string status = 14;
+  LayerManifest layers = 15;
 }
 
 message CitySampleCoverage {
@@ -41,6 +109,12 @@ message CitySampleCoverage {
   double imagery_pct = 2;
   bool pricing_available = 3;
   bool heights_estimated_flagged = 4;
+}
+
+message CodeRef {
+  string pack = 1;
+  string clause = 2;
+  string rule_id = 3;
 }
 
 message Conflict {
@@ -51,6 +125,8 @@ message Conflict {
   string constraint_ref = 5;
   string resolution = 6;
   repeated ConflictOptions options = 7;
+  string rule_kind = 8;
+  CodeRef code_ref = 9;
 }
 
 message ConflictOptions {
@@ -75,6 +151,7 @@ message DatasetRecord {
   string checksum = 9;
   string storage_uri = 10;
   bool derived_only = 11;
+  string source_version = 12;
 }
 
 message DesignIntent {
@@ -103,6 +180,7 @@ message DesignIntent {
   repeated Lock locks = 23;
   repeated string assumptions = 24;
   VersionStamp version_stamp = 25;
+  BriefReading brief_reading = 26;
 }
 
 message DesignIntentAttractors {
@@ -175,6 +253,8 @@ message DesignIntentMassing {
   ParamEnum height_field_type = 7;
   repeated DesignIntentMassingStepbackRules stepback_rules = 8;
   ParamNumber building_depth = 9;
+  ParamEnum plot_amalgamation = 10;
+  ParamEnum podium = 11;
 }
 
 message DesignIntentMassingStepbackRules {
@@ -253,6 +333,18 @@ message DesignIntentStreetEdge {
   ParamNumber active_frontage_share = 6;
 }
 
+message DesignOption {
+  string set_id = 1;
+  string label = 2;
+  int64 index = 3;
+  int64 base_seed = 4;
+  string origin = 5;
+  google.protobuf.Struct genome = 6;
+  google.protobuf.Struct params = 7;
+  int64 front = 8;
+  string method = 9;
+}
+
 message DesignVariant {
   string id = 1;
   string intent_id = 2;
@@ -274,6 +366,7 @@ message DesignVariant {
   DesignVariantConstraintReport constraint_report = 18;
   DesignVariantReanalysis reanalysis = 19;
   string content_hash = 20;
+  DesignOption option = 21;
 }
 
 message DesignVariantAttractors {
@@ -300,6 +393,8 @@ message DesignVariantBuildings {
   bool arcade = 8;
   DesignVariantBuildingsFacade facade = 9;
   repeated string rule_refs = 10;
+  double base_m = 11;
+  string structure = 12;
 }
 
 message DesignVariantBuildingsFacade {
@@ -328,6 +423,12 @@ message DesignVariantConstraintReportViolations {
   double actual = 3;
   double limit = 4;
   repeated string element_ids = 5;
+  string kind = 6;
+  string outcome = 7;
+  string unit = 8;
+  string source = 9;
+  CodeRef code_ref = 10;
+  string review_status = 11;
 }
 
 message DesignVariantMetrics {
@@ -337,6 +438,8 @@ message DesignVariantMetrics {
   double open_space_ratio = 4;
   int64 parking_provided = 5;
   google.protobuf.Struct block_metrics = 6;
+  double fsi_exempt_area_m2 = 7;
+  double fsi_permissible = 8;
 }
 
 message DesignVariantNetwork {
@@ -386,6 +489,7 @@ message DesignVariantScores {
   double character_match = 3;
   double daylight_proxy = 4;
   double overall = 5;
+  double open_space = 6;
 }
 
 message Envelope {
@@ -435,6 +539,17 @@ message FabricFingerprintHeadlineMetrics {
   bool estimated = 5;
 }
 
+message FeelScores {
+  double enclosure = 1;
+  double complexity = 2;
+  double legibility = 3;
+  double human_scale = 4;
+  double transparency = 5;
+  double imageability = 6;
+  double safety = 7;
+  double liveliness = 8;
+}
+
 message FeelVector {
   string subject_id = 1;
   FeelVectorScores scores = 2;
@@ -443,6 +558,7 @@ message FeelVector {
   repeated double embedding = 5;
   double confidence = 6;
   VersionStamp version_stamp = 7;
+  string origin = 8;
 }
 
 message FeelVectorFacade {
@@ -470,6 +586,7 @@ message FormVector {
   string feature_index_version = 3;
   repeated bool estimated_mask = 4;
   VersionStamp version_stamp = 5;
+  string origin = 6;
 }
 
 message GuidelineRule {
@@ -490,6 +607,8 @@ message HardConstraint {
   HardConstraintAppliesTo applies_to = 5;
   Provenance provenance = 6;
   repeated string strictest_of = 7;
+  bool depends_on_design = 8;
+  string review_status = 9;
 }
 
 message HardConstraintAppliesTo {
@@ -497,6 +616,43 @@ message HardConstraintAppliesTo {
   google.protobuf.Value geometry = 2;
   string road_class = 3;
   string use = 4;
+}
+
+message HeadlineMetric {
+  string analysis_id = 1;
+  string label = 2;
+  double value = 3;
+  string unit = 4;
+  bool estimated = 5;
+  double confidence = 6;
+}
+
+message KernelOptions {
+  bool amalgamate = 1;
+  bool podium = 2;
+}
+
+message LayerCounts {
+  int64 streets_all = 1;
+  int64 streets_analysis = 2;
+  int64 buildings = 3;
+  int64 blocks = 4;
+  int64 blocks_interior = 5;
+  int64 open_space = 6;
+  int64 land_use = 7;
+  int64 trees = 8;
+  int64 pois = 9;
+  int64 repaired_geometries = 10;
+}
+
+message LayerManifest {
+  string format = 1;
+  string uri = 2;
+  string checksum = 3;
+  string crs = 4;
+  string pipeline_version = 5;
+  LayerCounts counts = 6;
+  repeated string dataset_ids = 7;
 }
 
 message LineString {
@@ -524,6 +680,17 @@ message Lock {
   google.protobuf.Value geometry = 3;
   google.protobuf.Struct values = 4;
   string created_by = 5;
+}
+
+message MatchComponents {
+  double text = 1;
+  double feel = 2;
+  double form = 3;
+}
+
+message MatchVectorOrigins {
+  string form = 1;
+  string feel = 2;
 }
 
 message MetricValue {
@@ -572,9 +739,35 @@ message Polygon {
   repeated double coordinates = 2;
 }
 
+message PrecedentHeadline {
+  repeated HeadlineMetric metrics = 1;
+  google.protobuf.Struct analysis_versions = 2;
+  string indexed_at = 3;
+}
+
+message PrecedentMatch {
+  string sample_id = 1;
+  string name = 2;
+  double similarity = 3;
+  string key = 4;
+  string region = 5;
+  string climate_zone = 6;
+  MatchComponents components = 7;
+  MatchVectorOrigins vector_origins = 8;
+  PrecedentHeadline headline = 9;
+  repeated MetricValue metrics = 10;
+}
+
 message PrecedentRef {
   string sample_id = 1;
   double weight = 2;
+}
+
+message PrecedentSearchResult {
+  repeated string modalities = 1;
+  repeated string include = 2;
+  repeated PrecedentMatch matches = 3;
+  string searched_at = 4;
 }
 
 message Problem {
@@ -595,11 +788,18 @@ message Provenance {
 message ProvenanceCodeRef {
   string pack = 1;
   string clause = 2;
+  string rule_id = 3;
 }
 
 message ProvenanceUserRef {
   string user_id = 1;
   string edit_id = 2;
+}
+
+message ReferenceImage {
+  string uri = 1;
+  string caption = 2;
+  string licence = 3;
 }
 
 message SiteContext {
@@ -691,4 +891,6 @@ message VersionStamp {
   string intent_model = 5;
   string codepack = 6;
   repeated DataVersion data_versions = 7;
+  google.protobuf.Struct analysis_versions = 8;
+  KernelOptions kernel_options = 9;
 }

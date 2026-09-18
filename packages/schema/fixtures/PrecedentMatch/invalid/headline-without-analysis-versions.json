@@ -1,0 +1,41 @@
+{
+  "sample_id": "5ADP5KHJM2XEDG2V7TFSBVKH5D",
+  "name": "Siena — Terzo di Città",
+  "similarity": 0.82,
+  "key": "siena",
+  "region": "europe",
+  "climate_zone": "Csa",
+  "components": {
+    "text": 0.78
+  },
+  "vector_origins": {
+    "form": "analysed",
+    "feel": "synthetic-seed"
+  },
+  "headline": {
+    "metrics": [
+      {
+        "analysis_id": "form.block.mean_area",
+        "label": "Typical block",
+        "value": 2400,
+        "unit": "m²",
+        "estimated": false
+      },
+      {
+        "analysis_id": "form.street.median_width",
+        "label": "Typical street width",
+        "value": 6.5,
+        "unit": "m",
+        "estimated": false
+      },
+      {
+        "analysis_id": "form.height.mean",
+        "label": "Average height",
+        "value": 14,
+        "unit": "m",
+        "estimated": true
+      }
+    ],
+    "indexed_at": "2026-09-18T08:00:00Z"
+  }
+}

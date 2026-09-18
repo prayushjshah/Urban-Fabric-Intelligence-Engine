@@ -16,6 +16,13 @@ export type Id = string;
  */
 export type Position = [number, number] | [number, number, number];
 /**
+ * Object-store URI, never a local file path (RFC-0005): s3://<bucket>/<key> (object store, MinIO in dev), store://<key> (dev object store, key relative to the storage root) or seed://<path> (curated seed library, no stored bytes)
+ *
+ * This interface was referenced by `UPS`'s JSON-Schema
+ * via the `definition` "StorageUri".
+ */
+export type StorageUri = string;
+/**
  * This interface was referenced by `UPS`'s JSON-Schema
  * via the `definition` "UnitScore".
  */
@@ -66,6 +73,13 @@ export type CellKey = string;
  */
 export type DataVersionId = string;
 /**
+ * synthetic-seed = placeholder derived from curated tags; analysed = measured from real data (RFC-0005)
+ *
+ * This interface was referenced by `UPS`'s JSON-Schema
+ * via the `definition` "VectorOrigin".
+ */
+export type VectorOrigin = "synthetic-seed" | "analysed";
+/**
  * This interface was referenced by `UPS`'s JSON-Schema
  * via the `definition` "Metres".
  */
@@ -84,9 +98,13 @@ export type Provenance = {
 } & {
   source: "precedent" | "code" | "user" | "default";
   precedent_refs?: PrecedentRef[];
+  /**
+   * Same shape as CodeRef (RFC-0006); becomes $ref CodeRef in UPS 2.0
+   */
   code_ref?: {
     pack: "dcpr" | "udcpr" | "gdcr" | "generic";
     clause: string;
+    rule_id?: RuleId;
   };
   user_ref?: {
     user_id: Id;
@@ -94,6 +112,92 @@ export type Provenance = {
   };
   note?: string;
 };
+/**
+ * Code-pack rule id, e.g. dcpr.19.table6.min_road_width
+ *
+ * This interface was referenced by `UPS`'s JSON-Schema
+ * via the `definition` "RuleId".
+ */
+export type RuleId = string;
+/**
+ * Planner review status of a code-pack rule (same values as the pack's review.status)
+ *
+ * This interface was referenced by `UPS`'s JSON-Schema
+ * via the `definition` "ReviewStatus".
+ */
+export type ReviewStatus = "extracted" | "needs_expert_review" | "verified";
+/**
+ * auto = the kernel decides where the code pack permits it (default when absent); off = never (RFC-0007)
+ *
+ * This interface was referenced by `UPS`'s JSON-Schema
+ * via the `definition` "AutoOff".
+ */
+export type AutoOff = "auto" | "off";
+/**
+ * Rule kind; same values as HardConstraint.kind (which becomes $ref ConstraintKind in UPS 2.0)
+ *
+ * This interface was referenced by `UPS`'s JSON-Schema
+ * via the `definition` "ConstraintKind".
+ */
+export type ConstraintKind =
+  | "fsi_max"
+  | "coverage_max"
+  | "height_max"
+  | "setback_front"
+  | "setback_side"
+  | "setback_rear"
+  | "road_width_min"
+  | "parking_min"
+  | "use_restriction"
+  | "open_space_min";
+/**
+ * This interface was referenced by `UPS`'s JSON-Schema
+ * via the `definition` "CarAccess".
+ */
+export type CarAccess = "none" | "limited" | "full";
+/**
+ * This interface was referenced by `UPS`'s JSON-Schema
+ * via the `definition` "SignalLevel".
+ */
+export type SignalLevel = "low" | "medium" | "high";
+/**
+ * This interface was referenced by `UPS`'s JSON-Schema
+ * via the `definition` "SignalUse".
+ */
+export type SignalUse = "residential" | "commercial" | "civic" | "mixed" | "industrial";
+/**
+ * This interface was referenced by `UPS`'s JSON-Schema
+ * via the `definition` "SignalAttractor".
+ */
+export type SignalAttractor = "plaza" | "landmark" | "transit" | "water" | "view_axis";
+/**
+ * standard = default. restricted = client agreement limits retention: the reading is still stored but its free-text fields (signals.notes and any quoted phrases) are omitted, it is never used for training or evaluation, and it is deleted with the project (RFC-0003, constitution VIII).
+ *
+ * This interface was referenced by `UPS`'s JSON-Schema
+ * via the `definition` "Confidentiality".
+ */
+export type Confidentiality = "standard" | "restricted";
+/**
+ * How a limit was broken; no_matching_case = the rule has no case for this design (limit = largest value it covers)
+ *
+ * This interface was referenced by `UPS`'s JSON-Schema
+ * via the `definition` "ViolationOutcome".
+ */
+export type ViolationOutcome = "above_max" | "below_min" | "no_matching_case";
+/**
+ * Unit of a limit; same values as HardConstraint.unit
+ *
+ * This interface was referenced by `UPS`'s JSON-Schema
+ * via the `definition` "ConstraintUnit".
+ */
+export type ConstraintUnit = "ratio" | "share" | "m" | "spaces_per_100m2" | "none";
+/**
+ * Where a limit came from: code pack rule, UserLimits, or buildable envelope / site geometry
+ *
+ * This interface was referenced by `UPS`'s JSON-Schema
+ * via the `definition` "ConstraintSource".
+ */
+export type ConstraintSource = "code" | "user" | "site";
 /**
  * This interface was referenced by `UPS`'s JSON-Schema
  * via the `definition` "ObjectType".
@@ -109,7 +213,15 @@ export type ObjectType =
   | "DesignIntent"
   | "DesignVariant"
   | "ExportBundle"
-  | "Problem";
+  | "Problem"
+  | "Brief"
+  | "PrecedentSearchResult"
+  | "BlendResult";
+/**
+ * This interface was referenced by `UPS`'s JSON-Schema
+ * via the `definition` "SearchModality".
+ */
+export type SearchModality = "text" | "feel" | "form";
 
 export interface UPS {
   CitySample?: CitySample;
@@ -132,6 +244,17 @@ export interface UPS {
   Provenance?: Provenance;
   DatasetRecord?: DatasetRecord;
   VersionStamp?: VersionStamp;
+  Brief?: Brief;
+  BriefSignals?: BriefSignals;
+  BriefReading?: BriefReading;
+  PrecedentMatch?: PrecedentMatch;
+  PrecedentSearchResult?: PrecedentSearchResult;
+  BlendResult?: BlendResult;
+  HeadlineMetric?: HeadlineMetric;
+  FeelScores?: FeelScores;
+  CodeRef?: CodeRef;
+  LayerManifest?: LayerManifest;
+  DesignOption?: DesignOption;
 }
 /**
  * This interface was referenced by `UPS`'s JSON-Schema
@@ -175,6 +298,7 @@ export interface CitySample {
     heights_estimated_flagged: boolean;
   };
   status: "acquiring" | "acquired" | "analysing" | "analysed" | "indexed" | "failed";
+  layers?: LayerManifest;
 }
 /**
  * This interface was referenced by `UPS`'s JSON-Schema
@@ -218,8 +342,46 @@ export interface DatasetRecord {
   attribution: string;
   acquired_at: string;
   checksum: string;
-  storage_uri: string;
+  storage_uri: StorageUri;
   derived_only: boolean;
+  /**
+   * Source release, query and snapshot (RFC-0005), e.g. osm@0.1.0/osm-overpass-q1/osm_base=2026-09-17T10:03:12Z
+   */
+  source_version?: string;
+}
+/**
+ * Manifest of the normalised layer bundle M1 hands to M2 (RFC-0005). The bundle itself becomes a UPS LayerBundle in RFC-0009.
+ *
+ * This interface was referenced by `UPS`'s JSON-Schema
+ * via the `definition` "LayerManifest".
+ */
+export interface LayerManifest {
+  format: string;
+  uri: StorageUri;
+  checksum: string;
+  crs: string;
+  pipeline_version?: SemVer;
+  counts?: LayerCounts;
+  /**
+   * DatasetRecord ids (in CitySample.datasets) the bundle was built from
+   */
+  dataset_ids?: Id[];
+}
+/**
+ * This interface was referenced by `UPS`'s JSON-Schema
+ * via the `definition` "LayerCounts".
+ */
+export interface LayerCounts {
+  streets_all?: number;
+  streets_analysis?: number;
+  buildings?: number;
+  blocks?: number;
+  blocks_interior?: number;
+  open_space?: number;
+  land_use?: number;
+  trees?: number;
+  pois?: number;
+  repaired_geometries?: number;
 }
 /**
  * This interface was referenced by `UPS`'s JSON-Schema
@@ -255,6 +417,7 @@ export interface FormVector {
   feature_index_version: SemVer;
   estimated_mask?: boolean[];
   version_stamp: VersionStamp;
+  origin?: VectorOrigin;
 }
 /**
  * This interface was referenced by `UPS`'s JSON-Schema
@@ -263,7 +426,10 @@ export interface FormVector {
 export interface VersionStamp {
   schema: SemVer;
   kernel?: SemVer;
-  analysis_catalogue?: SemVer;
+  /**
+   * DEPRECATED (RFC-0005): superseded by analysis_versions; removed in UPS 2.0. Producers keep writing it until then.
+   */
+  analysis_catalogue?: string;
   perception_model?: string;
   intent_model?: string;
   codepack?: string;
@@ -271,6 +437,8 @@ export interface VersionStamp {
    * Local data versions the object was made with (RFC-0002)
    */
   data_versions?: DataVersion[];
+  analysis_versions?: AnalysisVersions;
+  kernel_options?: KernelOptions;
 }
 /**
  * This interface was referenced by `UPS`'s JSON-Schema
@@ -279,6 +447,31 @@ export interface VersionStamp {
 export interface DataVersion {
   cell_key: CellKey;
   version_id: DataVersionId;
+}
+/**
+ * Analysis id -> version actually run (RFC-0005), e.g. {"form.network.orientation_entropy": "0.2.0"}
+ *
+ * This interface was referenced by `UPS`'s JSON-Schema
+ * via the `definition` "AnalysisVersions".
+ */
+export interface AnalysisVersions {
+  [k: string]: SemVer;
+}
+/**
+ * Kernel typology switches a variant was generated with (RFC-0007); absent = kernel defaults
+ *
+ * This interface was referenced by `UPS`'s JSON-Schema
+ * via the `definition` "KernelOptions".
+ */
+export interface KernelOptions {
+  /**
+   * Plot amalgamation where the code pack permits more floor area
+   */
+  amalgamate?: boolean;
+  /**
+   * Tower-on-podium where the code pack permits it and FSI floor area is kept
+   */
+  podium?: boolean;
 }
 /**
  * This interface was referenced by `UPS`'s JSON-Schema
@@ -307,6 +500,10 @@ export interface FeelVector {
   embedding?: number[];
   confidence: UnitScore;
   version_stamp: VersionStamp;
+  /**
+   * synthetic-seed = placeholder derived from curated tags; analysed = measured from real data (RFC-0005)
+   */
+  origin?: "synthetic-seed" | "analysed";
 }
 /**
  * This interface was referenced by `UPS`'s JSON-Schema
@@ -581,6 +778,11 @@ export interface HardConstraint {
   };
   provenance: Provenance;
   strictest_of?: Id[];
+  /**
+   * True for a code rule resolved per building once the design exists (e.g. DCPR Table A side open space grows with building height). value is then the rule's base-case limit and the kernel reports the resolved limit on each violation, so constraint_id always resolves to a real HardConstraint (RFC-0006)
+   */
+  depends_on_design?: boolean;
+  review_status?: ReviewStatus;
 }
 /**
  * This interface was referenced by `UPS`'s JSON-Schema
@@ -820,6 +1022,18 @@ export interface DesignIntent {
       value?: number;
       unit?: "m";
     };
+    /**
+     * RFC-0007. auto (default when absent) = the kernel joins plots wherever the code pack then permits more floor area; off = every plot is massed on its own
+     */
+    plot_amalgamation?: ParamEnum & {
+      value?: AutoOff;
+    };
+    /**
+     * RFC-0007. auto (default when absent) = the kernel may put a tower on a parking podium where the pack permits it and FSI floor area is kept; off = no podiums
+     */
+    podium?: ParamEnum & {
+      value?: AutoOff;
+    };
   };
   attractors: {
     id: Id;
@@ -939,6 +1153,7 @@ export interface DesignIntent {
   locks?: Lock[];
   assumptions: string[];
   version_stamp: VersionStamp;
+  brief_reading?: BriefReading;
 }
 /**
  * This interface was referenced by `UPS`'s JSON-Schema
@@ -962,6 +1177,8 @@ export interface ParamNumber {
   locked?: boolean;
 }
 /**
+ * rule_kind and code_ref (RFC-0006) name the code rule in a brief_vs_code conflict; rule_kind is not called kind because kind already says what conflicts with what
+ *
  * This interface was referenced by `UPS`'s JSON-Schema
  * via the `definition` "Conflict".
  */
@@ -979,6 +1196,19 @@ export interface Conflict {
     label: string;
     patch: {}[];
   }[];
+  rule_kind?: ConstraintKind;
+  code_ref?: CodeRef;
+}
+/**
+ * A code-pack clause (RFC-0006)
+ *
+ * This interface was referenced by `UPS`'s JSON-Schema
+ * via the `definition` "CodeRef".
+ */
+export interface CodeRef {
+  pack: "dcpr" | "udcpr" | "gdcr" | "generic";
+  clause: string;
+  rule_id?: RuleId;
 }
 /**
  * This interface was referenced by `UPS`'s JSON-Schema
@@ -990,6 +1220,66 @@ export interface Lock {
   geometry: Geometry;
   values?: {};
   created_by: Id;
+}
+/**
+ * A recorded reading of a brief (RFC-0003). Chat edits get their own EditReading in a later RFC.
+ *
+ * This interface was referenced by `UPS`'s JSON-Schema
+ * via the `definition` "BriefReading".
+ */
+export interface BriefReading {
+  brief_id: Id;
+  signals: BriefSignals;
+  /**
+   * Reader chain, model first, e.g. gemini:gemini-flash-latest+rules:brief-reader-v1; rules only when the model was unavailable. Equals version_stamp.intent_model of the intent built from it
+   */
+  reader: string;
+  /**
+   * BriefSignals fields the model left empty and the rule reader filled
+   */
+  filled_by_rules?: string[];
+  read_at?: string;
+  confidentiality?: Confidentiality;
+}
+/**
+ * Structured reading of a brief. An omitted field means 'the brief did not say' (never null). Also the output schema the external reader is held to.
+ *
+ * This interface was referenced by `UPS`'s JSON-Schema
+ * via the `definition` "BriefSignals".
+ */
+export interface BriefSignals {
+  /**
+   * Character words, free text (not a closed vocabulary), e.g. medieval, grid
+   */
+  style_keywords?: string[];
+  /**
+   * Named cities or districts to emulate
+   */
+  precedent_places?: string[];
+  car_access?: CarAccess;
+  /**
+   * The brief asks to carry car traffic
+   */
+  through_traffic?: boolean;
+  pedestrian_priority?: boolean;
+  cycling?: boolean;
+  transit?: boolean;
+  density?: SignalLevel;
+  height?: SignalLevel;
+  storeys_max?: number;
+  fsi_target?: number;
+  open_space_share?: UnitScore;
+  green?: boolean;
+  modern_twist?: boolean;
+  uses?: SignalUse[];
+  attractors?: SignalAttractor[];
+  arcades?: boolean;
+  courtyards?: boolean;
+  language?: string;
+  /**
+   * Assumptions or ambiguities in plain language (free text: omitted from restricted readings)
+   */
+  notes?: string[];
 }
 /**
  * This interface was referenced by `UPS`'s JSON-Schema
@@ -1050,6 +1340,14 @@ export interface DesignVariant {
       roof_form?: "flat" | "pitched" | "terrace" | "mixed";
     };
     rule_refs?: string[];
+    /**
+     * Height of the podium the building stands on (RFC-0007). height_m stays the height above ground (DCPR Reg. 2(73)); floors counts floors above the base
+     */
+    base_m?: number;
+    /**
+     * podium = a parking podium (DCPR Reg. 37(31)) whose footprint rings its tower; always use: parking (RFC-0007)
+     */
+    structure?: "building" | "podium";
   }[];
   open_spaces: {
     id: string;
@@ -1074,6 +1372,10 @@ export interface DesignVariant {
     character_match: number;
     daylight_proxy: number;
     overall: number;
+    /**
+     * Provided open space against the larger of the code minimum and the intent's target (RFC-0008)
+     */
+    open_space?: number;
   };
   metrics: {
     fsi_achieved: number;
@@ -1084,6 +1386,14 @@ export interface DesignVariant {
     open_space_ratio: number;
     parking_provided: number;
     block_metrics?: {};
+    /**
+     * Floor area excluded from FSI, e.g. floors used only for parking (DCPR Reg. 31(1)(iii)); built_area_m2 and fsi_achieved exclude it (RFC-0007)
+     */
+    fsi_exempt_area_m2?: number;
+    /**
+     * Strictest fsi_max hard constraint the variant was checked against; absent when the site has none (RFC-0008)
+     */
+    fsi_permissible?: number;
   };
   constraint_report: {
     passed: boolean;
@@ -1093,6 +1403,15 @@ export interface DesignVariant {
       actual: number;
       limit: number;
       element_ids?: string[];
+      kind?: ConstraintKind;
+      outcome?: ViolationOutcome;
+      unit?: ConstraintUnit;
+      source?: ConstraintSource;
+      code_ref?: CodeRef;
+      /**
+       * Planner review status of a code-pack rule (same values as the pack's review.status)
+       */
+      review_status?: "extracted" | "needs_expert_review" | "verified";
     }[];
   };
   reanalysis?: {
@@ -1100,6 +1419,7 @@ export interface DesignVariant {
     feel_vector_id?: Id;
   };
   content_hash: string;
+  option?: DesignOption;
 }
 /**
  * This interface was referenced by `UPS`'s JSON-Schema
@@ -1113,6 +1433,45 @@ export interface GuidelineRule {
   rationale: string;
   provenance: Provenance;
   applies_to?: string[];
+}
+/**
+ * How a design option (US4) was made, so it can be regenerated byte for byte and promoted into the working intent (RFC-0008). Absent on variants that are not options
+ *
+ * This interface was referenced by `UPS`'s JSON-Schema
+ * via the `definition` "DesignOption".
+ */
+export interface DesignOption {
+  /**
+   * ULID
+   */
+  set_id?: string;
+  /**
+   * Stable label, e.g. 'As briefed', 'Option 7'
+   */
+  label: string;
+  index: number;
+  base_seed: number;
+  origin?: "explore" | "offspring";
+  /**
+   * Optimiser gene name -> normalised value
+   */
+  genome: {
+    [k: string]: number;
+  };
+  /**
+   * UPS JSON pointer of each DesignIntent parameter the option changed -> the value used (empty for 'As briefed')
+   */
+  params: {
+    [k: string]: number;
+  };
+  /**
+   * Pareto front (1 = best); omitted when not ranked
+   */
+  front?: number;
+  /**
+   * e.g. nsga2
+   */
+  method?: string;
 }
 /**
  * This interface was referenced by `UPS`'s JSON-Schema
@@ -1189,4 +1548,432 @@ export interface Envelope {
   created_at: string;
   trace_id: string;
   payload: {};
+}
+/**
+ * The designer's brief (RFC-0003). Only text is ever sent to the external brief reader (constitution VIII); the object as a whole never is. reading is the latest reading of the text; each DesignIntent also keeps a snapshot of the reading it was built from (DesignIntent.brief_reading).
+ *
+ * This interface was referenced by `UPS`'s JSON-Schema
+ * via the `definition` "Brief".
+ */
+export interface Brief {
+  id: Id;
+  project_id: Id;
+  /**
+   * The designer's words. The ONLY brief field that may be sent to the external brief reader (constitution VIII).
+   */
+  text: string;
+  language: string;
+  /**
+   * @maxItems 20
+   */
+  reference_sample_ids?:
+    | []
+    | [Id]
+    | [Id, Id]
+    | [Id, Id, Id]
+    | [Id, Id, Id, Id]
+    | [Id, Id, Id, Id, Id]
+    | [Id, Id, Id, Id, Id, Id]
+    | [Id, Id, Id, Id, Id, Id, Id]
+    | [Id, Id, Id, Id, Id, Id, Id, Id]
+    | [Id, Id, Id, Id, Id, Id, Id, Id, Id]
+    | [Id, Id, Id, Id, Id, Id, Id, Id, Id, Id]
+    | [Id, Id, Id, Id, Id, Id, Id, Id, Id, Id, Id]
+    | [Id, Id, Id, Id, Id, Id, Id, Id, Id, Id, Id, Id]
+    | [Id, Id, Id, Id, Id, Id, Id, Id, Id, Id, Id, Id, Id]
+    | [Id, Id, Id, Id, Id, Id, Id, Id, Id, Id, Id, Id, Id, Id]
+    | [Id, Id, Id, Id, Id, Id, Id, Id, Id, Id, Id, Id, Id, Id, Id]
+    | [Id, Id, Id, Id, Id, Id, Id, Id, Id, Id, Id, Id, Id, Id, Id, Id]
+    | [Id, Id, Id, Id, Id, Id, Id, Id, Id, Id, Id, Id, Id, Id, Id, Id, Id]
+    | [Id, Id, Id, Id, Id, Id, Id, Id, Id, Id, Id, Id, Id, Id, Id, Id, Id, Id]
+    | [Id, Id, Id, Id, Id, Id, Id, Id, Id, Id, Id, Id, Id, Id, Id, Id, Id, Id, Id]
+    | [Id, Id, Id, Id, Id, Id, Id, Id, Id, Id, Id, Id, Id, Id, Id, Id, Id, Id, Id, Id];
+  user_limits?: UserLimits;
+  created_at?: string;
+  confidentiality?: Confidentiality;
+  /**
+   * RESERVED (RFC-0003): reference images named in data-model.md. Not produced yet; producers omit it or send [].
+   *
+   * @maxItems 20
+   */
+  reference_images?:
+    | []
+    | [ReferenceImage]
+    | [ReferenceImage, ReferenceImage]
+    | [ReferenceImage, ReferenceImage, ReferenceImage]
+    | [ReferenceImage, ReferenceImage, ReferenceImage, ReferenceImage]
+    | [ReferenceImage, ReferenceImage, ReferenceImage, ReferenceImage, ReferenceImage]
+    | [ReferenceImage, ReferenceImage, ReferenceImage, ReferenceImage, ReferenceImage, ReferenceImage]
+    | [ReferenceImage, ReferenceImage, ReferenceImage, ReferenceImage, ReferenceImage, ReferenceImage, ReferenceImage]
+    | [
+        ReferenceImage,
+        ReferenceImage,
+        ReferenceImage,
+        ReferenceImage,
+        ReferenceImage,
+        ReferenceImage,
+        ReferenceImage,
+        ReferenceImage
+      ]
+    | [
+        ReferenceImage,
+        ReferenceImage,
+        ReferenceImage,
+        ReferenceImage,
+        ReferenceImage,
+        ReferenceImage,
+        ReferenceImage,
+        ReferenceImage,
+        ReferenceImage
+      ]
+    | [
+        ReferenceImage,
+        ReferenceImage,
+        ReferenceImage,
+        ReferenceImage,
+        ReferenceImage,
+        ReferenceImage,
+        ReferenceImage,
+        ReferenceImage,
+        ReferenceImage,
+        ReferenceImage
+      ]
+    | [
+        ReferenceImage,
+        ReferenceImage,
+        ReferenceImage,
+        ReferenceImage,
+        ReferenceImage,
+        ReferenceImage,
+        ReferenceImage,
+        ReferenceImage,
+        ReferenceImage,
+        ReferenceImage,
+        ReferenceImage
+      ]
+    | [
+        ReferenceImage,
+        ReferenceImage,
+        ReferenceImage,
+        ReferenceImage,
+        ReferenceImage,
+        ReferenceImage,
+        ReferenceImage,
+        ReferenceImage,
+        ReferenceImage,
+        ReferenceImage,
+        ReferenceImage,
+        ReferenceImage
+      ]
+    | [
+        ReferenceImage,
+        ReferenceImage,
+        ReferenceImage,
+        ReferenceImage,
+        ReferenceImage,
+        ReferenceImage,
+        ReferenceImage,
+        ReferenceImage,
+        ReferenceImage,
+        ReferenceImage,
+        ReferenceImage,
+        ReferenceImage,
+        ReferenceImage
+      ]
+    | [
+        ReferenceImage,
+        ReferenceImage,
+        ReferenceImage,
+        ReferenceImage,
+        ReferenceImage,
+        ReferenceImage,
+        ReferenceImage,
+        ReferenceImage,
+        ReferenceImage,
+        ReferenceImage,
+        ReferenceImage,
+        ReferenceImage,
+        ReferenceImage,
+        ReferenceImage
+      ]
+    | [
+        ReferenceImage,
+        ReferenceImage,
+        ReferenceImage,
+        ReferenceImage,
+        ReferenceImage,
+        ReferenceImage,
+        ReferenceImage,
+        ReferenceImage,
+        ReferenceImage,
+        ReferenceImage,
+        ReferenceImage,
+        ReferenceImage,
+        ReferenceImage,
+        ReferenceImage,
+        ReferenceImage
+      ]
+    | [
+        ReferenceImage,
+        ReferenceImage,
+        ReferenceImage,
+        ReferenceImage,
+        ReferenceImage,
+        ReferenceImage,
+        ReferenceImage,
+        ReferenceImage,
+        ReferenceImage,
+        ReferenceImage,
+        ReferenceImage,
+        ReferenceImage,
+        ReferenceImage,
+        ReferenceImage,
+        ReferenceImage,
+        ReferenceImage
+      ]
+    | [
+        ReferenceImage,
+        ReferenceImage,
+        ReferenceImage,
+        ReferenceImage,
+        ReferenceImage,
+        ReferenceImage,
+        ReferenceImage,
+        ReferenceImage,
+        ReferenceImage,
+        ReferenceImage,
+        ReferenceImage,
+        ReferenceImage,
+        ReferenceImage,
+        ReferenceImage,
+        ReferenceImage,
+        ReferenceImage,
+        ReferenceImage
+      ]
+    | [
+        ReferenceImage,
+        ReferenceImage,
+        ReferenceImage,
+        ReferenceImage,
+        ReferenceImage,
+        ReferenceImage,
+        ReferenceImage,
+        ReferenceImage,
+        ReferenceImage,
+        ReferenceImage,
+        ReferenceImage,
+        ReferenceImage,
+        ReferenceImage,
+        ReferenceImage,
+        ReferenceImage,
+        ReferenceImage,
+        ReferenceImage,
+        ReferenceImage
+      ]
+    | [
+        ReferenceImage,
+        ReferenceImage,
+        ReferenceImage,
+        ReferenceImage,
+        ReferenceImage,
+        ReferenceImage,
+        ReferenceImage,
+        ReferenceImage,
+        ReferenceImage,
+        ReferenceImage,
+        ReferenceImage,
+        ReferenceImage,
+        ReferenceImage,
+        ReferenceImage,
+        ReferenceImage,
+        ReferenceImage,
+        ReferenceImage,
+        ReferenceImage,
+        ReferenceImage
+      ]
+    | [
+        ReferenceImage,
+        ReferenceImage,
+        ReferenceImage,
+        ReferenceImage,
+        ReferenceImage,
+        ReferenceImage,
+        ReferenceImage,
+        ReferenceImage,
+        ReferenceImage,
+        ReferenceImage,
+        ReferenceImage,
+        ReferenceImage,
+        ReferenceImage,
+        ReferenceImage,
+        ReferenceImage,
+        ReferenceImage,
+        ReferenceImage,
+        ReferenceImage,
+        ReferenceImage,
+        ReferenceImage
+      ];
+  reading?: BriefReading;
+}
+/**
+ * RESERVED (RFC-0003): not produced yet.
+ *
+ * This interface was referenced by `UPS`'s JSON-Schema
+ * via the `definition` "ReferenceImage".
+ */
+export interface ReferenceImage {
+  uri: StorageUri;
+  caption?: string;
+  licence?: string;
+}
+/**
+ * This interface was referenced by `UPS`'s JSON-Schema
+ * via the `definition` "PrecedentMatch".
+ */
+export interface PrecedentMatch {
+  sample_id: Id;
+  name: string;
+  similarity: UnitScore;
+  key?: string;
+  /**
+   * CitySample.region (a shared Region enum is on the UPS 2.0 cleanup list)
+   */
+  region?: string;
+  climate_zone?: string;
+  components?: MatchComponents;
+  vector_origins?: MatchVectorOrigins;
+  headline: PrecedentHeadline;
+  /**
+   * Full metric set; present only when the request asked for include: ["metrics"]
+   */
+  metrics?: MetricValue[];
+}
+/**
+ * Per-modality similarity, only for the modalities in the query
+ *
+ * This interface was referenced by `UPS`'s JSON-Schema
+ * via the `definition` "MatchComponents".
+ */
+export interface MatchComponents {
+  text?: UnitScore;
+  feel?: UnitScore;
+  form?: UnitScore;
+}
+/**
+ * Where the matched sample's vectors come from, so placeholder feel is never shown as measured
+ *
+ * This interface was referenced by `UPS`'s JSON-Schema
+ * via the `definition` "MatchVectorOrigins".
+ */
+export interface MatchVectorOrigins {
+  form: VectorOrigin;
+  feel: VectorOrigin;
+}
+/**
+ * Compact headline carried by every match. Precomputed and stored in the search index at library-index time; analysis_versions holds the version of each analysis the values came from (keys cover every metrics[].analysis_id) and the index rebuilds the headline when any differs from the registry
+ *
+ * This interface was referenced by `UPS`'s JSON-Schema
+ * via the `definition` "PrecedentHeadline".
+ */
+export interface PrecedentHeadline {
+  /**
+   * @maxItems 4
+   */
+  metrics:
+    | []
+    | [HeadlineMetric]
+    | [HeadlineMetric, HeadlineMetric]
+    | [HeadlineMetric, HeadlineMetric, HeadlineMetric]
+    | [HeadlineMetric, HeadlineMetric, HeadlineMetric, HeadlineMetric];
+  analysis_versions: AnalysisVersions;
+  indexed_at?: string;
+}
+/**
+ * One headline value. Same shape as FabricFingerprint.headline_metrics items, which become $ref HeadlineMetric in UPS 2.0
+ *
+ * This interface was referenced by `UPS`'s JSON-Schema
+ * via the `definition` "HeadlineMetric".
+ */
+export interface HeadlineMetric {
+  analysis_id: string;
+  label: string;
+  value: number;
+  unit: string;
+  estimated: boolean;
+  confidence?: UnitScore;
+}
+/**
+ * One /search answer, as stored or enveloped to replay how precedents were picked. Holds no brief text
+ *
+ * This interface was referenced by `UPS`'s JSON-Schema
+ * via the `definition` "PrecedentSearchResult".
+ */
+export interface PrecedentSearchResult {
+  /**
+   * @minItems 1
+   */
+  modalities: [SearchModality, ...SearchModality[]];
+  include?: "metrics"[];
+  /**
+   * @maxItems 100
+   */
+  matches: PrecedentMatch[];
+  searched_at?: string;
+}
+/**
+ * A weighted blend of precedent vectors. It has no subject, so it is not a FormVector/FeelVector
+ *
+ * This interface was referenced by `UPS`'s JSON-Schema
+ * via the `definition` "BlendResult".
+ */
+export interface BlendResult {
+  form: BlendForm;
+  feel: BlendFeel;
+  provenance: Provenance;
+  vector_origins?: BlendVectorOrigins;
+}
+/**
+ * This interface was referenced by `UPS`'s JSON-Schema
+ * via the `definition` "BlendForm".
+ */
+export interface BlendForm {
+  /**
+   * @minItems 1
+   */
+  features: [UnitScore, ...UnitScore[]];
+  feature_index_version: SemVer;
+  estimated_mask?: boolean[];
+}
+/**
+ * This interface was referenced by `UPS`'s JSON-Schema
+ * via the `definition` "BlendFeel".
+ */
+export interface BlendFeel {
+  scores: FeelScores;
+}
+/**
+ * The eight feel scores (RFC-0004). Same shape as FeelVector.scores, which becomes $ref FeelScores in UPS 2.0
+ *
+ * This interface was referenced by `UPS`'s JSON-Schema
+ * via the `definition` "FeelScores".
+ */
+export interface FeelScores {
+  enclosure: UnitScore;
+  complexity: UnitScore;
+  legibility: UnitScore;
+  human_scale: UnitScore;
+  transparency: UnitScore;
+  imageability: UnitScore;
+  safety: UnitScore;
+  liveliness: UnitScore;
+}
+/**
+ * Every origin among the blended vectors; a synthetic-seed input is never dropped
+ *
+ * This interface was referenced by `UPS`'s JSON-Schema
+ * via the `definition` "BlendVectorOrigins".
+ */
+export interface BlendVectorOrigins {
+  form?: VectorOrigin[];
+  feel?: VectorOrigin[];
 }

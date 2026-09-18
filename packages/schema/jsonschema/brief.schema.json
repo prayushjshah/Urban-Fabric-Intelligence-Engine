@@ -1,0 +1,99 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schema.pingala.dev/ups/v1/brief.schema.json",
+  "title": "Brief",
+  "description": "The designer's brief (RFC-0003). Only text is ever sent to the external brief reader (constitution VIII); the object as a whole never is. reading is the latest reading of the text; each DesignIntent also keeps a snapshot of the reading it was built from (DesignIntent.brief_reading).",
+  "type": "object", "additionalProperties": false,
+  "required": ["id", "project_id", "text", "language"],
+  "properties": {
+    "id": { "$ref": "common.schema.json#/$defs/Id" },
+    "project_id": { "$ref": "common.schema.json#/$defs/Id" },
+    "text": {
+      "type": "string", "minLength": 1, "maxLength": 20000,
+      "description": "The designer's words. The ONLY brief field that may be sent to the external brief reader (constitution VIII)."
+    },
+    "language": { "type": "string", "pattern": "^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$", "default": "en" },
+    "reference_sample_ids": { "type": "array", "maxItems": 20, "uniqueItems": true, "items": { "$ref": "common.schema.json#/$defs/Id" } },
+    "user_limits": { "$ref": "site-context.schema.json#/$defs/UserLimits" },
+    "created_at": { "type": "string", "format": "date-time" },
+    "confidentiality": { "$ref": "#/$defs/Confidentiality" },
+    "reference_images": {
+      "type": "array", "maxItems": 20, "default": [], "items": { "$ref": "#/$defs/ReferenceImage" },
+      "description": "RESERVED (RFC-0003): reference images named in data-model.md. Not produced yet; producers omit it or send []."
+    },
+    "reading": { "$ref": "#/$defs/BriefReading" }
+  },
+  "$defs": {
+    "Confidentiality": {
+      "enum": ["standard", "restricted"], "default": "standard",
+      "description": "standard = default. restricted = client agreement limits retention: the reading is still stored but its free-text fields (signals.notes and any quoted phrases) are omitted, it is never used for training or evaluation, and it is deleted with the project (RFC-0003, constitution VIII)."
+    },
+    "ReferenceImage": {
+      "type": "object", "additionalProperties": false, "required": ["uri"],
+      "description": "RESERVED (RFC-0003): not produced yet.",
+      "properties": {
+        "uri": { "$ref": "common.schema.json#/$defs/StorageUri" },
+        "caption": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "licence": { "type": "string", "minLength": 1 }
+      }
+    },
+    "CarAccess": { "enum": ["none", "limited", "full"] },
+    "SignalLevel": { "enum": ["low", "medium", "high"] },
+    "SignalUse": { "enum": ["residential", "commercial", "civic", "mixed", "industrial"] },
+    "SignalAttractor": { "enum": ["plaza", "landmark", "transit", "water", "view_axis"] },
+    "BriefSignals": {
+      "type": "object", "additionalProperties": false,
+      "description": "Structured reading of a brief. An omitted field means 'the brief did not say' (never null). Also the output schema the external reader is held to.",
+      "properties": {
+        "style_keywords": {
+          "type": "array", "items": { "type": "string", "minLength": 1 },
+          "description": "Character words, free text (not a closed vocabulary), e.g. medieval, grid"
+        },
+        "precedent_places": { "type": "array", "items": { "type": "string", "minLength": 1 }, "description": "Named cities or districts to emulate" },
+        "car_access": { "$ref": "#/$defs/CarAccess" },
+        "through_traffic": { "type": "boolean", "description": "The brief asks to carry car traffic" },
+        "pedestrian_priority": { "type": "boolean" },
+        "cycling": { "type": "boolean" },
+        "transit": { "type": "boolean" },
+        "density": { "$ref": "#/$defs/SignalLevel" },
+        "height": { "$ref": "#/$defs/SignalLevel" },
+        "storeys_max": { "type": "integer", "minimum": 1, "maximum": 100 },
+        "fsi_target": { "type": "number", "exclusiveMinimum": 0, "maximum": 10 },
+        "open_space_share": { "$ref": "common.schema.json#/$defs/UnitScore" },
+        "green": { "type": "boolean" },
+        "modern_twist": { "type": "boolean" },
+        "uses": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/$defs/SignalUse" } },
+        "attractors": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/$defs/SignalAttractor" } },
+        "arcades": { "type": "boolean" },
+        "courtyards": { "type": "boolean" },
+        "language": { "type": "string", "pattern": "^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$" },
+        "notes": {
+          "type": "array", "items": { "type": "string", "minLength": 1 },
+          "description": "Assumptions or ambiguities in plain language (free text: omitted from restricted readings)"
+        }
+      }
+    },
+    "BriefReading": {
+      "type": "object", "additionalProperties": false,
+      "required": ["brief_id", "signals", "reader"],
+      "description": "A recorded reading of a brief (RFC-0003). Chat edits get their own EditReading in a later RFC.",
+      "properties": {
+        "brief_id": { "$ref": "common.schema.json#/$defs/Id" },
+        "signals": { "$ref": "#/$defs/BriefSignals" },
+        "reader": {
+          "type": "string",
+          "pattern": "^((gemini|local):[A-Za-z0-9._-]+\\+)?rules:[a-z0-9-]+$",
+          "description": "Reader chain, model first, e.g. gemini:gemini-flash-latest+rules:brief-reader-v1; rules only when the model was unavailable. Equals version_stamp.intent_model of the intent built from it"
+        },
+        "filled_by_rules": {
+          "type": "array", "uniqueItems": true, "items": { "type": "string", "pattern": "^[a-z_]+$" },
+          "description": "BriefSignals fields the model left empty and the rule reader filled"
+        },
+        "read_at": { "type": "string", "format": "date-time" },
+        "confidentiality": { "$ref": "#/$defs/Confidentiality" }
+      },
+      "if": { "required": ["confidentiality"], "properties": { "confidentiality": { "const": "restricted" } } },
+      "then": { "properties": { "signals": { "not": { "required": ["notes"] } } } }
+    }
+  }
+}

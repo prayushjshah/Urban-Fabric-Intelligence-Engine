@@ -277,13 +277,17 @@ npm run -w apps/web dev:live
 9. **Public Overpass is for development only.** Production needs planet extracts or our own Overpass instance (recorded in the licence register for Gate 0 review).
 10. **Pricing, imagery, satellite and 3D-model sources are not acquired yet;** licence entries marked "VERIFY" need legal review.
 
-### 8.4 Schema and contracts (RFCs pending)
-11. **Proposed UPS changes** (draft RFCs, awaiting owner review):
-    - a `Brief` object: [RFC-0003](docs/rfcs/0003-brief-object.md)
-    - `PrecedentMatch` and blend results: [RFC-0004](docs/rfcs/0004-precedent-match-and-blend.md)
-    - `CitySample.layers`, source version and vectors provenance: [RFC-0005](docs/rfcs/0005-city-sample-layers-and-versions.md)
-    - rule kind/clause fields on constraint violations: [RFC-0006](docs/rfcs/0006-violation-rule-kind-and-clause.md)
-    - a DatasetRecord source version: [RFC-0005](docs/rfcs/0005-city-sample-layers-and-versions.md)
+### 8.4 Schema and contracts
+11. **UPS changes: Accepted, UPS 1.3.0** (owner decisions 2026-09-18; schema, bindings, fixtures
+    and invariants done; producers and consumers are phase 2):
+    - a `Brief` object with the recorded reading and a confidentiality flag: [RFC-0003](docs/rfcs/0003-brief-object.md)
+    - `PrecedentMatch` (compact headline), `PrecedentSearchResult` and `BlendResult`: [RFC-0004](docs/rfcs/0004-precedent-match-and-blend.md)
+    - `CitySample.layers`, `DatasetRecord.source_version`, object-store `storage_uri`, vector origins, analysis versions: [RFC-0005](docs/rfcs/0005-city-sample-layers-and-versions.md)
+    - rule kind/clause/review status on violations and conflicts: [RFC-0006](docs/rfcs/0006-violation-rule-kind-and-clause.md)
+    - amalgamation/podium switches, podium buildings, FSI-exempt area: [RFC-0007](docs/rfcs/0007-plot-amalgamation-and-podium.md)
+    - design options, open-space score, permissible FSI: [RFC-0008](docs/rfcs/0008-design-options.md)
+    - follow-ups: [RFC-0009 `LayerBundle`](docs/rfcs/0009-layer-bundle.md) (Draft) and the
+      [UPS 2.0 cleanup list](docs/rfcs/ups-2.0-cleanup.md)
 12. **Public API docs** don't yet list the new site endpoints (code-check, suggestions, codepacks) or error responses.
 
 ### 8.5 Engineering hygiene

@@ -35,6 +35,19 @@ OBJECT_SCHEMAS: dict[str, tuple[str, str]] = {
     "DesignVariant": ("design-variant.schema.json", ""),
     "GuidelineRule": ("design-variant.schema.json", "/$defs/GuidelineRule"),
     "ExportBundle": ("export-bundle.schema.json", ""),
+    # UPS 1.3.0 (RFC-0003..0008)
+    "Brief": ("brief.schema.json", ""),
+    "BriefSignals": ("brief.schema.json", "/$defs/BriefSignals"),
+    "BriefReading": ("brief.schema.json", "/$defs/BriefReading"),
+    "HeadlineMetric": ("precedent.schema.json", "/$defs/HeadlineMetric"),
+    "PrecedentMatch": ("precedent.schema.json", "/$defs/PrecedentMatch"),
+    "PrecedentSearchResult": ("precedent.schema.json", "/$defs/PrecedentSearchResult"),
+    "BlendResult": ("precedent.schema.json", "/$defs/BlendResult"),
+    "FeelScores": ("common.schema.json", "/$defs/FeelScores"),
+    "CodeRef": ("common.schema.json", "/$defs/CodeRef"),
+    "VersionStamp": ("common.schema.json", "/$defs/VersionStamp"),
+    "LayerManifest": ("city-sample.schema.json", "/$defs/LayerManifest"),
+    "DesignOption": ("design-variant.schema.json", "/$defs/DesignOption"),
 }
 
 

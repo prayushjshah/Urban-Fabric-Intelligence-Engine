@@ -1,0 +1,43 @@
+{
+  "id": "72CD3J269H74V6X24E7ZRG88Z8",
+  "project_id": "1AFPPM38182SX2RS76QGAGZDPD",
+  "text": "A medieval European city with a modern twist that supports car traffic, with small squares and shops on the main streets.",
+  "language": "en",
+  "reference_sample_ids": [
+    "5ADP5KHJM2XEDG2V7TFSBVKH5D"
+  ],
+  "user_limits": {
+    "height_max_m": 45
+  },
+  "created_at": "2026-09-18T09:29:00Z",
+  "confidentiality": "restricted",
+  "reference_images": [],
+  "reading": {
+    "brief_id": "72CD3J269H74V6X24E7ZRG88Z8",
+    "signals": {
+      "style_keywords": [
+        "medieval",
+        "organic"
+      ],
+      "precedent_places": [],
+      "car_access": "full",
+      "through_traffic": true,
+      "density": "medium",
+      "modern_twist": true,
+      "uses": [
+        "residential",
+        "commercial"
+      ],
+      "attractors": [
+        "plaza"
+      ],
+      "language": "en"
+    },
+    "reader": "gemini:gemini-flash-latest+rules:brief-reader-v1",
+    "filled_by_rules": [
+      "attractors"
+    ],
+    "read_at": "2026-09-18T09:30:00Z",
+    "confidentiality": "restricted"
+  }
+}

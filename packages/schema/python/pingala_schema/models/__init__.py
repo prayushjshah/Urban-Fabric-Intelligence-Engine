@@ -5,7 +5,15 @@ from __future__ import annotations
 from enum import Enum, StrEnum
 from typing import Any, Literal
 
-from pydantic import AnyUrl, AwareDatetime, BaseModel, ConfigDict, Field, RootModel
+from pydantic import (
+    AnyUrl,
+    AwareDatetime,
+    BaseModel,
+    ConfigDict,
+    Field,
+    RootModel,
+    constr,
+)
 
 
 class Category(StrEnum):
@@ -69,6 +77,71 @@ class Distribution2(BaseModel):
     counts: list[Count] = Field(..., min_length=1)
 
 
+class Confidentiality(Enum):
+    standard = 'standard'
+    restricted = 'restricted'
+
+
+class CarAccess(Enum):
+    none = 'none'
+    limited = 'limited'
+    full = 'full'
+
+
+class SignalLevel(Enum):
+    low = 'low'
+    medium = 'medium'
+    high = 'high'
+
+
+class SignalUse(Enum):
+    residential = 'residential'
+    commercial = 'commercial'
+    civic = 'civic'
+    mixed = 'mixed'
+    industrial = 'industrial'
+
+
+class SignalAttractor(Enum):
+    plaza = 'plaza'
+    landmark = 'landmark'
+    transit = 'transit'
+    water = 'water'
+    view_axis = 'view_axis'
+
+
+class StyleKeyword(RootModel[str]):
+    root: str = Field(..., min_length=1)
+
+
+class PrecedentPlace(RootModel[str]):
+    root: str = Field(..., min_length=1)
+
+
+class Note(RootModel[str]):
+    root: str = Field(..., min_length=1)
+
+
+class FilledByRule(RootModel[str]):
+    root: str = Field(..., pattern='^[a-z_]+$')
+
+
+class LayerCounts(BaseModel):
+    model_config = ConfigDict(
+        extra='forbid',
+    )
+    streets_all: int | None = Field(None, ge=0)
+    streets_analysis: int | None = Field(None, ge=0)
+    buildings: int | None = Field(None, ge=0)
+    blocks: int | None = Field(None, ge=0)
+    blocks_interior: int | None = Field(None, ge=0)
+    open_space: int | None = Field(None, ge=0)
+    land_use: int | None = Field(None, ge=0)
+    trees: int | None = Field(None, ge=0)
+    pois: int | None = Field(None, ge=0)
+    repaired_geometries: int | None = Field(None, ge=0)
+
+
 class Region(StrEnum):
     south_asia = 'south_asia'
     east_asia = 'east_asia'
@@ -92,6 +165,10 @@ class Status(StrEnum):
 
 class Id(RootModel[str]):
     root: str = Field(..., description='ULID', pattern='^[0-9A-HJKMNP-TV-Z]{26}$')
+
+
+class SemVer(RootModel[str]):
+    root: str = Field(..., pattern='^\\d+\\.\\d+\\.\\d+$')
 
 
 class UnitScore(RootModel[float]):
@@ -158,6 +235,9 @@ class ObjectType(StrEnum):
     DesignVariant = 'DesignVariant'
     ExportBundle = 'ExportBundle'
     Problem = 'Problem'
+    Brief = 'Brief'
+    PrecedentSearchResult = 'PrecedentSearchResult'
+    BlendResult = 'BlendResult'
 
 
 class Envelope(BaseModel):
@@ -194,14 +274,6 @@ class Pack(StrEnum):
     generic = 'generic'
 
 
-class CodeRef(BaseModel):
-    model_config = ConfigDict(
-        extra='forbid',
-    )
-    pack: Pack
-    clause: str = Field(..., min_length=1)
-
-
 class UserRef(BaseModel):
     model_config = ConfigDict(
         extra='forbid',
@@ -210,17 +282,6 @@ class UserRef(BaseModel):
     edit_id: str | None = Field(
         None, description='ULID', pattern='^[0-9A-HJKMNP-TV-Z]{26}$'
     )
-
-
-class Provenance(BaseModel):
-    model_config = ConfigDict(
-        extra='forbid',
-    )
-    source: Source
-    precedent_refs: list[PrecedentRef] | None = None
-    code_ref: CodeRef | None = None
-    user_ref: UserRef | None = None
-    note: str | None = None
 
 
 class Unit(StrEnum):
@@ -233,27 +294,6 @@ class Unit(StrEnum):
     floors = 'floors'
     spaces_per_100m2 = 'spaces_per_100m2'
     deg = 'deg'
-
-
-class ParamNumber(BaseModel):
-    model_config = ConfigDict(
-        extra='forbid',
-    )
-    value: float
-    min: float | None = None
-    max: float | None = None
-    unit: Unit
-    provenance: Provenance
-    locked: bool | None = False
-
-
-class ParamEnum(BaseModel):
-    model_config = ConfigDict(
-        extra='forbid',
-    )
-    value: str
-    provenance: Provenance
-    locked: bool | None = False
 
 
 class DataVersion(BaseModel):
@@ -294,21 +334,94 @@ class AccessMode(StrEnum):
     bulk_download = 'bulk_download'
 
 
-class DatasetRecord(BaseModel):
+class VectorOrigin(Enum):
+    synthetic_seed = 'synthetic-seed'
+    analysed = 'analysed'
+
+
+class KernelOptions(BaseModel):
     model_config = ConfigDict(
         extra='forbid',
     )
-    id: str = Field(..., description='ULID', pattern='^[0-9A-HJKMNP-TV-Z]{26}$')
-    source_id: str = Field(..., min_length=1)
-    kind: Kind
-    access_mode: AccessMode
-    licence: str = Field(..., min_length=1)
-    terms_url: AnyUrl
-    attribution: str
-    acquired_at: AwareDatetime
-    checksum: str = Field(..., pattern='^sha256:[0-9a-f]{64}$')
-    storage_uri: str = Field(..., min_length=1)
-    derived_only: bool
+    amalgamate: bool | None = Field(
+        None,
+        description='Plot amalgamation where the code pack permits more floor area',
+    )
+    podium: bool | None = Field(
+        None,
+        description='Tower-on-podium where the code pack permits it and FSI floor area is kept',
+    )
+
+
+class FeelScores(BaseModel):
+    model_config = ConfigDict(
+        extra='forbid',
+    )
+    enclosure: float = Field(..., ge=0.0, le=1.0)
+    complexity: float = Field(..., ge=0.0, le=1.0)
+    legibility: float = Field(..., ge=0.0, le=1.0)
+    human_scale: float = Field(..., ge=0.0, le=1.0)
+    transparency: float = Field(..., ge=0.0, le=1.0)
+    imageability: float = Field(..., ge=0.0, le=1.0)
+    safety: float = Field(..., ge=0.0, le=1.0)
+    liveliness: float = Field(..., ge=0.0, le=1.0)
+
+
+class CodeRef(BaseModel):
+    model_config = ConfigDict(
+        extra='forbid',
+    )
+    pack: Pack
+    clause: str = Field(..., min_length=1)
+    rule_id: str | None = Field(
+        None,
+        description='Code-pack rule id, e.g. dcpr.19.table6.min_road_width',
+        pattern='^[a-z]+\\.[0-9a-z_.()-]+$',
+    )
+
+
+class ReviewStatus(Enum):
+    extracted = 'extracted'
+    needs_expert_review = 'needs_expert_review'
+    verified = 'verified'
+
+
+class ConstraintKind(Enum):
+    fsi_max = 'fsi_max'
+    coverage_max = 'coverage_max'
+    height_max = 'height_max'
+    setback_front = 'setback_front'
+    setback_side = 'setback_side'
+    setback_rear = 'setback_rear'
+    road_width_min = 'road_width_min'
+    parking_min = 'parking_min'
+    use_restriction = 'use_restriction'
+    open_space_min = 'open_space_min'
+
+
+class ConstraintUnit(Enum):
+    ratio = 'ratio'
+    share = 'share'
+    m = 'm'
+    spaces_per_100m2 = 'spaces_per_100m2'
+    none = 'none'
+
+
+class ConstraintSource(Enum):
+    code = 'code'
+    user = 'user'
+    site = 'site'
+
+
+class AutoOff(Enum):
+    auto = 'auto'
+    off = 'off'
+
+
+class ViolationOutcome(Enum):
+    above_max = 'above_max'
+    below_min = 'below_min'
+    no_matching_case = 'no_matching_case'
 
 
 class Kind1(Enum):
@@ -348,6 +461,8 @@ class Conflict(BaseModel):
     )
     resolution: Resolution
     options: list[Option] | None = None
+    rule_kind: ConstraintKind | None = None
+    code_ref: CodeRef | None = None
 
 
 class Kind2(Enum):
@@ -404,24 +519,1143 @@ class Value(StrEnum):
     high = 'high'
 
 
-class Density(ParamEnum):
-    value: Value
-
-
 class Value1(StrEnum):
     low = 'low'
     mid = 'mid'
     high = 'high'
 
 
-class Height(ParamEnum):
-    value: Value1
-
-
 class Value2(StrEnum):
     intimate = 'intimate'
     balanced = 'balanced'
     generous = 'generous'
+
+
+class Precedent(BaseModel):
+    model_config = ConfigDict(
+        extra='forbid',
+    )
+    sample_id: str = Field(..., description='ULID', pattern='^[0-9A-HJKMNP-TV-Z]{26}$')
+    name: str | None = None
+    similarity: float = Field(..., ge=0.0, le=1.0)
+    weight: float = Field(..., ge=0.0, le=1.0)
+    locked: bool | None = False
+
+
+class Value3(StrEnum):
+    none = 'none'
+    limited = 'limited'
+    full = 'full'
+
+
+class Value4(StrEnum):
+    none = 'none'
+    shared = 'shared'
+    segregated = 'segregated'
+
+
+class Value5(StrEnum):
+    fine = 'fine'
+    medium = 'medium'
+    coarse = 'coarse'
+
+
+class Value6(StrEnum):
+    uniform = 'uniform'
+    attractor = 'attractor'
+    gradient = 'gradient'
+    painted = 'painted'
+
+
+class StepbackRule(BaseModel):
+    model_config = ConfigDict(
+        extra='forbid',
+    )
+    above_m: float = Field(..., ge=0.0)
+    depth_m: float = Field(..., ge=0.0)
+
+
+class Type(Enum):
+    plaza = 'plaza'
+    landmark = 'landmark'
+    transit = 'transit'
+    water = 'water'
+    view_axis = 'view_axis'
+
+
+class LocationRule(Enum):
+    centroid = 'centroid'
+    access = 'access'
+    edge = 'edge'
+    explicit = 'explicit'
+    axis = 'axis'
+
+
+class Shape(Enum):
+    linear = 'linear'
+    gaussian = 'gaussian'
+    step = 'step'
+
+
+class FalloffCurve(BaseModel):
+    model_config = ConfigDict(
+        extra='forbid',
+    )
+    shape: Shape
+    params: dict[str, Any] | None = None
+
+
+class Value7(StrEnum):
+    none = 'none'
+    partial = 'partial'
+    continuous = 'continuous'
+
+
+class Value8(StrEnum):
+    regular = 'regular'
+    syncopated = 'syncopated'
+    varied = 'varied'
+
+
+class Value9(StrEnum):
+    flat = 'flat'
+    pitched = 'pitched'
+    terrace = 'terrace'
+    mixed = 'mixed'
+
+
+class HierarchyEnum(Enum):
+    plaza = 'plaza'
+    square = 'square'
+    pocket = 'pocket'
+    green = 'green'
+
+
+class Value10(StrEnum):
+    none = 'none'
+    partial = 'partial'
+    continuous = 'continuous'
+
+
+class Group(Enum):
+    network = 'network'
+    mobility = 'mobility'
+    blocks = 'blocks'
+    massing = 'massing'
+    attractors = 'attractors'
+    street_edge = 'street_edge'
+    facade = 'facade'
+    open_space = 'open_space'
+
+
+class Origin(Enum):
+    explore = 'explore'
+    offspring = 'offspring'
+
+
+class Genome(RootModel[float]):
+    root: float = Field(..., ge=0.0, le=1.0)
+
+
+class DesignOption(BaseModel):
+    model_config = ConfigDict(
+        extra='forbid',
+    )
+    set_id: str | None = Field(
+        None,
+        description='The options study (job) that made it',
+        pattern='^[0-9A-HJKMNP-TV-Z]{26}$',
+    )
+    label: str = Field(
+        ..., description="Stable label, e.g. 'As briefed', 'Option 7'", min_length=1
+    )
+    index: int = Field(..., ge=0)
+    base_seed: int = Field(..., ge=0, le=18446744073709551615)
+    origin: Origin | None = None
+    genome: dict[str, Genome] = Field(
+        ..., description='Optimiser gene name -> normalised value'
+    )
+    params: dict[
+        constr(
+            pattern=r'^/(network|mobility|blocks|massing|street_edge|facade|open_space|feel_targets)/[a-z_]+$'
+        ),
+        float,
+    ] = Field(
+        ...,
+        description="UPS JSON pointer of each DesignIntent parameter the option changed -> the value used (empty for 'As briefed')",
+    )
+    front: int | None = Field(
+        None, description='Pareto front (1 = best); omitted when not ranked', ge=1
+    )
+    method: str | None = Field(None, description='e.g. nsga2', min_length=1)
+
+
+class Status2(Enum):
+    queued = 'queued'
+    generating = 'generating'
+    scoring = 'scoring'
+    ready = 'ready'
+    failed = 'failed'
+    promoted = 'promoted'
+
+
+class Class(Enum):
+    arterial = 'arterial'
+    collector = 'collector'
+    local = 'local'
+    lane = 'lane'
+    pedestrian = 'pedestrian'
+
+
+class Edge(BaseModel):
+    model_config = ConfigDict(
+        extra='forbid',
+    )
+    id: str = Field(..., min_length=1)
+    geometry: LineString
+    class_: Class = Field(..., alias='class')
+    row_width_m: float = Field(..., gt=0.0)
+    carriageway_m: float = Field(..., ge=0.0)
+    footpath_m: float = Field(..., ge=0.0)
+    one_way: bool | None = None
+    locked: bool | None = None
+    rule_refs: list[str] | None = None
+
+
+class Network1(BaseModel):
+    model_config = ConfigDict(
+        extra='forbid',
+    )
+    edges: list[Edge]
+
+
+class Block(BaseModel):
+    model_config = ConfigDict(
+        extra='forbid',
+    )
+    id: str
+    geometry: Polygon
+    courtyard: bool | None = None
+
+
+class Parcel(BaseModel):
+    model_config = ConfigDict(
+        extra='forbid',
+    )
+    id: str
+    block_id: str
+    geometry: Polygon
+    frontage_m: float | None = Field(None, ge=0.0)
+    depth_m: float | None = Field(None, ge=0.0)
+
+
+class Use(Enum):
+    residential = 'residential'
+    commercial = 'commercial'
+    civic = 'civic'
+    mixed = 'mixed'
+    parking = 'parking'
+
+
+class Stepback(BaseModel):
+    above_m: float | None = None
+    depth_m: float | None = None
+
+
+class RoofForm1(Enum):
+    flat = 'flat'
+    pitched = 'pitched'
+    terrace = 'terrace'
+    mixed = 'mixed'
+
+
+class Facade1(BaseModel):
+    model_config = ConfigDict(
+        extra='forbid',
+    )
+    wwr_ground: float | None = Field(None, ge=0.0, le=1.0)
+    wwr_middle: float | None = Field(None, ge=0.0, le=1.0)
+    wwr_top: float | None = Field(None, ge=0.0, le=1.0)
+    bay_width_m: float | None = Field(None, ge=0.0)
+    base_floors: int | None = Field(None, ge=0)
+    top_floors: int | None = Field(None, ge=0)
+    roof_form: RoofForm1 | None = None
+
+
+class Structure(Enum):
+    building = 'building'
+    podium = 'podium'
+
+
+class Building(BaseModel):
+    model_config = ConfigDict(
+        extra='forbid',
+    )
+    id: str
+    parcel_id: str
+    footprint: Polygon
+    height_m: float = Field(..., gt=0.0)
+    floors: int = Field(..., ge=1)
+    use: Use
+    stepbacks: list[Stepback] | None = None
+    arcade: bool | None = None
+    facade: Facade1 | None = None
+    rule_refs: list[str] | None = None
+    base_m: float | None = Field(
+        0,
+        description='Height of the podium the building stands on (RFC-0007). height_m stays the height above ground (DCPR Reg. 2(73)); floors counts floors above the base',
+        ge=0.0,
+    )
+    structure: Structure | None = Field(
+        'building',
+        description='podium = a parking podium (DCPR Reg. 37(31)) whose footprint rings its tower; always use: parking (RFC-0007)',
+    )
+
+
+class Kind3(Enum):
+    plaza = 'plaza'
+    square = 'square'
+    pocket = 'pocket'
+    green = 'green'
+
+
+class OpenSpace1(BaseModel):
+    model_config = ConfigDict(
+        extra='forbid',
+    )
+    id: str
+    geometry: Polygon
+    kind: Kind3
+
+
+class Attractor1(BaseModel):
+    model_config = ConfigDict(
+        extra='forbid',
+    )
+    id: str
+    type: Type
+    position: Point
+    locked: bool | None = None
+
+
+class Parking1(BaseModel):
+    model_config = ConfigDict(
+        extra='forbid',
+    )
+    on_street: int = Field(..., ge=0)
+    podium: int = Field(..., ge=0)
+    basement: int = Field(..., ge=0)
+
+
+class Scores(BaseModel):
+    model_config = ConfigDict(
+        extra='forbid',
+    )
+    yield_: float = Field(..., alias='yield', ge=0.0, le=1.0)
+    walkability: float = Field(..., ge=0.0, le=1.0)
+    character_match: float = Field(..., ge=0.0, le=1.0)
+    daylight_proxy: float = Field(..., ge=0.0, le=1.0)
+    overall: float = Field(..., ge=0.0, le=1.0)
+    open_space: float | None = Field(
+        None,
+        description="Provided open space against the larger of the code minimum and the intent's target (RFC-0008)",
+        ge=0.0,
+        le=1.0,
+    )
+
+
+class BuiltAreaByUse(RootModel[float]):
+    root: float = Field(..., ge=0.0)
+
+
+class Metrics(BaseModel):
+    model_config = ConfigDict(
+        extra='forbid',
+    )
+    fsi_achieved: float = Field(..., ge=0.0)
+    built_area_m2: float = Field(..., ge=0.0)
+    built_area_by_use: dict[str, BuiltAreaByUse]
+    open_space_ratio: float = Field(..., ge=0.0, le=1.0)
+    parking_provided: int = Field(..., ge=0)
+    block_metrics: dict[str, Any] | None = None
+    fsi_exempt_area_m2: float | None = Field(
+        None,
+        description='Floor area excluded from FSI, e.g. floors used only for parking (DCPR Reg. 31(1)(iii)); built_area_m2 and fsi_achieved exclude it (RFC-0007)',
+        ge=0.0,
+    )
+    fsi_permissible: float | None = Field(
+        None,
+        description='Strictest fsi_max hard constraint the variant was checked against; absent when the site has none (RFC-0008)',
+        ge=0.0,
+    )
+
+
+class Violation(BaseModel):
+    model_config = ConfigDict(
+        extra='forbid',
+    )
+    constraint_id: str = Field(
+        ..., description='ULID', pattern='^[0-9A-HJKMNP-TV-Z]{26}$'
+    )
+    message: str
+    actual: float
+    limit: float
+    element_ids: list[str] | None = None
+    kind: ConstraintKind | None = None
+    outcome: ViolationOutcome | None = None
+    unit: ConstraintUnit | None = None
+    source: ConstraintSource | None = None
+    code_ref: CodeRef | None = None
+    review_status: ReviewStatus | None = Field(
+        None,
+        description="Review status of the broken code rule, so clients can say 'rule not yet verified by a planner' (RFC-0006)",
+    )
+
+
+class ConstraintReport(BaseModel):
+    model_config = ConfigDict(
+        extra='forbid',
+    )
+    passed: bool
+    violations: list[Violation]
+
+
+class Reanalysis(BaseModel):
+    model_config = ConfigDict(
+        extra='forbid',
+    )
+    form_vector_id: str | None = Field(
+        None, description='ULID', pattern='^[0-9A-HJKMNP-TV-Z]{26}$'
+    )
+    feel_vector_id: str | None = Field(
+        None, description='ULID', pattern='^[0-9A-HJKMNP-TV-Z]{26}$'
+    )
+
+
+class Code(StrEnum):
+    UNSUPPORTED_SCHEMA_VERSION = 'UNSUPPORTED_SCHEMA_VERSION'
+    VALIDATION_FAILED = 'VALIDATION_FAILED'
+    NOT_FOUND = 'NOT_FOUND'
+    FORBIDDEN = 'FORBIDDEN'
+    UNAUTHENTICATED = 'UNAUTHENTICATED'
+    CONFLICT = 'CONFLICT'
+    INTENT_NOT_CONFIRMED = 'INTENT_NOT_CONFIRMED'
+    SITE_OUT_OF_RANGE = 'SITE_OUT_OF_RANGE'
+    BOUNDARY_UNREADABLE = 'BOUNDARY_UNREADABLE'
+    CONSTRAINT_VIOLATION = 'CONSTRAINT_VIOLATION'
+    GENERATION_FAILED = 'GENERATION_FAILED'
+    TIMEOUT = 'TIMEOUT'
+    UPSTREAM_UNAVAILABLE = 'UPSTREAM_UNAVAILABLE'
+    INTERNAL = 'INTERNAL'
+
+
+class Problem(BaseModel):
+    model_config = ConfigDict(
+        extra='forbid',
+    )
+    code: Code
+    message: str = Field(
+        ..., description='Plain language: what happened and what to do', min_length=1
+    )
+    detail: str | None = None
+    retryable: bool
+
+
+class Format(Enum):
+    field_3dm = '3dm'
+    ifc = 'ifc'
+    dxf = 'dxf'
+    gltf = 'gltf'
+    obj = 'obj'
+    geojson = 'geojson'
+    pdf_book = 'pdf_book'
+    xlsx = 'xlsx'
+
+
+class File(BaseModel):
+    model_config = ConfigDict(
+        extra='forbid',
+    )
+    format: Format
+    uri: str = Field(..., min_length=1)
+    size_bytes: int = Field(..., ge=0)
+    checksum: str = Field(..., pattern='^sha256:[0-9a-f]{64}$')
+
+
+class Status3(Enum):
+    queued = 'queued'
+    building = 'building'
+    ready = 'ready'
+    failed = 'failed'
+
+
+class ExportBundle(BaseModel):
+    model_config = ConfigDict(
+        extra='forbid',
+    )
+    id: str = Field(..., description='ULID', pattern='^[0-9A-HJKMNP-TV-Z]{26}$')
+    variant_id: str = Field(..., description='ULID', pattern='^[0-9A-HJKMNP-TV-Z]{26}$')
+    formats: list[Format] = Field(..., min_length=1)
+    files: list[File]
+    attributions: list[str]
+    simplifications: list[str]
+    compliant: bool = Field(
+        ..., description='True only when the source variant passed all hard constraints'
+    )
+    violation_label: str | None = None
+    status: Status3
+    provisional_data: Literal[True] | None = Field(
+        None,
+        description='Present (true) only when local data used is not yet professionally checked (RFC-0002)',
+    )
+    data_notice: str | None = Field(
+        None,
+        description='Plain notice carried in the bundle and every file',
+        min_length=1,
+    )
+
+
+class HeadlineMetric1(BaseModel):
+    model_config = ConfigDict(
+        extra='forbid',
+    )
+    analysis_id: str
+    label: str
+    value: float
+    unit: str
+    estimated: bool
+
+
+class Scores1(BaseModel):
+    model_config = ConfigDict(
+        extra='forbid',
+    )
+    enclosure: float = Field(..., ge=0.0, le=1.0)
+    complexity: float = Field(..., ge=0.0, le=1.0)
+    legibility: float = Field(..., ge=0.0, le=1.0)
+    human_scale: float = Field(..., ge=0.0, le=1.0)
+    transparency: float = Field(..., ge=0.0, le=1.0)
+    imageability: float = Field(..., ge=0.0, le=1.0)
+    safety: float = Field(..., ge=0.0, le=1.0)
+    liveliness: float = Field(..., ge=0.0, le=1.0)
+
+
+class Rhythm(StrEnum):
+    regular = 'regular'
+    syncopated = 'syncopated'
+    varied = 'varied'
+
+
+class Facade2(BaseModel):
+    model_config = ConfigDict(
+        extra='forbid',
+    )
+    wwr_by_level: list[UnitScore] | None = None
+    bay_width: float | None = Field(None, ge=0.0)
+    rhythm: Rhythm | None = None
+    materials: list[str] | None = None
+    ground_floor_activity: float | None = Field(None, ge=0.0, le=1.0)
+
+
+class Feature(RootModel[float]):
+    root: float = Field(..., ge=0.0, le=1.0)
+
+
+class HeadlineMetric(BaseModel):
+    model_config = ConfigDict(
+        extra='forbid',
+    )
+    analysis_id: str = Field(..., min_length=1)
+    label: str = Field(..., min_length=1)
+    value: float
+    unit: str
+    estimated: bool
+    confidence: float | None = Field(None, ge=0.0, le=1.0)
+
+
+class PrecedentHeadline(BaseModel):
+    model_config = ConfigDict(
+        extra='forbid',
+    )
+    metrics: list[HeadlineMetric] = Field(..., max_length=4)
+    analysis_versions: dict[
+        constr(
+            pattern=r'^(form|env|spatial|access|socio|perception)\.[a-z0-9_]+(\.[a-z0-9_]+)*$'
+        ),
+        SemVer,
+    ] = Field(
+        ...,
+        description='Analysis id -> version actually run (RFC-0005), e.g. {"form.network.orientation_entropy": "0.2.0"}',
+    )
+    indexed_at: AwareDatetime | None = None
+
+
+class SearchModality(Enum):
+    text = 'text'
+    feel = 'feel'
+    form = 'form'
+
+
+class MatchComponents(BaseModel):
+    model_config = ConfigDict(
+        extra='forbid',
+    )
+    text: float | None = Field(None, ge=0.0, le=1.0)
+    feel: float | None = Field(None, ge=0.0, le=1.0)
+    form: float | None = Field(None, ge=0.0, le=1.0)
+
+
+class MatchVectorOrigins(BaseModel):
+    model_config = ConfigDict(
+        extra='forbid',
+    )
+    form: VectorOrigin
+    feel: VectorOrigin
+
+
+class IncludeEnum(Enum):
+    metrics = 'metrics'
+
+
+class BlendForm(BaseModel):
+    model_config = ConfigDict(
+        extra='forbid',
+    )
+    features: list[UnitScore] = Field(..., min_length=1)
+    feature_index_version: str = Field(..., pattern='^\\d+\\.\\d+\\.\\d+$')
+    estimated_mask: list[bool] | None = None
+
+
+class BlendFeel(BaseModel):
+    model_config = ConfigDict(
+        extra='forbid',
+    )
+    scores: FeelScores
+
+
+class BlendVectorOrigins(BaseModel):
+    model_config = ConfigDict(
+        extra='forbid',
+    )
+    form: list[VectorOrigin] | None = None
+    feel: list[VectorOrigin] | None = None
+
+
+class Status4(Enum):
+    collecting = 'collecting'
+    provisional = 'provisional'
+    verified = 'verified'
+    returned_to_review = 'returned_to_review'
+    unavailable = 'unavailable'
+
+
+class Status5(Enum):
+    collecting = 'collecting'
+    provisional = 'provisional'
+    verified = 'verified'
+    returned_to_review = 'returned_to_review'
+    missing = 'missing'
+
+
+class Layer(BaseModel):
+    model_config = ConfigDict(
+        extra='forbid',
+    )
+    layer: str = Field(..., min_length=1)
+    status: Status5
+    version_id: str | None = Field(
+        None,
+        description='A merged library version (ULID) or provisional:<collection ULID>',
+        pattern='^([0-9A-HJKMNP-TV-Z]{26}|provisional:[0-9A-HJKMNP-TV-Z]{26})$',
+    )
+
+
+class LocalData(BaseModel):
+    model_config = ConfigDict(
+        extra='forbid',
+    )
+    status: Status4
+    layers: list[Layer]
+    cells: list[DataVersion] | None = None
+    collection_id: str | None = Field(
+        None, description='ULID', pattern='^[0-9A-HJKMNP-TV-Z]{26}$'
+    )
+    notice: str | None = Field(None, min_length=1)
+
+
+class ProgramMix(BaseModel):
+    model_config = ConfigDict(
+        extra='forbid',
+    )
+    residential: float | None = Field(None, ge=0.0, le=1.0)
+    commercial: float | None = Field(None, ge=0.0, le=1.0)
+    civic: float | None = Field(None, ge=0.0, le=1.0)
+    mixed: float | None = Field(None, ge=0.0, le=1.0)
+
+
+class UserLimits(BaseModel):
+    model_config = ConfigDict(
+        extra='forbid',
+    )
+    fsi_max: float | None = Field(None, gt=0.0)
+    height_max_m: float | None = Field(None, gt=0.0)
+    setback_front_m: float | None = Field(None, ge=0.0)
+    setback_side_m: float | None = Field(None, ge=0.0)
+    setback_rear_m: float | None = Field(None, ge=0.0)
+    ground_coverage_max: float | None = Field(None, ge=0.0, le=1.0)
+    parking_min_per_100m2: float | None = Field(None, ge=0.0)
+    program_mix: ProgramMix | None = None
+
+
+class Kind4(Enum):
+    fsi_max = 'fsi_max'
+    coverage_max = 'coverage_max'
+    height_max = 'height_max'
+    setback_front = 'setback_front'
+    setback_side = 'setback_side'
+    setback_rear = 'setback_rear'
+    road_width_min = 'road_width_min'
+    parking_min = 'parking_min'
+    use_restriction = 'use_restriction'
+    open_space_min = 'open_space_min'
+
+
+class Unit57(Enum):
+    ratio = 'ratio'
+    share = 'share'
+    m = 'm'
+    spaces_per_100m2 = 'spaces_per_100m2'
+    none = 'none'
+
+
+class Scope(Enum):
+    site = 'site'
+    zone = 'zone'
+    road_class = 'road_class'
+    use = 'use'
+
+
+class RoadClass(Enum):
+    arterial = 'arterial'
+    collector = 'collector'
+    local = 'local'
+    lane = 'lane'
+    pedestrian = 'pedestrian'
+
+
+class AppliesTo(BaseModel):
+    model_config = ConfigDict(
+        extra='forbid',
+    )
+    scope: Scope
+    geometry: Point | LineString | Polygon | MultiPolygon | None = None
+    road_class: RoadClass | None = None
+    use: str | None = None
+
+
+class Format2(Enum):
+    dxf = 'dxf'
+    dwg = 'dwg'
+    field_3dm = '3dm'
+    kml = 'kml'
+    geojson = 'geojson'
+    map_pick = 'map_pick'
+
+
+class SourceFile(BaseModel):
+    model_config = ConfigDict(
+        extra='forbid',
+    )
+    format: Format2
+    uri: str
+    checksum: str = Field(..., pattern='^sha256:[0-9a-f]{64}$')
+
+
+class Type2(Enum):
+    snapped_vertices = 'snapped_vertices'
+    closed_ring = 'closed_ring'
+    made_valid = 'made_valid'
+    merged_parts = 'merged_parts'
+    unit_converted = 'unit_converted'
+    reprojected = 'reprojected'
+    georeferenced_by_user = 'georeferenced_by_user'
+
+
+class Repair(BaseModel):
+    model_config = ConfigDict(
+        extra='forbid',
+    )
+    type: Type2
+    description: str = Field(..., min_length=1)
+
+
+class AdjacentRoad(BaseModel):
+    model_config = ConfigDict(
+        extra='forbid',
+    )
+    geometry: LineString
+    width_m: float = Field(..., gt=0.0)
+    width_estimated: bool | None = None
+    class_: Class = Field(..., alias='class')
+    name: str | None = None
+
+
+class Neighbour(BaseModel):
+    model_config = ConfigDict(
+        extra='forbid',
+    )
+    footprint: Polygon
+    height_m: float | None = Field(None, ge=0.0)
+    height_estimated: bool | None = None
+
+
+class Context(BaseModel):
+    model_config = ConfigDict(
+        extra='forbid',
+    )
+    adjacent_roads: list[AdjacentRoad]
+    access_points: list[Point]
+    neighbours: list[Neighbour] | None = None
+    trees: list[Point] | None = None
+    easements: list[Point | LineString | Polygon | MultiPolygon] | None = None
+
+
+class Id1(Enum):
+    dcpr = 'dcpr'
+    udcpr = 'udcpr'
+    gdcr = 'gdcr'
+    generic = 'generic'
+
+
+class CodePack(BaseModel):
+    model_config = ConfigDict(
+        extra='forbid',
+    )
+    id: Id1
+    version: str
+    zone: str | None = None
+    inputs: dict[str, Any] | None = None
+
+
+class BuildableEnvelope(BaseModel):
+    model_config = ConfigDict(
+        extra='forbid',
+    )
+    footprint: MultiPolygon
+    height_cap_m: float = Field(..., gt=0.0)
+
+
+class Status6(Enum):
+    uploaded = 'uploaded'
+    repaired = 'repaired'
+    awaiting_confirmation = 'awaiting_confirmation'
+    confirmed = 'confirmed'
+    constrained = 'constrained'
+
+
+class Analysis(BaseModel):
+    model_config = ConfigDict(
+        extra='forbid',
+    )
+    id: str = Field(
+        ...,
+        pattern='^(form|env|spatial|access|socio|perception)\\.[a-z0-9_]+(\\.[a-z0-9_]+)*$',
+    )
+    version: str = Field(..., pattern='^\\d+\\.\\d+\\.\\d+$')
+    category: Category
+    title: str | None = None
+    inputs: list[str] = Field(..., min_length=1)
+    output_kind: OutputKind
+    unit: str
+    normalisation: Normalisation | None = None
+    cost_class: CostClass
+
+
+class MetricValue1(BaseModel):
+    model_config = ConfigDict(
+        extra='forbid',
+    )
+    subject_id: str = Field(..., description='ULID', pattern='^[0-9A-HJKMNP-TV-Z]{26}$')
+    analysis_id: str
+    analysis_version: str = Field(..., pattern='^\\d+\\.\\d+\\.\\d+$')
+    scalar: float
+    distribution: Distribution | None = None
+    raster_uri: str | None = None
+    estimated: bool
+    confidence: float | None = Field(None, ge=0.0, le=1.0)
+
+
+class MetricValue2(BaseModel):
+    model_config = ConfigDict(
+        extra='forbid',
+    )
+    subject_id: str = Field(..., description='ULID', pattern='^[0-9A-HJKMNP-TV-Z]{26}$')
+    analysis_id: str
+    analysis_version: str = Field(..., pattern='^\\d+\\.\\d+\\.\\d+$')
+    scalar: float | None = None
+    distribution: Distribution1
+    raster_uri: str | None = None
+    estimated: bool
+    confidence: float | None = Field(None, ge=0.0, le=1.0)
+
+
+class MetricValue3(BaseModel):
+    model_config = ConfigDict(
+        extra='forbid',
+    )
+    subject_id: str = Field(..., description='ULID', pattern='^[0-9A-HJKMNP-TV-Z]{26}$')
+    analysis_id: str
+    analysis_version: str = Field(..., pattern='^\\d+\\.\\d+\\.\\d+$')
+    scalar: float | None = None
+    distribution: Distribution2 | None = None
+    raster_uri: str
+    estimated: bool
+    confidence: float | None = Field(None, ge=0.0, le=1.0)
+
+
+class ReferenceImage(BaseModel):
+    model_config = ConfigDict(
+        extra='forbid',
+    )
+    uri: str = Field(
+        ...,
+        description='Object-store URI, never a local file path (RFC-0005): s3://<bucket>/<key> (object store, MinIO in dev), store://<key> (dev object store, key relative to the storage root) or seed://<path> (curated seed library, no stored bytes)',
+        max_length=1024,
+        pattern='^(s3|store|seed)://[A-Za-z0-9][A-Za-z0-9._-]*(/[^\\s]*)?$',
+    )
+    caption: str | None = Field(None, max_length=500, min_length=1)
+    licence: str | None = Field(None, min_length=1)
+
+
+class BriefSignals(BaseModel):
+    model_config = ConfigDict(
+        extra='forbid',
+    )
+    style_keywords: list[StyleKeyword] | None = Field(
+        None,
+        description='Character words, free text (not a closed vocabulary), e.g. medieval, grid',
+    )
+    precedent_places: list[PrecedentPlace] | None = Field(
+        None, description='Named cities or districts to emulate'
+    )
+    car_access: CarAccess | None = None
+    through_traffic: bool | None = Field(
+        None, description='The brief asks to carry car traffic'
+    )
+    pedestrian_priority: bool | None = None
+    cycling: bool | None = None
+    transit: bool | None = None
+    density: SignalLevel | None = None
+    height: SignalLevel | None = None
+    storeys_max: int | None = Field(None, ge=1, le=100)
+    fsi_target: float | None = Field(None, gt=0.0, le=10.0)
+    open_space_share: float | None = Field(None, ge=0.0, le=1.0)
+    green: bool | None = None
+    modern_twist: bool | None = None
+    uses: list[SignalUse] | None = None
+    attractors: list[SignalAttractor] | None = None
+    arcades: bool | None = None
+    courtyards: bool | None = None
+    language: str | None = Field(None, pattern='^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$')
+    notes: list[Note] | None = Field(
+        None,
+        description='Assumptions or ambiguities in plain language (free text: omitted from restricted readings)',
+    )
+
+
+class BriefReading(BaseModel):
+    model_config = ConfigDict(
+        extra='forbid',
+    )
+    brief_id: str = Field(..., description='ULID', pattern='^[0-9A-HJKMNP-TV-Z]{26}$')
+    signals: BriefSignals
+    reader: str = Field(
+        ...,
+        description='Reader chain, model first, e.g. gemini:gemini-flash-latest+rules:brief-reader-v1; rules only when the model was unavailable. Equals version_stamp.intent_model of the intent built from it',
+        pattern='^((gemini|local):[A-Za-z0-9._-]+\\+)?rules:[a-z0-9-]+$',
+    )
+    filled_by_rules: list[FilledByRule] | None = Field(
+        None,
+        description='BriefSignals fields the model left empty and the rule reader filled',
+    )
+    read_at: AwareDatetime | None = None
+    confidentiality: Confidentiality | None = 'standard'
+
+
+class Brief(BaseModel):
+    model_config = ConfigDict(
+        extra='forbid',
+    )
+    id: str = Field(..., description='ULID', pattern='^[0-9A-HJKMNP-TV-Z]{26}$')
+    project_id: str = Field(..., description='ULID', pattern='^[0-9A-HJKMNP-TV-Z]{26}$')
+    text: str = Field(
+        ...,
+        description="The designer's words. The ONLY brief field that may be sent to the external brief reader (constitution VIII).",
+        max_length=20000,
+        min_length=1,
+    )
+    language: str = Field(..., pattern='^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$')
+    reference_sample_ids: list[Id] | None = Field(None, max_length=20)
+    user_limits: UserLimits | None = None
+    created_at: AwareDatetime | None = None
+    confidentiality: Confidentiality | None = 'standard'
+    reference_images: list[ReferenceImage] | None = Field(
+        [],
+        description='RESERVED (RFC-0003): reference images named in data-model.md. Not produced yet; producers omit it or send [].',
+        max_length=20,
+        validate_default=True,
+    )
+    reading: BriefReading | None = None
+
+
+class LayerManifest(BaseModel):
+    model_config = ConfigDict(
+        extra='forbid',
+    )
+    format: str = Field(..., pattern='^pingala-layers/[0-9]+\\.[0-9]+$')
+    uri: str = Field(
+        ...,
+        description='Object-store URI, never a local file path (RFC-0005): s3://<bucket>/<key> (object store, MinIO in dev), store://<key> (dev object store, key relative to the storage root) or seed://<path> (curated seed library, no stored bytes)',
+        max_length=1024,
+        pattern='^(s3|store|seed)://[A-Za-z0-9][A-Za-z0-9._-]*(/[^\\s]*)?$',
+    )
+    checksum: str = Field(..., pattern='^sha256:[0-9a-f]{64}$')
+    crs: str = Field(..., pattern='^EPSG:\\d+$')
+    pipeline_version: str | None = Field(None, pattern='^\\d+\\.\\d+\\.\\d+$')
+    counts: LayerCounts | None = None
+    dataset_ids: list[Id] | None = Field(
+        None,
+        description='DatasetRecord ids (in CitySample.datasets) the bundle was built from',
+    )
+
+
+class Coverage(BaseModel):
+    model_config = ConfigDict(
+        extra='forbid',
+    )
+    height_pct: float = Field(..., ge=0.0, le=1.0)
+    imagery_pct: float = Field(..., ge=0.0, le=1.0)
+    pricing_available: bool
+    heights_estimated_flagged: bool = Field(
+        ...,
+        description='True when all missing heights are modelled and flagged estimated',
+    )
+
+
+class CodeRef1(BaseModel):
+    model_config = ConfigDict(
+        extra='forbid',
+    )
+    pack: Pack
+    clause: str = Field(..., min_length=1)
+    rule_id: str | None = Field(
+        None,
+        description='Code-pack rule id, e.g. dcpr.19.table6.min_road_width',
+        pattern='^[a-z]+\\.[0-9a-z_.()-]+$',
+    )
+
+
+class Provenance(BaseModel):
+    model_config = ConfigDict(
+        extra='forbid',
+    )
+    source: Source
+    precedent_refs: list[PrecedentRef] | None = None
+    code_ref: CodeRef1 | None = Field(
+        None,
+        description='Same shape as CodeRef (RFC-0006); becomes $ref CodeRef in UPS 2.0',
+    )
+    user_ref: UserRef | None = None
+    note: str | None = None
+
+
+class ParamNumber(BaseModel):
+    model_config = ConfigDict(
+        extra='forbid',
+    )
+    value: float
+    min: float | None = None
+    max: float | None = None
+    unit: Unit
+    provenance: Provenance
+    locked: bool | None = False
+
+
+class ParamEnum(BaseModel):
+    model_config = ConfigDict(
+        extra='forbid',
+    )
+    value: str
+    provenance: Provenance
+    locked: bool | None = False
+
+
+class VersionStamp(BaseModel):
+    model_config = ConfigDict(
+        extra='forbid',
+    )
+    schema_: str = Field(..., alias='schema', pattern='^\\d+\\.\\d+\\.\\d+$')
+    kernel: str | None = Field(None, pattern='^\\d+\\.\\d+\\.\\d+$')
+    analysis_catalogue: str | None = Field(
+        None,
+        description='DEPRECATED (RFC-0005): superseded by analysis_versions; removed in UPS 2.0. Producers keep writing it until then.',
+        pattern='^\\d+\\.\\d+\\.\\d+$',
+    )
+    perception_model: str | None = None
+    intent_model: str | None = None
+    codepack: str | None = None
+    data_versions: list[DataVersion] | None = Field(
+        None, description='Local data versions the object was made with (RFC-0002)'
+    )
+    analysis_versions: (
+        dict[
+            constr(
+                pattern=r'^(form|env|spatial|access|socio|perception)\.[a-z0-9_]+(\.[a-z0-9_]+)*$'
+            ),
+            SemVer,
+        ]
+        | None
+    ) = Field(
+        None,
+        description='Analysis id -> version actually run (RFC-0005), e.g. {"form.network.orientation_entropy": "0.2.0"}',
+    )
+    kernel_options: KernelOptions | None = None
+
+
+class DatasetRecord(BaseModel):
+    model_config = ConfigDict(
+        extra='forbid',
+    )
+    id: str = Field(..., description='ULID', pattern='^[0-9A-HJKMNP-TV-Z]{26}$')
+    source_id: str = Field(..., min_length=1)
+    kind: Kind
+    access_mode: AccessMode
+    licence: str = Field(..., min_length=1)
+    terms_url: AnyUrl
+    attribution: str
+    acquired_at: AwareDatetime
+    checksum: str = Field(..., pattern='^sha256:[0-9a-f]{64}$')
+    storage_uri: str = Field(
+        ...,
+        description='Object-store URI, never a local file path (RFC-0005): s3://<bucket>/<key> (object store, MinIO in dev), store://<key> (dev object store, key relative to the storage root) or seed://<path> (curated seed library, no stored bytes)',
+        max_length=1024,
+        pattern='^(s3|store|seed)://[A-Za-z0-9][A-Za-z0-9._-]*(/[^\\s]*)?$',
+    )
+    derived_only: bool
+    source_version: str | None = Field(
+        None,
+        description='Source release, query and snapshot (RFC-0005), e.g. osm@0.1.0/osm-overpass-q1/osm_base=2026-09-17T10:03:12Z',
+        max_length=200,
+        min_length=1,
+    )
+
+
+class Density(ParamEnum):
+    value: Value
+
+
+class Height(ParamEnum):
+    value: Value1
 
 
 class StreetCharacter(ParamEnum):
@@ -435,17 +1669,6 @@ class Headline(BaseModel):
     density: Density
     height: Height
     street_character: StreetCharacter
-
-
-class Precedent(BaseModel):
-    model_config = ConfigDict(
-        extra='forbid',
-    )
-    sample_id: str = Field(..., description='ULID', pattern='^[0-9A-HJKMNP-TV-Z]{26}$')
-    name: str | None = None
-    similarity: float = Field(..., ge=0.0, le=1.0)
-    weight: float = Field(..., ge=0.0, le=1.0)
-    locked: bool | None = False
 
 
 class HierarchyLevels(ParamNumber):
@@ -564,12 +1787,6 @@ class Network(BaseModel):
     dead_end_ratio: DeadEndRatio
 
 
-class Value3(StrEnum):
-    none = 'none'
-    limited = 'limited'
-    full = 'full'
-
-
 class CarAccessLevel(ParamEnum):
     value: Value3
 
@@ -582,12 +1799,6 @@ class OneWayRatio(ParamNumber):
 class PedestrianOnlyShare(ParamNumber):
     value: float = Field(..., ge=0.0, le=1.0)
     unit: Literal['share']
-
-
-class Value4(StrEnum):
-    none = 'none'
-    shared = 'shared'
-    segregated = 'segregated'
 
 
 class CycleNetwork(ParamEnum):
@@ -673,12 +1884,6 @@ class ParcelDepth(ParamNumber):
     unit: Literal['m']
 
 
-class Value5(StrEnum):
-    fine = 'fine'
-    medium = 'medium'
-    coarse = 'coarse'
-
-
 class Grain(ParamEnum):
     value: Value5
 
@@ -731,28 +1936,21 @@ class HeightVariance(ParamNumber):
     unit: Literal['m']
 
 
-class Value6(StrEnum):
-    uniform = 'uniform'
-    attractor = 'attractor'
-    gradient = 'gradient'
-    painted = 'painted'
-
-
 class HeightFieldType(ParamEnum):
     value: Value6
-
-
-class StepbackRule(BaseModel):
-    model_config = ConfigDict(
-        extra='forbid',
-    )
-    above_m: float = Field(..., ge=0.0)
-    depth_m: float = Field(..., ge=0.0)
 
 
 class BuildingDepth(ParamNumber):
     value: float = Field(..., ge=6.0, le=40.0)
     unit: Literal['m']
+
+
+class PlotAmalgamation(ParamEnum):
+    value: AutoOff
+
+
+class Podium1(ParamEnum):
+    value: AutoOff
 
 
 class Massing(BaseModel):
@@ -768,41 +1966,19 @@ class Massing(BaseModel):
     height_field_type: HeightFieldType
     stepback_rules: list[StepbackRule] | None = None
     building_depth: BuildingDepth
-
-
-class Type(Enum):
-    plaza = 'plaza'
-    landmark = 'landmark'
-    transit = 'transit'
-    water = 'water'
-    view_axis = 'view_axis'
-
-
-class LocationRule(Enum):
-    centroid = 'centroid'
-    access = 'access'
-    edge = 'edge'
-    explicit = 'explicit'
-    axis = 'axis'
+    plot_amalgamation: PlotAmalgamation | None = Field(
+        None,
+        description='RFC-0007. auto (default when absent) = the kernel joins plots wherever the code pack then permits more floor area; off = every plot is massed on its own',
+    )
+    podium: Podium1 | None = Field(
+        None,
+        description='RFC-0007. auto (default when absent) = the kernel may put a tower on a parking podium where the pack permits it and FSI floor area is kept; off = no podiums',
+    )
 
 
 class InfluenceRadius(ParamNumber):
     value: float = Field(..., ge=20.0, le=1000.0)
     unit: Literal['m']
-
-
-class Shape(Enum):
-    linear = 'linear'
-    gaussian = 'gaussian'
-    step = 'step'
-
-
-class FalloffCurve(BaseModel):
-    model_config = ConfigDict(
-        extra='forbid',
-    )
-    shape: Shape
-    params: dict[str, Any] | None = None
 
 
 class Attractor(BaseModel):
@@ -837,12 +2013,6 @@ class Setback(ParamNumber):
 class HwRatio(ParamNumber):
     value: float = Field(..., ge=0.1, le=5.0)
     unit: Literal['ratio']
-
-
-class Value7(StrEnum):
-    none = 'none'
-    partial = 'partial'
-    continuous = 'continuous'
 
 
 class Arcade(ParamEnum):
@@ -886,12 +2056,6 @@ class BayWidth(ParamNumber):
     unit: Literal['m']
 
 
-class Value8(StrEnum):
-    regular = 'regular'
-    syncopated = 'syncopated'
-    varied = 'varied'
-
-
 class VerticalRhythm(ParamEnum):
     value: Value8
 
@@ -904,13 +2068,6 @@ class BaseFloors(ParamNumber):
 class TopFloors(ParamNumber):
     value: float = Field(..., ge=0.0, le=10.0)
     unit: Literal['floors']
-
-
-class Value9(StrEnum):
-    flat = 'flat'
-    pitched = 'pitched'
-    terrace = 'terrace'
-    mixed = 'mixed'
 
 
 class RoofForm(ParamEnum):
@@ -937,22 +2094,9 @@ class Ratio(ParamNumber):
     unit: Literal['share']
 
 
-class HierarchyEnum(Enum):
-    plaza = 'plaza'
-    square = 'square'
-    pocket = 'pocket'
-    green = 'green'
-
-
 class TreeCoverTarget(ParamNumber):
     value: float = Field(..., ge=0.0, le=1.0)
     unit: Literal['share']
-
-
-class Value10(StrEnum):
-    none = 'none'
-    partial = 'partial'
-    continuous = 'continuous'
 
 
 class NmtNetwork(ParamEnum):
@@ -1011,718 +2155,6 @@ class FeelTargets(BaseModel):
     liveliness: Liveliness
 
 
-class Group(Enum):
-    network = 'network'
-    mobility = 'mobility'
-    blocks = 'blocks'
-    massing = 'massing'
-    attractors = 'attractors'
-    street_edge = 'street_edge'
-    facade = 'facade'
-    open_space = 'open_space'
-
-
-class GuidelineRule(BaseModel):
-    model_config = ConfigDict(
-        extra='forbid',
-    )
-    id: str = Field(..., min_length=1)
-    group: Group
-    statement: str = Field(..., min_length=1)
-    diagram_spec: dict[str, Any] | None = None
-    rationale: str = Field(..., min_length=1)
-    provenance: Provenance
-    applies_to: list[str] | None = None
-
-
-class Status2(Enum):
-    queued = 'queued'
-    generating = 'generating'
-    scoring = 'scoring'
-    ready = 'ready'
-    failed = 'failed'
-    promoted = 'promoted'
-
-
-class Class(Enum):
-    arterial = 'arterial'
-    collector = 'collector'
-    local = 'local'
-    lane = 'lane'
-    pedestrian = 'pedestrian'
-
-
-class Edge(BaseModel):
-    model_config = ConfigDict(
-        extra='forbid',
-    )
-    id: str = Field(..., min_length=1)
-    geometry: LineString
-    class_: Class = Field(..., alias='class')
-    row_width_m: float = Field(..., gt=0.0)
-    carriageway_m: float = Field(..., ge=0.0)
-    footpath_m: float = Field(..., ge=0.0)
-    one_way: bool | None = None
-    locked: bool | None = None
-    rule_refs: list[str] | None = None
-
-
-class Network1(BaseModel):
-    model_config = ConfigDict(
-        extra='forbid',
-    )
-    edges: list[Edge]
-
-
-class Block(BaseModel):
-    model_config = ConfigDict(
-        extra='forbid',
-    )
-    id: str
-    geometry: Polygon
-    courtyard: bool | None = None
-
-
-class Parcel(BaseModel):
-    model_config = ConfigDict(
-        extra='forbid',
-    )
-    id: str
-    block_id: str
-    geometry: Polygon
-    frontage_m: float | None = Field(None, ge=0.0)
-    depth_m: float | None = Field(None, ge=0.0)
-
-
-class Use(Enum):
-    residential = 'residential'
-    commercial = 'commercial'
-    civic = 'civic'
-    mixed = 'mixed'
-    parking = 'parking'
-
-
-class Stepback(BaseModel):
-    above_m: float | None = None
-    depth_m: float | None = None
-
-
-class RoofForm1(Enum):
-    flat = 'flat'
-    pitched = 'pitched'
-    terrace = 'terrace'
-    mixed = 'mixed'
-
-
-class Facade1(BaseModel):
-    model_config = ConfigDict(
-        extra='forbid',
-    )
-    wwr_ground: float | None = Field(None, ge=0.0, le=1.0)
-    wwr_middle: float | None = Field(None, ge=0.0, le=1.0)
-    wwr_top: float | None = Field(None, ge=0.0, le=1.0)
-    bay_width_m: float | None = Field(None, ge=0.0)
-    base_floors: int | None = Field(None, ge=0)
-    top_floors: int | None = Field(None, ge=0)
-    roof_form: RoofForm1 | None = None
-
-
-class Building(BaseModel):
-    model_config = ConfigDict(
-        extra='forbid',
-    )
-    id: str
-    parcel_id: str
-    footprint: Polygon
-    height_m: float = Field(..., gt=0.0)
-    floors: int = Field(..., ge=1)
-    use: Use
-    stepbacks: list[Stepback] | None = None
-    arcade: bool | None = None
-    facade: Facade1 | None = None
-    rule_refs: list[str] | None = None
-
-
-class Kind3(Enum):
-    plaza = 'plaza'
-    square = 'square'
-    pocket = 'pocket'
-    green = 'green'
-
-
-class OpenSpace1(BaseModel):
-    model_config = ConfigDict(
-        extra='forbid',
-    )
-    id: str
-    geometry: Polygon
-    kind: Kind3
-
-
-class Attractor1(BaseModel):
-    model_config = ConfigDict(
-        extra='forbid',
-    )
-    id: str
-    type: Type
-    position: Point
-    locked: bool | None = None
-
-
-class Parking1(BaseModel):
-    model_config = ConfigDict(
-        extra='forbid',
-    )
-    on_street: int = Field(..., ge=0)
-    podium: int = Field(..., ge=0)
-    basement: int = Field(..., ge=0)
-
-
-class Scores(BaseModel):
-    model_config = ConfigDict(
-        extra='forbid',
-    )
-    yield_: float = Field(..., alias='yield', ge=0.0, le=1.0)
-    walkability: float = Field(..., ge=0.0, le=1.0)
-    character_match: float = Field(..., ge=0.0, le=1.0)
-    daylight_proxy: float = Field(..., ge=0.0, le=1.0)
-    overall: float = Field(..., ge=0.0, le=1.0)
-
-
-class BuiltAreaByUse(RootModel[float]):
-    root: float = Field(..., ge=0.0)
-
-
-class Metrics(BaseModel):
-    model_config = ConfigDict(
-        extra='forbid',
-    )
-    fsi_achieved: float = Field(..., ge=0.0)
-    built_area_m2: float = Field(..., ge=0.0)
-    built_area_by_use: dict[str, BuiltAreaByUse]
-    open_space_ratio: float = Field(..., ge=0.0, le=1.0)
-    parking_provided: int = Field(..., ge=0)
-    block_metrics: dict[str, Any] | None = None
-
-
-class Violation(BaseModel):
-    model_config = ConfigDict(
-        extra='forbid',
-    )
-    constraint_id: str = Field(
-        ..., description='ULID', pattern='^[0-9A-HJKMNP-TV-Z]{26}$'
-    )
-    message: str
-    actual: float
-    limit: float
-    element_ids: list[str] | None = None
-
-
-class ConstraintReport(BaseModel):
-    model_config = ConfigDict(
-        extra='forbid',
-    )
-    passed: bool
-    violations: list[Violation]
-
-
-class Reanalysis(BaseModel):
-    model_config = ConfigDict(
-        extra='forbid',
-    )
-    form_vector_id: str | None = Field(
-        None, description='ULID', pattern='^[0-9A-HJKMNP-TV-Z]{26}$'
-    )
-    feel_vector_id: str | None = Field(
-        None, description='ULID', pattern='^[0-9A-HJKMNP-TV-Z]{26}$'
-    )
-
-
-class Code(StrEnum):
-    UNSUPPORTED_SCHEMA_VERSION = 'UNSUPPORTED_SCHEMA_VERSION'
-    VALIDATION_FAILED = 'VALIDATION_FAILED'
-    NOT_FOUND = 'NOT_FOUND'
-    FORBIDDEN = 'FORBIDDEN'
-    UNAUTHENTICATED = 'UNAUTHENTICATED'
-    CONFLICT = 'CONFLICT'
-    INTENT_NOT_CONFIRMED = 'INTENT_NOT_CONFIRMED'
-    SITE_OUT_OF_RANGE = 'SITE_OUT_OF_RANGE'
-    BOUNDARY_UNREADABLE = 'BOUNDARY_UNREADABLE'
-    CONSTRAINT_VIOLATION = 'CONSTRAINT_VIOLATION'
-    GENERATION_FAILED = 'GENERATION_FAILED'
-    TIMEOUT = 'TIMEOUT'
-    UPSTREAM_UNAVAILABLE = 'UPSTREAM_UNAVAILABLE'
-    INTERNAL = 'INTERNAL'
-
-
-class Problem(BaseModel):
-    model_config = ConfigDict(
-        extra='forbid',
-    )
-    code: Code
-    message: str = Field(
-        ..., description='Plain language: what happened and what to do', min_length=1
-    )
-    detail: str | None = None
-    retryable: bool
-
-
-class Format(Enum):
-    field_3dm = '3dm'
-    ifc = 'ifc'
-    dxf = 'dxf'
-    gltf = 'gltf'
-    obj = 'obj'
-    geojson = 'geojson'
-    pdf_book = 'pdf_book'
-    xlsx = 'xlsx'
-
-
-class File(BaseModel):
-    model_config = ConfigDict(
-        extra='forbid',
-    )
-    format: Format
-    uri: str = Field(..., min_length=1)
-    size_bytes: int = Field(..., ge=0)
-    checksum: str = Field(..., pattern='^sha256:[0-9a-f]{64}$')
-
-
-class Status3(Enum):
-    queued = 'queued'
-    building = 'building'
-    ready = 'ready'
-    failed = 'failed'
-
-
-class ExportBundle(BaseModel):
-    model_config = ConfigDict(
-        extra='forbid',
-    )
-    id: str = Field(..., description='ULID', pattern='^[0-9A-HJKMNP-TV-Z]{26}$')
-    variant_id: str = Field(..., description='ULID', pattern='^[0-9A-HJKMNP-TV-Z]{26}$')
-    formats: list[Format] = Field(..., min_length=1)
-    files: list[File]
-    attributions: list[str]
-    simplifications: list[str]
-    compliant: bool = Field(
-        ..., description='True only when the source variant passed all hard constraints'
-    )
-    violation_label: str | None = None
-    status: Status3
-    provisional_data: Literal[True] | None = Field(
-        None,
-        description='Present (true) only when local data used is not yet professionally checked (RFC-0002)',
-    )
-    data_notice: str | None = Field(
-        None,
-        description='Plain notice carried in the bundle and every file',
-        min_length=1,
-    )
-
-
-class HeadlineMetric(BaseModel):
-    model_config = ConfigDict(
-        extra='forbid',
-    )
-    analysis_id: str
-    label: str
-    value: float
-    unit: str
-    estimated: bool
-
-
-class Scores1(BaseModel):
-    model_config = ConfigDict(
-        extra='forbid',
-    )
-    enclosure: float = Field(..., ge=0.0, le=1.0)
-    complexity: float = Field(..., ge=0.0, le=1.0)
-    legibility: float = Field(..., ge=0.0, le=1.0)
-    human_scale: float = Field(..., ge=0.0, le=1.0)
-    transparency: float = Field(..., ge=0.0, le=1.0)
-    imageability: float = Field(..., ge=0.0, le=1.0)
-    safety: float = Field(..., ge=0.0, le=1.0)
-    liveliness: float = Field(..., ge=0.0, le=1.0)
-
-
-class Rhythm(StrEnum):
-    regular = 'regular'
-    syncopated = 'syncopated'
-    varied = 'varied'
-
-
-class Facade2(BaseModel):
-    model_config = ConfigDict(
-        extra='forbid',
-    )
-    wwr_by_level: list[UnitScore] | None = None
-    bay_width: float | None = Field(None, ge=0.0)
-    rhythm: Rhythm | None = None
-    materials: list[str] | None = None
-    ground_floor_activity: float | None = Field(None, ge=0.0, le=1.0)
-
-
-class Feature(RootModel[float]):
-    root: float = Field(..., ge=0.0, le=1.0)
-
-
-class Status4(Enum):
-    collecting = 'collecting'
-    provisional = 'provisional'
-    verified = 'verified'
-    returned_to_review = 'returned_to_review'
-    unavailable = 'unavailable'
-
-
-class Status5(Enum):
-    collecting = 'collecting'
-    provisional = 'provisional'
-    verified = 'verified'
-    returned_to_review = 'returned_to_review'
-    missing = 'missing'
-
-
-class Layer(BaseModel):
-    model_config = ConfigDict(
-        extra='forbid',
-    )
-    layer: str = Field(..., min_length=1)
-    status: Status5
-    version_id: str | None = Field(
-        None,
-        description='A merged library version (ULID) or provisional:<collection ULID>',
-        pattern='^([0-9A-HJKMNP-TV-Z]{26}|provisional:[0-9A-HJKMNP-TV-Z]{26})$',
-    )
-
-
-class LocalData(BaseModel):
-    model_config = ConfigDict(
-        extra='forbid',
-    )
-    status: Status4
-    layers: list[Layer]
-    cells: list[DataVersion] | None = None
-    collection_id: str | None = Field(
-        None, description='ULID', pattern='^[0-9A-HJKMNP-TV-Z]{26}$'
-    )
-    notice: str | None = Field(None, min_length=1)
-
-
-class ProgramMix(BaseModel):
-    model_config = ConfigDict(
-        extra='forbid',
-    )
-    residential: float | None = Field(None, ge=0.0, le=1.0)
-    commercial: float | None = Field(None, ge=0.0, le=1.0)
-    civic: float | None = Field(None, ge=0.0, le=1.0)
-    mixed: float | None = Field(None, ge=0.0, le=1.0)
-
-
-class UserLimits(BaseModel):
-    model_config = ConfigDict(
-        extra='forbid',
-    )
-    fsi_max: float | None = Field(None, gt=0.0)
-    height_max_m: float | None = Field(None, gt=0.0)
-    setback_front_m: float | None = Field(None, ge=0.0)
-    setback_side_m: float | None = Field(None, ge=0.0)
-    setback_rear_m: float | None = Field(None, ge=0.0)
-    ground_coverage_max: float | None = Field(None, ge=0.0, le=1.0)
-    parking_min_per_100m2: float | None = Field(None, ge=0.0)
-    program_mix: ProgramMix | None = None
-
-
-class Kind4(Enum):
-    fsi_max = 'fsi_max'
-    coverage_max = 'coverage_max'
-    height_max = 'height_max'
-    setback_front = 'setback_front'
-    setback_side = 'setback_side'
-    setback_rear = 'setback_rear'
-    road_width_min = 'road_width_min'
-    parking_min = 'parking_min'
-    use_restriction = 'use_restriction'
-    open_space_min = 'open_space_min'
-
-
-class Unit57(Enum):
-    ratio = 'ratio'
-    share = 'share'
-    m = 'm'
-    spaces_per_100m2 = 'spaces_per_100m2'
-    none = 'none'
-
-
-class Scope(Enum):
-    site = 'site'
-    zone = 'zone'
-    road_class = 'road_class'
-    use = 'use'
-
-
-class RoadClass(Enum):
-    arterial = 'arterial'
-    collector = 'collector'
-    local = 'local'
-    lane = 'lane'
-    pedestrian = 'pedestrian'
-
-
-class AppliesTo(BaseModel):
-    model_config = ConfigDict(
-        extra='forbid',
-    )
-    scope: Scope
-    geometry: Point | LineString | Polygon | MultiPolygon | None = None
-    road_class: RoadClass | None = None
-    use: str | None = None
-
-
-class HardConstraint(BaseModel):
-    model_config = ConfigDict(
-        extra='forbid',
-    )
-    id: str = Field(..., description='ULID', pattern='^[0-9A-HJKMNP-TV-Z]{26}$')
-    kind: Kind4
-    value: float
-    unit: Unit57 | None = None
-    applies_to: AppliesTo
-    provenance: Provenance
-    strictest_of: list[Id] | None = None
-
-
-class Format2(Enum):
-    dxf = 'dxf'
-    dwg = 'dwg'
-    field_3dm = '3dm'
-    kml = 'kml'
-    geojson = 'geojson'
-    map_pick = 'map_pick'
-
-
-class SourceFile(BaseModel):
-    model_config = ConfigDict(
-        extra='forbid',
-    )
-    format: Format2
-    uri: str
-    checksum: str = Field(..., pattern='^sha256:[0-9a-f]{64}$')
-
-
-class Type2(Enum):
-    snapped_vertices = 'snapped_vertices'
-    closed_ring = 'closed_ring'
-    made_valid = 'made_valid'
-    merged_parts = 'merged_parts'
-    unit_converted = 'unit_converted'
-    reprojected = 'reprojected'
-    georeferenced_by_user = 'georeferenced_by_user'
-
-
-class Repair(BaseModel):
-    model_config = ConfigDict(
-        extra='forbid',
-    )
-    type: Type2
-    description: str = Field(..., min_length=1)
-
-
-class AdjacentRoad(BaseModel):
-    model_config = ConfigDict(
-        extra='forbid',
-    )
-    geometry: LineString
-    width_m: float = Field(..., gt=0.0)
-    width_estimated: bool | None = None
-    class_: Class = Field(..., alias='class')
-    name: str | None = None
-
-
-class Neighbour(BaseModel):
-    model_config = ConfigDict(
-        extra='forbid',
-    )
-    footprint: Polygon
-    height_m: float | None = Field(None, ge=0.0)
-    height_estimated: bool | None = None
-
-
-class Context(BaseModel):
-    model_config = ConfigDict(
-        extra='forbid',
-    )
-    adjacent_roads: list[AdjacentRoad]
-    access_points: list[Point]
-    neighbours: list[Neighbour] | None = None
-    trees: list[Point] | None = None
-    easements: list[Point | LineString | Polygon | MultiPolygon] | None = None
-
-
-class Id1(Enum):
-    dcpr = 'dcpr'
-    udcpr = 'udcpr'
-    gdcr = 'gdcr'
-    generic = 'generic'
-
-
-class CodePack(BaseModel):
-    model_config = ConfigDict(
-        extra='forbid',
-    )
-    id: Id1
-    version: str
-    zone: str | None = None
-    inputs: dict[str, Any] | None = None
-
-
-class BuildableEnvelope(BaseModel):
-    model_config = ConfigDict(
-        extra='forbid',
-    )
-    footprint: MultiPolygon
-    height_cap_m: float = Field(..., gt=0.0)
-
-
-class Status6(Enum):
-    uploaded = 'uploaded'
-    repaired = 'repaired'
-    awaiting_confirmation = 'awaiting_confirmation'
-    confirmed = 'confirmed'
-    constrained = 'constrained'
-
-
-class SiteContext(BaseModel):
-    model_config = ConfigDict(
-        extra='forbid',
-    )
-    id: str = Field(..., description='ULID', pattern='^[0-9A-HJKMNP-TV-Z]{26}$')
-    project_id: str = Field(..., description='ULID', pattern='^[0-9A-HJKMNP-TV-Z]{26}$')
-    source_file: SourceFile | None = None
-    boundary: Polygon | MultiPolygon
-    crs: str = Field(..., pattern='^EPSG:[0-9]+$')
-    area_ha: float = Field(..., ge=0.5, le=50.0)
-    repairs: list[Repair]
-    confirmed_by_user: bool
-    context: Context
-    code_pack: CodePack | None = None
-    user_limits: UserLimits | None = None
-    hard_constraints: list[HardConstraint]
-    buildable_envelope: BuildableEnvelope | None = None
-    local_data: LocalData | None = None
-    status: Status6
-
-
-class Analysis(BaseModel):
-    model_config = ConfigDict(
-        extra='forbid',
-    )
-    id: str = Field(
-        ...,
-        pattern='^(form|env|spatial|access|socio|perception)\\.[a-z0-9_]+(\\.[a-z0-9_]+)*$',
-    )
-    version: str = Field(..., pattern='^\\d+\\.\\d+\\.\\d+$')
-    category: Category
-    title: str | None = None
-    inputs: list[str] = Field(..., min_length=1)
-    output_kind: OutputKind
-    unit: str
-    normalisation: Normalisation | None = None
-    cost_class: CostClass
-
-
-class MetricValue1(BaseModel):
-    model_config = ConfigDict(
-        extra='forbid',
-    )
-    subject_id: str = Field(..., description='ULID', pattern='^[0-9A-HJKMNP-TV-Z]{26}$')
-    analysis_id: str
-    analysis_version: str = Field(..., pattern='^\\d+\\.\\d+\\.\\d+$')
-    scalar: float
-    distribution: Distribution | None = None
-    raster_uri: str | None = None
-    estimated: bool
-    confidence: float | None = Field(None, ge=0.0, le=1.0)
-
-
-class MetricValue2(BaseModel):
-    model_config = ConfigDict(
-        extra='forbid',
-    )
-    subject_id: str = Field(..., description='ULID', pattern='^[0-9A-HJKMNP-TV-Z]{26}$')
-    analysis_id: str
-    analysis_version: str = Field(..., pattern='^\\d+\\.\\d+\\.\\d+$')
-    scalar: float | None = None
-    distribution: Distribution1
-    raster_uri: str | None = None
-    estimated: bool
-    confidence: float | None = Field(None, ge=0.0, le=1.0)
-
-
-class MetricValue3(BaseModel):
-    model_config = ConfigDict(
-        extra='forbid',
-    )
-    subject_id: str = Field(..., description='ULID', pattern='^[0-9A-HJKMNP-TV-Z]{26}$')
-    analysis_id: str
-    analysis_version: str = Field(..., pattern='^\\d+\\.\\d+\\.\\d+$')
-    scalar: float | None = None
-    distribution: Distribution2 | None = None
-    raster_uri: str
-    estimated: bool
-    confidence: float | None = Field(None, ge=0.0, le=1.0)
-
-
-class Coverage(BaseModel):
-    model_config = ConfigDict(
-        extra='forbid',
-    )
-    height_pct: float = Field(..., ge=0.0, le=1.0)
-    imagery_pct: float = Field(..., ge=0.0, le=1.0)
-    pricing_available: bool
-    heights_estimated_flagged: bool = Field(
-        ...,
-        description='True when all missing heights are modelled and flagged estimated',
-    )
-
-
-class CitySample(BaseModel):
-    model_config = ConfigDict(
-        extra='forbid',
-    )
-    id: str = Field(..., description='ULID', pattern='^[0-9A-HJKMNP-TV-Z]{26}$')
-    name: str = Field(..., min_length=1)
-    city: str = Field(..., min_length=1)
-    country: str = Field(..., pattern='^[A-Z]{2}$')
-    region: Region
-    climate_zone: str = Field(
-        ..., description='Köppen code', pattern='^[A-E][a-zA-Z]{0,2}$'
-    )
-    era_tags: list[str] | None = None
-    style_tags: list[str] | None = None
-    tile: Polygon
-    local_crs: str | None = Field(None, pattern='^EPSG:\\d+$')
-    area_ha: float = Field(..., gt=0.0)
-    datasets: list[DatasetRecord] = Field(..., min_length=1)
-    coverage: Coverage
-    status: Status
-
-
-class VersionStamp(BaseModel):
-    model_config = ConfigDict(
-        extra='forbid',
-    )
-    schema_: str = Field(..., alias='schema', pattern='^\\d+\\.\\d+\\.\\d+$')
-    kernel: str | None = Field(None, pattern='^\\d+\\.\\d+\\.\\d+$')
-    analysis_catalogue: str | None = Field(None, pattern='^\\d+\\.\\d+\\.\\d+$')
-    perception_model: str | None = None
-    intent_model: str | None = None
-    codepack: str | None = None
-    data_versions: list[DataVersion] | None = Field(
-        None, description='Local data versions the object was made with (RFC-0002)'
-    )
-
-
 class DesignIntent(BaseModel):
     model_config = ConfigDict(
         extra='forbid',
@@ -1756,6 +2188,20 @@ class DesignIntent(BaseModel):
     locks: list[Lock] | None = None
     assumptions: list[str]
     version_stamp: VersionStamp
+    brief_reading: BriefReading | None = None
+
+
+class GuidelineRule(BaseModel):
+    model_config = ConfigDict(
+        extra='forbid',
+    )
+    id: str = Field(..., min_length=1)
+    group: Group
+    statement: str = Field(..., min_length=1)
+    diagram_spec: dict[str, Any] | None = None
+    rationale: str = Field(..., min_length=1)
+    provenance: Provenance
+    applies_to: list[str] | None = None
 
 
 class DesignVariant(BaseModel):
@@ -1784,6 +2230,7 @@ class DesignVariant(BaseModel):
     constraint_report: ConstraintReport
     reanalysis: Reanalysis | None = None
     content_hash: str = Field(..., pattern='^sha256:[0-9a-f]{64}$')
+    option: DesignOption | None = None
 
 
 class FeelVector(BaseModel):
@@ -1797,6 +2244,10 @@ class FeelVector(BaseModel):
     embedding: list[float] | None = None
     confidence: float = Field(..., ge=0.0, le=1.0)
     version_stamp: VersionStamp
+    origin: VectorOrigin | None = Field(
+        None,
+        description='synthetic-seed feel is a placeholder; the knowledge service caps its confidence at 0.3 (RFC-0005, enforced in code, not here)',
+    )
 
 
 class FormVector(BaseModel):
@@ -1808,6 +2259,112 @@ class FormVector(BaseModel):
     feature_index_version: str = Field(..., pattern='^\\d+\\.\\d+\\.\\d+$')
     estimated_mask: list[bool] | None = None
     version_stamp: VersionStamp
+    origin: VectorOrigin | None = None
+
+
+class PrecedentMatch(BaseModel):
+    model_config = ConfigDict(
+        extra='forbid',
+    )
+    sample_id: str = Field(..., description='ULID', pattern='^[0-9A-HJKMNP-TV-Z]{26}$')
+    name: str = Field(..., min_length=1)
+    similarity: float = Field(..., ge=0.0, le=1.0)
+    key: str | None = Field(None, pattern='^[a-z0-9]+(-[a-z0-9]+)*$')
+    region: str | None = Field(
+        None,
+        description='CitySample.region (a shared Region enum is on the UPS 2.0 cleanup list)',
+        min_length=1,
+    )
+    climate_zone: str | None = Field(None, pattern='^[A-E][a-zA-Z]{0,2}$')
+    components: MatchComponents | None = None
+    vector_origins: MatchVectorOrigins | None = None
+    headline: PrecedentHeadline
+    metrics: list[MetricValue1 | MetricValue2 | MetricValue3] | None = Field(
+        None,
+        description='Full metric set; present only when the request asked for include: ["metrics"]',
+    )
+
+
+class PrecedentSearchResult(BaseModel):
+    model_config = ConfigDict(
+        extra='forbid',
+    )
+    modalities: list[SearchModality] = Field(..., min_length=1)
+    include: list[IncludeEnum] | None = None
+    matches: list[PrecedentMatch] = Field(..., max_length=100)
+    searched_at: AwareDatetime | None = None
+
+
+class BlendResult(BaseModel):
+    model_config = ConfigDict(
+        extra='forbid',
+    )
+    form: BlendForm
+    feel: BlendFeel
+    provenance: Provenance
+    vector_origins: BlendVectorOrigins | None = None
+
+
+class HardConstraint(BaseModel):
+    model_config = ConfigDict(
+        extra='forbid',
+    )
+    id: str = Field(..., description='ULID', pattern='^[0-9A-HJKMNP-TV-Z]{26}$')
+    kind: Kind4
+    value: float
+    unit: Unit57 | None = None
+    applies_to: AppliesTo
+    provenance: Provenance
+    strictest_of: list[Id] | None = None
+    depends_on_design: bool | None = Field(
+        False,
+        description="True for a code rule resolved per building once the design exists (e.g. DCPR Table A side open space grows with building height). value is then the rule's base-case limit and the kernel reports the resolved limit on each violation, so constraint_id always resolves to a real HardConstraint (RFC-0006)",
+    )
+    review_status: ReviewStatus | None = None
+
+
+class SiteContext(BaseModel):
+    model_config = ConfigDict(
+        extra='forbid',
+    )
+    id: str = Field(..., description='ULID', pattern='^[0-9A-HJKMNP-TV-Z]{26}$')
+    project_id: str = Field(..., description='ULID', pattern='^[0-9A-HJKMNP-TV-Z]{26}$')
+    source_file: SourceFile | None = None
+    boundary: Polygon | MultiPolygon
+    crs: str = Field(..., pattern='^EPSG:[0-9]+$')
+    area_ha: float = Field(..., ge=0.5, le=50.0)
+    repairs: list[Repair]
+    confirmed_by_user: bool
+    context: Context
+    code_pack: CodePack | None = None
+    user_limits: UserLimits | None = None
+    hard_constraints: list[HardConstraint]
+    buildable_envelope: BuildableEnvelope | None = None
+    local_data: LocalData | None = None
+    status: Status6
+
+
+class CitySample(BaseModel):
+    model_config = ConfigDict(
+        extra='forbid',
+    )
+    id: str = Field(..., description='ULID', pattern='^[0-9A-HJKMNP-TV-Z]{26}$')
+    name: str = Field(..., min_length=1)
+    city: str = Field(..., min_length=1)
+    country: str = Field(..., pattern='^[A-Z]{2}$')
+    region: Region
+    climate_zone: str = Field(
+        ..., description='Köppen code', pattern='^[A-E][a-zA-Z]{0,2}$'
+    )
+    era_tags: list[str] | None = None
+    style_tags: list[str] | None = None
+    tile: Polygon
+    local_crs: str | None = Field(None, pattern='^EPSG:\\d+$')
+    area_ha: float = Field(..., gt=0.0)
+    datasets: list[DatasetRecord] = Field(..., min_length=1)
+    coverage: Coverage
+    status: Status
+    layers: LayerManifest | None = None
 
 
 class FabricFingerprint(BaseModel):
@@ -1816,7 +2373,7 @@ class FabricFingerprint(BaseModel):
     )
     subject_id: str = Field(..., description='ULID', pattern='^[0-9A-HJKMNP-TV-Z]{26}$')
     name: str
-    headline_metrics: list[HeadlineMetric] = Field(..., max_length=6, min_length=4)
+    headline_metrics: list[HeadlineMetric1] = Field(..., max_length=6, min_length=4)
     groups: dict[
         Literal[
             'form', 'environment', 'spatial', 'access', 'socioeconomic', 'perception'
@@ -1850,3 +2407,16 @@ class UPS(BaseModel):
     Provenance_1: Provenance | None = Field(None, alias='Provenance')
     DatasetRecord_1: DatasetRecord | None = Field(None, alias='DatasetRecord')
     VersionStamp_1: VersionStamp | None = Field(None, alias='VersionStamp')
+    Brief_1: Brief | None = Field(None, alias='Brief')
+    BriefSignals_1: BriefSignals | None = Field(None, alias='BriefSignals')
+    BriefReading_1: BriefReading | None = Field(None, alias='BriefReading')
+    PrecedentMatch_1: PrecedentMatch | None = Field(None, alias='PrecedentMatch')
+    PrecedentSearchResult_1: PrecedentSearchResult | None = Field(
+        None, alias='PrecedentSearchResult'
+    )
+    BlendResult_1: BlendResult | None = Field(None, alias='BlendResult')
+    HeadlineMetric_1: HeadlineMetric | None = Field(None, alias='HeadlineMetric')
+    FeelScores_1: FeelScores | None = Field(None, alias='FeelScores')
+    CodeRef_1: CodeRef | None = Field(None, alias='CodeRef')
+    LayerManifest_1: LayerManifest | None = Field(None, alias='LayerManifest')
+    DesignOption_1: DesignOption | None = Field(None, alias='DesignOption')

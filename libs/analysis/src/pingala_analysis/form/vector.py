@@ -9,14 +9,14 @@ from __future__ import annotations
 from itertools import pairwise
 from typing import Any
 
-from pingala_schema import validate
+from pingala_schema import UPS_VERSION, validate
 
 from pingala_analysis.context import AnalysisContext
 from pingala_analysis.form.streets import WIDTH_BIN_EDGES
 from pingala_analysis.registry import CATALOGUE_VERSION, get, run
 
 FEATURE_INDEX_VERSION = "0.1.0"
-SCHEMA_VERSION = "1.0.0"
+SCHEMA_VERSION = UPS_VERSION  # stamped on vectors; follows the UPS bindings (RFC-0005)
 
 SCALAR_FEATURES: tuple[str, ...] = (
     "form.block.mean_area",
