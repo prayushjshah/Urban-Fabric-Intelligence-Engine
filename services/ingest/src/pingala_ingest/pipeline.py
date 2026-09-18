@@ -460,7 +460,8 @@ def reindex_library(settings: Settings | None = None, *, force: bool = False) ->
     """Re-analyse cached library samples whose analysis versions differ from the registry (all of
     them with ``force``), rebuilding metrics, the form vector and the knowledge entry with a fresh
     search headline. Also migrates 1.2.0-era samples (storage URIs, layers manifest). No network:
-    the analyses run on the stored ``layers.json``. Returns the keys re-indexed."""
+    the analyses run on the stored ``layers.json`` (ingested tiles and Data Hub samples alike;
+    ``pingala library build`` re-reads the Data Hub itself). Returns the keys re-indexed."""
     from pingala_fabric.analyse import analyse_layers
     from pingala_knowledge.analysed import knowledge_entry, read_index
 
@@ -489,7 +490,7 @@ def reindex_library(settings: Settings | None = None, *, force: bool = False) ->
         metrics, fv = analysis["metrics"], analysis["form_vector"]
         fv["origin"] = "analysed"
         validate("FormVector", fv)
-        entry = knowledge_entry(
+        fresh = knowledge_entry(
             sample=sample,
             key=key,
             description=entry["description"],
@@ -500,6 +501,9 @@ def reindex_library(settings: Settings | None = None, *, force: bool = False) ->
             supersedes_seed_key=entry.get("supersedes_seed_key"),
             indexed_at=utc_now_iso(),
         )
+        # keep what other writers recorded (e.g. Data Hub samples: origin, data_status,
+        # attributions, datahub provenance); the rebuilt fields win
+        entry = {**{k: v for k, v in entry.items() if k not in fresh}, **fresh}
         _write_json(out / "sample.json", sample)
         _write_json(out / "metrics.json", metrics)
         _write_json(out / "form_vector.json", fv)

@@ -405,18 +405,110 @@ def ingest(
 
 @library_app.command("list")
 def library_list() -> None:
-    """List analysed samples in the local library."""
+    """Precedent library counts by origin and data status, then the analysed samples."""
     settings = get_settings()
-    index_path = Path(settings.library_dir) / "index.json"
-    if not index_path.is_file():
-        typer.echo("The library is empty. Add a tile with `pingala ingest`.")
-        return
-    import json
+    library_dir = Path(settings.library_dir)
+    try:
+        from pingala_datahub.precedents import library_summary
+    except ImportError:
+        _fail("The Data Hub is not installed. Run `uv sync --all-packages --all-extras` first.")
+    summary = library_summary(library_dir)
+    c = summary["counts"]
+    typer.echo(f"Precedent library ({library_dir}): {c['searchable_total']} searchable samples")
+    typer.echo(f"  Data Hub, verified (validated data)   {c['datahub_verified']:>4}")
+    typer.echo(f"  Data Hub, provisional (preview only)  {c['datahub_provisional']:>4}")
+    typer.echo(f"  Analysed OSM tiles (pingala ingest)   {c['analysed_osm_tiles']:>4}")
+    typer.echo(
+        f"  Seed, synthetic placeholders          {c['seed_synthetic']:>4}"
+        f"  ({c['seed_superseded']} replaced by analysed samples)"
+    )
+    typer.echo("  Form vectors of analysed samples are measured; every feel vector is still a "
+               "synthetic-seed placeholder (M3 perception not run).")
+    for row in summary["samples"]:
+        typer.echo(
+            f"{row['key']:44} {row['sample_id']}  {row['origin']:8} {row['data_status']:11} "
+            f"{row['name']}  (form: {row['form']}, feel: {row['feel']})"
+        )
 
-    index = json.loads(index_path.read_text(encoding="utf-8"))
-    for key, meta in sorted(index.get("samples", {}).items()):
-        feel = meta["feel_provenance"]
-        typer.echo(f"{key:24} {meta['sample_id']}  {meta['name']}  (form: analysed, feel: {feel})")
+
+@library_app.command("build")
+def library_build(
+    include_provisional: Annotated[
+        bool,
+        typer.Option(
+            "--include-provisional",
+            help="Also index areas no validator has checked yet (internal preview; every such "
+            "sample is labelled '(provisional data)').",
+        ),
+    ] = False,
+    area: Annotated[
+        str | None, typer.Option(help="One area: its id or part of its name, e.g. 'Jordaan'")
+    ] = None,
+    force: Annotated[bool, typer.Option(help="Rebuild even when nothing changed")] = False,
+) -> None:
+    """Turn Data Hub areas into analysed precedent samples (validated areas only by default).
+
+    Reads the Data Hub database (DATA_ROOT / DATAHUB_DATABASE_URL) without changing it and writes
+    samples to LIBRARY_DIR. Idempotent: unchanged areas are skipped."""
+    import time
+
+    try:
+        from pingala_datahub.db import Database
+        from pingala_datahub.precedents import sync_library
+    except ImportError:
+        _fail("The Data Hub is not installed. Run `uv sync --all-packages --all-extras` first.")
+    settings = get_settings()
+    db = Database(settings.datahub_db_url)
+    library_dir = Path(settings.library_dir)
+    typer.echo(
+        f"Building precedents from {_redact(settings.datahub_db_url)} into {library_dir} "
+        + ("(validated + PROVISIONAL preview)" if include_provisional else "(validated only)")
+    )
+    started = time.perf_counter()
+
+    def show(o: object) -> None:
+        r = o.to_json()  # type: ignore[attr-defined]
+        status = r["data_status"] or "-"
+        typer.echo(f"  {r['action']:>9}  {status:<11} {r['seconds']:>6.1f} s  {r['name']}"
+                   + (f"  ({r['message']})" if r["action"] in ("skipped", "failed") else ""))
+
+    try:
+        with db.session() as s:
+            outcomes = sync_library(
+                s,
+                library_dir=library_dir,
+                storage_root=Path(settings.data_root),
+                include_provisional=include_provisional,
+                area=area,
+                force=force,
+                progress=show,
+            )
+    finally:
+        db.engine.dispose()
+    if area and not outcomes:
+        _fail(f"No background area matches {area!r}.")
+    tally: dict[str, int] = {}
+    for o in outcomes:
+        tally[o.action] = tally.get(o.action, 0) + 1
+    summary = ", ".join(f"{k} {v}" for k, v in sorted(tally.items())) or "nothing to do"
+    typer.secho(
+        f"{summary} in {time.perf_counter() - started:.1f} s. "
+        "Restart services that search precedents to load the new library.",
+        fg=typer.colors.RED if tally.get("failed") else typer.colors.GREEN,
+    )
+
+
+@library_app.command("reindex")
+def library_reindex(
+    force: Annotated[bool, typer.Option(help="Re-analyse every sample")] = False,
+) -> None:
+    """Re-run the analyses on stored layers when the analysis registry moved on (no network)."""
+    try:
+        from pingala_ingest.pipeline import reindex_library
+    except ImportError:
+        _fail("The ingest package is not installed. Run `uv sync --all-packages` first.")
+    keys = reindex_library(get_settings(), force=force)
+    typer.echo(f"Re-indexed {len(keys)} sample(s)" + (f": {', '.join(keys)}" if keys else "."))
 
 
 @library_app.command("report")

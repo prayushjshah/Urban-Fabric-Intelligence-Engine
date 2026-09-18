@@ -1345,11 +1345,13 @@ def complete_layer(
 
 @dataclass
 class ReviewHooks:
-    """Side effects the app wires in: designer notices after merge / return / rollback."""
+    """Side effects the app wires in: designer notices after merge / return / rollback, and the
+    precedent library refresh (``pingala_datahub.precedents``) after merge / rollback."""
 
     storage_root: Path
     on_merge: Callable[[Session, Area, AreaVersion, list[dict[str, Any]]], None] | None = None
     on_returned: Callable[[Session, Area, AreaVersion], None] | None = None
+    on_rollback: Callable[[Session, dict[str, Any]], None] | None = None
 
 
 def _reviewers(area: Area, reviews: Sequence[Review]) -> list[dict[str, Any]]:

@@ -17,7 +17,14 @@ reuses it while the analysis registry still runs the versions it records and reb
 (``pingala_knowledge.headline.index_headline``).
 
 ``load_analysed`` upserts entries into a store; ``pingala_knowledge.seed.load_seed`` merges them on
-top of the seed library, where an analysed entry replaces the seed sample with the same key.
+top of the seed library, where an analysed entry replaces the seed sample with the same key (or the
+one named by its ``supersedes_seed_key``).
+
+Data Hub samples (``origin: "datahub"``, ``pingala_datahub.precedents``) also carry
+``data_status``: ``verified`` (merged by professional validators) or ``provisional`` (internal
+preview, built only on request). A provisional sample is indexed under a name ending in
+:data:`PROVISIONAL_LABEL`, so every search result that shows it says so (UPS 1.3.0
+``PrecedentMatch`` has no status field yet), and its metadata records the status.
 """
 
 from __future__ import annotations
@@ -43,6 +50,8 @@ from pingala_knowledge.synthetic import (
 LIBRARY_FORMAT: Final = "pingala-library/0.1"
 ENTRY_FORMAT: Final = "pingala-knowledge-entry/0.1"
 ANALYSED_PROVENANCE: Final = "analysed"
+#: Appended to the indexed name of a sample built from data no professional has checked yet.
+PROVISIONAL_LABEL: Final = " (provisional data)"
 
 
 class AnalysedLibraryError(ValueError):
@@ -175,8 +184,12 @@ def build_analysed_sample(entry: Mapping[str, Any]) -> tuple[SampleRecord, Sampl
     ]
     for lic in licences:
         validate("DatasetRecord", lic)
+    data_status = entry.get("data_status")
+    name = str(entry["name"])
+    if data_status == "provisional" and not name.endswith(PROVISIONAL_LABEL):
+        name += PROVISIONAL_LABEL  # designers are always told (owner rule)
     text = sample_text(
-        entry["name"],
+        name,
         entry["city"],
         entry["country"],
         entry["region"],
@@ -184,10 +197,13 @@ def build_analysed_sample(entry: Mapping[str, Any]) -> tuple[SampleRecord, Sampl
         entry["era_tags"],
         entry["description"],
     )
+    extra: dict[str, Any] = {
+        k: entry[k] for k in ("origin", "data_status", "attributions", "datahub") if k in entry
+    }
     record = SampleRecord(
         id=entry["id"],
         key=entry["key"],
-        name=entry["name"],
+        name=name,
         city=entry["city"],
         country=entry["country"],
         region=entry["region"],
@@ -206,6 +222,7 @@ def build_analysed_sample(entry: Mapping[str, Any]) -> tuple[SampleRecord, Sampl
             "metrics": metrics,
             "supersedes_seed_key": entry.get("supersedes_seed_key"),
             "headline_metrics": entry.get("headline_metrics", []),
+            **extra,
         },
     )
     vectors = SampleVectors(form=form, feel=feel, text=text_embedding(text), source_text=text)

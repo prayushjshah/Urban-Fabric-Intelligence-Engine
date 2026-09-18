@@ -197,14 +197,17 @@ def load_seed(
     """Load (upsert) the seed library into ``store``. Returns the number of samples loaded.
 
     With ``analysed_dir`` (e.g. ``pingala_knowledge.analysed.default_library_dir()``), analysed
-    samples written by the ingest pipeline are merged on top: an analysed sample replaces the seed
-    sample with the same key (its synthetic placeholder is removed from the store).
+    samples written by the ingest pipeline and the Data Hub are merged on top: an analysed sample
+    replaces the seed sample with the same key or the one it names in ``supersedes_seed_key`` (its
+    synthetic placeholder is removed from the store).
     """
     from pingala_knowledge.analysed import build_analysed_sample, read_analysed
 
     library = load_library(path)
     analysed = read_analysed(analysed_dir)
-    superseded = {e["key"] for e in analysed}
+    superseded = {e["key"] for e in analysed} | {
+        str(e["supersedes_seed_key"]) for e in analysed if e.get("supersedes_seed_key")
+    }
     n = 0
     for entry in library["samples"]:
         if entry["key"] in superseded:

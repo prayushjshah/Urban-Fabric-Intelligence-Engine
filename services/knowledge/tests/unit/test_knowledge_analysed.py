@@ -253,3 +253,41 @@ def test_blend_never_drops_synthetic_inputs(tmp_path: Path) -> None:
     # Every input is accounted for: one origin list entry per distinct input origin, none lost.
     for result in (out, zero, only_analysed):
         assert set(result) <= {"form", "feel", "provenance", "vector_origins"}
+
+
+def write_datahub_entry(library: Path, *, status: str, key: str = "dh-barcelona-eixample") -> Any:
+    """A Data Hub sample (``pingala_datahub.precedents``) naming the seed sample it supersedes."""
+    entry = write_entry(library, key)
+    entry["supersedes_seed_key"] = "barcelona-eixample"
+    entry.update(
+        origin="datahub",
+        data_status=status,
+        attributions=[{"source_id": "osm_overpass", "licence": "ODbL-1.0"}],
+        datahub={"area_id": "01J0AREA000000000000000001"},
+    )
+    (library / "samples" / key / "knowledge.json").write_text(json.dumps(entry), "utf-8")
+    return entry
+
+
+def test_datahub_sample_supersedes_named_seed_and_keeps_status(tmp_path: Path) -> None:
+    entry = write_datahub_entry(tmp_path, status="verified")
+    store = InMemoryStore()
+    load_seed(store, analysed_dir=tmp_path)
+    assert store.get(sample_id("barcelona-eixample")) is None  # the synthetic seed is replaced
+    rec = store.get(entry["id"])
+    assert rec is not None and rec.name == entry["name"]
+    assert rec.metadata["data_status"] == "verified" and rec.metadata["origin"] == "datahub"
+    assert rec.metadata["attributions"][0]["licence"] == "ODbL-1.0"
+
+
+def test_provisional_datahub_sample_is_labelled_in_search(tmp_path: Path) -> None:
+    entry = write_datahub_entry(tmp_path, status="provisional")
+    store = InMemoryStore()
+    load_seed(store, analysed_dir=tmp_path)
+    rec = store.get(entry["id"])
+    assert rec is not None and rec.name.endswith("(provisional data)")
+    assert rec.metadata["data_status"] == "provisional"
+    matches = search(store, query_text="chamfered perimeter blocks grid Barcelona", k=5)
+    hit = next(m for m in matches if m["sample_id"] == entry["id"])
+    assert hit["name"].endswith("(provisional data)")  # designers are always told
+    assert hit["vector_origins"] == {"form": "analysed", "feel": "synthetic-seed"}

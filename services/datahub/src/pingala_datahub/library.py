@@ -169,6 +169,11 @@ def apply_corrections(
                         if f"{stem}_estimated" in feature["properties"]:
                             feature["properties"][f"{stem}_estimated"] = False
                 feature["properties"]["corrected"] = True
+                # Which attributes a validator set (e.g. "height_m"): a validator value wins over
+                # any source value downstream (precedent build, official heights).
+                feature["properties"]["corrected_fields"] = sorted(
+                    {*feature["properties"].get("corrected_fields", []), *attrs}
+                )
                 feature["properties"]["correction_ids"] = [
                     *feature["properties"].get("correction_ids", []),
                     action.get("id"),
@@ -382,10 +387,10 @@ def merge_area_version(
     with licences, the corrections applied and the reviewers. Returns ``[{cell_key,
     previous_version_id, version_id, number}]``.
 
-    Precedent library refresh (FR-045, optional hook, not wired): the app passes the merged cells
-    to ``ReviewHooks.on_merge``; a hook that finds precedent samples whose bbox intersects a merged
-    cell (``services/knowledge/seed/library.json``) and re-runs ``pingala ingest`` for them on the
-    verified snapshot is the intended extension point. Today it only writes designer notices.
+    Precedent library refresh (FR-045): the app passes the merged cells to
+    ``ReviewHooks.on_merge``, which writes designer notices and rebuilds the precedent samples of
+    the background areas touching those cells from their library versions
+    (``pingala_datahub.precedents``; ``pingala library build`` does the same on demand).
     """
     from pingala_schema import new_id
 
