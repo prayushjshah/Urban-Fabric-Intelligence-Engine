@@ -18,10 +18,9 @@ import json
 from collections.abc import Iterable, Sequence
 from pathlib import Path
 from typing import Any
-from urllib.parse import unquote, urlparse
 
 from pingala_common.errors import PingalaError
-from pingala_common.storage import LocalStorage
+from pingala_common.storage import LocalStorage, file_uri_path
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
@@ -265,8 +264,11 @@ def resolve_cell(
     cell_key: str,
     layers: Sequence[str] = CORE_LAYERS,
     version: str = "current",
+    *,
+    storage_root: Path,
 ) -> dict[str, Any]:
-    """Resolved layers for one cell (internal; services only)."""
+    """Resolved layers for one cell (internal; services only). ``storage_root`` is the Data Hub
+    storage root the library snapshots' ``store://`` keys are relative to (``DATA_ROOT``)."""
     row = session.get(Cell, cell_key)
     if row is None:
         raise PingalaError("NOT_FOUND", "There's no local data for that place yet.")
@@ -276,7 +278,7 @@ def resolve_cell(
         lib = session.get(LibraryVersion, target)
         if lib is None or lib.cell_key != cell_key:
             raise PingalaError("NOT_FOUND", "That library version doesn't exist for this place.")
-        snapshot = read_snapshot(lib.resolved_layers)
+        snapshot = read_snapshot(lib.resolved_layers, storage_root)
         return {
             "cell_key": cell_key,
             "status": "verified" if lib.id == row.current_version_id else "superseded",
@@ -312,6 +314,8 @@ def write_snapshot(
 ) -> tuple[str, str]:
     """Store an immutable resolved snapshot; returns ``(uri, checksum)``.
 
+    The URI is ``store://library/<cell>/v<n>-<version>.json``, a key under ``storage_root``
+    (UPS 1.3.0 ``StorageUri``, RFC-0005), never an absolute path.
     ``version_id`` makes the file name unique per library version, so two databases sharing one
     storage root (e.g. a test copy) never collide."""
     data = json.dumps(resolved, sort_keys=True, separators=(",", ":")).encode()
@@ -324,11 +328,24 @@ def write_snapshot(
     return stored.uri, stored.checksum
 
 
-def read_snapshot(uri: str) -> dict[str, Any]:
-    parsed = urlparse(uri)
-    if parsed.scheme != "file":
-        raise PingalaError("INTERNAL", "Library snapshot storage isn't readable here.", detail=uri)
-    path = Path(unquote(parsed.path.lstrip("/") if ":" in parsed.path[:4] else parsed.path))
+def snapshot_path(uri: str, storage_root: Path) -> Path:
+    """Local file of a snapshot URI: ``store://<key>`` under ``storage_root``, or (for rows
+    written before UPS 1.3.0 and not yet migrated) an absolute ``file://`` URI."""
+    storage = LocalStorage(storage_root)
+    try:
+        return storage.path_for_uri(uri)
+    except PingalaError:
+        pass
+    if uri.startswith("file:"):
+        try:
+            return file_uri_path(uri)  # legacy row outside this root; read shim for one release
+        except ValueError:
+            pass
+    raise PingalaError("INTERNAL", "Library snapshot storage isn't readable here.", detail=uri)
+
+
+def read_snapshot(uri: str, storage_root: Path) -> dict[str, Any]:
+    path = snapshot_path(uri, storage_root)
     data: dict[str, Any] = json.loads(path.read_text(encoding="utf-8"))
     return data
 

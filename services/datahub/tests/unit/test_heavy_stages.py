@@ -18,11 +18,10 @@ from collections.abc import Callable
 from datetime import date
 from pathlib import Path
 from typing import Any
-from urllib.parse import urlparse
-from urllib.request import url2pathname
 
 import httpx
 import pytest
+from pingala_common.storage import LocalStorage, is_storage_uri
 from pingala_datahub.cells import Cell
 from pingala_datahub.stages._heavy_common import PoliteHttp, checksum_of
 from pingala_datahub.stages.base import RateLimit, Stage, StageResult
@@ -55,8 +54,9 @@ def body(data: bytes, status: int = 200) -> Callable[[httpx.Request], httpx.Resp
     return lambda _r: httpx.Response(status, stream=httpx.ByteStream(data))
 
 
-def raw_path(result: StageResult) -> Path:
-    return Path(url2pathname(urlparse(result.raw_uri).path))
+def raw_path(result: StageResult, cache_dir: Path) -> Path:
+    """UPS 1.3.0 (RFC-0005): raw payloads are store://<key> under the stage cache, never paths."""
+    return LocalStorage(cache_dir).path_for_uri(result.raw_uri)
 
 
 def assert_licensed(stage: Stage, result: StageResult) -> None:
@@ -66,7 +66,7 @@ def assert_licensed(stage: Stage, result: StageResult) -> None:
     assert result.layer == stage.layer
     assert result.cell_key in (CELL.key, EMPTY_CELL.key)
     assert result.checksum.startswith("sha256:") and len(result.checksum) == 71
-    assert result.raw_uri.startswith("file:")
+    assert result.raw_uri.startswith("store://") and is_storage_uri(result.raw_uri)
     assert result.derived_only == stage.derived_only
     assert result.message
 
@@ -410,7 +410,7 @@ def test_sentinel2_green_share_derived_only(tmp_path: Path) -> None:
     assert 0.0 < attrs["impervious_proxy_share"] < 1.0
     assert attrs["green_share"] + attrs["impervious_proxy_share"] == pytest.approx(1.0, abs=0.05)
     assert attrs["impervious_estimated"] is True
-    raw = json.loads(raw_path(result).read_text())
+    raw = json.loads(raw_path(result, tmp_path / "c").read_text())
     assert set(raw) == {
         "payload_version",
         "cell",
@@ -703,7 +703,7 @@ def test_mapillary_measures_are_aggregates_without_personal_data(tmp_path: Path)
     for item in result.items:
         assert not (walk_keys(item.attributes) & PERSONAL_KEYS)
         assert item.geometry is None
-    raw_text = raw_path(result).read_text()
+    raw_text = raw_path(result, tmp_path).read_text()
     for needle in ("1001", "seqA", "someone", "PhoneCo", "73.7911"):
         assert needle not in raw_text
 
@@ -737,7 +737,7 @@ def test_igr_rates_import_whitelists_and_clips(tmp_path: Path) -> None:
     shares = sum(i.attributes["cell_overlap_share"] for i in result.items)
     assert shares == pytest.approx(1.0, abs=1e-6)
     assert "1 row(s) were skipped" in result.message
-    raw = raw_path(result).read_text(encoding="utf-8")
+    raw = raw_path(result, tmp_path / "c").read_text(encoding="utf-8")
     assert "Should Not Be Stored" not in raw
 
     # Replacing the document changes the fingerprint and therefore the version and checksum.

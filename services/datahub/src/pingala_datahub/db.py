@@ -76,24 +76,28 @@ class Database:
         finally:
             session.close()
 
-    def migrate(self) -> None:
-        upgrade(self.url)
+    def migrate(self, data_root: str | Path | None = None) -> None:
+        """Upgrade to head. ``data_root`` (``DATA_ROOT``) lets data migrations map stored local
+        paths to ``store://`` keys exactly (0003, RFC-0005)."""
+        upgrade(self.url, data_root=data_root)
 
     def dispose(self) -> None:
         self.engine.dispose()
 
 
-def alembic_config(url: str) -> Config:
+def alembic_config(url: str, data_root: str | Path | None = None) -> Config:
     config = Config()
     config.set_main_option("script_location", str(MIGRATIONS_DIR))
     config.attributes["url"] = sync_url(url)
+    if data_root is not None:
+        config.attributes["data_root"] = str(data_root)
     return config
 
 
-def upgrade(url: str, revision: str = "head") -> None:
+def upgrade(url: str, revision: str = "head", data_root: str | Path | None = None) -> None:
     _ensure_sqlite_dir(sync_url(url))
-    command.upgrade(alembic_config(url), revision)
+    command.upgrade(alembic_config(url, data_root), revision)
 
 
-def downgrade(url: str, revision: str) -> None:
-    command.downgrade(alembic_config(url), revision)
+def downgrade(url: str, revision: str, data_root: str | Path | None = None) -> None:
+    command.downgrade(alembic_config(url, data_root), revision)

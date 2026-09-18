@@ -1,7 +1,9 @@
 import * as Menu from '@radix-ui/react-dropdown-menu';
 import type { DesignIntent } from '@pingala/schema';
+import type { PrecedentMatch } from '@/api';
 import { RovingGroup } from '@/design-system/components';
 import { FabricThumb } from '../shared/FabricThumb';
+import { feelEstimated, headlineFacts } from './precedentFacts';
 
 type Precedent = DesignIntent['precedents'][number];
 
@@ -19,16 +21,44 @@ function nearestWeight(weight: number): string {
   return best;
 }
 
+/** The place's headline facts and a quiet "feel estimated" note (RFC-0004), no controls. */
+function PlaceFacts({ match }: { match: PrecedentMatch | undefined }) {
+  const facts = headlineFacts(match);
+  const estimated = feelEstimated(match);
+  if (!facts.length && !estimated) return null;
+  return (
+    <>
+      <div className="menu__identity precedent-facts">
+        {facts.map((fact) => (
+          <p key={fact} className="menu__meta">
+            {fact}
+          </p>
+        ))}
+        {estimated ? (
+          <p className="menu__meta precedent-facts__note">
+            Feel is estimated from the place&apos;s style, not yet measured.
+          </p>
+        ) : null}
+      </div>
+      <Menu.Separator className="menu__separator" />
+    </>
+  );
+}
+
 /**
- * Top-3 precedent cards (one composite, one tab stop). Each card opens a small menu: how much
- * of its character to borrow, or remove it.
+ * Top-3 precedent cards (one composite, one tab stop). Each card opens a small menu: the place's
+ * headline facts (read-only, from the library's precomputed headline), how much of its character
+ * to borrow, or remove it.
  */
 export function PrecedentCards({
   precedents,
+  facts = {},
   onWeight,
   onRemove,
 }: {
   precedents: DesignIntent['precedents'];
+  /** Library matches by sample id (`PrecedentMatch.headline`); optional, shown one click away. */
+  facts?: Record<string, PrecedentMatch>;
   onWeight: (sampleId: string, weight: number) => void;
   onRemove: (sampleId: string) => void;
 }) {
@@ -64,6 +94,7 @@ export function PrecedentCards({
             </Menu.Trigger>
             <Menu.Portal>
               <Menu.Content className="menu" sideOffset={6} align="start">
+                <PlaceFacts match={facts[p.sample_id]} />
                 <Menu.Label className="menu__label">How much to borrow</Menu.Label>
                 <Menu.RadioGroup
                   value={nearestWeight(p.weight)}

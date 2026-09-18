@@ -6,7 +6,7 @@ from typing import Any
 
 import pytest
 from pingala_fabric.analyse import analyse_layers, context_from_layers
-from pingala_schema import is_valid
+from pingala_schema import UPS_VERSION, is_valid
 from pingala_schema.factories import fid
 from shapely.geometry import box, mapping
 
@@ -93,6 +93,12 @@ def test_analyse_layers_returns_valid_metrics_and_vector() -> None:
     assert by_id["form.block.mean_area"]["estimated"]
     assert by_id["form.height.mean"]["estimated"] and by_id["form.fsi"]["estimated"]
     assert not by_id["form.building.coverage"]["estimated"]
+    # RFC-0005: the vector stamps the UPS version and the version of every feature analysis,
+    # and those match the metric values it was built from.
+    stamp = out["form_vector"]["version_stamp"]
+    assert stamp["schema"] == UPS_VERSION
+    for analysis_id, version in stamp["analysis_versions"].items():
+        assert by_id[analysis_id]["analysis_version"] == version
 
 
 def test_rejects_unknown_bundle_format() -> None:

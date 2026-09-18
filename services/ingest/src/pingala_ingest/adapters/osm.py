@@ -306,22 +306,24 @@ class OsmOverpassAdapter(SourceAdapter):
         merged_key = f"osm/{tile.key}/{tile.key}-merged-{sha256_bytes(merged_bytes)[7:23]}.json"
         stored = self.storage.put_bytes(merged_key, merged_bytes, "application/json")
         acquired_at = min(r.acquired_at for r in responses)
-        # UPS 1.3.0 StorageUri (RFC-0005): never a local path; dev files are store://<key>
-        storage_uri = f"store://{stored.key}" if stored.uri.startswith("file:") else stored.uri
+        source_version = f"{self.id}@{self.version}/{QUERY_VERSION}/osm_base={osm_base}"
+        # UPS 1.3.0 StorageUri (RFC-0005): the storage's own URI, never a local path
+        # (store://<key> for the development file store, s3://<bucket>/<key> for S3).
         records = [
             self.dataset_record(
                 tile,
                 kind,
                 checksum=stored.checksum,
-                storage_uri=storage_uri,
+                storage_uri=stored.uri,
                 acquired_at=acquired_at,
+                source_version=source_version,
             )
             for kind in self.kinds
         ]
         return FetchResult(
             records=records,
             raw_keys=[r.key for r in responses] + [merged_key],
-            source_version=f"{self.id}@{self.version}/{QUERY_VERSION}/osm_base={osm_base}",
+            source_version=source_version,
             requests_made=sum(0 if r.from_cache else 1 for r in responses),
             cache_hits=sum(1 if r.from_cache else 0 for r in responses),
             payload=merged,

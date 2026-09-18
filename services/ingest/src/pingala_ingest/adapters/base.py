@@ -216,7 +216,11 @@ class SourceAdapter(ABC):
         checksum: str,
         storage_uri: str,
         acquired_at: str,
+        source_version: str | None = None,
     ) -> dict[str, Any]:
+        """One UPS ``DatasetRecord``. ``storage_uri`` must be a ``StorageUri`` (``store://``,
+        ``s3://``; never a local path) and ``source_version`` names the source release, query and
+        snapshot (UPS 1.3.0, RFC-0005), the Data Hub's idempotency and re-run key."""
         if self.access_mode == "excluded":
             raise PingalaError(
                 "INTERNAL",
@@ -238,6 +242,8 @@ class SourceAdapter(ABC):
             "storage_uri": storage_uri,
             "derived_only": self.derived_only,
         }
+        if source_version:
+            record["source_version"] = source_version
         validate("DatasetRecord", record)
         return record
 

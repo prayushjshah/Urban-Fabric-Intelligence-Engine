@@ -32,12 +32,27 @@ class Street:
 
 @dataclass(frozen=True, slots=True)
 class Building:
+    """One building. ``height_m`` is the height above ground (DCPR Reg. 2(73)); for a tower on a
+    podium it includes the podium, whose height is ``base_m``, while ``floors`` counts only the
+    floors above the base (UPS 1.3.0, RFC-0007). ``structure`` is ``building`` or ``podium``."""
+
     footprint: Polygon
     height_m: float
     height_estimated: bool = False
     floors: int | None = None
     use: str | None = None
     id: str | None = None
+    structure: str = "building"
+    base_m: float = 0.0
+
+    @property
+    def is_podium(self) -> bool:
+        return self.structure == "podium"
+
+    @property
+    def counts_in_fsi(self) -> bool:
+        """Parking podiums earn no FSI (DCPR Reg. 31(1)(iii), RFC-0007)."""
+        return not self.is_podium
 
     @property
     def floors_estimated(self) -> bool:
@@ -45,9 +60,10 @@ class Building:
         return self.floors is None
 
     def floor_count(self, storey_height_m: float = DEFAULT_STOREY_HEIGHT_M) -> int:
+        """Recorded ``floors`` when present; otherwise the height above the base / storey height."""
         if self.floors is not None:
             return self.floors
-        return max(1, round(self.height_m / storey_height_m))
+        return max(1, round(max(0.0, self.height_m - self.base_m) / storey_height_m))
 
 
 @dataclass(frozen=True)
@@ -124,6 +140,8 @@ class AnalysisContext:
                 floors=int(b["floors"]),
                 use=b.get("use"),
                 id=b.get("id"),
+                structure=str(b.get("structure", "building")),
+                base_m=float(b.get("base_m", 0.0)),
             )
             for b in variant["buildings"]
         ]

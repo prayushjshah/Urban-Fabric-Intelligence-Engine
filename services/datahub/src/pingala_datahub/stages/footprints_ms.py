@@ -247,6 +247,7 @@ class MicrosoftFootprintsStage(Stage):
             cell,
             payload=payload,
             payload_path=payload_path,
+            cache_dir=cache_dir,
             items=items,
             source_version=self.source_version(),
             missing=missing,

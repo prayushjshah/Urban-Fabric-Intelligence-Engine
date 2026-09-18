@@ -311,7 +311,7 @@ def create_app(
     )
     db = database or Database(settings.datahub_db_url)
     if migrate:
-        db.migrate()
+        db.migrate(data_root=settings.data_root)
     register = register or default_register()
     stages = stages or default_stage_set(settings)
     cache_dir = Path(settings.data_root) / "raw"
@@ -432,7 +432,9 @@ def create_app(
             )
         state = get_state(request)
         with state.db.session() as s:
-            return library.resolve_cell(s, key, wanted, version)
+            return library.resolve_cell(
+                s, key, wanted, version, storage_root=state.hooks.storage_root
+            )
 
     @app.get("/sources")
     async def list_sources(request: Request, actor: ActorDep) -> list[dict[str, Any]]:
@@ -866,8 +868,9 @@ def install_designer_routes(app: FastAPI) -> None:
 
     @app.post("/sites/{site_id}/refresh-local-data")
     def refresh_local_data(site_id: str, request: Request, actor: ActorDep) -> dict[str, Any]:
-        with get_state(request).db.session() as s:
-            return notices.refresh_site(s, actor, site_id)
+        state = get_state(request)
+        with state.db.session() as s:
+            return notices.refresh_site(s, actor, site_id, storage_root=state.hooks.storage_root)
 
 
 @lru_cache(maxsize=1)

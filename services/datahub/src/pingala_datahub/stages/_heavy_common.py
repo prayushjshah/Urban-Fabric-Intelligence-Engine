@@ -20,6 +20,7 @@ from pathlib import Path
 from typing import Any
 
 import httpx
+from pingala_common.storage import LocalStorage
 
 from pingala_datahub.cells import METRES_PER_DEG_LAT, Cell
 from pingala_datahub.stages.base import RateLimit, Stage, StageItem, StageResult
@@ -376,6 +377,7 @@ def build_result(
     *,
     payload: Any,
     payload_path: Path,
+    cache_dir: str | Path,
     items: list[StageItem],
     source_version: str,
     missing: bool = False,
@@ -393,7 +395,8 @@ def build_result(
         access_mode=stage.access_mode,
         derived_only=stage.derived_only,
         checksum=checksum_of(payload),
-        raw_uri=payload_path.resolve().as_uri(),
+        # UPS 1.3.0 StorageUri (RFC-0005): a store:// key under the stage cache, never a path.
+        raw_uri=LocalStorage(cache_dir).uri_for_path(payload_path),
         items=items,
         missing=missing,
         message=message,

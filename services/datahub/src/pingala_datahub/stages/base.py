@@ -56,7 +56,7 @@ class StageResult:
     access_mode: Literal["official_api", "bulk_download"]
     derived_only: bool
     checksum: str  # "sha256:<hex>" of the canonical raw payload
-    raw_uri: str  # where the raw payload is stored (local path or object URI)
+    raw_uri: str  # UPS StorageUri of the raw payload (store://<key under the cache>, s3://...)
     items: list[StageItem] = field(default_factory=list)
     missing: bool = False  # source had no data for this cell (stated, not faked)
     message: str = ""  # plain-language note (e.g. "No footprints published for this area")

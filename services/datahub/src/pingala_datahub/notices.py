@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import math
 from collections.abc import Iterable, Sequence
+from pathlib import Path
 from typing import Any
 
 from pingala_common.errors import PingalaError
@@ -537,7 +538,7 @@ def _usage_for_site(session: Session, actor: Actor, site_id: str) -> dict[str, A
     raise _hidden()
 
 
-def _widest_road_near(session: Session, usage: dict[str, Any]) -> float | None:
+def _widest_road_near(session: Session, usage: dict[str, Any], storage_root: Path) -> float | None:
     from pingala_datahub.library import resolve_cell
 
     site = _site_shape(usage)
@@ -546,7 +547,7 @@ def _widest_road_near(session: Session, usage: dict[str, Any]) -> float | None:
     widest: float | None = None
     for key in usage.get("cells", []):
         try:
-            resolved = resolve_cell(session, key, ["streets"])
+            resolved = resolve_cell(session, key, ["streets"], storage_root=storage_root)
         except PingalaError:
             continue
         for feature in resolved["layers"].get("streets", {}).get("features", []):
@@ -559,15 +560,18 @@ def _widest_road_near(session: Session, usage: dict[str, Any]) -> float | None:
     return widest
 
 
-def refresh_site(session: Session, actor: Actor, site_id: str) -> dict[str, Any]:
-    """Re-work the site's code limits on the current data; list what became stricter."""
+def refresh_site(
+    session: Session, actor: Actor, site_id: str, *, storage_root: Path
+) -> dict[str, Any]:
+    """Re-work the site's code limits on the current data; list what became stricter.
+    ``storage_root`` resolves the library snapshots' ``store://`` URIs."""
     usage = _usage_for_site(session, actor, site_id)
     cells = list(usage.get("cells") or [])
     status = coverage(session, cells)["designer_status"] if cells else "none"
     inputs = dict(usage.get("inputs") or {})
     pack = usage.get("code_pack")
     conflicts: list[dict[str, str]] = []
-    road = _widest_road_near(session, usage)
+    road = _widest_road_near(session, usage, storage_root)
     after = dict(inputs)
     if (
         road is not None

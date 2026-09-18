@@ -2,9 +2,12 @@
 
 Endpoints (contracts/module-interfaces.md, M4):
 
-- ``POST /search``: ``{text?, feel?, form?, filters{region, climate, style, era}, k}`` →
-  ``PrecedentMatch[]`` ranked by a deterministic blend of text, feel and form similarity.
-- ``POST /blend``: ``{matches[{sample_id, weight}]}`` → normalised weights + blended form/feel.
+- ``POST /search``: ``{text?, feel?, form?, filters{region, climate, style, era}, k, include?}`` →
+  UPS ``PrecedentMatch[]`` (1.3.0, RFC-0004) ranked by a deterministic blend of text, feel and
+  form similarity: compact ``headline``, ``vector_origins``, ``components`` for the queried
+  modalities only, full ``metrics`` only with ``include: ["metrics"]``.
+- ``POST /blend``: ``{matches[{sample_id, weight}]}`` → UPS ``BlendResult`` (weights normalised;
+  no invented subject ids).
 - ``POST /map/feel-to-form``: ``{feel_targets}`` → predicted form parameter distributions.
 - ``GET /samples/{id}/fingerprint``: ``FabricFingerprint``.
 
@@ -15,14 +18,18 @@ from __future__ import annotations
 
 import math
 import re
-from typing import Any
+from typing import Any, Literal
 
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from pingala_common.errors import PingalaError, not_found
 from pingala_common.service import create_service_app, respond
+from pingala_schema import validate
 from pingala_schema.factories import SEED_SAMPLES, fabric_fingerprint, feel_vector, fid, form_vector
+from pingala_schema.invariants import check_blend, check_precedent_headline
 from pydantic import BaseModel, Field
+
+from pingala_knowledge.headline import MAX_HEADLINE_METRICS, registry_version
 
 FEEL_KEYS = (
     "enclosure",
@@ -35,6 +42,8 @@ FEEL_KEYS = (
     "liveliness",
 )
 _TOKEN = re.compile(r"[a-z0-9]+")
+#: The mock library mirrors the real one today: form measured, feel still a placeholder until M3.
+MOCK_ORIGINS = {"form": "analysed", "feel": "synthetic-seed"}
 
 
 class SearchFilters(BaseModel):
@@ -50,6 +59,7 @@ class SearchRequest(BaseModel):
     form: list[float] | None = None
     filters: SearchFilters = Field(default_factory=SearchFilters)
     k: int = Field(default=20, ge=1, le=100)
+    include: list[Literal["metrics"]] = Field(default_factory=list)
 
 
 class BlendItem(BaseModel):
@@ -100,6 +110,7 @@ def _library() -> dict[str, dict[str, Any]]:
             "form": form_vector(subject),
             "feel": feel_vector(subject),
         }
+        library[fid(subject)]["headline"] = _headline(library[fid(subject)]["fingerprint"])
     return library
 
 
@@ -118,33 +129,78 @@ def _cosine(a: list[float], b: list[float]) -> float:
     return sum(x * y for x, y in zip(a, b, strict=True)) / norm if norm else 0.0
 
 
-def _score(entry: dict[str, Any], body: SearchRequest) -> float:
-    signals: list[float] = []
+def _unit(x: float) -> float:
+    return round(min(1.0, max(0.0, x)), 4)
+
+
+def _score(entry: dict[str, Any], body: SearchRequest) -> tuple[float, dict[str, float]]:
+    """Overall similarity and the per-modality components (only for modalities queried)."""
+    components: dict[str, float] = {}
     if body.text:
         query = _tokens(body.text)
         if query:
-            signals.append(len(query & entry["tokens"]) / len(query))
+            components["text"] = _unit(len(query & entry["tokens"]) / len(query))
     if body.feel:
         dims = [k for k in body.feel if k in FEEL_KEYS]
         if dims:
             scores = entry["feel"]["scores"]
-            signals.append(1 - sum(abs(body.feel[k] - scores[k]) for k in dims) / len(dims))
+            diff = sum(abs(body.feel[k] - scores[k]) for k in dims) / len(dims)
+            components["feel"] = _unit(1 - diff)
     if body.form and len(body.form) == len(entry["form"]["features"]):
-        signals.append(max(0.0, _cosine(body.form, entry["form"]["features"])))
+        components["form"] = _unit(_cosine(body.form, entry["form"]["features"]))
+    signals = list(components.values())
     combined = sum(signals) / len(signals) if signals else 0.5
-    return round(min(1.0, max(0.0, 0.35 + 0.6 * combined)), 4)
+    return round(min(1.0, max(0.0, 0.35 + 0.6 * combined)), 4), components
+
+
+def _metric_versions(fingerprint: dict[str, Any]) -> dict[str, str]:
+    return {
+        m["analysis_id"]: m["analysis_version"]
+        for group in fingerprint.get("groups", {}).values()
+        for m in group
+    }
 
 
 def _headline(fingerprint: dict[str, Any]) -> dict[str, Any]:
-    return {
-        m["analysis_id"]: {
-            "label": m["label"],
-            "value": m["value"],
-            "unit": m["unit"],
-            "estimated": m["estimated"],
-        }
-        for m in fingerprint["headline_metrics"]
+    """UPS ``PrecedentHeadline``: the fingerprint's first four headline values, each with the
+    analysis version it came from (the fingerprint's metric, else the registry's version)."""
+    known = _metric_versions(fingerprint)
+    metrics = [dict(m) for m in fingerprint["headline_metrics"][:MAX_HEADLINE_METRICS]]
+    versions = {
+        m["analysis_id"]: known.get(m["analysis_id"])
+        or registry_version(m["analysis_id"])
+        or "0.1.0"
+        for m in metrics
     }
+    return {"metrics": metrics, "analysis_versions": versions}
+
+
+def _match(
+    sample_id: str,
+    entry: dict[str, Any],
+    score: float,
+    components: dict[str, float],
+    with_metrics: bool,
+) -> dict[str, Any]:
+    meta = entry["meta"]
+    match: dict[str, Any] = {
+        "sample_id": sample_id,
+        "name": meta["name"],
+        "similarity": score,
+        "key": meta["key"],
+        "region": meta["region"],
+        "climate_zone": meta["climate"],
+    }
+    if components:
+        match["components"] = components
+    match["vector_origins"] = dict(MOCK_ORIGINS)
+    match["headline"] = entry["headline"]
+    if with_metrics:
+        groups = entry["fingerprint"]["groups"].values()
+        match["metrics"] = [m for group in groups for m in group]
+    validate("PrecedentMatch", match)
+    check_precedent_headline(match)
+    return match
 
 
 def _lerp(lo: float, hi: float, t: float) -> float:
@@ -159,20 +215,16 @@ def create_app() -> FastAPI:
     async def search(body: SearchRequest) -> list[dict[str, Any]]:
         ranked = sorted(
             (
-                (_score(entry, body), sample_id, entry)
+                (*_score(entry, body), sample_id, entry)
                 for sample_id, entry in library.items()
                 if _passes(entry["meta"], body.filters)
             ),
-            key=lambda item: (-item[0], item[2]["meta"]["key"]),
+            key=lambda item: (-item[0], item[3]["meta"]["key"]),
         )
+        with_metrics = "metrics" in body.include
         return [
-            {
-                "sample_id": sample_id,
-                "name": entry["meta"]["name"],
-                "similarity": score,
-                "headline_metrics": _headline(entry["fingerprint"]),
-            }
-            for score, sample_id, entry in ranked[: body.k]
+            _match(sample_id, entry, score, components, with_metrics)
+            for score, components, sample_id, entry in ranked[: body.k]
         ]
 
     @app.post("/blend")
@@ -189,37 +241,43 @@ def create_app() -> FastAPI:
                 "Give at least one precedent a weight above zero, then blend again.",
             )
         weights = [w / total for _, w in entries]
-        key = "+".join(f"{m.sample_id}:{w:.4f}" for m, w in zip(body.matches, weights, strict=True))
-        subject = fid(f"blend:{key}")
-        form = form_vector(f"blend:{key}")
-        form["features"] = [
-            round(
-                sum(
-                    e["form"]["features"][i] * w for (e, _), w in zip(entries, weights, strict=True)
-                ),
-                4,
-            )
-            for i in range(len(form["features"]))
-        ]
-        form["subject_id"] = subject
-        feel = feel_vector(f"blend:{key}")
-        feel["subject_id"] = subject
-        feel["scores"] = {
-            k: round(
-                sum(e["feel"]["scores"][k] * w for (e, _), w in zip(entries, weights, strict=True)),
-                3,
-            )
-            for k in FEEL_KEYS
-        }
-        feel["description"] = "Blend of " + ", ".join(e["meta"]["name"] for e, _ in entries) + "."
-        return {
-            "precedent_refs": [
-                {"sample_id": m.sample_id, "weight": round(w, 6)}
-                for m, w in zip(body.matches, weights, strict=True)
+        pairs = list(zip(entries, weights, strict=True))
+        n = len(entries[0][0]["form"]["features"])
+        form = {
+            "features": [
+                round(sum(e["form"]["features"][i] * w for (e, _), w in pairs), 4) for i in range(n)
             ],
+            "feature_index_version": entries[0][0]["form"]["feature_index_version"],
+            "estimated_mask": [
+                any(e["form"]["estimated_mask"][i] for (e, _), w in pairs if w > 0)
+                for i in range(n)
+            ],
+        }
+        feel = {
+            "scores": {
+                k: round(sum(e["feel"]["scores"][k] * w for (e, _), w in pairs), 3)
+                for k in FEEL_KEYS
+            }
+        }
+        result = {
             "form": form,
             "feel": feel,
+            "provenance": {
+                "source": "precedent",
+                "precedent_refs": [
+                    {"sample_id": m.sample_id, "weight": round(w, 6)}
+                    for m, w in zip(body.matches, weights, strict=True)
+                ],
+            },
+            # Every input's origin, zero-weight ones included: nothing is silently dropped.
+            "vector_origins": {
+                "form": sorted({MOCK_ORIGINS["form"] for _ in entries}),
+                "feel": sorted({MOCK_ORIGINS["feel"] for _ in entries}),
+            },
         }
+        validate("BlendResult", result)
+        check_blend(result)
+        return result
 
     @app.post("/map/feel-to-form")
     async def feel_to_form(body: FeelToFormRequest) -> dict[str, Any]:

@@ -3,23 +3,35 @@
 These are NOT measurements. They are derived deterministically from a sample's style/era tags via
 small hand-written priors plus a stable per-sample jitter, so that search and blending behave
 plausibly before M1-M3 run on real tiles. Every FormVector feature is flagged estimated and every
-FeelVector carries a low confidence and ``perception_model = "synthetic-seed"``.
+FeelVector carries a low confidence and ``origin = "synthetic-seed"`` (UPS 1.3.0 ``VectorOrigin``,
+RFC-0005; ``perception_model = "synthetic-seed"`` is still written for one release).
+
+The feel confidence of a synthetic-seed vector is capped at ``SYNTHETIC_FEEL_CONFIDENCE_CAP`` (0.3)
+in code: the owner chose not to make it a schema invariant (RFC-0005 decision 5), so the knowledge
+service enforces it wherever a feel vector enters the index (:func:`cap_synthetic_confidence`).
 """
 
 from __future__ import annotations
 
 import hashlib
+import logging
 from collections.abc import Iterable, Mapping
-from typing import Any, Final
+from typing import Any, Final, Literal
 
 from pingala_analysis import CATALOGUE_VERSION, FEATURE_INDEX, FEATURE_INDEX_VERSION
-from pingala_schema import validate
+from pingala_schema import UPS_VERSION, validate
 
 from pingala_knowledge.embedding import FEEL_KEYS
 
+log = logging.getLogger(__name__)
+
+VectorOrigin = Literal["synthetic-seed", "analysed"]
 SYNTHETIC_PROVENANCE: Final = "synthetic-seed"
-SYNTHETIC_FEEL_CONFIDENCE = 0.3
-SCHEMA_VERSION = "1.0.0"
+ANALYSED_ORIGIN: Final = "analysed"
+#: Upper bound on the feel confidence of any synthetic-seed vector (enforced in code, not schema).
+SYNTHETIC_FEEL_CONFIDENCE_CAP: Final = 0.3
+SYNTHETIC_FEEL_CONFIDENCE = SYNTHETIC_FEEL_CONFIDENCE_CAP
+SCHEMA_VERSION = UPS_VERSION  # follows the UPS bindings (RFC-0005), never hard-coded
 
 FEEL_PRIORS: dict[str, dict[str, float]] = {
     "organic": {"complexity": 0.2, "enclosure": 0.15, "legibility": -0.15, "human_scale": 0.1},
@@ -141,6 +153,7 @@ def synthetic_form_vector(subject_id: str, key: str, tags: Iterable[str]) -> dic
         "feature_index_version": FEATURE_INDEX_VERSION,
         "estimated_mask": [True] * len(features),
         "version_stamp": {"schema": SCHEMA_VERSION, "analysis_catalogue": CATALOGUE_VERSION},
+        "origin": SYNTHETIC_PROVENANCE,
     }
     validate("FormVector", fv)
     return fv
@@ -155,9 +168,40 @@ def synthetic_feel_vector(
         "description": description,
         "confidence": SYNTHETIC_FEEL_CONFIDENCE,
         "version_stamp": {"schema": SCHEMA_VERSION, "perception_model": SYNTHETIC_PROVENANCE},
+        "origin": SYNTHETIC_PROVENANCE,
     }
     validate("FeelVector", fv)
     return fv
+
+
+def vector_origin(vector: Mapping[str, Any]) -> VectorOrigin:
+    """``origin`` of a Form/FeelVector. Vectors stored before UPS 1.3.0 have none: they count as
+    ``synthetic-seed`` when their ``perception_model`` says so, else ``analysed`` (RFC-0005 §4)."""
+    origin = vector.get("origin")
+    if origin == SYNTHETIC_PROVENANCE:
+        return SYNTHETIC_PROVENANCE
+    if origin == ANALYSED_ORIGIN:
+        return ANALYSED_ORIGIN
+    model = (vector.get("version_stamp") or {}).get("perception_model")
+    return SYNTHETIC_PROVENANCE if model == SYNTHETIC_PROVENANCE else ANALYSED_ORIGIN
+
+
+def cap_synthetic_confidence(feel: Mapping[str, Any]) -> dict[str, Any]:
+    """Copy of ``feel`` with ``origin`` set and, for a synthetic-seed vector, ``confidence`` at most
+    ``SYNTHETIC_FEEL_CONFIDENCE_CAP``: placeholder feel is never presented as confident."""
+    out = dict(feel)
+    out["origin"] = vector_origin(feel)
+    if out["origin"] == SYNTHETIC_PROVENANCE:
+        confidence = float(out.get("confidence", 0.0))
+        if confidence > SYNTHETIC_FEEL_CONFIDENCE_CAP:
+            log.warning(
+                "synthetic-seed feel vector %s had confidence %.3f; capped at %.1f",
+                out.get("subject_id"),
+                confidence,
+                SYNTHETIC_FEEL_CONFIDENCE_CAP,
+            )
+            out["confidence"] = SYNTHETIC_FEEL_CONFIDENCE_CAP
+    return out
 
 
 def feel_scores_of(feel: Mapping[str, Any]) -> dict[str, float]:

@@ -16,8 +16,14 @@ Library layout (``LIBRARY_DIR``, default ``data/cache/library``; gitignored)::
     samples/<key>/metrics.json        UPS MetricValue[]
     samples/<key>/form_vector.json    UPS FormVector (analysed)
     samples/<key>/feel_vector.json    UPS FeelVector (synthetic-seed placeholder)
-    samples/<key>/knowledge.json      M4 knowledge entry
+    samples/<key>/knowledge.json      M4 knowledge entry (with the precomputed search headline)
     samples/<key>/run.json            run statistics (runtimes, counts, coverage, basis)
+
+Provenance (UPS 1.3.0, RFC-0005): every ``DatasetRecord`` carries ``source_version``; the sample's
+``layers`` manifest points at ``layers.json`` as ``store://samples/<key>/layers.json`` (a key under
+``LIBRARY_DIR``) with its checksum, CRS, counts and dataset ids; the form vector carries
+``origin: analysed`` and ``version_stamp.analysis_versions``. :func:`reindex_library` re-runs the
+analyses on the stored layers when the analysis registry moves on (seconds for a few tiles).
 """
 
 from __future__ import annotations
@@ -31,13 +37,16 @@ from typing import Any
 
 from pingala_common.config import Settings, get_settings
 from pingala_common.errors import PingalaError
-from pingala_common.storage import LocalStorage
+from pingala_common.storage import LocalStorage, legacy_storage_uri, sha256_bytes, store_uri
 from pingala_schema import validate
+from pingala_schema.invariants import check_layer_datasets
 
 from pingala_ingest.adapters import OsmOverpassAdapter, OverpassClient, SourceAdapter, Tile
-from pingala_ingest.normalise import layers_to_json, normalise
+from pingala_ingest.adapters.base import utc_now_iso
+from pingala_ingest.normalise import NormalisedLayers, layers_to_json, normalise
 
-PIPELINE_VERSION = "0.1.0"
+#: 0.2.0: layers manifest, source versions, vector origin and analysis versions (UPS 1.3.0).
+PIPELINE_VERSION = "0.2.0"
 
 #: Headline metrics shown to people (report, fingerprint cards): (analysis id, label, unit).
 HEADLINES: tuple[tuple[str, str, str], ...] = (
@@ -161,11 +170,73 @@ def headline_metrics(metrics: Sequence[Mapping[str, Any]]) -> list[dict[str, Any
     return out
 
 
+def _json_bytes(data: Any) -> bytes:
+    return json.dumps(data, indent=1, ensure_ascii=False, sort_keys=False).encode("utf-8")
+
+
 def _write_json(path: Path, data: Any) -> None:
+    _write_bytes(path, _json_bytes(data))
+
+
+def _write_bytes(path: Path, data: bytes) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_name(path.name + ".partial")
-    tmp.write_text(json.dumps(data, indent=1, ensure_ascii=False, sort_keys=False), "utf-8")
+    tmp.write_bytes(data)
     tmp.replace(path)
+
+
+def layer_counts(layers: NormalisedLayers) -> dict[str, int]:
+    """UPS ``LayerCounts`` (the same numbers as ``run.json`` ``counts``)."""
+    return {
+        "streets_all": len(layers.streets),
+        "streets_analysis": sum(1 for s in layers.streets if s.analysis),
+        "buildings": len(layers.buildings),
+        "blocks": len(layers.blocks),
+        "blocks_interior": sum(1 for b in layers.blocks if not b.edge and not b.sliver),
+        "open_space": len(layers.open_space),
+        "land_use": len(layers.land_use),
+        "trees": len(layers.trees),
+        "pois": len(layers.pois),
+        "repaired_geometries": layers.repairs,
+    }
+
+
+def layer_manifest(
+    key: str,
+    bundle_bytes: bytes,
+    crs: str,
+    datasets: Sequence[Mapping[str, Any]],
+    counts: Mapping[str, int] | None = None,
+    fmt: str = "pingala-layers/0.1",
+    pipeline_version: str | None = PIPELINE_VERSION,
+) -> dict[str, Any]:
+    """UPS ``LayerManifest`` for ``samples/<key>/layers.json`` (a ``store://`` key under
+    ``LIBRARY_DIR``; the checksum is of the exact bytes written)."""
+    manifest: dict[str, Any] = {
+        "format": fmt,
+        "uri": store_uri(f"samples/{key}/layers.json"),
+        "checksum": sha256_bytes(bundle_bytes),
+        "crs": crs,
+    }
+    if pipeline_version:
+        manifest["pipeline_version"] = pipeline_version
+    if counts is not None:
+        manifest["counts"] = dict(counts)
+    manifest["dataset_ids"] = list(dict.fromkeys(d["id"] for d in datasets))
+    return manifest
+
+
+def with_source_version(
+    records: Sequence[Mapping[str, Any]], source_version: str
+) -> list[dict[str, Any]]:
+    """Copy ``FetchResult.source_version`` into records that lack one (RFC-0005 §4)."""
+    out = []
+    for r in records:
+        rec = dict(r)
+        if source_version and not rec.get("source_version"):
+            rec["source_version"] = source_version
+        out.append(rec)
+    return out
 
 
 def run_ingest(
@@ -211,7 +282,10 @@ def run_ingest(
     t0 = time.perf_counter()
     layers = normalise(fetched.payload, tile)
     bundle = layers_to_json(layers)
+    bundle_bytes = _json_bytes(bundle)
     cov = bundle["coverage"]
+    counts = layer_counts(layers)
+    datasets = with_source_version(fetched.records, fetched.source_version)
     sample: dict[str, Any] = {
         "id": tile.sample_id,
         "name": meta["name"],
@@ -224,7 +298,7 @@ def run_ingest(
         "tile": tile.polygon(),
         "local_crs": layers.crs,
         "area_ha": round(layers.area_ha, 4),
-        "datasets": fetched.records,
+        "datasets": datasets,
         "coverage": {
             "height_pct": cov["height_pct"],
             "imagery_pct": 0.0,
@@ -236,8 +310,12 @@ def run_ingest(
             ),
         },
         "status": "acquired",
+        "layers": layer_manifest(
+            tile.key, bundle_bytes, layers.crs, datasets, counts, str(bundle["format"])
+        ),
     }
     validate("CitySample", sample)
+    check_layer_datasets(sample)
     timings["normalise"] = time.perf_counter() - t0
 
     # 3. Analyse (M2)
@@ -246,6 +324,7 @@ def run_ingest(
     sample["status"] = "analysing"
     analysis = analyse_layers(bundle, sample["id"])
     metrics, fv = analysis["metrics"], analysis["form_vector"]
+    fv["origin"] = "analysed"  # measured on real geometry (RFC-0005 VectorOrigin)
     for m in metrics:
         validate("MetricValue", m)
     validate("FormVector", fv)
@@ -273,9 +352,12 @@ def run_ingest(
         description=meta["description"],
         form=fv,
         feel=feel,
+        metrics=metrics,
         headline_metrics=headlines,
         supersedes_seed_key=meta["seed_key"],
+        indexed_at=utc_now_iso(),
     )
+    feel = entry["feel"]  # origin stamped, confidence capped (synthetic-seed)
     library_dir = Path(settings.library_dir)
     rel = f"samples/{tile.key}"
     out = library_dir / rel
@@ -285,7 +367,7 @@ def run_ingest(
         previous["sample_id"] if previous and previous["sample_id"] != sample["id"] else None
     )
     _write_json(out / "sample.json", sample)
-    _write_json(out / "layers.json", bundle)
+    _write_bytes(out / "layers.json", bundle_bytes)
     _write_json(out / "metrics.json", metrics)
     _write_json(out / "form_vector.json", fv)
     _write_json(out / "feel_vector.json", feel)
@@ -299,6 +381,8 @@ def run_ingest(
         "source_version": fetched.source_version,
         "vectors_provenance": "analysed",
         "feel_provenance": entry["feel_provenance"],
+        "pipeline_version": PIPELINE_VERSION,
+        "analysis_versions": fv["version_stamp"].get("analysis_versions", {}),
     }
     index["samples"] = dict(sorted(index["samples"].items()))
     _write_json(library_dir / "index.json", index)
@@ -314,18 +398,7 @@ def run_ingest(
         "requests_made": fetched.requests_made,
         "cache_hits": fetched.cache_hits,
         "raw_keys": fetched.raw_keys,
-        "counts": {
-            "streets_all": len(layers.streets),
-            "streets_analysis": sum(1 for s in layers.streets if s.analysis),
-            "buildings": len(layers.buildings),
-            "blocks": len(layers.blocks),
-            "blocks_interior": sum(1 for b in layers.blocks if not b.edge and not b.sliver),
-            "open_space": len(layers.open_space),
-            "land_use": len(layers.land_use),
-            "trees": len(layers.trees),
-            "pois": len(layers.pois),
-            "repaired_geometries": layers.repairs,
-        },
+        "counts": counts,
         "coverage": cov,
         "basis": analysis["basis"],
         "headline_metrics": headlines,
@@ -335,3 +408,113 @@ def run_ingest(
     }
     _write_json(out / "run.json", run)
     return IngestResult(sample, metrics, fv, run, library_dir, timings)
+
+
+# ---------------------------------------------------------------------------------------------
+# Re-index (RFC-0004 headline rebuild, RFC-0005 migration of cached samples)
+
+
+def _stale_sample(metrics: Sequence[Mapping[str, Any]], fv: Mapping[str, Any]) -> bool:
+    from pingala_analysis import feature_analysis_versions
+    from pingala_knowledge.headline import stale_ids
+
+    recorded = fv.get("version_stamp", {}).get("analysis_versions")
+    if recorded != feature_analysis_versions():
+        return True
+    return bool(stale_ids({m["analysis_id"]: m["analysis_version"] for m in metrics}))
+
+
+def migrate_sample(
+    sample: Mapping[str, Any],
+    key: str,
+    bundle_bytes: bytes,
+    settings: Settings,
+    run: Mapping[str, Any] | None = None,
+) -> dict[str, Any]:
+    """A cached CitySample brought to UPS 1.3.0: legacy ``file://`` storage URIs become
+    ``store://`` keys under ``RAW_DATA_ROOT`` and a missing ``layers`` manifest is added (counts
+    and pipeline version from the sample's ``run.json``, which made the bundle)."""
+    run = run or {}
+    out = dict(sample)
+    out["datasets"] = [
+        {**d, "storage_uri": legacy_storage_uri(d["storage_uri"], settings.raw_data_root)}
+        for d in sample["datasets"]
+    ]
+    if "layers" not in out:
+        bundle = json.loads(bundle_bytes)
+        out["layers"] = layer_manifest(
+            key,
+            bundle_bytes,
+            str(sample["local_crs"]),
+            out["datasets"],
+            run.get("counts"),
+            bundle["format"],
+            run.get("pipeline_version"),
+        )
+    validate("CitySample", out)
+    check_layer_datasets(out)
+    return out
+
+
+def reindex_library(settings: Settings | None = None, *, force: bool = False) -> list[str]:
+    """Re-analyse cached library samples whose analysis versions differ from the registry (all of
+    them with ``force``), rebuilding metrics, the form vector and the knowledge entry with a fresh
+    search headline. Also migrates 1.2.0-era samples (storage URIs, layers manifest). No network:
+    the analyses run on the stored ``layers.json``. Returns the keys re-indexed."""
+    from pingala_fabric.analyse import analyse_layers
+    from pingala_knowledge.analysed import knowledge_entry, read_index
+
+    settings = settings or get_settings()
+    library_dir = Path(settings.library_dir)
+    index = read_index(library_dir)
+    done: list[str] = []
+    for key, meta in sorted(index["samples"].items()):
+        out = library_dir / meta["dir"]
+        if not (out / "knowledge.json").is_file() or not (out / "layers.json").is_file():
+            continue
+        entry = json.loads((out / "knowledge.json").read_text("utf-8"))
+        metrics = json.loads((out / "metrics.json").read_text("utf-8"))
+        fv = json.loads((out / "form_vector.json").read_text("utf-8"))
+        sample = json.loads((out / "sample.json").read_text("utf-8"))
+        legacy = "layers" not in sample or any(
+            d["storage_uri"].startswith("file:") for d in sample["datasets"]
+        )
+        if not (force or legacy or _stale_sample(metrics, fv)):
+            continue
+        bundle_bytes = (out / "layers.json").read_bytes()
+        run_path = out / "run.json"
+        run = json.loads(run_path.read_text("utf-8")) if run_path.is_file() else {}
+        sample = migrate_sample(sample, key, bundle_bytes, settings, run)
+        analysis = analyse_layers(json.loads(bundle_bytes), sample["id"])
+        metrics, fv = analysis["metrics"], analysis["form_vector"]
+        fv["origin"] = "analysed"
+        validate("FormVector", fv)
+        entry = knowledge_entry(
+            sample=sample,
+            key=key,
+            description=entry["description"],
+            form=fv,
+            feel=entry["feel"],
+            metrics=metrics,
+            headline_metrics=headline_metrics(metrics),
+            supersedes_seed_key=entry.get("supersedes_seed_key"),
+            indexed_at=utc_now_iso(),
+        )
+        _write_json(out / "sample.json", sample)
+        _write_json(out / "metrics.json", metrics)
+        _write_json(out / "form_vector.json", fv)
+        _write_json(out / "feel_vector.json", entry["feel"])
+        _write_json(out / "knowledge.json", entry)
+        meta["analysis_versions"] = fv["version_stamp"].get("analysis_versions", {})
+        meta["feel_provenance"] = entry["feel_provenance"]
+        done.append(key)
+    if done:
+        _write_json(library_dir / "index.json", index)
+    return done
+
+
+if __name__ == "__main__":  # uv run python -m pingala_ingest.pipeline  (re-index LIBRARY_DIR)
+    import sys
+
+    keys = reindex_library(force="--force" in sys.argv[1:])
+    print(f"Re-indexed {len(keys)} sample(s): {', '.join(keys) or 'none needed'}")

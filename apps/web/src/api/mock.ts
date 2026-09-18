@@ -21,6 +21,7 @@ import {
   type ExportFormat,
   type Job,
   type Polygon,
+  type PrecedentMatch,
   type Problem,
   type Project,
   type ProjectEvent,
@@ -966,11 +967,32 @@ export function createMockApi(): MockApi {
       const q = query.toLowerCase();
       return fixtures
         .fingerprints()
-        .map((fp, i) => ({
-          sample_id: fp.subject_id,
-          name: fp.name,
-          similarity: Math.max(0.3, (fp.name.toLowerCase().includes(q) ? 0.9 : 0.7) - i * 0.07),
-        }))
+        .map((fp, i): PrecedentMatch => {
+          const similarity = Math.max(
+            0.3,
+            (fp.name.toLowerCase().includes(q) ? 0.9 : 0.7) - i * 0.07,
+          );
+          const versions = Object.fromEntries(
+            Object.values(fp.groups ?? {})
+              .flat()
+              .map((m) => [m.analysis_id, m.analysis_version]),
+          );
+          const metrics = fp.headline_metrics.slice(0, 4) as PrecedentMatch['headline']['metrics'];
+          return {
+            sample_id: fp.subject_id,
+            name: fp.name,
+            similarity,
+            components: { text: similarity },
+            // The mock library mirrors the real one: form measured, feel still a placeholder.
+            vector_origins: { form: 'analysed', feel: 'synthetic-seed' },
+            headline: {
+              metrics,
+              analysis_versions: Object.fromEntries(
+                metrics.map((m) => [m.analysis_id, versions[m.analysis_id] ?? '0.1.0']),
+              ),
+            },
+          };
+        })
         .slice(0, k);
     },
 

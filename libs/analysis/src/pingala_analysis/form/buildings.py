@@ -25,9 +25,20 @@ def building_coverage(buildings: Sequence[Building], tile: Polygon | MultiPolygo
     return float(covered / tile.area)
 
 
+def fsi_buildings(buildings: Sequence[Building]) -> list[Building]:
+    """Buildings whose floor area counts in FSI: parking podiums are skipped (RFC-0007)."""
+    return [b for b in buildings if b.counts_in_fsi]
+
+
 def floor_space_index(buildings: Sequence[Building], tile: Polygon | MultiPolygon) -> float:
-    """Gross floor area (footprint clipped to tile x floors) divided by tile area."""
-    gfa = sum(valid_areal(b.footprint).intersection(tile).area * b.floor_count() for b in buildings)
+    """Gross floor area (footprint clipped to tile x floors) divided by tile area.
+
+    Floors are the recorded ``floors`` (above any podium base) when known; podium buildings are
+    not counted (parking floors earn no FSI, DCPR Reg. 31(1)(iii))."""
+    gfa = sum(
+        valid_areal(b.footprint).intersection(tile).area * b.floor_count()
+        for b in fsi_buildings(buildings)
+    )
     return float(gfa / tile.area)
 
 
@@ -79,6 +90,7 @@ class BuildingCoverage(Analysis):
 @register
 class FloorSpaceIndex(Analysis):
     id = "form.fsi"
+    version = "0.2.0"  # RFC-0007: recorded floors above the base; podium buildings skipped
     category = "form"
     title = "Built intensity (FSI)"
     inputs = ("buildings", "tile")
@@ -86,7 +98,7 @@ class FloorSpaceIndex(Analysis):
     normalisation = log_minmax(0.05, 10)
 
     def compute(self, ctx: AnalysisContext) -> Result:
-        share = _area_share(ctx.buildings, "floors_estimated")
+        share = _area_share(fsi_buildings(ctx.buildings), "floors_estimated")
         return Result(
             scalar=floor_space_index(ctx.buildings, ctx.tile),
             estimated=share > 0,
