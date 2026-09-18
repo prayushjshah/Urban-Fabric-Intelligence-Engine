@@ -1,7 +1,38 @@
 # Pingala 1: Intermediate Status Update
 
-**Date:** 2026-09-17 · **Branch:** `001-urban-fabric-engine` · **Last commit:** `1a70a6c` (16 commits, local only)
-**Source of truth:** `docs/PRD.md`, `.specify/memory/constitution.md` (v1.1.0), `specs/001-urban-fabric-engine/` (spec, plan, contracts, `tasks.md`)
+**Date:** 2026-09-17, updated 2026-09-18 · **Branch:** `002-city-data-validation` · **Last commit:** `e3665a6` (37 commits, local only)
+**Source of truth:** `docs/PRD.md`, `.specify/memory/constitution.md` (v2.0.0), `specs/001-urban-fabric-engine/` (spec, plan, contracts, `tasks.md`)
+
+---
+
+## 0. Update: 2026-09-18 (overnight run)
+
+**Tasks:** feature 001 **126 of 205** done (was 114); feature 002 (city data + validation) **67 of 72** done.
+**Tests:** Python **893 passed / 51 skipped** (15 packages, one process each) · web unit 57 · web browser 61 (mock) + 2 live (journey, options).
+
+| What changed | Where | Notes |
+|---|---|---|
+| **Gemini API reads briefs** (Gemma on hold, owner decision) | `services/intent/.../gemini_llm.py`, constitution **2.0.0** | Only brief/edit text is sent. Falls back to the rule reader on any failure and fills gaps from it. **The key is free tier: 5 requests/min** (429s seen). Enable billing for real use (paid tier also excludes training). **Rotate the key** (it was pasted in chat). |
+| **Data Hub review workflow** | `services/datahub` | Layer-by-layer review with leases; merge at 2–5 distinct approvals; flags return a new round; one-step audited rollback; designer notices and refresh. Live Nashik run: collect → 2 reviews → merge → notice → rollback. |
+| **Reference cities first** (owner, 2026-09-18) | `services/datahub/queue/priority-areas.yaml` | NYC, Copenhagen, Amsterdam, Paris, London, Singapore, Helsinki, Stockholm, Barcelona, Berlin, Zurich: 29 areas at priority 120. Collection runs in the background (public Overpass throttles: 3–9 min per area). |
+| **Official open data** | `services/datahub/.../stages/official_*.py`, `sources.yaml` | NYC footprints + PLUTO zoning, 3DBAG (NL), Berlin LoD2, IGN BD TOPO (Paris), URA Master Plan 2019 (Singapore). Licences verified. Measured heights are evidence in the review window and feed the height-disagreement flag. **Paused:** Helsinki (server unreachable), Copenhagen (needs your Dataforsyningen account/token). **Not built:** London, Stockholm, Zurich, Barcelona. |
+| **Real exports** | `services/gateway/.../exports/`, `book/` | 3DM, DXF, glTF (GLB), OBJ (zip), IFC4, XLSX, GeoJSON and the PDF guideline book; the same named layers everywhere; deterministic; each file re-opened by an independent reader in tests. |
+| **DCPR yield** | `libs/kernel/.../amalgamate.py`, `docs/dcpr-yield.md` | Plot amalgamation: compliant FSI **0.81 → 1.31** (1.20–1.49) on the Mumbai demo, 100% DCPR pass. Tower-on-podium built and checked but never chosen (DCPR counts the podium in height and Table A grows with height). |
+| **Options and compare (US4)** | `services/generator/.../optimiser.py`, `apps/web/src/features/{variants,compare}` | 10/20/50 scored options (compliance first) in 12/19/43 s live; best 3 first, Show all; Compare 2–3 with synced 3D; Use this (Undo works). |
+| **Draft RFCs** | `docs/rfcs/0003`–`0008` | Brief, PrecedentMatch, CitySample layers/versions, violation clause fields, amalgamation/podium options, design options: **need your decisions**. |
+| **Fixes** | | Orientation entropy is alignment-invariant (Eixample 0.66 → 0.53, analysis 0.2.0); the review window counts only real warnings (Mumbai Fort was 244 "to decide", now 1); a concurrent first sign-in no longer returns 500; kernel mypy clean. |
+
+**How to see it:** `http://localhost:5391` (designer) and `http://localhost:5391/validate?as=validator-a` / `?as=validator-b` (two tabs = two validators, so one person can test the 2-review quorum; development only). Servers: `uv run pingala preview` and `npm run -w apps/web dev:live`.
+
+**Decisions waiting for you**
+1. Enable billing on the Gemini key and rotate it.
+2. Copenhagen: create a Dataforsyningen account/token if you want Danish official data.
+3. RFC-0003…0008 open questions (one 1.3.0 bump, or separate ones).
+4. DCPR: the longest building on amalgamated plots (45 m now; 30 m costs about 10% yield) and the mean-height allowance (still 1.0).
+5. UI contract: the "Options" button is always visible in Refine (it's also where options are made), and Compare opens as a dialog on top of Refine. Accept or change.
+6. DCPR podium questions for a planner (`docs/dcpr-yield.md`, "For expert review").
+
+**Known machine issue:** native test crashes (access violation / illegal instruction) at random places, also on older commits. An injected overlay process (Epic Games `EOSOverlayRenderer`) is the likely cause; rerunning passes.
 
 ---
 
@@ -231,10 +262,10 @@ npm run -w apps/web dev:live
 ## 8. Known issues, risks and honest caveats
 
 ### 8.1 Product and design
-1. **FSI under DCPR is low (≈0.73–0.85 on the Mumbai demo vs 2.4 permitted).** Each small plot is treated as its own DCPR plot, so Table A open spaces eat most of it. Real Mumbai projects amalgamate plots into podium+tower or larger blocks. **Next kernel step:** plot amalgamation and tower-on-podium typologies. A tuning knob (`MEAN_HEIGHT_ALLOWANCE`) awaits your decision.
+1. **(Improved 2026-09-18: plot amalgamation gives 1.20–1.49; see §0.)** **FSI under DCPR was low (≈0.73–0.85 on the Mumbai demo vs 2.4 permitted).** Each small plot is treated as its own DCPR plot, so Table A open spaces eat most of it. Real Mumbai projects amalgamate plots into podium+tower or larger blocks. **Next kernel step:** plot amalgamation and tower-on-podium typologies. A tuning knob (`MEAN_HEIGHT_ALLOWANCE`) awaits your decision.
 2. **Precedent match scores are low (~20–25%)**, because 28 of 31 seed fabrics still have synthetic vectors. They improve only as real tiles are ingested and M3 perception exists.
 3. **Character match score is a proxy** (parameter adherence), not a re-analysis of the generated design (T131).
-4. **Rule reader limits:** misses phrasing like "a main road on the edge for cars and buses", handles no Hindi/Marathi, and understands only fixed edit phrases. **This is what Gemma is for (§9).**
+4. **(Now Gemini reads briefs, with the rule reader as fallback; see §0.)** **Rule reader limits:** misses phrasing like "a main road on the edge for cars and buses", handles no Hindi/Marathi, and understands only fixed edit phrases. **This is what Gemma is for (§9).**
 
 ### 8.2 Code packs
 5. **DCPR rules are machine-read.** Known OCR doubts (e.g. "H/S" read as H/5 in Table A), internal contradictions (parking premium 25% vs 50%; lodging 100 vs 120 m²) and garbled table rows are listed in each rule's notes. **Do not use for real approvals until a planner verifies them.**
@@ -242,7 +273,7 @@ npm run -w apps/web dev:live
 
 ### 8.3 Data
 7. **OSM heights are mostly estimated** (1–35% tagged). Mumbai Fort looks under-mapped. Kasba lanes mapped as footways inflate block size.
-8. **Orientation entropy has a 10° bin-edge artefact** (Eixample 0.66 instead of ~0.4); needs an analysis version bump.
+8. **Fixed 2026-09-18:** orientation entropy is alignment-invariant (analysis 0.2.0); Eixample 0.66 → 0.53 (chamfered corners and the Diagonal keep it above a pure grid).
 9. **Public Overpass is for development only.** Production needs planet extracts or our own Overpass instance (recorded in the licence register for Gate 0 review).
 10. **Pricing, imagery, satellite and 3D-model sources are not acquired yet;** licence entries marked "VERIFY" need legal review.
 
@@ -256,13 +287,15 @@ npm run -w apps/web dev:live
 12. **Public API docs** don't yet list the new site endpoints (code-check, suggestions, codepacks) or error responses.
 
 ### 8.5 Engineering hygiene
-13. **Lint:** old long-line warnings in `packages/schema` from the first day; 4 old mypy findings in the kernel.
+13. **Lint:** fixed (schema lint clean; kernel mypy clean).
 14. **Web SSE:** the web app polls jobs instead of using the event stream (browser EventSource can't send auth headers).
 15. **Privacy note:** one early connectivity test request to Overpass included your account email in its User-Agent. The pipeline now rejects email addresses in that setting.
 
 ---
 
 ## 9. Gemma: when it becomes a hard requirement
+
+> **On hold (owner, 2026-09-17).** The Google Gemini API reads briefs and edits instead (constitution 2.0.0). The milestones below now apply to the Gemini reader: it must pass the Gate 1 intent benchmark (T193). Kept for when self-hosting returns.
 
 **What works without Gemma:** the kernel, code packs, site processing, data pipeline, exports, variants and most of the UI. The rule reader keeps the product functional for demos with clear, English, keyword-rich briefs.
 
@@ -288,16 +321,16 @@ npm run -w apps/web dev:live
 
 ## 10. Recommended next steps (in order)
 
-1. **Make the output usable in practice (US1 finish):**
+1. **(Done 2026-09-18, except the nightly checks.)** **Make the output usable in practice (US1 finish):**
    - Real 3DM (rhino3dm), DXF (ezdxf), glTF and IFC4 (IfcOpenShell) exporters with named layers.
    - The PDF guideline book: one page per rule with a diagram, rationale and clause/precedent citations.
    - The XLSX area sheet.
    - Nightly "opens cleanly" checks.
    *Why first:* designers judge the product by what opens in Rhino and Revit.
-2. **Fix the DCPR yield problem:** plot amalgamation and tower-on-podium / perimeter-block typologies chosen by plot size, so compliant designs reach realistic FSI (target: approach 2.0–2.4 on the demo). Decide the height allowance knob.
+2. **(Partly done: amalgamation 0.81 → 1.31.)** **Fix the DCPR yield problem:** plot amalgamation and tower-on-podium / perimeter-block typologies chosen by plot size, so compliant designs reach realistic FSI (target: approach 2.0–2.4 on the demo). Decide the height allowance knob.
 3. **Planner verification sprint on DCPR** (you arrange a planner): verify the 80 rules in priority order (Reg. 30, 41, 27, 19, 44), flip them to `verified`, and add Reg. 43 and the Reg. 33 schemes most relevant to your projects.
 4. **Gemma track (parallel):** download weights → serve base model → evaluate vs rules → designer label review → first QLoRA run.
-5. **Variants and Refine (US4 + US3):** 10–50 scored variants, gallery and compare, stage-level regeneration after edits, attractor move and height painting, persistent versions.
+5. **(US4 done 2026-09-18; US3 remaining.)** **Variants and Refine (US4 + US3):** 10–50 scored variants, gallery and compare, stage-level regeneration after edits, attractor move and height painting, persistent versions.
 6. **Grow real data (US7):** more OSM tiles (Mumbai wards, Pune peths, Ahmedabad pols, and the 31 seed cities); Overture/Microsoft/Google footprints and GHSL heights; fix the orientation-entropy bins; then street imagery + perception (M3) to replace synthetic feel vectors; then satellite analyses (tree cover, permeability, solar).
 7. **Precedent explorer and data view in the app (US5):** browse analysed cities, compare fingerprints, "use in brief", in the same clutter-free style.
 8. **Infrastructure step:** install Docker; run PostgreSQL/PostGIS/pgvector, Temporal and MinIO locally; move in-memory stores to the database so projects survive restarts; test row-level security and OIDC.
