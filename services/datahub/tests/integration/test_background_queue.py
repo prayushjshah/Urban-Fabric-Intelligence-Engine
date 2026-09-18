@@ -193,6 +193,30 @@ def test_on_demand_starts_within_30_seconds_while_background_runs(
         assert len(rows) == len(set(rows))
 
 
+def test_background_only_worker_waits_for_on_demand_run_elsewhere(
+    database: Database, stages: StageSet, settings: Settings
+) -> None:
+    # A `--lane background` worker gives way to on-demand work another process (the preview
+    # gateway) is running. It must wait for it, not re-claim and yield again in a tight loop.
+    queue = make_queue(database, stages, settings)
+    seed_queue(queue, ORG, areas(1))
+    queue.submit(cells=["g5:3703:14761"], lane="on_demand", org_id=ORG, name="Designer site")
+    stop = threading.Event()
+    records: list[Any] = []
+    thread = threading.Thread(
+        target=lambda: records.extend(
+            Worker(queue).run(["background"], stop=stop, idle_exit=False, poll_s=0.05)
+        ),
+        daemon=True,
+    )
+    thread.start()
+    time.sleep(1.0)
+    stop.set()
+    thread.join(timeout=30)
+    preempted = [r for r in records if r.status == "preempted"]
+    assert 1 <= len(preempted) <= 2, f"{len(preempted)} preemptions in 1 s"
+
+
 def test_busy_source_defers_background_request(
     database: Database, stages: StageSet, settings: Settings
 ) -> None:

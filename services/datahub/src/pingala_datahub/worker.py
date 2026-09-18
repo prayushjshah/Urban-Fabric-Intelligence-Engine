@@ -38,6 +38,8 @@ from pingala_datahub.models import LANES, Area, CollectionRequest, HubState, utc
 log = logging.getLogger("pingala.datahub.worker")
 
 MAX_ATTEMPTS = 5
+#: Longest a background-only worker waits for another process's on-demand work before retrying.
+ON_DEMAND_WAIT_MAX_S = 600.0
 STALE_HEARTBEAT_S = 120.0
 PRIORITY_FILE = Path(__file__).resolve().parents[2] / "queue" / "priority-areas.yaml"
 ACTIVE = ("queued", "running")
@@ -395,6 +397,14 @@ class Worker:
             ).first()
             return row is not None
 
+    def _wait_for_on_demand(self, stop: threading.Event | None, poll_s: float) -> None:
+        deadline = time.monotonic() + ON_DEMAND_WAIT_MAX_S
+        while self.on_demand_waiting() and time.monotonic() < deadline:
+            if stop is not None and stop.wait(max(poll_s, 0.05)):
+                return
+            if stop is None:
+                time.sleep(max(poll_s, 0.05))
+
     # -- running -----------------------------------------------------------------------------
 
     def run_one(self, lane: str) -> RunRecord | None:
@@ -488,6 +498,10 @@ class Worker:
                 on_record(ran)
             if ran.status not in ("preempted", "deferred"):
                 finished += 1
+            elif ran.status == "preempted" and "on_demand" not in lanes:
+                # The on-demand work we gave way to runs in another process (e.g. the preview
+                # gateway): wait instead of re-claiming and yielding again in a tight loop.
+                self._wait_for_on_demand(stop, poll_s)
             if max_areas is not None and finished >= max_areas:
                 break
         return records
