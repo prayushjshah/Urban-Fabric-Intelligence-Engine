@@ -10,6 +10,7 @@ from fastapi import Depends, Request
 from pingala_common.config import Settings
 from pingala_common.storage import ObjectStorage
 from pingala_common.workflows import LocalJobRunner
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from pingala_gateway.auth.context import Actor, bearer_token, resolve_actor
@@ -48,10 +49,21 @@ async def get_session(state: StateDep) -> AsyncIterator[AsyncSession]:
 SessionDep = Annotated[AsyncSession, Depends(get_session)]
 
 
+#: A new user's first requests often arrive together; each may try to provision the same user,
+#: organisation or membership. The loser of that race retries on a fresh transaction.
+PROVISION_ATTEMPTS = 3
+
+
 async def get_actor(request: Request, state: StateDep) -> Actor:
     token = bearer_token(request.headers.get("authorization"))
-    async with state.db.session() as session:
-        return await resolve_actor(session, token, state.settings, state.verifier)
+    for attempt in range(PROVISION_ATTEMPTS):
+        try:
+            async with state.db.session() as session:
+                return await resolve_actor(session, token, state.settings, state.verifier)
+        except IntegrityError:
+            if attempt == PROVISION_ATTEMPTS - 1:
+                raise
+    raise AssertionError("unreachable")
 
 
 ActorDep = Annotated[Actor, Depends(get_actor)]

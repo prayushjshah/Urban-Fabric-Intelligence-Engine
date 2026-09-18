@@ -189,3 +189,16 @@ async def test_oidc_tokens(tmp_path: Path) -> None:
         await client.problem("GET", "/v1/projects", expect=401, code="UNAUTHENTICATED")
     finally:
         await harness.aclose()
+
+
+async def test_first_sign_in_survives_concurrent_requests(gateway: GatewayHarness) -> None:
+    # A new user's first page load fires several requests at once; each provisions the same user,
+    # organisation and membership. None may fail with a server error.
+    import asyncio
+
+    newcomer = gateway.client("new@studio-c.test", org="Studio C", capabilities=("validator",))
+    results = await asyncio.gather(
+        *(newcomer.call("GET", "/v1/me/capabilities", expect=200) for _ in range(6)),
+        *(newcomer.call("GET", "/v1/projects", expect=200) for _ in range(6)),
+    )
+    assert len(results) == 12
