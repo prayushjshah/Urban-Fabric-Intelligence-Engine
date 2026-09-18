@@ -25,6 +25,7 @@ import type {
   Project,
   ProjectCreate,
   ProjectEvent,
+  ProjectUpdate,
   ReviewAreaDetail,
   ReviewItemsPage,
   ReviewLayer,
@@ -48,6 +49,8 @@ export interface PingalaApi {
 
   listProjects(): Promise<Project[]>;
   createProject(input: ProjectCreate): Promise<Project>;
+  /** Project settings, e.g. "Restricted client brief" (RFC-0003 confidentiality). */
+  updateProject(projectId: string, input: ProjectUpdate): Promise<Project>;
 
   submitBrief(projectId: string, input: BriefCreate): Promise<Brief>;
   uploadSite(projectId: string, file: File, options?: SiteOptions): Promise<SiteContext>;

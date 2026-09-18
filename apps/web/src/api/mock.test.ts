@@ -20,6 +20,35 @@ describe('mock API', () => {
     await assertion;
   });
 
+  it('carries brief confidentiality from the project setting (RFC-0003)', async () => {
+    const api = createMockApi();
+    const project = await settle(api.createProject({ name: 'Client work' }));
+    expect(project.confidentiality).toBe('standard');
+    const open = await settle(api.submitBrief(project.id, { text: 'Homes around a square' }));
+    expect(open.confidentiality).toBe('standard');
+    expect(open.language).toBe('en');
+    const marked = await settle(
+      api.submitBrief(project.id, { text: 'Offices', confidentiality: 'restricted' }),
+    );
+    expect(marked.confidentiality).toBe('restricted');
+
+    const updated = await settle(api.updateProject(project.id, { confidentiality: 'restricted' }));
+    expect(updated.confidentiality).toBe('restricted');
+    const listed = await settle(api.listProjects());
+    expect(listed.find((p) => p.id === project.id)?.confidentiality).toBe('restricted');
+    // a brief is never less restricted than its project
+    const later = await settle(
+      api.submitBrief(project.id, { text: 'A park', confidentiality: 'standard' }),
+    );
+    expect(later.confidentiality).toBe('restricted');
+
+    const missing = expect(
+      api.updateProject('nope', { confidentiality: 'restricted' }),
+    ).rejects.toMatchObject({ problem: { code: 'NOT_FOUND' } });
+    await vi.runAllTimersAsync();
+    await missing;
+  });
+
   it('runs brief → intent → confirm → generation with eight plain-language stages', async () => {
     const api = createMockApi();
     const project = await settle(api.createProject({ name: 'Test' }));

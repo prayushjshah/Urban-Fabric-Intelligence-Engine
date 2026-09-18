@@ -1,11 +1,13 @@
 """M5 Intent service (T069-T073): local brief reading, precedent retrieval, deterministic build.
 
 Pipeline for ``POST /intents``:
-1. Read the brief with the local Gemma 4 model when ``LOCAL_LLM_URL`` is configured; otherwise,
-   or on any model failure, with the deterministic rule reader. No external AI APIs.
+1. Read the brief with the configured reader (Gemini API, constitution 2.0.0 VIII: only the brief
+   text is sent; the paused local Gemma path when ``LOCAL_LLM_URL`` is set). The deterministic rule
+   reader fills whatever the model left empty, and is used alone on any model failure.
 2. Retrieve the top precedents from the knowledge library (in-process seed store for now) and weight
    them by similarity.
-3. Build the DesignIntent from archetype presets blended by weight, overridden by brief signals.
+3. Build the DesignIntent from archetype presets blended by weight, overridden by brief signals,
+   and record the reading on it (``brief_reading``, RFC-0003).
 4. Apply hard limits (site constraints incl. DCPR code packs, user limits) and report conflicts.
 
 Edits, confirmation and explanations share the contract-tested routes in ``mock.build_app``.
@@ -14,7 +16,7 @@ Edits, confirmation and explanations share the contract-tested routes in ``mock.
 from __future__ import annotations
 
 from functools import cache
-from typing import Any
+from typing import Any, NamedTuple
 
 from fastapi import FastAPI
 from pingala_common.config import get_settings
@@ -29,7 +31,7 @@ from pingala_intent.conflicts import apply_limits, collect_limits
 from pingala_intent.gemini_llm import GeminiIntentModel, IntentModelSettings
 from pingala_intent.local_llm import LocalIntentModel, LocalModelConfig
 from pingala_intent.mock import CreateIntentRequest, build_app
-from pingala_intent.signals import BriefSignals, read_brief_rules
+from pingala_intent.signals import BriefSignals, SignalView, merge_signals, read_brief_rules
 
 RULES_MODEL_ID = "rules:brief-reader-v1"
 TOP_K = 3
@@ -44,7 +46,8 @@ def knowledge_store() -> VectorStore:
 
 
 def query_text(brief: str, signals: BriefSignals) -> str:
-    extra = " ".join([*signals.style_keywords, *signals.precedent_places])
+    view = SignalView(signals)
+    extra = " ".join([*view.style_keywords, *view.precedent_places])
     return f"{brief} {extra}".strip() or "mixed-use walkable neighbourhood"
 
 
@@ -58,26 +61,22 @@ def retrieve(store: VectorStore, brief: str, signals: BriefSignals) -> list[Prec
     return normalise_weights(precedents) if precedents else []
 
 
-async def read_brief(
-    text: str, model: LocalIntentModel | GeminiIntentModel | None
-) -> tuple[BriefSignals, str]:
+class BriefRead(NamedTuple):
+    """Result of reading a brief: signals, reader chain and the fields the rule reader filled."""
+
+    signals: BriefSignals
+    reader: str
+    filled_by_rules: list[str]
+
+
+async def read_brief(text: str, model: LocalIntentModel | GeminiIntentModel | None) -> BriefRead:
     rules = read_brief_rules(text)
     if model is not None and text.strip():
         signals = await model.read_brief(text)
         if signals is not None:
-            return merge_signals(signals, rules), f"{model.model_id}+{RULES_MODEL_ID}"
-    return rules, RULES_MODEL_ID
-
-
-def merge_signals(primary: BriefSignals, fallback: BriefSignals) -> BriefSignals:
-    """Model reading first; the deterministic reader only fills fields the model left empty."""
-    merged = primary.model_copy(deep=True)
-    for name in BriefSignals.model_fields:
-        value = getattr(merged, name)
-        if value is None or value == []:
-            setattr(merged, name, getattr(fallback, name))
-    merged.notes = list(dict.fromkeys([*primary.notes, *fallback.notes]))
-    return merged
+            merged, filled = merge_signals(signals, rules)
+            return BriefRead(merged, f"{model.model_id}+{RULES_MODEL_ID}", filled)
+    return BriefRead(rules, RULES_MODEL_ID, [])
 
 
 def select_model(
@@ -106,16 +105,18 @@ def create_app() -> FastAPI:
     async def interpret(body: CreateIntentRequest) -> dict[str, Any]:
         store = knowledge_store()
         text = body.brief_text or ""
-        signals, model_id = await read_brief(text, model)
-        precedents = retrieve(store, text, signals)
+        read = await read_brief(text, model)
+        precedents = retrieve(store, text, read.signals)
         user_id = body.actor_user_id or fid("user:brief-author")
-        intent = Builder(precedents, signals, user_id).build(
+        intent = Builder(precedents, read.signals, user_id).build(
             project_id=body.project_id
             or (body.site_context or {}).get("project_id")
             or fid("project:demo"),
             brief_id=body.brief_id,
             site_context_id=body.site_context_id,
-            model_id=model_id,
+            model_id=read.reader,
+            filled_by_rules=read.filled_by_rules,
+            confidentiality=body.confidentiality,
         )
         apply_limits(intent, collect_limits(body.site_context, body.user_limits, user_id))
         return intent

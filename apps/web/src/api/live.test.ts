@@ -100,6 +100,27 @@ describe('live API', () => {
     expect(events).toEqual(['job.progress:2', 'job.progress:8', 'job.succeeded:8']);
   });
 
+  it('sends brief confidentiality and project settings to the gateway (RFC-0003)', async () => {
+    const calls: [string, unknown][] = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: RequestInit) => {
+        if (url.endsWith('/dev/token')) return json({ access_token: 't' });
+        const body = typeof init?.body === 'string' ? JSON.parse(init.body) : undefined;
+        calls.push([`${init?.method ?? 'GET'} ${url.replace('http://gw/v1', '')}`, body]);
+        return json({ id: 'p1', confidentiality: 'restricted' });
+      }),
+    );
+    const api = createLiveApi('http://gw/v1');
+    const project = await api.updateProject('p 1', { confidentiality: 'restricted' });
+    expect(project.confidentiality).toBe('restricted');
+    await api.submitBrief('p1', { text: 'Offices', confidentiality: 'restricted' });
+    expect(calls).toEqual([
+      ['PATCH /projects/p%201', { confidentiality: 'restricted' }],
+      ['POST /projects/p1/briefs', { text: 'Offices', confidentiality: 'restricted' }],
+    ]);
+  });
+
   it('calls the local data and validation routes of the gateway', async () => {
     const calls: string[] = [];
     vi.stubGlobal(

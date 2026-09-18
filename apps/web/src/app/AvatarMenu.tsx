@@ -1,15 +1,22 @@
 import * as Menu from '@radix-ui/react-dropdown-menu';
-import { useState } from 'react';
-import { useNavigate } from 'react-router';
+import { useId, useState } from 'react';
+import { useNavigate, useParams } from 'react-router';
 import { CompanyMark } from '@/design-system/components';
 import { hasCapability, useCapabilities } from '@/features/localData/queries';
 import { SettingsDrawer } from '@/validate/SettingsDrawer';
 import { usePreferences, type ThemePreference, type Units } from '@/state/preferences';
+import { useProjectConfidentiality } from './queries';
 import { currentUser } from './session';
 
-/** Avatar menu: everything global lives here, one click away (ui-disclosure.md, chrome). */
+/**
+ * Avatar menu: everything global lives here, one click away (ui-disclosure.md, chrome). Inside a
+ * project it also holds the project's one quiet setting, "Restricted client brief" (RFC-0003).
+ */
 export function AvatarMenu() {
   const navigate = useNavigate();
+  const { projectId } = useParams();
+  const confidentiality = useProjectConfidentiality(projectId);
+  const restrictedHintId = useId();
   const theme = usePreferences((s) => s.theme);
   const units = usePreferences((s) => s.units);
   const setTheme = usePreferences((s) => s.setTheme);
@@ -48,6 +55,27 @@ export function AvatarMenu() {
                 Data settings
               </Menu.Item>
             ) : null}
+            {confidentiality.project ? (
+              <>
+                <Menu.Separator className="menu__separator" />
+                <Menu.Label className="menu__label">This project</Menu.Label>
+                <Menu.CheckboxItem
+                  className="menu__item menu__item--radio"
+                  checked={confidentiality.restricted}
+                  disabled={confidentiality.pending}
+                  onCheckedChange={(checked) => confidentiality.setRestricted(checked === true)}
+                  aria-describedby={restrictedHintId}
+                >
+                  <Menu.ItemIndicator className="menu__check">●</Menu.ItemIndicator>
+                  Restricted client brief
+                </Menu.CheckboxItem>
+                <p className="menu__meta menu__hint" id={restrictedHintId}>
+                  {confidentiality.failed
+                    ? "This setting wasn't saved. Try again."
+                    : 'Keeps no notes from the brief and never uses it for training.'}
+                </p>
+              </>
+            ) : null}
             <Menu.Separator className="menu__separator" />
             <Menu.Label className="menu__label">Units</Menu.Label>
             <Menu.RadioGroup value={units} onValueChange={(v) => setUnits(v as Units)}>
@@ -81,7 +109,13 @@ export function AvatarMenu() {
             {/* About line: product, company and model. Text only — not a menu item. */}
             <div className="menu__about">
               <p className="colophon">
-                Pingala <span className="colophon__by">by</span> <CompanyMark height={13} />
+                Pingala <span className="colophon__by">by</span>{' '}
+                {/* A menu may only own menu items, so the mark's img role stays out of the
+                    accessibility tree here and its name is plain text. */}
+                <span aria-hidden="true">
+                  <CompanyMark height={13} />
+                </span>
+                <span className="visually-hidden">UrbanLM</span>
               </p>
               <p className="menu__meta">Model: Pingala 1</p>
             </div>

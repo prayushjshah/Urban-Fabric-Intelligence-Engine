@@ -1,7 +1,9 @@
 """Google Gemini client for brief reading (constitution 2.0.0, VIII).
 
-Only the brief (or edit) text is sent. Output is constrained to the ``BriefSignals`` schema with
-Gemini's structured-output mode, then validated again with Pydantic. Any failure (no key, network,
+Only the brief (or edit) text is sent: never ids, limits, site data or any other ``Brief`` field.
+Output is constrained to the UPS ``BriefSignals`` schema (derived from the generated binding,
+RFC-0003) with Gemini's structured-output mode, then validated again with Pydantic; fields the
+model did not fill are omitted, never stored as ``null``. Any failure (no key, network,
 quota, invalid JSON) returns ``None`` so the caller falls back to the deterministic rule reader.
 Limits and geometry are never decided here.
 """
@@ -18,7 +20,7 @@ from pydantic import SecretStr, ValidationError
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from pingala_intent.local_llm import SYSTEM_PROMPT
-from pingala_intent.signals import BriefSignals
+from pingala_intent.signals import BriefSignals, normalise_signals
 
 log = logging.getLogger(__name__)
 
@@ -40,16 +42,17 @@ class IntentModelSettings(BaseSettings):
 
 
 def to_gemini_schema(schema: dict[str, Any], defs: dict[str, Any] | None = None) -> dict[str, Any]:
-    """Convert a Pydantic JSON Schema into the OpenAPI subset accepted by ``responseSchema``."""
+    """Convert a Pydantic JSON Schema into the OpenAPI subset accepted by ``responseSchema``.
+
+    ``Optional[X]`` becomes ``X``: every property is optional, and "not said" is written by leaving
+    the property out (UPS ``BriefSignals``), not as ``null``.
+    """
     defs = defs if defs is not None else schema.get("$defs", {})
     if "$ref" in schema:
         return to_gemini_schema(defs[schema["$ref"].rsplit("/", 1)[-1]], defs)
-    if "anyOf" in schema:  # Optional[X] -> X with nullable
+    if "anyOf" in schema:
         options = [s for s in schema["anyOf"] if s.get("type") != "null"]
-        out = to_gemini_schema(options[0], defs) if options else {"type": "STRING"}
-        if len(options) < len(schema["anyOf"]):
-            out["nullable"] = True
-        return out
+        return to_gemini_schema(options[0], defs) if options else {"type": "STRING"}
     kind = schema.get("type")
     if "enum" in schema:
         return {"type": "STRING", "enum": [str(v) for v in schema["enum"]]}
@@ -73,27 +76,38 @@ def to_gemini_schema(schema: dict[str, Any], defs: dict[str, Any] | None = None)
     }
 
 
+def response_schema() -> dict[str, Any]:
+    """Gemini ``responseSchema`` derived from the generated UPS ``BriefSignals`` binding."""
+    return to_gemini_schema(BriefSignals.model_json_schema())
+
+
+def request_body(brief: str, schema: dict[str, Any]) -> dict[str, Any]:
+    """The whole request body: the system prompt, the brief text and output settings. Nothing
+    else is ever added (constitution VIII; contract-tested)."""
+    return {
+        "systemInstruction": {"parts": [{"text": SYSTEM_PROMPT}]},
+        "contents": [{"role": "user", "parts": [{"text": brief}]}],
+        "generationConfig": {
+            "temperature": 0,
+            "responseMimeType": "application/json",
+            "responseSchema": schema,
+        },
+    }
+
+
 class GeminiIntentModel:
     def __init__(self, settings: IntentModelSettings) -> None:
         if settings.gemini_api_key is None or not settings.gemini_api_key.get_secret_value():
             raise ValueError("GEMINI_API_KEY is not set")
         self.settings = settings
-        self._schema = to_gemini_schema(BriefSignals.model_json_schema())
+        self._schema = response_schema()
 
     @property
     def model_id(self) -> str:
         return f"gemini:{self.settings.gemini_model}"
 
     async def read_brief(self, brief: str) -> BriefSignals | None:
-        body = {
-            "systemInstruction": {"parts": [{"text": SYSTEM_PROMPT}]},
-            "contents": [{"role": "user", "parts": [{"text": brief}]}],
-            "generationConfig": {
-                "temperature": 0,
-                "responseMimeType": "application/json",
-                "responseSchema": self._schema,
-            },
-        }
+        body = request_body(brief, self._schema)
         key = (
             self.settings.gemini_api_key.get_secret_value() if self.settings.gemini_api_key else ""
         )
@@ -114,7 +128,7 @@ class GeminiIntentModel:
                 log.warning("Gemini returned HTTP %s; using the rule reader", response.status_code)
                 return None
             text = response.json()["candidates"][0]["content"]["parts"][0]["text"]
-            return BriefSignals.model_validate(json.loads(text))
+            return normalise_signals(BriefSignals.model_validate(json.loads(text)))
         except (
             httpx.HTTPError,
             KeyError,

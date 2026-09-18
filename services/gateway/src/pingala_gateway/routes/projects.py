@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import asyncio
+import copy
 import hashlib
 import json
+import logging
 import secrets
 from collections.abc import AsyncIterator
 from datetime import UTC, datetime, timedelta
@@ -12,6 +14,7 @@ from typing import Annotated, Any
 
 from fastapi import APIRouter, Header, Query
 from pingala_common.errors import PingalaError, forbidden
+from pingala_common.schemas import require_ups, ups_errors
 from sqlalchemy import select
 from sse_starlette.sse import EventSourceResponse
 
@@ -20,10 +23,15 @@ from pingala_gateway.db.models import Brief, Project, ProjectResource, ShareLink
 from pingala_gateway.db.session import iso, set_tenant_context
 from pingala_gateway.jobs import fetch_job, register_results
 from pingala_gateway.routes.local_data import LOCAL_DATA_POLL_S, LocalDataWatch, poll_local_data
-from pingala_gateway.schemas import BriefCreate, ProjectCreate, ShareLinkCreate
+from pingala_gateway.schemas import BriefCreate, ProjectCreate, ProjectUpdate, ShareLinkCreate
 from pingala_gateway.state import ActorDep, SessionDep, StateDep
 
 router = APIRouter(tags=["projects"])
+log = logging.getLogger(__name__)
+
+#: ``BriefSignals`` fields that may quote or paraphrase the brief. Never stored for restricted
+#: briefs (RFC-0003 section 2b); keep in step with the intent service's ``FREE_TEXT_FIELDS``.
+FREE_TEXT_SIGNALS = ("notes",)
 
 
 def project_out(project: Project, role: str | None = None) -> dict[str, Any]:
@@ -33,6 +41,7 @@ def project_out(project: Project, role: str | None = None) -> dict[str, Any]:
         "units": project.units,
         "created_at": iso(project.created_at),
         "org_id": project.org_id,
+        "confidentiality": project.confidentiality,
     }
     if role:
         body["role"] = role
@@ -40,6 +49,7 @@ def project_out(project: Project, role: str | None = None) -> dict[str, Any]:
 
 
 def brief_out(brief: Brief) -> dict[str, Any]:
+    """The brief as a UPS ``Brief`` (RFC-0003), with its latest stored reading."""
     body: dict[str, Any] = {
         "id": brief.id,
         "project_id": brief.project_id,
@@ -47,10 +57,38 @@ def brief_out(brief: Brief) -> dict[str, Any]:
         "language": brief.language,
         "reference_sample_ids": list(brief.reference_sample_ids),
         "created_at": iso(brief.created_at),
+        "confidentiality": brief.confidentiality,
     }
     if brief.user_limits is not None:
         body["user_limits"] = brief.user_limits
+    if brief.reading is not None:
+        body["reading"] = brief.reading
+    require_ups("Brief", body, "brief")
     return body
+
+
+def stored_reading(reading: dict[str, Any] | None, brief: Brief) -> dict[str, Any] | None:
+    """The reading as it may be kept on ``brief``: stamped with the brief's confidentiality and,
+    for a restricted brief, without free-text fields. ``None`` if it is not this brief's or not a
+    valid UPS ``BriefReading`` (then nothing is kept)."""
+    if not reading or reading.get("brief_id") != brief.id:
+        return None
+    out = copy.deepcopy(reading)
+    out["confidentiality"] = brief.confidentiality
+    signals = out.get("signals", {})
+    if brief.confidentiality == "restricted":
+        for name in FREE_TEXT_SIGNALS:
+            signals.pop(name, None)
+        filled = [f for f in out.get("filled_by_rules", []) if f in signals]
+        if filled:
+            out["filled_by_rules"] = filled
+        else:
+            out.pop("filled_by_rules", None)
+    errors = ups_errors("BriefReading", out)
+    if errors:
+        log.warning("Not storing an invalid brief reading: %s", "; ".join(errors[:3]))
+        return None
+    return out
 
 
 @router.get("/projects")
@@ -97,6 +135,22 @@ async def get_project(project_id: str, actor: ActorDep, session: SessionDep) -> 
     return project_out(project, actor.role_in(project.org_id))
 
 
+@router.patch("/projects/{project_id}")
+async def update_project(
+    project_id: str, body: ProjectUpdate, actor: ActorDep, session: SessionDep
+) -> dict[str, Any]:
+    """Project settings (editor). Confidentiality applies to the project and all its briefs;
+    restricting drops free text from their stored readings for good."""
+    project = await require_role(session, actor, project_id, "editor")
+    project.confidentiality = body.confidentiality
+    rows = await session.execute(select(Brief).where(Brief.project_id == project.id))
+    for brief in rows.scalars():
+        brief.confidentiality = body.confidentiality
+        brief.reading = stored_reading(brief.reading, brief)
+    await session.commit()
+    return project_out(project, actor.role_in(project.org_id))
+
+
 @router.post("/projects/{project_id}/briefs", status_code=201)
 async def create_brief(
     project_id: str,
@@ -112,11 +166,29 @@ async def create_brief(
         language=body.language,
         reference_sample_ids=body.reference_sample_ids,
         user_limits=body.user_limits,
+        # the stricter of the project's setting and the request
+        confidentiality="restricted"
+        if "restricted" in (project.confidentiality, body.confidentiality)
+        else "standard",
         created_by=actor.user_id,
     )
     session.add(brief)
     await session.commit()
     return brief_out(brief)
+
+
+@router.get("/projects/{project_id}/briefs")
+async def list_briefs(
+    project_id: str, actor: ActorDep, session: SessionDep
+) -> list[dict[str, Any]]:
+    """The project's briefs (UPS ``Brief``), newest first, each with its latest stored reading."""
+    project = await require_role(session, actor, project_id, "viewer")
+    rows = await session.execute(
+        select(Brief)
+        .where(Brief.project_id == project.id)
+        .order_by(Brief.created_at.desc(), Brief.id.desc())
+    )
+    return [brief_out(b) for b in rows.scalars()]
 
 
 @router.get("/projects/{project_id}/versions")

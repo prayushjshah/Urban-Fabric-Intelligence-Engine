@@ -10,6 +10,10 @@ Labels start as *weak labels* from the deterministic rule reader and MUST be rev
 before training (``review_status`` is written per example). Reviewed labels replace weak ones via
 ``--reviewed labels.jsonl`` (rows: ``{"id": ..., "signals": {...BriefSignals...}}``).
 
+Stored readings (RFC-0003) can seed label review: ``--readings briefs.jsonl`` takes UPS ``Brief``
+rows (with their ``reading``) exported from the gateway. **Restricted briefs and readings are never
+used** (RFC-0003 section 2b, constitution VIII): they are skipped before anything is written.
+
 Usage:
   uv run python ml/intent/build_dataset.py --out data/ml/intent --synthetic 2000 --seed 7
 """
@@ -24,9 +28,30 @@ from pathlib import Path
 from typing import Any
 
 from pingala_intent.local_llm import SYSTEM_PROMPT
-from pingala_intent.signals import BriefSignals, read_brief_rules
+from pingala_intent.signals import BriefSignals, is_restricted, read_brief_rules, signal_values
 
 REPO = Path(__file__).resolve().parents[2]
+
+
+def stored_readings(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Items from stored UPS ``Brief`` rows with a reading, restricted ones left out.
+
+    The stored reading becomes a label *proposal* for designer review, never a verified label.
+    """
+    items = []
+    for row in rows:
+        if is_restricted(row) or not row.get("reading"):
+            continue
+        items.append(
+            {
+                "id": f"BRIEF-{row['id']}",
+                "brief": row["text"],
+                "source": f"stored-reading:{row['reading']['reader']}",
+                "signals": row["reading"]["signals"],
+            }
+        )
+    return items
+
 
 CHARACTERS = [
     "medieval European town",
@@ -104,6 +129,8 @@ def curated_briefs() -> list[dict[str, Any]]:
 def to_example(item: dict[str, Any], reviewed: dict[str, dict[str, Any]]) -> dict[str, Any]:
     if item["id"] in reviewed:
         label, status = BriefSignals.model_validate(reviewed[item["id"]]), "verified"
+    elif "signals" in item:
+        label, status = BriefSignals.model_validate(item["signals"]), "model_reading_needs_review"
     else:
         label, status = read_brief_rules(item["brief"]), "weak_label_needs_review"
     return {
@@ -113,9 +140,15 @@ def to_example(item: dict[str, Any], reviewed: dict[str, dict[str, Any]]) -> dic
         "messages": [
             {"role": "system", "content": SYSTEM_PROMPT},
             {"role": "user", "content": item["brief"]},
-            {"role": "assistant", "content": label.model_dump_json()},
+            # "not said" is omitted, never null (UPS BriefSignals, RFC-0003)
+            {"role": "assistant", "content": json.dumps(signal_values(label), ensure_ascii=False)},
         ],
     }
+
+
+def read_jsonl(path: Path) -> list[dict[str, Any]]:
+    lines = path.read_text(encoding="utf-8").splitlines()
+    return [json.loads(line) for line in lines if line.strip()]
 
 
 def split(example_id: str, val_share: float) -> str:
@@ -130,16 +163,20 @@ def main() -> None:
     ap.add_argument("--seed", type=int, default=7)
     ap.add_argument("--val-share", type=float, default=0.1)
     ap.add_argument("--reviewed", type=Path, help="JSONL of {id, signals} reviewed by designers")
+    ap.add_argument(
+        "--readings", type=Path, help="JSONL of stored UPS Briefs (restricted ones are skipped)"
+    )
     args = ap.parse_args()
 
     reviewed: dict[str, dict[str, Any]] = {}
     if args.reviewed:
-        for line in args.reviewed.read_text(encoding="utf-8").splitlines():
-            if line.strip():
-                row = json.loads(line)
+        for row in read_jsonl(args.reviewed):
+            if not is_restricted(row):
                 reviewed[row["id"]] = row["signals"]
 
     items = curated_briefs() + synthetic_briefs(args.synthetic, args.seed)
+    if args.readings:
+        items += stored_readings(read_jsonl(args.readings))
     args.out.mkdir(parents=True, exist_ok=True)
     counts = {"train": 0, "val": 0}
     with (

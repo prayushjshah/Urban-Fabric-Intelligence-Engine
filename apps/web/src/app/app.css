@@ -125,6 +125,11 @@
   padding: var(--space-2) var(--space-3) var(--space-1);
 }
 
+.menu__hint {
+  max-width: 30ch;
+  padding: 0 var(--space-3) var(--space-1) var(--space-6);
+}
+
 .menu__about {
   display: grid;
   gap: 2px;

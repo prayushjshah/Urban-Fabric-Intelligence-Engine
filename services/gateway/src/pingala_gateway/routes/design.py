@@ -27,6 +27,7 @@ from pingala_gateway.exports import (
     pending_bundle,
 )
 from pingala_gateway.jobs import fetch_job, register_results
+from pingala_gateway.routes.projects import stored_reading
 from pingala_gateway.schemas import (
     ConstraintsRequest,
     ExportCreate,
@@ -232,8 +233,13 @@ async def create_intent(
             "user_limits": brief.user_limits,
             "site_context": site,
             "actor_user_id": actor.user_id,
+            "confidentiality": brief.confidentiality,
         },
     )
+    # RFC-0003: the brief keeps its latest reading (restricted: without free text)
+    reading = stored_reading(intent.get("brief_reading"), brief)
+    if reading is not None:
+        brief.reading = reading
     await register_resource(
         session,
         actor,

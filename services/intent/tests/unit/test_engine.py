@@ -13,7 +13,7 @@ from pingala_intent.app import knowledge_store, read_brief, retrieve
 from pingala_intent.builder import ARCHETYPES, Builder, Precedent, archetype_for, normalise_weights
 from pingala_intent.conflicts import apply_limits, collect_limits
 from pingala_intent.local_llm import LocalIntentModel, LocalModelConfig, RemoteEndpointRefused
-from pingala_intent.signals import BriefSignals, read_brief_rules
+from pingala_intent.signals import BriefSignals, SignalView, read_brief_rules
 from pingala_schema import iter_errors
 from pingala_schema.factories import fid
 from pingala_schema.invariants import check_provenance_weights
@@ -39,7 +39,7 @@ def build(
 
 
 def test_prd_example_brief_signals() -> None:
-    s = read_brief_rules(PRD_BRIEF)
+    s = SignalView(read_brief_rules(PRD_BRIEF))
     assert "medieval" in s.style_keywords
     assert s.car_access == "full" and s.through_traffic and s.modern_twist
 
@@ -57,13 +57,15 @@ def test_prd_example_brief_signals() -> None:
     ],
 )
 def test_rule_reader_extracts(brief: str, field: str, expected: object) -> None:
-    assert getattr(read_brief_rules(brief), field) == expected
+    assert getattr(SignalView(read_brief_rules(brief)), field) == expected
 
 
 def test_rule_reader_does_not_invent() -> None:
     s = read_brief_rules("something nice")
     assert s.storeys_max is None and s.fsi_target is None and s.car_access is None
     assert s.notes  # says it relied on library matches
+    # "not said" is omitted, never written as null or as an empty list (RFC-0003)
+    assert set(s.model_dump(exclude_none=True)) == {"notes"}
 
 
 # --------------------------------------------------------------------------- building
@@ -191,8 +193,9 @@ async def test_model_output_is_used_when_valid(monkeypatch: pytest.MonkeyPatch) 
 
     _patch_transport(monkeypatch, handler)
     model = LocalIntentModel(LocalModelConfig("http://127.0.0.1:8080/v1"))
-    got, model_id = await read_brief("a dense bazaar", model)
-    assert got.style_keywords == ["bazaar"] and got.density == "high" and got.storeys_max == 5
+    got, model_id, _ = await read_brief("a dense bazaar", model)
+    view = SignalView(got)
+    assert view.style_keywords == ["bazaar"] and view.density == "high" and view.storeys_max == 5
     assert model_id == "local:gemma-4-12b-it-pingala+rules:brief-reader-v1"
 
 
@@ -205,5 +208,5 @@ async def test_falls_back_to_rules_when_model_fails(monkeypatch: pytest.MonkeyPa
         ),
     )
     model = LocalIntentModel(LocalModelConfig("http://127.0.0.1:8080/v1"))
-    got, model_id = await read_brief(PRD_BRIEF, model)
-    assert model_id.startswith("rules:") and got.through_traffic
+    got, model_id, filled = await read_brief(PRD_BRIEF, model)
+    assert model_id.startswith("rules:") and got.through_traffic and filled == []

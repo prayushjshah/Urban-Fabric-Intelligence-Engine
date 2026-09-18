@@ -15,6 +15,7 @@ import { createValidationBackend, type ValidationUser } from './validation/backe
 import {
   ApiError,
   type Brief,
+  type Confidentiality,
   type DesignIntent,
   type DesignVariant,
   type ExportBundle,
@@ -277,6 +278,7 @@ export function createMockApi(): MockApi {
       created_at: new Date(Date.now() - p.ago - 48 * hour).toISOString(),
       updated_at: new Date(Date.now() - p.ago).toISOString(),
       status_label: p.status_label,
+      confidentiality: 'standard',
     });
   }
 
@@ -287,6 +289,22 @@ export function createMockApi(): MockApi {
   const touch = (projectId: string) => {
     const p = projects.get(projectId);
     if (p) p.updated_at = nowIso();
+  };
+
+  /** A brief is never less restricted than its project (RFC-0003). */
+  const briefConfidentiality = (projectId: string, asked?: Confidentiality): Confidentiality =>
+    projects.get(projectId)?.confidentiality === 'restricted' || asked === 'restricted'
+      ? 'restricted'
+      : 'standard';
+
+  /** Re-mark a brief; a restricted brief's stored reading keeps no free text. */
+  const markBrief = (brief: Brief, level: Confidentiality) => {
+    brief.confidentiality = level;
+    if (brief.reading) {
+      const signals = { ...brief.reading.signals };
+      if (level === 'restricted') delete signals.notes;
+      brief.reading = { ...brief.reading, signals, confidentiality: level };
+    }
   };
 
   const requireIntent = (id: string) => {
@@ -396,7 +414,9 @@ export function createMockApi(): MockApi {
         id: ulid(),
         project_id: projectId,
         text: DEMO_BRIEF,
+        language: 'en',
         reference_sample_ids: [],
+        confidentiality: briefConfidentiality(projectId),
       };
       briefs.set(brief.id, brief);
       const site = registerSite(projectId, 'dxf');
@@ -433,9 +453,26 @@ export function createMockApi(): MockApi {
         created_at: nowIso(),
         updated_at: nowIso(),
         status_label: 'Describing the brief',
+        confidentiality: 'standard',
       };
       projects.set(project.id, project);
       return project;
+    },
+
+    async updateProject(projectId, input) {
+      await latency();
+      const project = projects.get(projectId);
+      if (!project) {
+        throw new ApiError(
+          problem('NOT_FOUND', 'We could not find that project. Open it again from Projects.'),
+          404,
+        );
+      }
+      project.confidentiality = input.confidentiality;
+      for (const brief of briefs.values()) {
+        if (brief.project_id === projectId) markBrief(brief, input.confidentiality);
+      }
+      return { ...project };
     },
 
     async submitBrief(projectId, input) {
@@ -453,7 +490,10 @@ export function createMockApi(): MockApi {
         id: ulid(),
         project_id: projectId,
         text: input.text,
-        reference_sample_ids: input.reference_sample_ids ?? [],
+        language: 'en',
+        // the generated type spells maxItems 20 as a tuple union; the count is checked upstream
+        reference_sample_ids: (input.reference_sample_ids ?? []) as Brief['reference_sample_ids'],
+        confidentiality: briefConfidentiality(projectId, input.confidentiality),
         ...(input.user_limits ? { user_limits: input.user_limits } : {}),
       };
       briefs.set(brief.id, brief);

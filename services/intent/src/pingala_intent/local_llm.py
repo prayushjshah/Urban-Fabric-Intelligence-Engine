@@ -20,13 +20,13 @@ from urllib.parse import urlparse
 import httpx
 from pydantic import ValidationError
 
-from pingala_intent.signals import BriefSignals
+from pingala_intent.signals import BriefSignals, normalise_signals
 
 log = logging.getLogger(__name__)
 
 SYSTEM_PROMPT = """You are Pingala, an urban design assistant. Read the design brief and return ONLY a JSON
 object matching the given schema. Record only what the brief actually says or clearly implies; leave
-fields null or empty when unsure and explain ambiguities in "notes" in plain language. Do not invent
+fields out when unsure and explain ambiguities in "notes" in plain language. Do not invent
 numbers. Style keywords should be short fabric words (e.g. medieval, grid, courtyard, bazaar)."""
 
 
@@ -92,7 +92,7 @@ class LocalIntentModel:
                 response = await client.post("/chat/completions", json=body)
             response.raise_for_status()
             content = response.json()["choices"][0]["message"]["content"]
-            return BriefSignals.model_validate(json.loads(content))
+            return normalise_signals(BriefSignals.model_validate(json.loads(content)))
         except (
             httpx.HTTPError,
             KeyError,

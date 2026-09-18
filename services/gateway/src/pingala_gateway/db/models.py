@@ -122,7 +122,10 @@ class OrgCapability(Base):
 
 class Project(Base):
     __tablename__ = "projects"
-    __table_args__ = (CheckConstraint("units IN ('metric', 'imperial')", name="units"),)
+    __table_args__ = (
+        CheckConstraint("units IN ('metric', 'imperial')", name="units"),
+        CheckConstraint("confidentiality IN ('standard', 'restricted')", name="confidentiality"),
+    )
 
     id: Mapped[str] = _id()
     org_id: Mapped[str] = mapped_column(
@@ -131,12 +134,23 @@ class Project(Base):
     name: Mapped[str] = mapped_column(String(200), nullable=False)
     units: Mapped[str] = mapped_column(String(16), default="metric", nullable=False)
     jurisdiction: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    #: RFC-0003: ``restricted`` when the client agreement limits retention. New briefs of the
+    #: project inherit it; changing it re-marks the project's briefs (migration 0005).
+    confidentiality: Mapped[str] = mapped_column(
+        String(16), default="standard", server_default="standard", nullable=False
+    )
     created_by: Mapped[str] = mapped_column(ForeignKey("users.id"), nullable=False)
     created_at: Mapped[datetime] = _created()
 
 
 class Brief(Base):
+    """A designer's brief (UPS ``Brief``, RFC-0003). Deleted with its project (FK cascade), and
+    its stored ``reading`` with it: readings are kept nowhere else in the gateway."""
+
     __tablename__ = "briefs"
+    __table_args__ = (
+        CheckConstraint("confidentiality IN ('standard', 'restricted')", name="confidentiality"),
+    )
 
     id: Mapped[str] = _id()
     project_id: Mapped[str] = mapped_column(
@@ -147,6 +161,11 @@ class Brief(Base):
     language: Mapped[str] = mapped_column(String(16), default="en", nullable=False)
     reference_sample_ids: Mapped[list[str]] = mapped_column(JSON, default=list, nullable=False)
     user_limits: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
+    confidentiality: Mapped[str] = mapped_column(
+        String(16), default="standard", server_default="standard", nullable=False
+    )
+    #: Latest UPS ``BriefReading`` of the text (restricted: without free-text fields).
+    reading: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
     created_by: Mapped[str] = mapped_column(ForeignKey("users.id"), nullable=False)
     created_at: Mapped[datetime] = _created()
 

@@ -16,11 +16,25 @@ class ProjectCreate(BaseModel):
     units: Literal["metric", "imperial"] = "metric"
 
 
+#: UPS ``Confidentiality`` (RFC-0003).
+Confidentiality = Literal["standard", "restricted"]
+
+
+class ProjectUpdate(BaseModel):
+    """Project settings. ``confidentiality: restricted`` marks a client agreement that limits
+    retention: the project's briefs are re-marked and their stored readings lose free text."""
+
+    confidentiality: Confidentiality
+
+
 class BriefCreate(BaseModel):
     text: str = Field(min_length=1, max_length=20_000)
-    language: str = Field(default="en", max_length=16)
+    language: str = Field(default="en", max_length=16, pattern=r"^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$")
     reference_sample_ids: list[str] = Field(default_factory=list, max_length=20)
     user_limits: dict[str, Any] | None = None
+    #: Default: the project's setting. A brief can be restricted in a standard project, never
+    #: the other way round.
+    confidentiality: Confidentiality | None = None
 
     @field_validator("user_limits")
     @classmethod

@@ -3,7 +3,8 @@
 Endpoints (contracts/module-interfaces.md, M5):
 
 - ``POST /intents``: ``{brief_id, site_context_id, project_id?, brief_text?, user_limits?,
-  site_context?}`` → ``DesignIntent`` (``awaiting_review``) with conflicts and assumptions.
+  site_context?, confidentiality?}`` → ``DesignIntent`` (``awaiting_review``) with conflicts,
+  assumptions and the recorded ``brief_reading`` (RFC-0003).
 - ``GET /intents/{id}``: the stored intent.
 - ``POST /intents/{id}/edits``: ``{text}`` or ``{patch}`` → child intent with ``parent_intent_id``,
   ``diff`` (RFC 6902), ``change_summary`` and ``affected_stages``; the parent is ``superseded``.
@@ -20,7 +21,7 @@ import copy
 import re
 from collections.abc import Awaitable, Callable, Mapping
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, Literal
 
 from fastapi import FastAPI, Query, Request
 from fastapi.responses import JSONResponse
@@ -32,7 +33,11 @@ from pingala_schema.factories import SEED_SAMPLES, design_intent, fid
 from pingala_schema.invariants import InvariantViolation, check_locks_preserved
 from pydantic import BaseModel, Field, model_validator
 
+from pingala_intent.signals import read_brief_rules, reading
+
 ULID = r"^[0-9A-HJKMNP-TV-Z]{26}$"
+#: Reader id of the mock's keyword reading (``version_stamp.intent_model`` of mock intents).
+MOCK_READER = "rules:mock-keywords-v1"
 
 #: Generator stages (1-8) that must re-run when a parameter group changes.
 STAGES_BY_GROUP: dict[str, list[int]] = {
@@ -62,6 +67,8 @@ LABELS: dict[str, str] = {
     "car_access_level": "car access",
     "pedestrian_only_share": "share of pedestrian-only streets",
     "hw_ratio": "street height-to-width ratio",
+    "plot_amalgamation": "plot merging",
+    "podium": "tower-on-podium choice",
 }
 
 SAMPLE_NAMES = {fid(f"sample:{s['key']}"): s["name"] for s in SEED_SAMPLES}
@@ -75,6 +82,8 @@ class CreateIntentRequest(BaseModel):
     user_limits: dict[str, Any] | None = None
     site_context: dict[str, Any] | None = None
     actor_user_id: str | None = Field(default=None, pattern=ULID)
+    #: Brief confidentiality (RFC-0003): restricted readings are stored without free text.
+    confidentiality: Literal["standard", "restricted"] = "standard"
 
 
 class EditRequest(BaseModel):
@@ -189,6 +198,12 @@ class EditRule:
     path: str
     change: Callable[[float | str], float | str]
     verb: str
+    #: Skip the rule when this also matches (e.g. "don't merge plots" is not "merge plots").
+    unless: str | None = None
+    #: Value of an optional parameter the intent may not carry yet (absent = this value).
+    absent: str | None = None
+    #: Plain-language summary used instead of "<verb> the <label> from x to y".
+    summary: str | None = None
 
 
 def _scale(factor: float, lo: float, hi: float) -> Callable[[float | str], float | str]:
@@ -198,6 +213,25 @@ def _scale(factor: float, lo: float, hi: float) -> Callable[[float | str], float
 def _shift(delta: float) -> Callable[[float | str], float | str]:
     return lambda v: round(min(1.0, max(0.0, float(v) + delta)), 3)
 
+
+#: RFC-0007 massing switches (``auto`` = the kernel chooses where the code pack permits; ``off``).
+KEEP_PLOTS = (
+    r"\b(keep (the )?plots? (small|separate|as (they are|drawn))|small plots|"
+    r"(don'?t|do not|never) (merge|amalgamate|combine) (the )?plots?|"
+    r"no (plot )?(merging|amalgamation)|without (plot )?(merging|amalgamation))\b"
+)
+MERGE_PLOTS = (
+    r"\b((merge|amalgamate|combine) (the )?(small )?plots?|allow (plot )?(merging|amalgamation)|"
+    r"(larger|bigger) plots)\b"
+)
+NO_PODIUMS = (
+    r"\b(no podiums?|without (a |any )?podiums?|(don'?t|do not|never) (use|add|build) (a |any )?"
+    r"podiums?|(drop|remove) (the )?podiums?)\b"
+)
+ALLOW_PODIUMS = (
+    r"\b((allow|use|add|build) (a |the )?podiums?|towers? on (a )?podiums?|"
+    r"podiums? (are|is) (fine|ok|okay|allowed))\b"
+)
 
 EDIT_RULES: list[EditRule] = [
     EditRule(r"\b(taller|higher)\b", "/massing/height_max", _scale(1.25, 3, 300), "Raised"),
@@ -240,6 +274,40 @@ EDIT_RULES: list[EditRule] = [
         _shift(0.1),
         "Increased",
     ),
+    EditRule(
+        KEEP_PLOTS,
+        "/massing/plot_amalgamation",
+        lambda v: "off",
+        "Changed",
+        absent="auto",
+        summary="Plots stay small: none are merged.",
+    ),
+    EditRule(
+        MERGE_PLOTS,
+        "/massing/plot_amalgamation",
+        lambda v: "auto",
+        "Changed",
+        unless=KEEP_PLOTS,
+        absent="auto",
+        summary="Plots may be merged where the local code then permits more floor area.",
+    ),
+    EditRule(
+        NO_PODIUMS,
+        "/massing/podium",
+        lambda v: "off",
+        "Changed",
+        absent="auto",
+        summary="No podiums: every building stands on the ground.",
+    ),
+    EditRule(
+        ALLOW_PODIUMS,
+        "/massing/podium",
+        lambda v: "auto",
+        "Changed",
+        unless=NO_PODIUMS,
+        absent="auto",
+        summary="Towers may stand on a parking podium where the local code permits it.",
+    ),
 ]
 
 
@@ -264,7 +332,15 @@ def text_to_patch(
     for rule in EDIT_RULES:
         if not re.search(rule.pattern, lowered):
             continue
-        param = resolve(intent, rule.path)
+        if rule.unless and re.search(rule.unless, lowered):
+            continue
+        op = "replace"
+        try:
+            param = resolve(intent, rule.path)
+        except PatchError:
+            if rule.absent is None:
+                raise
+            op, param = "add", {"value": rule.absent, "locked": False}
         if param.get("locked"):
             raise PingalaError(
                 "CONFLICT",
@@ -276,10 +352,12 @@ def text_to_patch(
         if new_value == param["value"]:
             continue
         updated = {**param, "value": new_value, "provenance": _user_prov(user_id)}
-        patch.append({"op": "replace", "path": rule.path, "value": updated})
+        patch.append({"op": op, "path": rule.path, "value": updated})
+        unit = param.get("unit")
         summary.append(
-            f"{rule.verb} the {_label(rule.path)} from {_fmt(param['value'], param.get('unit'))} "
-            f"to {_fmt(new_value, param.get('unit'))}."
+            rule.summary
+            or f"{rule.verb} the {_label(rule.path)} from {_fmt(param['value'], unit)} "
+            f"to {_fmt(new_value, unit)}."
         )
     if not patch:
         raise PingalaError(
@@ -384,6 +462,13 @@ async def mock_interpret(body: CreateIntentRequest) -> dict[str, Any]:
     for conflict in intent["conflicts"]:
         conflict["id"] = fid(f"conflict:{intent['id']}:{conflict['id']}")
     intent["assumptions"] += interpret_brief(intent, body.brief_text or "")
+    intent["version_stamp"]["intent_model"] = MOCK_READER
+    intent["brief_reading"] = reading(
+        body.brief_id,
+        read_brief_rules(body.brief_text or ""),
+        MOCK_READER,
+        confidentiality=body.confidentiality,
+    )
     apply_limits(intent, body.user_limits, body.site_context, body.actor_user_id)
     return intent
 

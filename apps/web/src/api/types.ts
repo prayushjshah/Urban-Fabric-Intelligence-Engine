@@ -1,4 +1,8 @@
 import type {
+  Brief,
+  BriefReading,
+  BriefSignals,
+  Confidentiality,
   DesignIntent,
   DesignVariant,
   ExportBundle,
@@ -11,6 +15,11 @@ import type {
 } from '@pingala/schema';
 
 export type {
+  /** `ups:Brief` (RFC-0003): the designer's words plus the latest recorded reading. */
+  Brief,
+  BriefReading,
+  BriefSignals,
+  Confidentiality,
   DesignIntent,
   DesignVariant,
   ExportBundle,
@@ -32,6 +41,11 @@ export interface Project {
   updated_at?: string;
   /** Client convenience: one-line status shown on the project card. */
   status_label?: string;
+  /**
+   * RFC-0003: `restricted` when the client agreement limits retention. The project's briefs
+   * follow it; their stored readings keep no free text and are never used for training.
+   */
+  confidentiality?: Confidentiality;
 }
 
 export interface ProjectCreate {
@@ -39,20 +53,17 @@ export interface ProjectCreate {
   units?: 'metric' | 'imperial';
 }
 
+/** Project settings (`PATCH /projects/{id}`). */
+export interface ProjectUpdate {
+  confidentiality: Confidentiality;
+}
+
 export interface BriefCreate {
   text: string;
   reference_sample_ids?: string[];
   user_limits?: UserLimits;
-}
-
-/** `ups:Brief` (not yet generated into @pingala/schema). */
-export interface Brief {
-  id: string;
-  project_id: string;
-  text: string;
-  language?: string;
-  reference_sample_ids: string[];
-  user_limits?: UserLimits;
+  /** Default: the project's setting (a brief is never less restricted than its project). */
+  confidentiality?: Confidentiality;
 }
 
 export type JobKind = 'generation' | 'regeneration' | 'export' | 'fingerprint';

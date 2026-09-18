@@ -5,6 +5,8 @@
    heaviest vote). These values carry *precedent* provenance with the blend weights.
 3. Explicit brief signals override (``user`` provenance: the brief author said it).
 4. Hard limits from the site are applied later by ``conflicts.py``.
+5. The reading behind the intent is recorded as ``brief_reading`` (RFC-0003); its ``reader`` is
+   the same string as ``version_stamp.intent_model``.
 """
 
 from __future__ import annotations
@@ -15,9 +17,13 @@ from typing import Any
 from pingala_schema import UPS_VERSION, new_id
 from pingala_schema.factories import fid
 
-from pingala_intent.signals import BriefSignals
+from pingala_intent.signals import BriefSignals, Confidentiality, SignalView, reading
 
 FLOOR_M = 3.2
+KERNEL_CHOOSES: dict[str, Any] = {
+    "source": "default",
+    "note": "Pingala chooses per plot where the local code permits more floor area.",
+}
 
 #: Archetype presets. Numbers are typical values for the fabric, not code limits.
 ARCHETYPES: dict[str, dict[str, Any]] = {
@@ -356,7 +362,8 @@ class Builder:
         self, precedents: list[Precedent], signals: BriefSignals, user_id: str | None
     ) -> None:
         self.precedents = precedents
-        self.signals = signals
+        self.brief_signals = signals
+        self.signals = SignalView(signals)
         self.user_id = user_id or fid("user:brief-author")
         self.archetypes = [(ARCHETYPES[archetype_for(p.style_tags)], p.weight) for p in precedents]
 
@@ -405,7 +412,14 @@ class Builder:
 
     # build --------------------------------------------------------------------------------
     def build(
-        self, *, project_id: str, brief_id: str, site_context_id: str, model_id: str
+        self,
+        *,
+        project_id: str,
+        brief_id: str,
+        site_context_id: str,
+        model_id: str,
+        filled_by_rules: list[str] | tuple[str, ...] = (),
+        confidentiality: Confidentiality = "standard",
     ) -> dict[str, Any]:
         s = self.signals
         levels = ["arterial", "collector", "local", "lane", "pedestrian"]
@@ -602,6 +616,9 @@ class Builder:
                 "height_field_type": self.pe(self.enum("height_field_type")),
                 "stepback_rules": [{"above_m": 24, "depth_m": 3}] if hmax > 30 else [],
                 "building_depth": self.pn(self.num("building_depth"), "m", digits=1),
+                # RFC-0007: the kernel decides per plot where the code pack permits more.
+                "plot_amalgamation": self.pe("auto", dict(KERNEL_CHOOSES)),
+                "podium": self.pe("auto", dict(KERNEL_CHOOSES)),
             },
             "attractors": attractors,
             "street_edge": {
@@ -638,6 +655,13 @@ class Builder:
             "locks": [],
             "assumptions": list(s.notes),
             "version_stamp": {"schema": UPS_VERSION, "intent_model": model_id},
+            "brief_reading": reading(
+                brief_id,
+                self.brief_signals,
+                model_id,
+                filled_by_rules=filled_by_rules,
+                confidentiality=confidentiality,
+            ),
         }
         return intent
 
