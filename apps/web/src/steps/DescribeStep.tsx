@@ -148,9 +148,17 @@ export function DescribeStep({ projectId }: StepProps) {
         ...(references.length ? { reference_sample_ids: references } : {}),
         ...(userLimits ? { user_limits: userLimits } : {}),
       });
-      const intent = await api.interpretIntent({ brief_id: brief.id, site_id: site.id });
+      const { reading_fallback, ...intent } = await api.interpretIntent({
+        brief_id: brief.id,
+        site_id: site.id,
+      });
       sendJourney(projectId, { type: 'SITE_SET', site });
-      sendJourney(projectId, { type: 'INTENT_READY', intent, briefId: brief.id });
+      sendJourney(projectId, {
+        type: 'INTENT_READY',
+        intent,
+        briefId: brief.id,
+        readingFallback: reading_fallback ?? null,
+      });
     } catch (error) {
       setReadError(
         errorText(error, "We couldn't read the brief just now. Your text is safe — try again."),

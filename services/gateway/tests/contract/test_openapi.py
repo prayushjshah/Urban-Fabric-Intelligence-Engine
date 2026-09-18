@@ -185,6 +185,9 @@ async def test_every_operation_matches_spec(gateway: GatewayHarness) -> None:
                 f"/v1/variants/{variant_id}/explain", params={"path": "/massing/fsi_target"}
             ),
         ],
+        ("get", "/variants/{variantId}/brief-gap"): [
+            lambda: http.get(f"/v1/variants/{variant_id}/brief-gap")
+        ],
         ("post", "/variants/{variantId}/exports"): [
             lambda: http.post(f"/v1/variants/{variant_id}/exports", json={"formats": ["geojson"]})
         ],

@@ -2,10 +2,12 @@ import { currentUser } from '@/app/identity';
 import type { PingalaApi } from './client';
 import {
   ApiError,
+  isReadingFallback,
   type Capability,
   type Job,
   type Problem,
   type ProjectEvent,
+  type ReadIntent,
   type SiteOptions,
 } from './types';
 
@@ -272,7 +274,12 @@ export function createLiveApi(baseUrl: string): PingalaApi {
       };
     },
     listCodePacks: () => request('/codepacks'),
-    interpretIntent: (input) => post('/intents', input),
+    interpretIntent: async (input) => {
+      const response = await send('/intents', { method: 'POST', body: JSON.stringify(input) });
+      const intent = (await response.json()) as ReadIntent;
+      const fallback = response.headers.get('X-Pingala-Reading-Fallback');
+      return isReadingFallback(fallback) ? { ...intent, reading_fallback: fallback } : intent;
+    },
     editIntent: (intentId, edit) => post(`/intents/${intentId}/edits`, edit),
     confirmIntent: (intentId) => post(`/intents/${intentId}/confirm`),
     startGeneration: async (projectId, input) => {
@@ -302,6 +309,7 @@ export function createLiveApi(baseUrl: string): PingalaApi {
       if (query.path) params.set('path', query.path);
       return request(`/variants/${variantId}/explain?${params.toString()}`);
     },
+    briefGap: (variantId) => request(`/variants/${enc(variantId)}/brief-gap`),
     createExport: async (projectId, variantId, input) => {
       const job = await post<Job>(`/variants/${variantId}/exports`, input);
       watchJob(projectId, job);

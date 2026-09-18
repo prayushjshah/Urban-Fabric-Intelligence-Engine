@@ -163,6 +163,50 @@ export interface Explanation {
   provenance: Provenance;
 }
 
+/**
+ * Why the brief was read by the rule reader alone (`X-Pingala-Reading-Fallback`; UPS has no field
+ * yet): `quota` — the language model's daily limit is reached; `unavailable` — busy or unreachable,
+ * reading again may help; `not_configured` — no language model on this server.
+ */
+export type ReadingFallback = 'quota' | 'unavailable' | 'not_configured';
+
+export const isReadingFallback = (value: unknown): value is ReadingFallback =>
+  value === 'quota' || value === 'unavailable' || value === 'not_configured';
+
+/** A freshly read intent, with why the language model was not used (absent when it was). */
+export type ReadIntent = DesignIntent & { reading_fallback?: ReadingFallback };
+
+/** The rule or condition that holds a brief ask back (RFC-0006 labels). */
+export interface BriefGapReason {
+  kind?: string;
+  source?: 'code' | 'user' | 'site';
+  code_ref?: { pack: string; clause: string; rule_id?: string };
+  review_status?: 'extracted' | 'needs_expert_review' | 'verified';
+  constraint_id?: string;
+}
+
+export interface BriefGapItem {
+  topic: 'height' | 'cars' | 'density' | 'open_space' | 'trees';
+  /** What the brief asked, e.g. "40-storey towers". */
+  asked: string;
+  /** What the design gives, e.g. "up to 10 floors (32 m)". */
+  delivered: string;
+  status: 'met' | 'limited';
+  /** One plain sentence or two, with the rule that binds. */
+  text: string;
+  reason?: BriefGapReason;
+}
+
+/** `GET /variants/{id}/brief-gap`: what the brief asked vs what the design gives, and why. */
+export interface BriefGap {
+  intent_id: string;
+  variant_id: string;
+  /** The most important shortfall; `null` when the design gives everything asked. */
+  headline: string | null;
+  limited: number;
+  items: BriefGapItem[];
+}
+
 export interface ShareLink {
   id: string;
   url: string;

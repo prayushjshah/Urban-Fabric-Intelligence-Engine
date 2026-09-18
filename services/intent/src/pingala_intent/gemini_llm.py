@@ -4,8 +4,15 @@ Only the brief (or edit) text is sent: never ids, limits, site data or any other
 Output is constrained to the UPS ``BriefSignals`` schema (derived from the generated binding,
 RFC-0003) with Gemini's structured-output mode, then validated again with Pydantic; fields the
 model did not fill are omitted, never stored as ``null``. Any failure (no key, network,
-quota, invalid JSON) returns ``None`` so the caller falls back to the deterministic rule reader.
+quota, invalid JSON) returns ``None`` so the caller falls back to the deterministic rule reader,
+and ``last_fallback_reason`` says why (``quota`` | ``unavailable``) so the designer can be told.
 Limits and geometry are never decided here.
+
+Quota: a ``429`` whose ``QuotaFailure`` names a per-day quota (``quotaId`` containing ``PerDay``)
+stops calls until the quota resets (midnight Pacific time, when Google resets daily quotas;
+reason ``quota``); other ``429``s are retried when the ``RetryInfo.retryDelay`` is short, else stop
+calls for that delay (reason ``unavailable``: reading again later may help). While stopped, briefs
+are read by the rule reader without calling the API.
 """
 
 from __future__ import annotations
@@ -13,6 +20,9 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+import re
+from collections.abc import Callable
+from datetime import UTC, datetime, timedelta, timezone, tzinfo
 from typing import Any, Literal
 
 import httpx
@@ -28,6 +38,61 @@ API_ROOT = "https://generativelanguage.googleapis.com/v1beta"
 RETRY_STATUSES = {429, 500, 503}
 RETRIES = 2
 BACKOFF_S = 1.5
+#: a 429 asking to wait longer than this is not retried within the request
+MAX_INLINE_RETRY_S = 5.0
+#: back-off after a 429 that gives no retry delay
+DEFAULT_QUOTA_BACKOFF_S = 60.0
+
+#: why a reading fell back to the rule reader (gateway header ``X-Pingala-Reading-Fallback``)
+FallbackReason = Literal["quota", "unavailable", "not_configured"]
+
+
+def _pacific() -> tzinfo:
+    try:
+        from zoneinfo import ZoneInfo
+
+        return ZoneInfo("America/Los_Angeles")
+    except Exception:  # no tz database (e.g. Windows without tzdata): standard time, conservative
+        return timezone(timedelta(hours=-8))
+
+
+def next_daily_reset(now: datetime) -> datetime:
+    """Next midnight Pacific time (when Gemini per-day quotas reset), in UTC."""
+    local = now.astimezone(_pacific())
+    midnight = (local + timedelta(days=1)).replace(hour=0, minute=0, second=0, microsecond=0)
+    return midnight.astimezone(UTC)
+
+
+def _seconds(delay: Any) -> float | None:
+    match = re.fullmatch(r"\s*(\d+(?:\.\d+)?)s\s*", str(delay or ""))
+    return float(match.group(1)) if match else None
+
+
+def quota_backoff(response: httpx.Response, now: datetime) -> tuple[datetime, bool]:
+    """When calls may resume after a 429, and whether the exhausted quota is a per-day one.
+
+    Reads the Google RPC error details: ``QuotaFailure.violations[].quotaId`` (e.g.
+    ``GenerateRequestsPerDayPerProjectPerModel-FreeTier``) and ``RetryInfo.retryDelay``
+    (e.g. ``"41s"``). Unreadable bodies back off for :data:`DEFAULT_QUOTA_BACKOFF_S`.
+    """
+    try:
+        details = response.json().get("error", {}).get("details", []) or []
+    except (ValueError, AttributeError):
+        details = []
+    daily, delay = False, None
+    for item in details if isinstance(details, list) else []:
+        if not isinstance(item, dict):
+            continue
+        kind = str(item.get("@type", ""))
+        if kind.endswith("QuotaFailure"):
+            for violation in item.get("violations", []) or []:
+                if "perday" in str(violation.get("quotaId", "")).lower():
+                    daily = True
+        elif kind.endswith("RetryInfo"):
+            delay = _seconds(item.get("retryDelay"))
+    if daily:
+        return next_daily_reset(now), True
+    return now + timedelta(seconds=delay if delay is not None else DEFAULT_QUOTA_BACKOFF_S), False
 
 
 class IntentModelSettings(BaseSettings):
@@ -96,17 +161,37 @@ def request_body(brief: str, schema: dict[str, Any]) -> dict[str, Any]:
 
 
 class GeminiIntentModel:
-    def __init__(self, settings: IntentModelSettings) -> None:
+    def __init__(
+        self,
+        settings: IntentModelSettings,
+        clock: Callable[[], datetime] = lambda: datetime.now(UTC),
+    ) -> None:
         if settings.gemini_api_key is None or not settings.gemini_api_key.get_secret_value():
             raise ValueError("GEMINI_API_KEY is not set")
         self.settings = settings
         self._schema = response_schema()
+        self._clock = clock
+        #: no calls before this time (quota exhausted); ``None`` = call freely
+        self.blocked_until: datetime | None = None
+        self._blocked_reason: FallbackReason = "quota"
+        #: why the last ``read_brief`` returned ``None`` (``None`` after a successful reading)
+        self.last_fallback_reason: FallbackReason | None = None
 
     @property
     def model_id(self) -> str:
         return f"gemini:{self.settings.gemini_model}"
 
+    def _fail(self, reason: FallbackReason) -> BriefSignals | None:
+        """Record why the model could not read the brief; the caller uses the rule reader."""
+        self.last_fallback_reason = reason
+        return None
+
     async def read_brief(self, brief: str) -> BriefSignals | None:
+        now = self._clock()
+        if self.blocked_until is not None:
+            if now < self.blocked_until:
+                return self._fail(self._blocked_reason)  # still exhausted: don't call the API
+            self.blocked_until = None
         body = request_body(brief, self._schema)
         key = (
             self.settings.gemini_api_key.get_secret_value() if self.settings.gemini_api_key else ""
@@ -120,15 +205,32 @@ class GeminiIntentModel:
                         json=body,
                         headers={"x-goog-api-key": key, "Content-Type": "application/json"},
                     )
+                    if response.status_code == 429:
+                        until, daily = quota_backoff(response, self._clock())
+                        wait = (until - self._clock()).total_seconds()
+                        if daily or wait > MAX_INLINE_RETRY_S or attempt == RETRIES:
+                            self.blocked_until = until
+                            # today's limit: nothing helps before the reset; a short-term limit
+                            # clears soon, so reading again later may work
+                            self._blocked_reason = "quota" if daily else "unavailable"
+                            # Never include request headers (the key) in logs.
+                            log.warning(
+                                "Gemini quota exhausted (%s); rule reader until %s",
+                                "per day" if daily else "short term",
+                                until.isoformat(),
+                            )
+                            return self._fail(self._blocked_reason)
+                        await asyncio.sleep(max(wait, BACKOFF_S * (2**attempt)))
+                        continue
                     if response.status_code not in RETRY_STATUSES or attempt == RETRIES:
                         break
                     await asyncio.sleep(BACKOFF_S * (2**attempt))
             if response.status_code >= 400:
                 # Never include request headers (the key) in logs.
                 log.warning("Gemini returned HTTP %s; using the rule reader", response.status_code)
-                return None
+                return self._fail("unavailable")
             text = response.json()["candidates"][0]["content"]["parts"][0]["text"]
-            return normalise_signals(BriefSignals.model_validate(json.loads(text)))
+            signals = normalise_signals(BriefSignals.model_validate(json.loads(text)))
         except (
             httpx.HTTPError,
             KeyError,
@@ -139,4 +241,6 @@ class GeminiIntentModel:
             log.warning(
                 "Gemini brief reading failed (%s); using the rule reader", type(exc).__name__
             )
-            return None
+            return self._fail("unavailable")
+        self.last_fallback_reason = None
+        return signals

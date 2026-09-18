@@ -281,14 +281,43 @@ def build(ctx: Ctx) -> list[dict[str, Any]]:
             }
         )
     if ctx.state["open_spaces"]:
+        park = ctx.state.get("central_park_m2", 0.0)
+        anchor = (
+            f"anchored by a {_fmt(park / 10_000)} ha central park"
+            if park > 0
+            else "anchored by the main square"
+        )
         rules.append(
             {
                 "id": "R-OS-RATIO",
                 "group": "open_space",
-                "statement": f"{round(ctx.state['open_space_ratio'] * 100)}% of the site is public open space, anchored by the main square.",
+                "statement": f"{round(ctx.state['open_space_ratio'] * 100)}% of the site is public open space, {anchor}.",
                 "rationale": "Squares and pocket spaces give the district places to gather and rest.",
                 "provenance": _prov(i["open_space"].get("ratio")),
                 "applies_to": [s.id for s in ctx.state["open_spaces"]],
+            }
+        )
+    trees = ctx.state.get("trees") or []
+    if trees:
+        street = sum(1 for t in trees if t.kind == "street")
+        cover = round(ctx.state.get("tree_cover_ratio", 0.0) * 100)
+        rules.append(
+            {
+                "id": "R-OS-TREES",
+                "group": "open_space",
+                "statement": (
+                    f"{_count(street, 'street tree', 'street trees')} and "
+                    f"{_count(len(trees) - street, 'park tree', 'park trees')} shade about "
+                    f"{cover}% of the site."
+                ),
+                "rationale": "Trees along the footpaths and in the parks give shade and a greener street scene.",
+                "provenance": _prov(i["open_space"].get("tree_cover_target")),
+                # UPS has no tree layer yet: positions and crown radii travel with this guideline
+                "diagram_spec": {
+                    "layer": "trees",
+                    "columns": ["x", "y", "canopy_m"],
+                    "trees": [t.to_json() for t in trees],
+                },
             }
         )
     rules.append(

@@ -53,8 +53,39 @@ def metrics(ctx: Ctx) -> dict[str, Any]:
             "ground_coverage": r3(sum(b.footprint.area for b in buildings) / ctx.site_area),
             "walking_network_m": round(ctx.state["nmt_length_m"], 1),
             "character_match_method": "parameter-adherence-proxy",
+            # stage 7 planting (UPS has no tree layer yet; positions are in R-OS-TREES)
+            "tree_count": len(ctx.state.get("trees", [])),
+            "tree_cover_ratio": r3(ctx.state.get("tree_cover_ratio", 0.0)),
+            "central_park_m2": round(ctx.state.get("central_park_m2", 0.0), 1),
+            **_height_limit(ctx),
         },
     }
+
+
+def _height_limit(ctx: Ctx) -> dict[str, Any]:
+    """Why buildings stayed below the height the intent asked for (for "asked vs delivered").
+
+    ``height_limited_buildings`` counts buildings given fewer floors than the height field asked
+    for, because of design-dependent code rules (``height_limit_clause`` is the most frequent);
+    ``street_needed_m`` is the access street the pack asks for at the intent's maximum height and
+    ``widest_street_m`` the widest street inside the site. Empty when nothing held heights back.
+    """
+    clauses = (ctx.state.get("code_massing") or {}).get("height_clauses") or {}
+    if not clauses:
+        return {}
+    top = max(clauses.items(), key=lambda kv: (kv[1], kv[0]))[0]
+    out: dict[str, Any] = {
+        "height_limited_buildings": int(sum(clauses.values())),
+        "height_limit_clause": top,
+    }
+    code = codecheck.for_ctx(ctx)
+    hmax = float(pval(ctx.intent["massing"].get("height_max"), 0.0))
+    need = code.min_access_width(hmax) if code is not None and hmax > 0 else None
+    if need is not None and need.clause == top:
+        out["street_needed_m"] = r3(need.value)
+    if ctx.state["edges"]:
+        out["widest_street_m"] = r3(max(e.row_width for e in ctx.state["edges"]))
+    return out
 
 
 def _intersections(ctx: Ctx) -> int:

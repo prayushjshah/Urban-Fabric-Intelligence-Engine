@@ -51,6 +51,36 @@ describe('live API', () => {
     expect(result.missing_inputs).toEqual(['use', 'building_type']);
   });
 
+  it('says when the brief was read without the language model, and asks for the brief gap', async () => {
+    let fallback: string | null = 'quota';
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        if (url.endsWith('/dev/token')) return json({ access_token: 't' });
+        if (url.endsWith('/variants/v1/brief-gap')) {
+          return json({ intent_id: 'i1', variant_id: 'v1', headline: null, limited: 0, items: [] });
+        }
+        expect(url).toBe('http://gw/v1/intents');
+        const headers: Record<string, string> = fallback
+          ? { 'X-Pingala-Reading-Fallback': fallback }
+          : {};
+        return json({ id: 'i1' }, { status: 201, headers });
+      }),
+    );
+    const api = createLiveApi('http://gw/v1');
+    const read = await api.interpretIntent({ brief_id: 'b', site_id: 's' });
+    expect(read.reading_fallback).toBe('quota');
+    fallback = 'something-else'; // unknown values are ignored
+    expect((await api.interpretIntent({ brief_id: 'b', site_id: 's' })).reading_fallback).toBe(
+      undefined,
+    );
+    fallback = null;
+    expect('reading_fallback' in (await api.interpretIntent({ brief_id: 'b', site_id: 's' }))).toBe(
+      false,
+    );
+    expect((await api.briefGap('v1')).headline).toBeNull();
+  });
+
   it('explains how to start the preview server when it is not running', async () => {
     vi.stubGlobal(
       'fetch',

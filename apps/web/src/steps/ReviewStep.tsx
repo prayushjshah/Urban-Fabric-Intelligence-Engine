@@ -9,6 +9,8 @@ import { StepSurface } from './shared/StepSurface';
 import { parameterGroups } from './review/parameterGroups';
 import { PrecedentCards } from './review/PrecedentCards';
 import { precedentFactsQuery } from './review/precedentFacts';
+import { canReadAgain } from './review/reading';
+import { ReadingNotice } from './review/ReadingNotice';
 import { RulesDrawer } from './review/RulesDrawer';
 import { CODE_PACK_SHORT, uncheckedSummary } from '@/journey/siteRules';
 import { codeCheckQuery } from './describe/siteRulesQueries';
@@ -113,7 +115,9 @@ function AllParameters({ intent }: { intent: DesignIntent }) {
 /**
  * Step 2 — Review. Default (budget 6 + chrome): character summary, 3 headline controls, top-3
  * precedent cards, rules banner (clashes count + one "Rules that apply" control; only when there
- * are clashes or a code was applied), "Edit by typing", primary "Generate".
+ * are clashes or a code was applied), "Edit by typing", primary "Generate". When the brief was
+ * read without the language model, one quiet line under the summary says so; "Read again" is
+ * offered only when trying again can help (then it stands in for "Show all parameters").
  */
 export function ReviewStep({ projectId }: StepProps) {
   const journey = useJourney(projectId);
@@ -123,10 +127,15 @@ export function ReviewStep({ projectId }: StepProps) {
   const [status, setStatus] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
+  const [rereading, setRereading] = useState(false);
   const dataStatus = useDataStatus(projectId);
   const facts = useQuery(precedentFactsQuery(intent?.precedents ?? []));
 
   if (!intent) return null;
+  const fallback = journey?.context.readingFallback ?? null;
+  // "Read again" takes the place of "Show all parameters" while it is offered, so the screen stays
+  // within its 9-control maximum (ui-disclosure.md); the parameters return with the fuller reading.
+  const retryOffered = canReadAgain(fallback);
 
   const applyEdit = async (
     edit: Parameters<typeof api.editIntent>[1],
@@ -179,6 +188,34 @@ export function ReviewStep({ projectId }: StepProps) {
     setStatus(`${removed?.name ?? 'Place'} removed from the blend.`);
   };
 
+  const readAgain = async () => {
+    const briefId = journey?.context.briefId;
+    const siteId = journey?.context.site?.id;
+    if (!briefId || !siteId || rereading) return;
+    setRereading(true);
+    setError(null);
+    try {
+      const { reading_fallback, ...fresh } = await api.interpretIntent({
+        brief_id: briefId,
+        site_id: siteId,
+      });
+      sendJourney(projectId, {
+        type: 'INTENT_REREAD',
+        intent: fresh,
+        readingFallback: reading_fallback ?? null,
+      });
+      setStatus(
+        reading_fallback
+          ? 'Still read with basic understanding. Try again in a little while.'
+          : 'Read again with full understanding.',
+      );
+    } catch (e) {
+      setError(errorText(e, "We couldn't read the brief again just now. Try again in a moment."));
+    } finally {
+      setRereading(false);
+    }
+  };
+
   const generate = async () => {
     setConfirming(true);
     setError(null);
@@ -203,6 +240,13 @@ export function ReviewStep({ projectId }: StepProps) {
           <p className="summary-sentence">{intent.summary}</p>
           {intent.assumptions.length ? (
             <p className="assumptions">Assuming: {intent.assumptions.join(' ')}</p>
+          ) : null}
+          {fallback ? (
+            <ReadingNotice
+              fallback={fallback}
+              busy={rereading}
+              onReadAgain={() => void readAgain()}
+            />
           ) : null}
         </>
       }
@@ -262,7 +306,7 @@ export function ReviewStep({ projectId }: StepProps) {
           </p>
         </form>
 
-        <AllParameters intent={intent} />
+        {retryOffered ? null : <AllParameters intent={intent} />}
       </div>
     </StepSurface>
   );

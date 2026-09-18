@@ -193,10 +193,10 @@ async def test_model_output_is_used_when_valid(monkeypatch: pytest.MonkeyPatch) 
 
     _patch_transport(monkeypatch, handler)
     model = LocalIntentModel(LocalModelConfig("http://127.0.0.1:8080/v1"))
-    got, model_id, _ = await read_brief("a dense bazaar", model)
+    got, model_id, _, reason = await read_brief("a dense bazaar", model)
     view = SignalView(got)
     assert view.style_keywords == ["bazaar"] and view.density == "high" and view.storeys_max == 5
-    assert model_id == "local:gemma-4-12b-it-pingala+rules:brief-reader-v1"
+    assert model_id == "local:gemma-4-12b-it-pingala+rules:brief-reader-v1" and reason is None
 
 
 @pytest.mark.asyncio
@@ -208,5 +208,6 @@ async def test_falls_back_to_rules_when_model_fails(monkeypatch: pytest.MonkeyPa
         ),
     )
     model = LocalIntentModel(LocalModelConfig("http://127.0.0.1:8080/v1"))
-    got, model_id, filled = await read_brief(PRD_BRIEF, model)
+    got, model_id, filled, reason = await read_brief(PRD_BRIEF, model)
     assert model_id.startswith("rules:") and got.through_traffic and filled == []
+    assert reason == "unavailable"
