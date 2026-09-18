@@ -41,7 +41,7 @@ from pydantic import BaseModel, Field, field_validator
 from shapely.geometry import box
 from sqlalchemy import select
 
-from pingala_datahub import audit, library, notices, review, tiles
+from pingala_datahub import audit, library, notices, precedents, review, tiles
 from pingala_datahub.actor import Actor, actor_from_request, require_capability, require_service
 from pingala_datahub.cells import Cell, cells_for_bbox, cells_for_geometry, context_band
 from pingala_datahub.collect import Collector
@@ -325,10 +325,17 @@ def create_app(
         limiter=RateLimiter.from_settings(settings, register),
     )
     queue = CollectionQueue(db, collector, LocalJobRunner())
+    refresh_precedents = precedents.merge_hook(settings)
+
+    def on_merge(s: Any, area: Area, version: Any, merged: list[dict[str, Any]]) -> None:
+        notices.on_merge(s, area, version, merged)
+        refresh_precedents(s, area, version, merged)  # FR-045: validated areas become precedents
+
     hooks = review.ReviewHooks(
         storage_root=Path(settings.data_root),
-        on_merge=notices.on_merge,
+        on_merge=on_merge,
         on_returned=notices.on_returned,
+        on_rollback=precedents.rollback_hook(settings),
     )
     try:
         quotas = load_priority_file().regions
@@ -592,6 +599,8 @@ def install_review_routes(app: FastAPI) -> None:
                 actor_id=actor.id, org_id=actor.org_id, reason=body.reason,
             )
             result["notices"] = len(notices.on_rollback(s, result))
+            if state.hooks.on_rollback is not None:
+                state.hooks.on_rollback(s, result)  # precedent sample reverts or is removed
             return result
 
     @app.get("/library/cells/{cell_key}/versions")

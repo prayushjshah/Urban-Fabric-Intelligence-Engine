@@ -138,6 +138,9 @@ class Settings(BaseSettings):
     #: Organisation that owns background queue areas added from the command line / priority file
     #: (its validators review them). Use the gateway organisation id of your validation team.
     datahub_background_org: str = "pingala-internal"
+    #: After a merge or rollback, rebuild the precedent samples of the affected background areas
+    #: in ``library_dir`` (validated data only; ``pingala library build`` does the same on demand).
+    datahub_precedent_refresh: bool = True
     #: Mapillary developer token (heavy stage; derived measurements only). Empty = stage skipped.
     mapillary_token: SecretStr | None = None
     #: Overture Maps release read by the buildings stage (pinned; see docs/data-sources.md).

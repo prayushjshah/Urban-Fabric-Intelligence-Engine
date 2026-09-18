@@ -46,6 +46,7 @@ def settings(tmp_path: Path) -> Settings:
         _env_file=None,  # type: ignore[call-arg]
         pingala_env="test",
         data_root=tmp_path / "data",
+        library_dir=tmp_path / "library",  # precedent refresh after merge writes here
         datahub_database_url=f"sqlite:///{(tmp_path / 'datahub.db').as_posix()}",
         dev_auth_secret="test-secret-0123456789-0123456789",
     )
