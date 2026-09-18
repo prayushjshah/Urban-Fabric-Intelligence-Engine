@@ -174,6 +174,164 @@ areas:
     priority: 120
     region: europe
     tags: [switzerland, zurich, reference]
+  # Reference cities, second tranche (2026-09-18): more neighbourhoods, favouring cities with
+  # official open data (NYC, NL, Berlin, Paris, Singapore). Priority 110 = after the first tranche.
+  - name: "New York - SoHo cast-iron district"
+    center: [-74.001, 40.723]
+    half_size_deg: 0.0025
+    priority: 110
+    region: north_america
+    tags: [usa, nyc, reference]
+  - name: "New York - Harlem (Strivers' Row)"
+    center: [-73.944, 40.817]
+    half_size_deg: 0.0025
+    priority: 110
+    region: north_america
+    tags: [usa, nyc, reference]
+  - name: "New York - Williamsburg"
+    center: [-73.957, 40.714]
+    half_size_deg: 0.0025
+    priority: 110
+    region: north_america
+    tags: [usa, nyc, reference]
+  - name: "New York - Lower East Side tenements"
+    center: [-73.988, 40.718]
+    half_size_deg: 0.0025
+    priority: 110
+    region: north_america
+    tags: [usa, nyc, reference]
+  - name: "New York - Hudson Yards / Chelsea"
+    center: [-74.001, 40.75]
+    half_size_deg: 0.0025
+    priority: 110
+    region: north_america
+    tags: [usa, nyc, towers, reference]
+  - name: "Amsterdam - Oud-West"
+    center: [4.87, 52.366]
+    half_size_deg: 0.0025
+    priority: 110
+    region: europe
+    tags: [netherlands, amsterdam, reference]
+  - name: "Amsterdam - Oostelijk Havengebied"
+    center: [4.935, 52.375]
+    half_size_deg: 0.0025
+    priority: 110
+    region: europe
+    tags: [netherlands, amsterdam, contemporary, reference]
+  - name: "Amsterdam - IJburg"
+    center: [5.0, 52.355]
+    half_size_deg: 0.0025
+    priority: 110
+    region: europe
+    tags: [netherlands, amsterdam, contemporary, reference]
+  - name: "Rotterdam - Kop van Zuid"
+    center: [4.49, 51.905]
+    half_size_deg: 0.0025
+    priority: 110
+    region: europe
+    tags: [netherlands, rotterdam, towers, reference]
+  - name: "Berlin - Mitte (Spandauer Vorstadt)"
+    center: [13.401, 52.526]
+    half_size_deg: 0.0025
+    priority: 110
+    region: europe
+    tags: [germany, berlin, reference]
+  - name: "Berlin - Friedrichshain (Karl-Marx-Allee)"
+    center: [13.435, 52.517]
+    half_size_deg: 0.0025
+    priority: 110
+    region: europe
+    tags: [germany, berlin, reference]
+  - name: "Berlin - Charlottenburg"
+    center: [13.305, 52.505]
+    half_size_deg: 0.0025
+    priority: 110
+    region: europe
+    tags: [germany, berlin, perimeter-block, reference]
+  - name: "Paris - Montmartre"
+    center: [2.34, 48.886]
+    half_size_deg: 0.0025
+    priority: 110
+    region: europe
+    tags: [france, paris, reference]
+  - name: "Paris - Batignolles (Clichy-Batignolles)"
+    center: [2.317, 48.89]
+    half_size_deg: 0.0025
+    priority: 110
+    region: europe
+    tags: [france, paris, contemporary, reference]
+  - name: "Paris - Canal Saint-Martin"
+    center: [2.365, 48.871]
+    half_size_deg: 0.0025
+    priority: 110
+    region: europe
+    tags: [france, paris, reference]
+  - name: "Singapore - Kampong Glam"
+    center: [103.859, 1.302]
+    half_size_deg: 0.0025
+    priority: 110
+    region: southeast_asia
+    tags: [singapore, shophouse, reference]
+  - name: "Singapore - Punggol"
+    center: [103.905, 1.403]
+    half_size_deg: 0.0025
+    priority: 110
+    region: southeast_asia
+    tags: [singapore, hdb, reference]
+  - name: "Singapore - Toa Payoh"
+    center: [103.849, 1.334]
+    half_size_deg: 0.0025
+    priority: 110
+    region: southeast_asia
+    tags: [singapore, hdb, reference]
+  - name: "Copenhagen - Vesterbro"
+    center: [12.552, 55.67]
+    half_size_deg: 0.0025
+    priority: 110
+    region: europe
+    tags: [denmark, copenhagen, reference]
+  - name: "Copenhagen - Ørestad"
+    center: [12.576, 55.63]
+    half_size_deg: 0.0025
+    priority: 110
+    region: europe
+    tags: [denmark, copenhagen, contemporary, reference]
+  - name: "London - King's Cross"
+    center: [-0.124, 51.535]
+    half_size_deg: 0.0025
+    priority: 110
+    region: europe
+    tags: [uk, london, contemporary, reference]
+  - name: "London - Barbican"
+    center: [-0.094, 51.52]
+    half_size_deg: 0.0025
+    priority: 110
+    region: europe
+    tags: [uk, london, reference]
+  - name: "Stockholm - Hammarby Sjöstad"
+    center: [18.1, 59.304]
+    half_size_deg: 0.0025
+    priority: 110
+    region: europe
+    tags: [sweden, stockholm, contemporary, reference]
+  - name: "Helsinki - Jätkäsaari"
+    center: [24.918, 60.158]
+    half_size_deg: 0.0025
+    priority: 110
+    region: europe
+    tags: [finland, helsinki, contemporary, reference]
+  - name: "Barcelona - Poblenou (22@)"
+    center: [2.198, 41.403]
+    half_size_deg: 0.0025
+    priority: 110
+    region: europe
+    tags: [spain, barcelona, superblock, reference]
+  - name: "Zurich - Zürich-West"
+    center: [8.517, 47.389]
+    half_size_deg: 0.0025
+    priority: 110
+    region: europe
+    tags: [switzerland, zurich, contemporary, reference]
   - name: "Mumbai - Fort (A ward)"
     center: [72.835, 18.932]
     half_size_deg: 0.0025
