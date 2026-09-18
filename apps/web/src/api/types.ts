@@ -78,6 +78,64 @@ export interface BriefCreate {
   confidentiality?: Confidentiality;
 }
 
+// ---- Precedent library (Explore cities, US5) ----
+
+/** `validated`: checked by a professional validator. `provisional`: not yet checked. */
+export type PrecedentDataStatus = 'validated' | 'provisional';
+
+/** A library sample on the map (`GET /precedents`, public API `PrecedentPlace`). */
+export interface PrecedentPlace {
+  sample_id: string;
+  key: string;
+  /** As in search results: provisional samples end in "(provisional data)". */
+  name: string;
+  /** The name without the status label (the card shows the status itself). */
+  display_name: string;
+  city: string;
+  country: string;
+  region: string;
+  climate_zone?: string;
+  style_tags: string[];
+  era_tags?: string[];
+  data_status: PrecedentDataStatus;
+  /** False for curated descriptions whose measurements are not taken yet. */
+  measured: boolean;
+  /** [lon, lat] WGS84, or null when the place has no location. */
+  center: [number, number] | null;
+  bbox_wgs84?: [number, number, number, number] | null;
+}
+
+export interface PrecedentPlaces {
+  /** Changes whenever the library is rebuilt. */
+  version: string;
+  samples: PrecedentPlace[];
+}
+
+/** Streets and building footprints for a thumbnail: whole metres from `origin`. */
+export interface PlanPreview {
+  format: string;
+  crs?: string;
+  origin: [number, number];
+  size_m: [number, number];
+  streets: [number, number][][];
+  buildings: [number, number][][];
+  /** True when the smallest buildings were left out to keep the preview small. */
+  truncated: boolean;
+}
+
+/** One library sample (`GET /precedents/{id}`). */
+export interface PrecedentDetail {
+  match: PrecedentMatch;
+  place: PrecedentPlace;
+  preview: PlanPreview | null;
+}
+
+export interface PrecedentSearchOptions {
+  filters?: { region?: string; climate?: string; style?: string; era?: string };
+  /** `['metrics']` adds each match's full metric set. */
+  include?: 'metrics'[];
+}
+
 export type JobKind = 'generation' | 'regeneration' | 'export' | 'fingerprint';
 export type JobStatus = 'queued' | 'running' | 'succeeded' | 'failed' | 'cancelled';
 

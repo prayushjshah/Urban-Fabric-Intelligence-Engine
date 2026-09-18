@@ -2,6 +2,7 @@ import { currentUser } from '@/app/identity';
 import type { PingalaApi } from './client';
 import { MOCK_CODE_PACKS, mockCodeCheck, mockSuggestions } from './codeFixtures';
 import { fixtures } from './fixtures';
+import { mockLibrary } from './mockLibrary';
 import {
   isOutsideFixtureArea,
   mockDataStatus,
@@ -23,7 +24,6 @@ import {
   type ExportFormat,
   type Job,
   type Polygon,
-  type PrecedentMatch,
   type Problem,
   type Project,
   type ProjectEvent,
@@ -1058,38 +1058,25 @@ export function createMockApi(): MockApi {
       };
     },
 
-    async searchPrecedents(query, k = 20) {
+    async searchPrecedents(query, k = 20, options = {}) {
       await latency();
-      const q = query.toLowerCase();
-      return fixtures
-        .fingerprints()
-        .map((fp, i): PrecedentMatch => {
-          const similarity = Math.max(
-            0.3,
-            (fp.name.toLowerCase().includes(q) ? 0.9 : 0.7) - i * 0.07,
-          );
-          const versions = Object.fromEntries(
-            Object.values(fp.groups ?? {})
-              .flat()
-              .map((m) => [m.analysis_id, m.analysis_version]),
-          );
-          const metrics = fp.headline_metrics.slice(0, 4) as PrecedentMatch['headline']['metrics'];
-          return {
-            sample_id: fp.subject_id,
-            name: fp.name,
-            similarity,
-            components: { text: similarity },
-            // The mock library mirrors the real one: form measured, feel still a placeholder.
-            vector_origins: { form: 'analysed', feel: 'synthetic-seed' },
-            headline: {
-              metrics,
-              analysis_versions: Object.fromEntries(
-                metrics.map((m) => [m.analysis_id, versions[m.analysis_id] ?? '0.1.0']),
-              ),
-            },
-          };
-        })
-        .slice(0, k);
+      return mockLibrary.search(query, k, options);
+    },
+
+    async listPrecedents() {
+      await latency();
+      return { version: 'mock', samples: mockLibrary.places() };
+    },
+
+    async getPrecedent(sampleId) {
+      await latency();
+      const detail = mockLibrary.detail(sampleId);
+      if (!detail)
+        throw new ApiError(
+          problem('NOT_FOUND', "We couldn't find that place in the library. Pick another one."),
+          404,
+        );
+      return detail;
     },
 
     async getCapabilities() {

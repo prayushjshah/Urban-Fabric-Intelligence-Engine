@@ -501,6 +501,17 @@
   gap: var(--space-5);
 }
 
+/* References picked in Explore cities: a quiet, read-only line under the site. */
+.describe-references {
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+/* Projects home: the quiet one-click way into Explore cities. */
+.home-explore {
+  font-size: var(--text-sm);
+}
+
 .field-group {
   border: 0;
   padding: 0;

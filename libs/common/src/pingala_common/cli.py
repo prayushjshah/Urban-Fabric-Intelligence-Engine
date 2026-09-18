@@ -131,7 +131,9 @@ PREVIEW_DEFAULTS: dict[str, str] = {
     "PINGALA_ENV": "dev",
     "DEV_AUTH": "true",
     "DATABASE_URL": "sqlite+aiosqlite:///data/cache/preview.db",
-    "PINGALA_MOCKS": "ingest,fabric,perception,knowledge",
+    # Knowledge is real: the precedent library in LIBRARY_DIR (reloaded when it is rebuilt).
+    "PINGALA_MOCKS": "ingest,fabric,perception",
+    "KNOWLEDGE_URL": "inprocess",
     "INTENT_URL": "inprocess",
     "SITE_URL": "inprocess",
     "GENERATOR_URL": "inprocess",

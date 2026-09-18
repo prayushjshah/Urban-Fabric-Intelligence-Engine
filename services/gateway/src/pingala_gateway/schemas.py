@@ -128,6 +128,8 @@ class PrecedentSearch(BaseModel):
     query: str | None = Field(default=None, max_length=2_000)
     filters: SearchFilters = Field(default_factory=SearchFilters)
     k: int = Field(default=20, ge=1, le=100)
+    #: ``["metrics"]`` adds each match's full metric set (UPS 1.3.0, RFC-0004).
+    include: list[Literal["metrics"]] = Field(default_factory=list, max_length=1)
 
 
 class FingerprintCreate(BaseModel):

@@ -16,7 +16,7 @@ the control budget. CI enforces budgets (focusable-control count per route in de
 
 - Default: product mark (home), project name, journey stepper (5 steps, read-only progress),
   avatar menu. **Budget: 3 controls.**
-- One click (avatar menu): projects, organisation, units (metric/imperial), theme, help, sign out.
+- One click (avatar menu): projects, Explore cities, organisation, units (metric/imperial), theme, help, sign out.
 - No persistent left toolbars, no docked multi-panel layouts.
 
 ## Journey
@@ -81,10 +81,21 @@ The app is a single guided journey. Only the current step's surface exists.
 
 ## Secondary areas (not part of the journey)
 
-### Precedent explorer (reached from avatar menu → "Explore cities", or from a precedent card)
-- Default (budget 5): search box, 3 filter chips (Region, Climate, Style), results grid, "Use in a brief" on hover/focus.
-- One click: full fingerprint with 4–6 headline metrics; grouped metric sections collapsed.
-- Advanced: compare fabrics, raw metric table, dataset licences.
+### Precedent explorer (reached from avatar menu → "Explore cities", the projects home, or from a precedent card)
+- Route `/explore` (`?project=<id>` when opened from inside a project).
+- Default (budget 5): a world map with one quiet dot per library place — filled = validated data,
+  hollow = provisional — (the canvas is not a tab stop); "Find fabric like…" search box; 2 filters
+  (Region, Form type); "Show as list" (the keyboard path to every place). No primary action until a
+  place is picked. Measured: 4 surface + 2 chrome controls.
+- One click (pick a dot or a list row): side card with name, city, up to 4 headline facts, a small
+  plan preview (streets and buildings), the data-status note ("Provisional data — not yet checked
+  by a validator") and the one primary action "Use in a brief" (adds the place to the current
+  project's brief references, or starts a new project with it).
+- One more click: "All measurements" inside the card.
+- Advanced: compare fabrics, raw metric table.
+- Owner decision (2026-09): no data-source or licence badges in the UI — only the validated /
+  provisional status. Sources and licences stay recorded with every dataset (Principle
+  "Responsible data").
 
 ### Analyse an existing area
 - Entry: in Step 1, "Or analyse an existing area" quiet link → same site input → fingerprint view →
@@ -92,6 +103,8 @@ The app is a single guided journey. Only the current step's surface exists.
 
 ### Projects home
 - Default: project cards (last opened first) + primary "New project". Budget 2 + chrome.
+  A quiet "Explore cities" link sits beside the primary; it uses the chrome slot the home leaves
+  free (the home has no stepper), so the total stays within budget 2 + chrome (5).
 
 ## Content & behaviour rules
 

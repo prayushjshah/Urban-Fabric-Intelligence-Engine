@@ -42,8 +42,15 @@ Analysis plugin interface: `id`, `version`, `category`, `inputs`, `output_kind`,
 | `POST /search` | HTTP | `{text?, feel?, form?, filters{region, climate, style, era}, k}` | `PrecedentMatch[] {sample_id, similarity, headline_metrics}` (p95 < 150 ms) |
 | `POST /blend` | HTTP | `{matches[{sample_id, weight}]}` | blended target `{form, feel}` |
 | `POST /map/feel-to-form` | HTTP | `{feel_targets}` | predicted form parameter distributions |
-| `GET /samples/{id}/fingerprint` | HTTP | — | `FabricFingerprint` |
+| `GET /samples/{id}/fingerprint` | HTTP | — | `FabricFingerprint` (404 for unmeasured seed descriptions) |
+| `GET /samples` | HTTP | — | `{version, samples: PrecedentPlace[]}` — every sample's place, `data_status` (`validated` \| `provisional`) and `measured` (Explore cities map) |
+| `GET /samples/{id}` | HTTP | — | `{match: PrecedentMatch (with metrics), place: PrecedentPlace, preview: PlanPreview \| null}` (preview ≤ 300 KB) |
 | Consumer of `sample.analysed`, `sample.perceived` | queue | — | indexes vectors |
+
+The real service (`pingala_knowledge.app`) serves the seed library merged with the analysed library
+in `LIBRARY_DIR` and reloads it when `index.json` changes. `data_status` travels beside the UPS match
+(UPS 1.3.0 `PrecedentMatch` is closed); moving it onto the match needs an RFC. Until then a
+provisional sample's match name ends in "(provisional data)".
 
 ## M5 Intent (`services/intent`)
 

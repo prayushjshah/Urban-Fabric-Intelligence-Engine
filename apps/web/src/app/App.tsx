@@ -6,6 +6,7 @@ import { NotFound } from './NotFound';
 import { ProjectsHome } from './ProjectsHome';
 import { journeyStore } from '@/journey/store';
 import { furthestStep } from '@/journey/machine';
+import { ExplorePage } from '@/explore/ExplorePage';
 import { AreaReview } from '@/validate/AreaReview';
 import { QueuePage } from '@/validate/QueuePage';
 import { ValidateGate } from '@/validate/ValidateGate';
@@ -27,6 +28,8 @@ const router = createBrowserRouter([
     element: <AppShell />,
     children: [
       { index: true, element: <ProjectsHome /> },
+      // Precedent explorer (US5): a secondary area, never part of the journey.
+      { path: 'explore', element: <ExplorePage /> },
       { path: 'project/:projectId', element: <ProjectIndex /> },
       { path: 'project/:projectId/:step', element: <JourneyPage /> },
       // Validation window (feature 002): role-gated; others see the not-found page.

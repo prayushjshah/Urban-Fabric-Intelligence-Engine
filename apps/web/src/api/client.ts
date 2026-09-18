@@ -21,7 +21,10 @@ import type {
   Job,
   LocalDataRefresh,
   Polygon,
+  PrecedentDetail,
   PrecedentMatch,
+  PrecedentPlaces,
+  PrecedentSearchOptions,
   Project,
   ProjectCreate,
   ProjectEvent,
@@ -84,7 +87,15 @@ export interface PingalaApi {
   downloadExportFile(exportId: string, format: string): Promise<Blob>;
   createShareLink(projectId: string): Promise<ShareLink>;
 
-  searchPrecedents(query: string, k?: number): Promise<PrecedentMatch[]>;
+  searchPrecedents(
+    query: string,
+    k?: number,
+    options?: PrecedentSearchOptions,
+  ): Promise<PrecedentMatch[]>;
+  /** Every library sample with where it is (Explore cities map). */
+  listPrecedents(): Promise<PrecedentPlaces>;
+  /** One library sample: its match (headline + metrics), place and plan preview. */
+  getPrecedent(sampleId: string): Promise<PrecedentDetail>;
 
   // ---- Feature 002: local data (designers) ----
 

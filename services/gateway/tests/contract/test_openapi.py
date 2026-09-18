@@ -190,7 +190,14 @@ async def test_every_operation_matches_spec(gateway: GatewayHarness) -> None:
         ],
         ("get", "/exports/{exportId}"): [lambda: http.get(f"/v1/exports/{world['export']['id']}")],
         ("post", "/precedents/search"): [
-            lambda: http.post("/v1/precedents/search", json={"query": "grid", "k": 2})
+            lambda: http.post("/v1/precedents/search", json={"query": "grid", "k": 2}),
+            lambda: http.post(
+                "/v1/precedents/search", json={"query": "grid", "k": 1, "include": ["metrics"]}
+            ),
+        ],
+        ("get", "/precedents"): [lambda: http.get("/v1/precedents")],
+        ("get", "/precedents/{sampleId}"): [
+            lambda: http.get(f"/v1/precedents/{world['intent']['precedents'][0]['sample_id']}")
         ],
         ("get", "/precedents/{sampleId}/fingerprint"): [
             lambda: http.get(

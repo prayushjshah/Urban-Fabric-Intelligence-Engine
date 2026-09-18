@@ -42,7 +42,10 @@ function ProjectCard({ project }: { project: Project }) {
   );
 }
 
-/** Projects home (budget 2 + chrome): project cards + primary "New project". */
+/**
+ * Projects home (budget 2 + chrome): project cards + primary "New project", plus a quiet
+ * "Explore cities" link that uses a chrome slot the home leaves free (ui-disclosure.md).
+ */
 export function ProjectsHome() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -106,7 +109,13 @@ export function ProjectsHome() {
         <p className="colophon">
           Pingala <span className="colophon__by">by</span> <CompanyMark height={15} />
         </p>
-        {projects.data && projects.data.length > 0 ? newProject : null}
+        <div className="surface__secondary">
+          {/* One quiet click into the precedent explorer (US5); never a second primary. */}
+          <Link to="/explore" className="ds-button ds-button--quiet ds-button--md home-explore">
+            Explore cities
+          </Link>
+          {projects.data && projects.data.length > 0 ? newProject : null}
+        </div>
       </footer>
     </main>
   );
