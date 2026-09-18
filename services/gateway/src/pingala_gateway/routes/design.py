@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
+import logging
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Query, Request
@@ -16,7 +18,14 @@ from pingala_gateway.auth.context import Actor
 from pingala_gateway.auth.rbac import register_resource, require_resource, require_role
 from pingala_gateway.db.models import Brief, ProjectResource, Version
 from pingala_gateway.db.session import set_tenant_context
-from pingala_gateway.exports import FILE_NAMES, build_bundle, check_exportable, pending_bundle
+from pingala_gateway.exports import (
+    FILE_NAMES,
+    build_bundle,
+    check_exportable,
+    export_key,
+    load_bundle,
+    pending_bundle,
+)
 from pingala_gateway.jobs import fetch_job, register_results
 from pingala_gateway.schemas import (
     ConstraintsRequest,
@@ -29,6 +38,7 @@ from pingala_gateway.schemas import (
 from pingala_gateway.state import ActorDep, GatewayState, SessionDep, StateDep
 
 router = APIRouter(tags=["design"])
+log = logging.getLogger(__name__)
 
 MAX_UPLOAD_BYTES = 50 * 1024 * 1024
 MISSING_INPUTS_HEADER = "X-Pingala-Missing-Inputs"
@@ -418,8 +428,11 @@ async def create_export(
     async def work(progress: Progress) -> None:
         state.exports[export_id]["status"] = "building"
         progress.stage(1, "Writing export files")
+        site, code_check = await _export_context(state, variant)
         try:
-            bundle, keys = build_bundle(state.storage, export_id, variant, formats)
+            bundle, keys = await asyncio.to_thread(
+                build_bundle, state.storage, export_id, variant, formats, site, code_check
+            )
         except Exception:
             state.exports[export_id]["status"] = "failed"
             raise
@@ -443,17 +456,38 @@ async def create_export(
     return job.to_api()
 
 
+async def _export_context(
+    state: GatewayState, variant: dict[str, Any]
+) -> tuple[dict[str, Any] | None, dict[str, Any] | None]:
+    """The variant's site (boundary, context, limits) and code check for the export files.
+
+    Either may be missing (module down, mock without the endpoint); the files then say so instead
+    of failing the export (the book lists code limits as not checked)."""
+    site_id = variant["site_context_id"]
+    site: dict[str, Any] | None = None
+    code_check: dict[str, Any] | None = None
+    try:
+        site = await state.modules["site"].get(f"/sites/{site_id}")
+    except PingalaError as exc:
+        log.warning("export without site context for %s: %s", site_id, exc.code)
+    if site is not None:
+        try:
+            code_check = await state.modules["site"].get(f"/sites/{site_id}/code-check")
+        except PingalaError as exc:
+            log.warning("export without code check for %s: %s", site_id, exc.code)
+    return site, code_check
+
+
 @router.get("/exports/{export_id}")
 async def get_export(
     export_id: str, actor: ActorDep, session: SessionDep, state: StateDep
 ) -> dict[str, Any]:
     await require_resource(session, actor, export_id, ["export"], "viewer")
-    bundle = state.exports.get(export_id)
+    bundle = state.exports.get(export_id) or load_bundle(state.storage, export_id)
     if bundle is None:
         raise PingalaError(
             "NOT_FOUND",
-            "This export is no longer available (exports are kept only until the server restarts "
-            "in this version). Create the export again.",
+            "This export is no longer available. Create the export again.",
         )
     return bundle
 
@@ -463,10 +497,15 @@ async def download_export_file(
     export_id: str, export_format: str, actor: ActorDep, session: SessionDep, state: StateDep
 ) -> Response:
     await require_resource(session, actor, export_id, ["export"], "viewer")
-    key = state.export_keys.get((export_id, export_format))
-    if key is None or export_format not in FILE_NAMES:
+    if export_format not in FILE_NAMES:
         raise not_found("export file")
     name, content_type = FILE_NAMES[export_format]
+    key = state.export_keys.get((export_id, export_format))
+    if key is None:
+        stored = load_bundle(state.storage, export_id)
+        if stored is None or export_format not in stored.get("formats", []):
+            raise not_found("export file")
+        key = export_key(export_id, name)
     return Response(
         state.storage.get_bytes(key),
         media_type=content_type,

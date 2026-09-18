@@ -125,7 +125,7 @@ story label for team routing: {A} Data M1 · {B} Morphology M2 · {C} Perception
 - [X] T057 [P] [US1] {G} Kernel determinism property tests (same seed ⇒ same content_hash) in `libs/kernel/tests/test_determinism.py`
 - [X] T058 [P] [US1] {G} Stage invariants (valid geometry inside boundary, locks honoured) in `libs/kernel/tests/test_invariants.py`
 - [X] T059 [P] [US1] {H} First-time journey E2E (no panel opened, <2 min to first variant) in `apps/web/tests/e2e/first-time-journey.spec.ts` _(journey.spec.ts on mocks + e2e-live/journey-live.spec.ts on real engines)_
-- [ ] T060 [P] [US1] {H} Export validity tests (3DM/IFC/DXF/glTF/OBJ/GeoJSON parse + layer names) in `services/gateway/tests/integration/test_exports.py` _(PARTIAL: GeoJSON export validated; 3DM/IFC/DXF/glTF/OBJ are placeholders)_
+- [X] T060 [P] [US1] {H} Export validity tests (3DM/IFC/DXF/glTF/OBJ/GeoJSON parse + layer names) in `services/gateway/tests/integration/test_exports.py` _(every format re-opened with an independent reader: rhino3dm, ezdxf + audit, pygltflib + trimesh, trimesh OBJ, ifcopenshell open + EXPRESS validate (child process), openpyxl, pypdf; layer names, per-layer ids, building attributes, georeference, violation label, provisional notice, repeat-export determinism, restart survival)_
 
 ### Site processor (M6)
 
@@ -167,10 +167,10 @@ story label for team routing: {A} Data M1 · {B} Morphology M2 · {C} Perception
 
 ### Outputs (M8 backend)
 
-- [ ] T087 [P] [US1] {H} Exporters 3DM, IFC4, DXF, glTF, OBJ, GeoJSON with named layers + attributions in `services/gateway/src/exports/` _(PARTIAL: only GeoJSON is real)_
-- [ ] T088 [P] [US1] {H} Guideline book (HTML templates + SVG rule diagrams → PDF, <30 s) in `services/gateway/src/book/` _(NOT STARTED: PDF guideline book placeholder)_
-- [ ] T089 [P] [US1] {H} Parameter/area sheet XLSX in `services/gateway/src/exports/xlsx.py` _(NOT STARTED: XLSX placeholder)_
-- [ ] T090 [US1] {H} `ExportWorkflow` + `/variants/{id}/exports`, `/exports/{id}` in `services/gateway/src/api/exports.py` _(PARTIAL: export route + bundle; files kept in memory)_
+- [X] T087 [P] [US1] {H} Exporters 3DM, IFC4, DXF, glTF, OBJ, GeoJSON with named layers + attributions in `services/gateway/src/exports/` _(`pingala_gateway/exports/`: shared layers Site/Blocks/Plots/Buildings/Streets/Open space/Context; local origin + CRS in every file; glTF is GLB, OBJ ships as model_obj.zip with MTL, IFC4 via an own STEP serializer (IfcOpenShell validates it in tests); 3DM content-stable, all others byte-stable; buildings are full-height prisms, stepbacks as attributes)_
+- [X] T088 [P] [US1] {H} Guideline book (HTML templates + SVG rule diagrams → PDF, <30 s) in `services/gateway/src/book/` _(`pingala_gateway/book/`: own dependency-free PDF writer + vector site plan instead of WeasyPrint (needs GTK, not installable on Windows); summary, code checks incl. unchecked limits and violations, guidelines, per-plot areas, provenance; well under 1 s)_
+- [X] T089 [P] [US1] {H} Parameter/area sheet XLSX in `services/gateway/src/exports/xlsx.py` _(`pingala_gateway/exports/xlsx.py`: Summary, Areas by use, Plots, Buildings, Streets, Open space, Constraints, About)_
+- [X] T090 [US1] {H} `ExportWorkflow` + `/variants/{id}/exports`, `/exports/{id}` in `services/gateway/src/api/exports.py` _(routes in `pingala_gateway/routes/design.py`, in-process job; export fetches the site + code check, writes files and `bundle.json` to object storage so bundles and downloads survive a restart; Temporal workflow pending infra)_
 - [X] T091 [US1] {H} SSE project event stream in `services/gateway/src/api/events.py` _(SSE route exists; web polls jobs because EventSource can't send auth headers)_
 
 ### Web app — US1 surfaces (per ui-disclosure.md)

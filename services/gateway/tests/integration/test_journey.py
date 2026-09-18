@@ -40,7 +40,8 @@ async def test_happy_path(gateway: GatewayHarness) -> None:
     bundle = world["export"]
     assert bundle["status"] == "ready" and bundle["compliant"]
     check_export_compliance(variant, bundle)
-    assert any("Placeholder" in s for s in bundle["simplifications"]), "placeholders are declared"
+    assert bundle["simplifications"], "simplifications are declared"
+    assert not any("Placeholder" in s for s in bundle["simplifications"]), "every writer is real"
 
     file = await client.request("GET", f"/v1/exports/{bundle['id']}/files/geojson")
     assert file.status_code == 200
