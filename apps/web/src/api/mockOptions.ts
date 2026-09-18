@@ -1,0 +1,244 @@
+import type { DesignIntent, DesignVariant, SiteContext } from '@pingala/schema';
+import type { OptionSummary, OptionsListing } from './types';
+
+/**
+ * Mock design options (US4) for the in-browser API. The real generator runs a seeded NSGA-II on
+ * the own kernel (services/generator/src/pingala_generator/optimiser.py); the mock varies the
+ * fixture design per option and scores it with the same rules (scoring/__init__.py), so the
+ * gallery and compare views see the same shapes and orderings in both modes.
+ */
+
+/** Weights of the overall score (same as the generator's `scoring.WEIGHTS`). */
+export const OPTION_WEIGHTS = {
+  yield: 0.3,
+  character_match: 0.3,
+  walkability: 0.25,
+  open_space: 0.1,
+  daylight_proxy: 0.05,
+} as const;
+
+/** What an option records about itself (`metrics.block_metrics.option`, RFC-0008). */
+export interface OptionMeta {
+  method: string;
+  label: string;
+  index: number;
+  base_seed: number;
+  genome: Record<string, number>;
+  params: Record<string, number>;
+  open_space_score: number;
+  open_space_target: number;
+  fsi_permissible: number | null;
+  front: number | null;
+}
+
+const clamp = (x: number) => Math.max(0, Math.min(1, x));
+const r3 = (x: number) => Math.round(x * 1000) / 1000;
+
+/** Deterministic 0–1 value for (seed, salt). */
+function unit(seed: number, salt: number): number {
+  let h = (seed * 2654435761 + salt * 40503) >>> 0;
+  h ^= h >>> 15;
+  h = Math.imul(h, 2246822519) >>> 0;
+  h ^= h >>> 13;
+  return (h % 10_000) / 10_000;
+}
+
+export function optionMeta(variant: DesignVariant): OptionMeta | null {
+  const bm = variant.metrics.block_metrics as Record<string, unknown> | undefined;
+  const option = bm?.['option'];
+  return option && typeof option === 'object' ? (option as OptionMeta) : null;
+}
+
+const limit = (site: SiteContext | null | undefined, kind: string, pick: 'min' | 'max') => {
+  const values = (site?.hard_constraints ?? [])
+    .filter((c) => c.kind === kind)
+    .map((c) => Number(c.value));
+  if (!values.length) return null;
+  return pick === 'min' ? Math.min(...values) : Math.max(...values);
+};
+
+/**
+ * One mock option. Index 0 is the design as briefed; others move height and open space within
+ * bounds. `breakRule` makes the option exceed the height limit so the UI's "breaks a rule" path
+ * can be exercised (`?mock=option-violation`).
+ */
+export function deriveOption(
+  base: DesignVariant,
+  intent: DesignIntent,
+  site: SiteContext | null | undefined,
+  index: number,
+  baseSeed: number,
+  id: string,
+  breakRule = false,
+): DesignVariant {
+  const seed = baseSeed + index;
+  // Hard limits are feasibility filters, as in the kernel: never taller or denser than allowed.
+  const permissible = limit(site, 'fsi_max', 'min');
+  const heightCap = limit(site, 'height_max', 'min');
+  const tallestBase = Math.max(1, ...base.buildings.map((b) => b.height_m));
+  const cap = Math.min(
+    permissible === null ? Infinity : permissible / Math.max(base.metrics.fsi_achieved, 1e-6),
+    heightCap === null ? Infinity : heightCap / tallestBase,
+  );
+  const heightFactor = Math.min(index === 0 ? 1 : 0.8 + 0.45 * unit(seed, 1), cap);
+  const openShift = index === 0 ? 0 : (unit(seed, 2) - 0.35) * 0.08;
+  const grainShift = index === 0 ? 0 : (unit(seed, 3) - 0.5) * 0.2;
+
+  const buildings = base.buildings.map((b) => {
+    const height = Math.floor(b.height_m * heightFactor * 10) / 10;
+    return { ...b, height_m: height, floors: Math.max(1, Math.round(height / 3.2)) };
+  });
+  const fsi = Math.floor(base.metrics.fsi_achieved * heightFactor * 1000) / 1000;
+  const openRatio = r3(clamp(base.metrics.open_space_ratio + openShift));
+
+  const target = intent.massing.fsi_target?.value ?? 1.5;
+  const openTarget = Math.max(
+    limit(site, 'open_space_min', 'max') ?? 0,
+    intent.open_space.ratio?.value ?? 0.1,
+  );
+  const meanHeight = buildings.reduce((sum, b) => sum + b.height_m, 0) / (buildings.length || 1);
+  const adherence = (actual: number, goal: number) =>
+    clamp(1 - Math.abs(actual - goal) / Math.max(goal, 1e-6));
+
+  const parts = {
+    yield: clamp(fsi / (permissible ?? target)),
+    walkability: clamp(base.scores.walkability + grainShift * 0.5),
+    character_match:
+      (adherence(fsi, permissible === null ? target : Math.min(target, permissible)) +
+        adherence(openRatio, intent.open_space.ratio?.value ?? 0.1) +
+        adherence(meanHeight, intent.massing.height_mean?.value ?? 12)) /
+      3,
+    daylight_proxy: clamp(base.scores.daylight_proxy - (heightFactor - 1) * 0.6),
+    open_space: openTarget > 0 ? clamp(openRatio / openTarget) : 1,
+  };
+  const overall =
+    OPTION_WEIGHTS.yield * parts.yield +
+    OPTION_WEIGHTS.character_match * parts.character_match +
+    OPTION_WEIGHTS.walkability * parts.walkability +
+    OPTION_WEIGHTS.open_space * parts.open_space +
+    OPTION_WEIGHTS.daylight_proxy * parts.daylight_proxy;
+
+  const tallest = Math.max(0, ...buildings.map((b) => b.height_m));
+  const heightRule = site?.hard_constraints.find((c) => c.kind === 'height_max');
+  const over = breakRule && heightRule ? Math.max(Number(heightRule.value) + 6, tallest) : null;
+  if (over !== null && buildings[0]) {
+    buildings[0] = { ...buildings[0], height_m: over, floors: Math.round(over / 3.2) };
+  }
+
+  const params: Record<string, number> =
+    index === 0
+      ? {}
+      : {
+          '/massing/height_mean': Math.round(meanHeight * 10) / 10,
+          '/open_space/ratio': r3(clamp((intent.open_space.ratio?.value ?? 0.1) + openShift)),
+        };
+  const option: OptionMeta = {
+    method: 'mock',
+    label: index === 0 ? 'As briefed' : `Option ${index + 1}`,
+    index,
+    base_seed: baseSeed,
+    genome: index === 0 ? {} : { height: r3(unit(seed, 1)), open_space: r3(unit(seed, 2)) },
+    params,
+    open_space_score: r3(parts.open_space),
+    open_space_target: r3(openTarget),
+    fsi_permissible: permissible,
+    front: null,
+  };
+
+  return {
+    ...base,
+    id,
+    seed,
+    intent_id: intent.id,
+    status: 'ready',
+    buildings,
+    scores: {
+      yield: r3(parts.yield),
+      walkability: r3(parts.walkability),
+      character_match: r3(parts.character_match),
+      daylight_proxy: r3(parts.daylight_proxy),
+      overall: r3(overall),
+    },
+    metrics: {
+      ...base.metrics,
+      fsi_achieved: fsi,
+      built_area_m2: Math.round(base.metrics.built_area_m2 * heightFactor),
+      open_space_ratio: openRatio,
+      block_metrics: { ...(base.metrics.block_metrics ?? {}), option } as Record<string, unknown>,
+    },
+    constraint_report:
+      over !== null && heightRule
+        ? {
+            passed: false,
+            violations: [
+              {
+                constraint_id: heightRule.id,
+                message: `The tallest building (${over.toFixed(1)} m) is above the ${Number(heightRule.value)} m limit.`,
+                actual: over,
+                limit: Number(heightRule.value),
+                element_ids: buildings[0] ? [buildings[0].id] : [],
+              },
+            ],
+          }
+        : { passed: true, violations: [] },
+  };
+}
+
+/** Gallery facts for one option (mirrors the generator's `optimiser.summary`). */
+export function optionSummary(variant: DesignVariant): OptionSummary {
+  const option = optionMeta(variant);
+  return {
+    variant_id: variant.id,
+    label: option?.label ?? 'Option',
+    index: option?.index ?? 0,
+    as_briefed: !option || Object.keys(option.params).length === 0,
+    seed: variant.seed,
+    scores: { ...variant.scores, open_space: option?.open_space_score ?? null },
+    fsi_achieved: variant.metrics.fsi_achieved,
+    fsi_permissible: option?.fsi_permissible ?? null,
+    open_space_ratio: variant.metrics.open_space_ratio,
+    open_space_target: option?.open_space_target ?? null,
+    built_area_m2: variant.metrics.built_area_m2,
+    buildings: variant.buildings.length,
+    passed: variant.constraint_report.passed,
+    violations: variant.constraint_report.violations.length,
+    front: option?.front ?? null,
+    changes: Object.entries(option?.params ?? {}).map(([path, value]) => ({ path, value })),
+  };
+}
+
+/** Gallery order: compliant first, fewer violations, higher overall, then seed. */
+export function compareOptions(a: OptionSummary, b: OptionSummary): number {
+  return (
+    Number(!a.passed) - Number(!b.passed) ||
+    a.violations - b.violations ||
+    b.scores.overall - a.scores.overall ||
+    a.seed - b.seed
+  );
+}
+
+export function listing(
+  jobId: string,
+  status: OptionsListing['status'],
+  requested: number,
+  variants: DesignVariant[],
+): OptionsListing {
+  const options = variants.map(optionSummary).sort(compareOptions);
+  return {
+    job_id: jobId,
+    status,
+    phase:
+      status === 'succeeded'
+        ? 'done'
+        : status === 'running' || status === 'queued'
+          ? 'exploring'
+          : status,
+    label:
+      status === 'succeeded'
+        ? 'Options ready'
+        : `Making options: ${options.length} of ${requested} ready`,
+    requested,
+    ready: options.length,
+    options,
+  };
+}

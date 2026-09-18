@@ -1,6 +1,7 @@
 import { Canvas } from '@react-three/fiber';
 import { Component, useId, useMemo, useState, type KeyboardEvent, type ReactNode } from 'react';
 import type { DesignVariant, MultiPolygon, Polygon } from '@pingala/schema';
+import type { CameraSync } from './cameraSync';
 import { describeVariant } from './geometry';
 import { PlanFallback } from './PlanFallback';
 import { SiteScene } from './SiteScene';
@@ -11,6 +12,10 @@ export interface ModelViewProps {
   boundary?: Polygon | MultiPolygon | null;
   stage?: number;
   interactive?: boolean;
+  /** Pointer orbit without building picking (compare views); keyboard users get the summary. */
+  orbit?: boolean;
+  /** Shared camera for side-by-side views. */
+  sync?: CameraSync | null;
   selectedId?: string | null;
   lockedIds?: readonly string[];
   /** Selecting a building (click, or arrow keys + Enter). `point` is relative to the view. */
@@ -50,6 +55,8 @@ export function ModelView({
   boundary,
   stage = 8,
   interactive = false,
+  orbit = false,
+  sync = null,
   selectedId = null,
   lockedIds = [],
   onSelect,
@@ -128,6 +135,8 @@ export function ModelView({
               selectedId={selectedId}
               lockedIds={lockedIds}
               interactive={interactive}
+              orbit={orbit}
+              sync={sync}
               reducedMotion={reducedMotion}
               colors={colors}
               {...(onSelect ? { onSelect } : {})}

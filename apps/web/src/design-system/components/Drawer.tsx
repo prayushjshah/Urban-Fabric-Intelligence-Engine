@@ -7,15 +7,24 @@ export interface DrawerProps {
   title: string;
   description: string;
   children: ReactNode;
+  /** Extra class on the panel, e.g. a wider drawer. */
+  className?: string;
 }
 
 /** Side drawer for one-click detail ("Why?", all parameters). Focus-trapped; Esc closes. */
-export function Drawer({ open, onOpenChange, title, description, children }: DrawerProps) {
+export function Drawer({
+  open,
+  onOpenChange,
+  title,
+  description,
+  children,
+  className,
+}: DrawerProps) {
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
         <Dialog.Overlay className="ds-drawer__overlay" />
-        <Dialog.Content className="ds-drawer">
+        <Dialog.Content className={['ds-drawer', className].filter(Boolean).join(' ')}>
           <header className="ds-drawer__header">
             <Dialog.Title className="ds-drawer__title">{title}</Dialog.Title>
             <Dialog.Close className="ds-icon-button" aria-label="Close">

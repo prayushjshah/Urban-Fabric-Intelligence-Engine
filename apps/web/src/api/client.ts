@@ -16,6 +16,8 @@ import type {
   ExportRequest,
   GenerationRequest,
   IntentEdit,
+  OptionsListing,
+  Promotion,
   Job,
   LocalDataRefresh,
   Polygon,
@@ -67,6 +69,10 @@ export interface PingalaApi {
   cancelJob(jobId: string): Promise<void>;
   getJob(jobId: string): Promise<Job>;
   getVariant(variantId: string): Promise<DesignVariant>;
+  /** The scored options of an options study (`strategy: 'options'`), best first. */
+  getOptions(jobId: string): Promise<OptionsListing>;
+  /** Make an option the working design; `intentId` is the current working intent. */
+  promoteVariant(variantId: string, intentId?: string): Promise<Promotion>;
   explain(variantId: string, query: { element?: string; path?: string }): Promise<Explanation>;
 
   createExport(projectId: string, variantId: string, input: ExportRequest): Promise<Job>;

@@ -75,6 +75,7 @@ every value cites its clause and source lines, and unverified rules are reported
 | Interface | Kind | Input | Output |
 |---|---|---|---|
 | `GenerateWorkflow` | Temporal | `{intent_id (confirmed), site_context_id, seed?, n_variants 1–50, locks[]}` | `DesignVariant[]` streamed as ready |
+| `GenerateWorkflow` with `strategy: "options"` (US4) | Temporal (HTTP stand-in: `POST /generations`) | same, plus `strategy` | scored options streamed as ready, then ranked best first (compliant first); `GET /generations/{job_id}/options` lists `OptionSummary[]` (no geometry). Option provenance in `metrics.block_metrics.option` until RFC-0008 |
 | `RegenerateWorkflow` | Temporal | `{variant_id, intent_id (child), affected_stages[]}` | `DesignVariant` (< 30 s) |
 | Stage activities | Temporal activity | previous stage output | `access_network`, `attractors`, `blocks_parcels`, `massing`, `street_edge`, `facade`, `open_space_nmt`, `parking` |
 | `ScoreVariant` | activity | `DesignVariant` | scores + re-analysis via M2/M3 |

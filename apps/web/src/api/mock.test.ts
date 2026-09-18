@@ -114,4 +114,41 @@ describe('mock API', () => {
     const packs = await settle(api.listCodePacks());
     expect(packs.map((p) => p.id)).toEqual(['dcpr', 'generic']);
   });
+
+  it('makes a scored options study, streams it and ranks it best first (US4)', async () => {
+    const api = createMockApi();
+    const seeded = api.seedJourney('p', { confirmed: true, withVariant: true });
+    const events: ProjectEvent[] = [];
+    api.subscribe('p', (e) => events.push(e));
+    const job = await settle(
+      api.startGeneration('p', {
+        intent_id: seeded.intent.id,
+        n_variants: 10,
+        strategy: 'options',
+      }),
+    );
+    await vi.runAllTimersAsync();
+
+    const progress = events.filter((e) => e.type === 'job.progress');
+    expect(progress.map((e) => e.job.result_ids?.length)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+    expect(events.at(-1)?.type).toBe('job.succeeded');
+
+    const listing = await settle(api.getOptions(job.id));
+    expect(listing).toMatchObject({ status: 'succeeded', phase: 'done', requested: 10, ready: 10 });
+    const overall = listing.options.map((o) => o.scores.overall);
+    expect(overall).toEqual([...overall].sort((a, b) => b - a));
+    expect(listing.options.filter((o) => o.as_briefed)).toHaveLength(1);
+    expect(listing.options.every((o) => o.passed && o.fsi_permissible === 2.5)).toBe(true);
+
+    const pick = listing.options.find((o) => !o.as_briefed)!;
+    const promoted = await settle(api.promoteVariant(pick.variant_id, seeded.intent.id));
+    expect(promoted.variant).toMatchObject({ id: pick.variant_id, status: 'promoted' });
+    expect(promoted.intent).toMatchObject({
+      parent_intent_id: seeded.intent.id,
+      status: 'confirmed',
+    });
+    expect(promoted.intent.massing.height_mean.value).toBe(
+      pick.changes?.find((c) => c.path === '/massing/height_mean')?.value,
+    );
+  });
 });

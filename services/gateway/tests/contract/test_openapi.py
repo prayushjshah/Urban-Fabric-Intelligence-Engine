@@ -137,6 +137,15 @@ async def test_every_operation_matches_spec(gateway: GatewayHarness) -> None:
     confirm_site_id = await fresh_site()
     confirm_intent_id = await new_intent()
     edit_intent_id = await new_intent()
+    options_job = await client.call(
+        "POST",
+        "/v1/generations",
+        expect=202,
+        json={"intent_id": world["intent"]["id"], "n_variants": 3, "strategy": "options"},
+    )
+    await wait_job(client, options_job["id"])
+    listing = await client.call("GET", f"/v1/generations/{options_job['id']}/options", expect=200)
+    option_id = next(o["variant_id"] for o in listing["options"] if o["changes"])
 
     scenarios: dict[tuple[str, str], list[Call]] = {
         ("get", "/projects"): [lambda: http.get("/v1/projects")],
@@ -169,7 +178,16 @@ async def test_every_operation_matches_spec(gateway: GatewayHarness) -> None:
             lambda: http.post("/v1/generations", json={"intent_id": world["intent"]["id"]}),
             lambda: http.post("/v1/generations", json={"intent_id": edit_intent_id}),  # 409
         ],
+        ("get", "/generations/{jobId}/options"): [
+            lambda: http.get(f"/v1/generations/{options_job['id']}/options"),
+            lambda: http.get(f"/v1/generations/{world['export_job']['id']}/options"),  # 404
+        ],
         ("get", "/variants/{variantId}"): [lambda: http.get(f"/v1/variants/{variant_id}")],
+        ("post", "/variants/{variantId}/promote"): [
+            lambda: http.post(f"/v1/variants/{option_id}/promote"),
+            # 409: the options' own intent was replaced by the promotion above
+            lambda: http.post(f"/v1/variants/{option_id}/promote", json={}),
+        ],
         ("get", "/variants/{variantId}/explain"): [
             lambda: http.get(
                 f"/v1/variants/{variant_id}/explain",

@@ -1,5 +1,5 @@
 import { useCallback, useId, useRef, useState, type FormEvent } from 'react';
-import { api, ApiError, stageLabel, type DesignIntent } from '@/api';
+import { api, ApiError, stageLabel, type DesignIntent, type OptionSummary } from '@/api';
 import type { StepProps } from '@/app/JourneyPage';
 import { Button, ErrorNotice, PrimaryButton } from '@/design-system/components';
 import { runJob } from '@/journey/generation';
@@ -12,13 +12,18 @@ import { WhyDrawer } from './refine/WhyDrawer';
 import { HeadlineControls, type HeadlineKey } from './shared/HeadlineControls';
 import { headlineSentence, summaryNumbers } from './shared/labels';
 import { provisionalOf, useDataStatus } from '@/features/localData/queries';
+import { CompareView } from '@/features/compare/CompareView';
+import { OptionsDrawer } from '@/features/variants/OptionsDrawer';
+import { useOptions } from '@/features/variants/options';
 
 const errorText = (error: unknown, fallback: string) =>
   error instanceof ApiError ? error.problem.message : fallback;
 
 /**
  * Step 4 — Refine. Default (budget 7 + chrome): full-bleed 3D model, chat edit box, collapsed
- * headline pill, 3-number summary, Undo, primary "Export". Selecting a building opens a mini-menu.
+ * headline pill, 3-number summary, Undo, "Options", primary "Export". Selecting a building opens
+ * a mini-menu. "Options" (one click) is the variant gallery and, before any options exist, the
+ * place to make them (US4); from it, 2–3 options open side by side in Compare.
  */
 export function RefineStep({ projectId }: StepProps) {
   const journey = useJourney(projectId);
@@ -38,6 +43,12 @@ export function RefineStep({ projectId }: StepProps) {
   const [error, setError] = useState<string | null>(null);
   const [pillOpen, setPillOpen] = useDisclosure('refine.headline');
   const dataStatus = useDataStatus(projectId);
+  const optionsState = useOptions(projectId);
+  const [optionsOpen, setOptionsOpen] = useState(false);
+  const [selectedOptions, setSelectedOptions] = useState<string[]>([]);
+  const [comparing, setComparing] = useState<OptionSummary[] | null>(null);
+  const [promoting, setPromoting] = useState<string | null>(null);
+  const [optionError, setOptionError] = useState<string | null>(null);
 
   const closeMenu = useCallback(() => {
     setSelection((s) => (s ? { id: s.id, point: null } : s));
@@ -88,6 +99,32 @@ export function RefineStep({ projectId }: StepProps) {
     if (!text || busy) return;
     if (await change({ text })) setChat('');
   };
+
+  /** Make an option the working design (Undo returns to the previous one). */
+  const applyOption = async (option: OptionSummary) => {
+    setOptionError(null);
+    setPromoting(option.variant_id);
+    try {
+      const result = await api.promoteVariant(option.variant_id, intent.id);
+      if (getJourney(projectId)?.step === 'refine') {
+        sendJourney(projectId, {
+          type: 'DESIGN_UPDATED',
+          intent: result.intent,
+          variant: result.variant,
+        });
+      }
+      setComparing(null);
+      setOptionsOpen(false);
+      setSelectedOptions([]);
+      setStatus(`Now working on ${option.label}.`);
+    } catch (e) {
+      setOptionError(errorText(e, "That option wasn't applied. Your design is unchanged."));
+    } finally {
+      setPromoting(null);
+    }
+  };
+
+  const optionCount = optionsState?.options.length ?? 0;
 
   const onHeadline = (key: HeadlineKey, value: string) => {
     void change({ patch: [{ op: 'replace', path: `/headline/${key}/value`, value }] });
@@ -238,6 +275,24 @@ export function RefineStep({ projectId }: StepProps) {
         <div className="refine__actions">
           <Button
             variant="secondary"
+            aria-haspopup="dialog"
+            aria-label={optionCount ? `Options, ${optionCount} ready` : 'Options'}
+            onClick={() => {
+              setOptionError(null);
+              setOptionsOpen(true);
+            }}
+          >
+            Options
+            {optionsState?.status === 'running' ? (
+              <span className="ds-spinner" aria-hidden="true" />
+            ) : optionCount ? (
+              <span className="refine__options-count" aria-hidden="true">
+                {optionCount}
+              </span>
+            ) : null}
+          </Button>
+          <Button
+            variant="secondary"
             disabled={ctx.history.length === 0 || busy}
             onClick={() => {
               sendJourney(projectId, { type: 'UNDO' });
@@ -252,6 +307,38 @@ export function RefineStep({ projectId }: StepProps) {
         </div>
       </div>
 
+      <OptionsDrawer
+        open={optionsOpen}
+        onOpenChange={setOptionsOpen}
+        projectId={projectId}
+        intent={intent}
+        currentVariantId={variant.id}
+        boundary={ctx.site?.boundary ?? null}
+        selected={selectedOptions}
+        onSelectedChange={setSelectedOptions}
+        onCompare={(options) => {
+          setOptionError(null);
+          setOptionsOpen(false);
+          setComparing(options);
+        }}
+        onUse={(option) => void applyOption(option)}
+        busyId={promoting}
+        error={optionError}
+      />
+      <CompareView
+        open={comparing !== null}
+        onOpenChange={(open) => {
+          if (open) return;
+          setComparing(null);
+          setOptionsOpen(true); // back to the gallery, selection kept
+        }}
+        options={comparing ?? []}
+        boundary={ctx.site?.boundary ?? null}
+        currentVariantId={variant.id}
+        onUse={(option) => void applyOption(option)}
+        busyId={promoting}
+        error={optionError}
+      />
       <WhyDrawer
         open={whyFor !== null}
         onOpenChange={(open) => !open && setWhyFor(null)}

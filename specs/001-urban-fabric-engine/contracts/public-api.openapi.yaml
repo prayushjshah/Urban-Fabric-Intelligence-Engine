@@ -122,10 +122,26 @@ paths:
                 n_variants: { type: integer, minimum: 1, maximum: 50, default: 1 }
                 seed: { type: integer, format: int64 }
                 locks: { type: array, items: { $ref: 'ups:Lock' } }
+                strategy:
+                  type: string
+                  enum: [seeds, options]
+                  default: seeds
+                  description: >
+                    seeds = n variants of the intent with consecutive seeds; options = a scored
+                    options study (US4): NSGA-II over intent-bounded parameter ranges, results
+                    stream as they finish and end ranked best first (compliant options always first).
               required: [intent_id]
       responses:
         '202': { description: Job accepted, content: { application/json: { schema: { $ref: '#/components/schemas/Job' } } } }
         '409': { description: Intent not confirmed, content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problem' } } } }
+
+  /generations/{jobId}/options:
+    get:
+      summary: Scores and facts of an options study's variants (no geometry), best first
+      parameters: [ { name: jobId, in: path, required: true, schema: { type: string } } ]
+      responses:
+        '200': { description: Options listing, content: { application/json: { schema: { $ref: '#/components/schemas/OptionsListing' } } } }
+        '404': { $ref: '#/components/responses/Problem' }
 
   /variants/{variantId}:
     get:
@@ -133,6 +149,27 @@ paths:
       parameters: [ { $ref: '#/components/parameters/variantId' } ]
       responses:
         '200': { description: Variant, content: { application/json: { schema: { $ref: 'ups:DesignVariant' } } } }
+
+  /variants/{variantId}/promote:
+    post:
+      summary: Make a variant (an option) the working design
+      description: >
+        Makes the working intent's parameters equal to the ones the option was generated with,
+        through a normal intent edit (a confirmed child intent), and records a project version.
+        Switching between options of one set promotes again with the current working intent.
+        409 when the working intent was already replaced by a newer edit.
+      parameters: [ { $ref: '#/components/parameters/variantId' } ]
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                intent_id: { type: string, description: Current working intent (defaults to the variant's own intent) }
+      responses:
+        '200': { description: Promoted design, content: { application/json: { schema: { $ref: '#/components/schemas/Promotion' } } } }
+        '409': { $ref: '#/components/responses/Problem' }
 
   /variants/{variantId}/explain:
     get:
@@ -266,6 +303,53 @@ components:
         status: { type: string, enum: [queued, running, succeeded, failed, cancelled] }
         progress: { type: object, properties: { stage: { type: integer }, of: { type: integer }, label: { type: string } } }
         result_ids: { type: array, items: { type: string } }
+    OptionSummary:
+      type: object
+      required: [variant_id, label, seed, scores, fsi_achieved, open_space_ratio, built_area_m2, passed, violations]
+      properties:
+        variant_id: { type: string }
+        label: { type: string, description: Stable plain name, e.g. "As briefed" or "Option 7" }
+        index: { type: integer, minimum: 0 }
+        as_briefed: { type: boolean }
+        seed: { type: integer, minimum: 0 }
+        scores:
+          type: object
+          required: [yield, walkability, character_match, daylight_proxy, overall]
+          properties:
+            yield: { type: number, minimum: 0, maximum: 1 }
+            walkability: { type: number, minimum: 0, maximum: 1 }
+            character_match: { type: number, minimum: 0, maximum: 1 }
+            daylight_proxy: { type: number, minimum: 0, maximum: 1 }
+            overall: { type: number, minimum: 0, maximum: 1 }
+            open_space: { type: [number, 'null'], minimum: 0, maximum: 1 }
+        fsi_achieved: { type: number, minimum: 0 }
+        fsi_permissible: { type: [number, 'null'] }
+        open_space_ratio: { type: number, minimum: 0, maximum: 1 }
+        open_space_target: { type: [number, 'null'] }
+        built_area_m2: { type: number, minimum: 0 }
+        buildings: { type: integer, minimum: 0 }
+        passed: { type: boolean, description: False whenever the variant breaks a hard constraint }
+        violations: { type: integer, minimum: 0 }
+        front: { type: [integer, 'null'], description: Pareto front (1 = best trade-offs) once the study is done }
+        changes: { type: array, items: { type: object, properties: { path: { type: string }, value: { type: number } } } }
+    OptionsListing:
+      type: object
+      required: [job_id, status, phase, requested, ready, options]
+      properties:
+        job_id: { type: string }
+        status: { type: string, enum: [queued, running, succeeded, failed, cancelled] }
+        phase: { type: string, enum: [exploring, improving, done, failed, cancelled] }
+        label: { type: string }
+        requested: { type: integer, minimum: 1, maximum: 50 }
+        ready: { type: integer, minimum: 0 }
+        options: { type: array, items: { $ref: '#/components/schemas/OptionSummary' } }
+    Promotion:
+      type: object
+      required: [intent, variant]
+      properties:
+        intent: { $ref: 'ups:DesignIntent' }
+        variant: { $ref: 'ups:DesignVariant' }
+        change_summary: { type: string }
     PrecedentMatch:
       type: object
       properties: { sample_id: { type: string }, name: { type: string }, similarity: { type: number, minimum: 0, maximum: 1 }, headline_metrics: { type: object } }

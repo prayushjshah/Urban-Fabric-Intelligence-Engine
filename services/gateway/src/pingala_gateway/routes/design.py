@@ -308,6 +308,7 @@ async def create_generation(
         "intent_id": body.intent_id,
         "site_context_id": site["id"],
         "n_variants": body.n_variants,
+        "strategy": body.strategy,
         "locks": body.locks,
         "intent": intent,
         "site_context": site,
@@ -329,12 +330,17 @@ async def create_generation(
             Version(
                 project_id=resource.project_id,
                 org_id=resource.org_id,
-                label=f"Generated {body.n_variants} variant(s)",
+                label=(
+                    f"Made {body.n_variants} design options"
+                    if body.strategy == "options"
+                    else f"Generated {body.n_variants} variant(s)"
+                ),
                 snapshot={
                     "intent_id": body.intent_id,
                     "job_id": job["id"],
                     "seed": body.seed,
                     "n_variants": body.n_variants,
+                    "strategy": body.strategy,
                     "locks": body.locks,
                 },
                 created_by=actor.user_id,

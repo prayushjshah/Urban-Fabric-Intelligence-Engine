@@ -9,6 +9,7 @@ import {
   type SiteDataRecord,
   type SiteOrigin,
 } from './localData';
+import { deriveOption, listing, optionMeta } from './mockOptions';
 import { STAGE_COUNT, stageLabel } from './stages';
 import { createValidationBackend, type ValidationUser } from './validation/backend';
 import {
@@ -35,6 +36,8 @@ import {
 const env = import.meta.env;
 const LATENCY_MS = Number(env.VITE_MOCK_LATENCY_MS ?? 350);
 const STAGE_MS = Number(env.VITE_MOCK_STAGE_MS ?? 650);
+/** Time per design option in an options study (the real engine takes about half a second). */
+const OPTION_MS = Math.max(60, Math.round(STAGE_MS * 0.4));
 /** Simulated on-demand collection of local data for a new site. */
 export const COLLECT_MS = Number(env.VITE_MOCK_COLLECT_MS ?? 3000);
 const SEEN_NOTICES_KEY = 'pingala.mock.seenNotices';
@@ -233,6 +236,8 @@ export function createMockApi(): MockApi {
     Job & { projectId: string; timers: ReturnType<typeof setTimeout>[] }
   >();
   const listeners = new Map<string, Set<(e: ProjectEvent) => void>>();
+  /** Options studies (US4): requested count and the options made so far, per job. */
+  const optionJobs = new Map<string, { requested: number; ids: string[] }>();
   let seedCounter = 0;
   /** Local data record of each project's latest site (feature 002). */
   const siteData = new Map<string, SiteDataRecord>();
@@ -620,7 +625,8 @@ export function createMockApi(): MockApi {
           : Array.from({ length: STAGE_COUNT }, (_, i) => i + 1);
       const job: Job & { projectId: string; timers: ReturnType<typeof setTimeout>[] } = {
         id: ulid(),
-        kind: intent.parent_intent_id ? 'regeneration' : 'generation',
+        kind:
+          intent.parent_intent_id && input.strategy !== 'options' ? 'regeneration' : 'generation',
         status: 'queued',
         projectId,
         timers: [],
@@ -632,8 +638,63 @@ export function createMockApi(): MockApi {
         kind: job.kind,
         status: job.status,
         ...(job.progress ? { progress: job.progress } : {}),
-        ...(job.result_ids ? { result_ids: job.result_ids } : {}),
+        ...(job.result_ids ? { result_ids: [...job.result_ids] } : {}),
       });
+
+      if (input.strategy === 'options') {
+        // US4: options stream in one by one, then the set is ranked best first.
+        const n = Math.max(1, Math.min(50, input.n_variants ?? 10));
+        const baseSeed = input.seed ?? 1000 + seedCounter++ * 97;
+        const study = { requested: n, ids: [] as string[] };
+        optionJobs.set(job.id, study);
+        const site = sites.get(intent.site_context_id);
+        const breakRule = mockMode() === 'option-violation';
+        job.result_ids = [];
+        for (let index = 0; index < n; index++) {
+          job.timers.push(
+            setTimeout(
+              () => {
+                if (job.status === 'cancelled') return;
+                const option = deriveOption(
+                  deriveVariant(intent, index),
+                  intent,
+                  site,
+                  index,
+                  baseSeed,
+                  ulid(),
+                  breakRule && index === 2,
+                );
+                variants.set(option.id, option);
+                study.ids.push(option.id);
+                job.status = 'running';
+                job.result_ids = [...study.ids];
+                job.progress = {
+                  stage: index + 1,
+                  of: n,
+                  label: `Making options: ${index + 1} of ${n} ready`,
+                };
+                emit(projectId, { type: 'job.progress', job: publicJob() });
+                if (index === n - 1) {
+                  const ranked = listing(
+                    job.id,
+                    'succeeded',
+                    n,
+                    study.ids.map((id) => variants.get(id)).filter((v): v is DesignVariant => !!v),
+                  );
+                  study.ids = ranked.options.map((o) => o.variant_id);
+                  job.result_ids = [...study.ids];
+                  job.status = 'succeeded';
+                  job.progress = { stage: n, of: n, label: 'Options ready' };
+                  touch(projectId);
+                  emit(projectId, { type: 'job.succeeded', job: publicJob() });
+                }
+              },
+              OPTION_MS * (index + 1) + 30,
+            ),
+          );
+        }
+        return publicJob();
+      }
 
       stages.forEach((stage, index) => {
         job.timers.push(
@@ -713,6 +774,65 @@ export function createMockApi(): MockApi {
           404,
         );
       return structuredClone(variant);
+    },
+
+    async getOptions(jobId) {
+      await wait(LATENCY_MS / 3);
+      const study = optionJobs.get(jobId);
+      const job = jobs.get(jobId);
+      if (!study || !job)
+        throw new ApiError(problem('NOT_FOUND', 'Those options are no longer available.'), 404);
+      return listing(
+        jobId,
+        job.status,
+        study.requested,
+        study.ids.map((id) => variants.get(id)).filter((v): v is DesignVariant => !!v),
+      );
+    },
+
+    async promoteVariant(variantId, intentId) {
+      await latency();
+      const variant = variants.get(variantId);
+      if (!variant) throw new ApiError(problem('NOT_FOUND', 'We could not find that option.'), 404);
+      const base = requireIntent(variant.intent_id);
+      const target = intentId ? requireIntent(intentId) : base;
+      const option = optionMeta(variant);
+      const label = option?.label ?? 'the chosen design';
+      const desired: DesignIntent = structuredClone(base);
+      for (const [pointer, value] of Object.entries(option?.params ?? {})) {
+        const [group, name] = pointer.split('/').filter(Boolean);
+        const node = (desired as unknown as Record<string, Record<string, unknown>>)[group ?? '']?.[
+          name ?? ''
+        ] as { value: number; provenance: Record<string, unknown> } | undefined;
+        if (!node) continue;
+        node.value = value;
+        node.provenance = {
+          ...node.provenance,
+          note: `Set by ${label}, chosen from the design options.`,
+        };
+      }
+      const child: DesignIntent = {
+        ...structuredClone(target),
+        headline: desired.headline,
+        network: desired.network,
+        mobility: desired.mobility,
+        blocks: desired.blocks,
+        massing: desired.massing,
+        street_edge: desired.street_edge,
+        facade: desired.facade,
+        open_space: desired.open_space,
+        id: ulid(),
+        parent_intent_id: target.id,
+        status: 'confirmed',
+        change_summary: `Now working on ${label}.`,
+      };
+      intents.set(child.id, child);
+      touch(target.project_id);
+      return {
+        intent: child,
+        variant: { ...structuredClone(variant), status: 'promoted' },
+        change_summary: `Now working on ${label}.`,
+      };
     },
 
     async explain(variantId, query) {

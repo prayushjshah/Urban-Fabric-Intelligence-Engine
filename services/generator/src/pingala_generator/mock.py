@@ -8,6 +8,10 @@ Endpoints (HTTP stand-in for ``GenerateWorkflow``, contracts/module-interfaces.m
 - ``GET /jobs/{id}``: progress through the 8 kernel stages with plain-language labels;
   ``result_ids`` lists variant ids when done.
 - ``GET /variants/{id}``: ``DesignVariant``.
+- ``strategy: "options"`` (US4): a scored options study instead of consecutive seeds. Results
+  stream as they finish and end ranked best first; ``GET /generations/{job_id}/options`` lists the
+  options' scores and facts (no geometry) for the gallery. The real service runs the NSGA-II
+  optimiser (``optimiser.py``); the mock varies fixture heights per seed and scores the same way.
 
 Determinism: the same ``(intent_id, site_context_id, seed, locks)`` always yields the same variant
 id and ``content_hash``. When a ``site_context`` is supplied the fixture layout is fitted into the
@@ -20,7 +24,7 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import json
-from typing import Any
+from typing import Any, Literal
 
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
@@ -30,7 +34,15 @@ from pingala_common.schemas import require_ups
 from pingala_common.service import add_job_routes, create_service_app, respond
 from pingala_common.workflows import LocalJobRunner, Progress
 from pingala_schema import iter_errors
-from pingala_schema.factories import ORIGIN, SITE_H, SITE_W, content_hash, design_variant, fid
+from pingala_schema.factories import (
+    ORIGIN,
+    SITE_H,
+    SITE_W,
+    content_hash,
+    design_intent,
+    design_variant,
+    fid,
+)
 from pydantic import BaseModel, Field
 from shapely.geometry import shape
 
@@ -59,6 +71,68 @@ class GenerationRequest(BaseModel):
     locks: list[dict[str, Any]] = Field(default_factory=list)
     intent: dict[str, Any] | None = None
     site_context: dict[str, Any] | None = None
+    #: ``seeds``: n variants of the intent with consecutive seeds; ``options``: a scored options
+    #: study over intent-bounded parameter ranges (US4).
+    strategy: Literal["seeds", "options"] = "seeds"
+
+
+PHASE_LABELS = {
+    "exploring": "Making options",
+    "improving": "Improving the options",
+    "done": "Options ready",
+}
+
+
+def options_label(phase: str, done: int, n: int) -> str:
+    if phase == "exploring":
+        return f"Making options: {min(done, n)} of {n} ready"
+    return PHASE_LABELS.get(phase, "Making options")
+
+
+def option_sort_key(summary: dict[str, Any]) -> tuple[Any, ...]:
+    """Gallery order (same rule as ``scoring.rank_key``): compliant first, then overall."""
+    return (
+        not summary["passed"],
+        summary["violations"],
+        -summary["scores"]["overall"],
+        summary["seed"],
+    )
+
+
+class OptionsBook:
+    """Per-job bookkeeping for options studies, shared by the mock and the real service."""
+
+    def __init__(self, runner: LocalJobRunner, variants: dict[str, dict[str, Any]]) -> None:
+        self._runner = runner
+        self._variants = variants
+        self._jobs: dict[str, dict[str, Any]] = {}
+
+    def open(self, job_id: str, requested: int) -> None:
+        self._jobs[job_id] = {"requested": requested, "phase": "exploring"}
+
+    def phase(self, job_id: str, phase: str) -> None:
+        if job_id in self._jobs:
+            self._jobs[job_id]["phase"] = phase
+
+    def summary(self, job_id: str) -> dict[str, Any]:
+        from pingala_generator.optimiser import summary
+
+        meta = self._jobs.get(job_id)
+        if meta is None:
+            raise not_found("options study")
+        job = self._runner.get(job_id)
+        options = [summary(self._variants[i]) for i in job.result_ids if i in self._variants]
+        options.sort(key=option_sort_key)
+        failed = job.status in ("failed", "cancelled")
+        return {
+            "job_id": job_id,
+            "status": job.status,
+            "phase": job.status if failed else meta["phase"],
+            "label": job.label,
+            "requested": meta["requested"],
+            "ready": len(options),
+            "options": options,
+        }
 
 
 def default_seed(intent_id: str) -> int:
@@ -218,10 +292,52 @@ def build_variant(
     return result
 
 
+def build_option(
+    intent: dict[str, Any],
+    site: dict[str, Any] | None,
+    site_id: str | None,
+    seed: int,
+    index: int,
+    base_seed: int,
+    locks: list[dict[str, Any]],
+) -> dict[str, Any]:
+    """A mock option: the fixture layout with heights varied per seed, scored like the real one."""
+    from pingala_generator.scoring import score_option
+
+    variant = build_variant(intent["id"], site, site_id, seed, locks)
+    factor = 0.8 + 0.4 * ((seed * 2654435761) % 1000) / 999 if index else 1.0
+    for building in variant["buildings"]:
+        _set_floors(building, max(MIN_FLOORS, round(building["floors"] * factor)))
+    if site is not None:
+        apply_feasibility(variant, site)
+        variant["constraint_report"] = check_constraints(variant, site)
+    genome = {"height": round(0.5 + (factor - 1.0) * 1.25, 4)} if index else {}
+    variant["id"] = fid(f"option:{intent['id']}:{variant['site_context_id']}:{seed}:{genome}")
+    scored = score_option(variant, intent, site)
+    variant["scores"] = scored["scores"]
+    height = variant["buildings"][0]["height_m"] if variant["buildings"] else 0.0
+    variant["metrics"].setdefault("block_metrics", {})["option"] = {
+        "method": "mock",
+        "label": "As briefed" if index == 0 else f"Option {index + 1}",
+        "index": index,
+        "origin": "explore",
+        "base_seed": base_seed,
+        "genome": genome,
+        "params": {"/massing/height_mean": round(height, 1)} if index else {},
+        "open_space_score": scored["open_space_score"],
+        "open_space_target": scored["open_space_target"],
+        "fsi_permissible": scored["fsi_permissible"],
+        "front": None,
+    }
+    variant["content_hash"] = content_hash(variant)
+    return variant
+
+
 def create_app(stage_delay_s: float = 0.0) -> FastAPI:
     app = create_service_app("generator", mock=True)
     runner = LocalJobRunner()
     variants: dict[str, dict[str, Any]] = {}
+    book = OptionsBook(runner, variants)
     add_job_routes(app, runner)
 
     @app.post("/generations", status_code=202)
@@ -244,6 +360,34 @@ def create_app(stage_delay_s: float = 0.0) -> FastAPI:
         site_id = body.site_context_id or (site or {}).get("id")
         base_seed = body.seed if body.seed is not None else default_seed(body.intent_id)
         seeds = [(base_seed + i) % (MAX_SEED + 1) for i in range(body.n_variants)]
+        if body.strategy == "options":
+            intent = body.intent or {**design_intent("GS-01", "confirmed"), "id": body.intent_id}
+
+            async def options(progress: Progress) -> None:
+                progress.stage(0, options_label("exploring", 0, len(seeds)))
+                ranked: list[dict[str, Any]] = []
+                for index, seed in enumerate(seeds):
+                    await asyncio.sleep(stage_delay_s)
+                    option = build_option(intent, site, site_id, seed, index, base_seed, body.locks)
+                    variants[option["id"]] = option
+                    ranked.append(option)
+                    progress.add_result(option["id"])
+                    progress.stage(index + 1, options_label("exploring", index + 1, len(seeds)))
+                ranked.sort(
+                    key=lambda v: (
+                        not v["constraint_report"]["passed"],
+                        len(v["constraint_report"]["violations"]),
+                        -v["scores"]["overall"],
+                        v["seed"],
+                    )
+                )
+                progress.set_results([v["id"] for v in ranked])
+                book.phase(progress.job_id, "done")
+                progress.stage(len(seeds), options_label("done", len(seeds), len(seeds)))
+
+            job = runner.submit("generation", options, stages=len(seeds))
+            book.open(job.id, len(seeds))
+            return job.to_api()
 
         async def work(progress: Progress) -> None:
             for number, (_, label) in enumerate(STAGES, start=1):
@@ -255,6 +399,10 @@ def create_app(stage_delay_s: float = 0.0) -> FastAPI:
                 progress.add_result(variant["id"])
 
         return runner.submit("generation", work, stages=len(STAGES)).to_api()
+
+    @app.get("/generations/{job_id}/options")
+    async def get_options(job_id: str) -> dict[str, Any]:
+        return book.summary(job_id)
 
     @app.get("/variants/{variant_id}")
     async def get_variant(variant_id: str, request: Request) -> JSONResponse:

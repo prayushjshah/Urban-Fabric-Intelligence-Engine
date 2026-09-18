@@ -71,6 +71,60 @@ export interface GenerationRequest {
   n_variants?: number;
   seed?: number;
   locks?: Lock[];
+  /** `options`: a scored options study (US4), best first; default `seeds`. */
+  strategy?: 'seeds' | 'options';
+}
+
+/** Scores of one design option (0–1). `open_space` is not a UPS score yet (RFC-0008). */
+export interface OptionScores {
+  yield: number;
+  walkability: number;
+  character_match: number;
+  daylight_proxy: number;
+  overall: number;
+  open_space?: number | null;
+}
+
+/** One card of the options gallery (`GET /generations/{jobId}/options`); no geometry. */
+export interface OptionSummary {
+  variant_id: string;
+  /** Stable plain name: "As briefed" or "Option 7". */
+  label: string;
+  index?: number;
+  as_briefed?: boolean;
+  seed: number;
+  scores: OptionScores;
+  fsi_achieved: number;
+  fsi_permissible?: number | null;
+  open_space_ratio: number;
+  open_space_target?: number | null;
+  built_area_m2: number;
+  buildings?: number;
+  /** False whenever the design breaks a hard constraint (never hidden). */
+  passed: boolean;
+  violations: number;
+  front?: number | null;
+  changes?: { path: string; value: number }[];
+}
+
+export type OptionsPhase = 'exploring' | 'improving' | 'done' | 'failed' | 'cancelled';
+
+export interface OptionsListing {
+  job_id: string;
+  status: JobStatus;
+  phase: OptionsPhase;
+  label?: string;
+  requested: number;
+  ready: number;
+  /** Best first: compliant options always before any that break a rule. */
+  options: OptionSummary[];
+}
+
+/** `POST /variants/{id}/promote`: the working design after choosing an option. */
+export interface Promotion {
+  intent: DesignIntent;
+  variant: DesignVariant;
+  change_summary?: string;
 }
 
 export interface ExportRequest {

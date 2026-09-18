@@ -1,0 +1,84 @@
+"""Option scoring (T130/T131): compliance first, then yield, walkability, character and open space.
+
+``score_option`` returns the UPS ``DesignVariant.scores`` (yield, walkability, character_match,
+daylight_proxy, overall) plus the option facts the gallery and compare views need. The extras are
+not UPS fields yet (RFC-0008); the optimiser carries them in ``metrics.block_metrics.option``.
+
+Compliance is a gate, never a weight (Constitution V): a variant whose constraint report has
+violations is never ``passed`` and always ranks after every compliant option, whatever its score.
+"""
+
+from __future__ import annotations
+
+from typing import Any
+
+from pingala_generator.scoring.character import METHOD as CHARACTER_METHOD
+from pingala_generator.scoring.character import character_match
+from pingala_generator.scoring.objectives import (
+    daylight,
+    open_space_score,
+    open_space_target,
+    permissible_fsi,
+    r3,
+    walkability,
+    yield_score,
+)
+
+#: Weights of the overall score. Character and yield lead (the brief and the code), then walking.
+WEIGHTS: dict[str, float] = {
+    "yield": 0.3,
+    "character_match": 0.3,
+    "walkability": 0.25,
+    "open_space": 0.1,
+    "daylight_proxy": 0.05,
+}
+#: Objectives the optimiser maximises (all 0-1).
+OBJECTIVES: tuple[str, ...] = ("yield", "character_match", "walkability", "open_space")
+
+
+def score_option(
+    variant: dict[str, Any], intent: dict[str, Any], site: dict[str, Any] | None
+) -> dict[str, Any]:
+    """Scores of a finished variant against the original intent and the site's hard limits."""
+    parts = {
+        "yield": yield_score(variant, intent, site),
+        "walkability": walkability(variant),
+        "character_match": character_match(variant, intent, site),
+        "daylight_proxy": daylight(variant),
+        "open_space": open_space_score(variant, intent, site),
+    }
+    overall = sum(WEIGHTS[k] * parts[k] for k in WEIGHTS)
+    report = variant["constraint_report"]
+    permissible = permissible_fsi(site)
+    return {
+        "scores": {
+            k: r3(v)
+            for k, v in {
+                "yield": parts["yield"],
+                "walkability": parts["walkability"],
+                "character_match": parts["character_match"],
+                "daylight_proxy": parts["daylight_proxy"],
+                "overall": overall,
+            }.items()
+        },
+        "open_space_score": r3(parts["open_space"]),
+        "open_space_target": r3(open_space_target(intent, site)),
+        "fsi_permissible": r3(permissible) if permissible is not None else None,
+        "passed": bool(report["passed"]),
+        "violations": len(report["violations"]),
+        "character_method": CHARACTER_METHOD,
+    }
+
+
+def objectives(scored: dict[str, Any]) -> tuple[float, ...]:
+    """The optimiser's objective vector (maximise every entry)."""
+    s = scored["scores"]
+    return (s["yield"], s["character_match"], s["walkability"], scored["open_space_score"])
+
+
+def rank_key(scored: dict[str, Any], seed: int) -> tuple[Any, ...]:
+    """Gallery order: compliant first, then fewer violations, higher overall, then seed."""
+    return (not scored["passed"], scored["violations"], -scored["scores"]["overall"], seed)
+
+
+__all__ = ["OBJECTIVES", "WEIGHTS", "objectives", "rank_key", "score_option"]

@@ -1,0 +1,135 @@
+/* ---------- Compare options (US4) ---------- */
+.compare {
+  position: fixed;
+  inset: var(--space-5);
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-4) var(--space-5) var(--space-5);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+  overflow-y: auto;
+  animation: ds-fade var(--motion-base) var(--motion-easing);
+}
+
+.compare:focus {
+  outline: none;
+}
+
+.compare__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.compare__title {
+  font-size: var(--text-lg);
+}
+
+.compare__summary {
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-sunken);
+}
+
+.compare__summary-title {
+  margin: 0 0 var(--space-1);
+  font-size: var(--text-sm);
+}
+
+.compare__summary ul {
+  margin: 0;
+  padding-left: var(--space-5);
+  font-size: var(--text-sm);
+}
+
+.compare__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: var(--space-4);
+}
+
+.compare__column {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.compare__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-height: 36px;
+}
+
+.compare__name {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: var(--text-md);
+}
+
+.compare__view {
+  height: clamp(220px, 38vh, 420px);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+
+.compare__facts {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-1);
+  margin: 0;
+  font-size: var(--text-sm);
+}
+
+.compare__fact {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-1) 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.compare__fact dt {
+  color: var(--color-text-muted);
+}
+
+.compare__fact dd {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.compare__fact dd .option-card__bar {
+  width: 72px;
+  margin: 0;
+}
+
+.compare__fact--overall dd {
+  font-size: var(--text-lg);
+  font-weight: var(--weight-semibold);
+}
+
+.compare__current {
+  margin: 0;
+  align-self: flex-end;
+  font-size: var(--text-sm);
+}
+
+@media (max-width: 640px) {
+  .compare {
+    inset: 0;
+    border-radius: 0;
+    padding: var(--space-3) var(--space-4) var(--space-4);
+  }
+}

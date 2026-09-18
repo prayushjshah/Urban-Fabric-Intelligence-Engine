@@ -292,6 +292,9 @@ export function createLiveApi(baseUrl: string): PingalaApi {
     },
     getJob: (jobId) => request(`/jobs/${jobId}`),
     getVariant: (variantId) => request(`/variants/${variantId}`),
+    getOptions: (jobId) => request(`/generations/${enc(jobId)}/options`),
+    promoteVariant: (variantId, intentId) =>
+      post(`/variants/${enc(variantId)}/promote`, intentId ? { intent_id: intentId } : {}),
     explain: (variantId, query) => {
       const params = new URLSearchParams();
       if (query.element) params.set('element', query.element);

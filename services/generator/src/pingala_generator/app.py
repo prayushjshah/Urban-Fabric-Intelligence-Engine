@@ -26,7 +26,14 @@ from pingala_common.workflows import LocalJobRunner, Progress
 from pingala_kernel import STAGES, generate
 from pingala_schema import factories
 
-from pingala_generator.mock import MAX_SEED, GenerationRequest, default_seed
+from pingala_generator.mock import (
+    MAX_SEED,
+    GenerationRequest,
+    OptionsBook,
+    default_seed,
+    options_label,
+)
+from pingala_generator.optimiser import Optimiser, finalise
 
 
 async def _fetch(module: str, path: str, object_type: str) -> dict[str, Any] | None:
@@ -100,6 +107,7 @@ def create_app() -> FastAPI:
     )
     runner = LocalJobRunner()
     variants: dict[str, dict[str, Any]] = {}
+    book = OptionsBook(runner, variants)
     add_job_routes(app, runner)
 
     @app.post("/generations", status_code=202)
@@ -115,6 +123,8 @@ def create_app() -> FastAPI:
                 *(lk for lk in body.locks if lk["id"] not in known),
             ]
         base_seed = body.seed if body.seed is not None else default_seed(body.intent_id)
+        if body.strategy == "options":
+            return submit_options(intent, site, body.n_variants, base_seed)
         seeds = [(base_seed + i) % (MAX_SEED + 1) for i in range(body.n_variants)]
 
         async def work(progress: Progress) -> None:
@@ -124,6 +134,48 @@ def create_app() -> FastAPI:
                 progress.add_result(variant["id"])
 
         return runner.submit("generation", work, stages=len(STAGES)).to_api()
+
+    def submit_options(
+        intent: dict[str, Any], site: dict[str, Any], n: int, base_seed: int
+    ) -> dict[str, Any]:
+        """US4: a seeded NSGA-II options study; options stream as they finish, best first at the
+        end. One kernel run per candidate, off the event loop (in-process batch)."""
+        optimiser = Optimiser(intent, site, n, base_seed)
+
+        async def work(progress: Progress) -> None:
+            done = 0
+            book.phase(progress.job_id, "exploring")
+            progress.stage(0, options_label("exploring", 0, n))
+            for candidate in optimiser.explore():
+                variant = await asyncio.to_thread(optimiser.realise, candidate)
+                variants[variant["id"]] = variant
+                optimiser.record(candidate, variant)
+                progress.add_result(variant["id"])
+                done += 1
+                progress.stage(done, options_label("exploring", done, n))
+            while children := optimiser.breed():
+                book.phase(progress.job_id, "improving")
+                progress.stage(done, options_label("improving", done, n))
+                for candidate in children:
+                    variant = await asyncio.to_thread(optimiser.realise, candidate)
+                    variants[variant["id"]] = variant
+                    optimiser.record(candidate, variant)
+                    done += 1
+                    progress.stage(done, options_label("improving", done, n))
+                optimiser.survive(children)
+            ranked = optimiser.result()
+            finalise(ranked, variants)
+            progress.set_results([c.variant_id for c in ranked if c.variant_id])
+            book.phase(progress.job_id, "done")
+            progress.stage(optimiser.total_evaluations, options_label("done", n, n))
+
+        job = runner.submit("generation", work, stages=optimiser.total_evaluations)
+        book.open(job.id, n)
+        return job.to_api()
+
+    @app.get("/generations/{job_id}/options")
+    async def get_options(job_id: str) -> dict[str, Any]:
+        return book.summary(job_id)
 
     @app.get("/variants/{variant_id}")
     async def get_variant(variant_id: str, request: Request) -> JSONResponse:

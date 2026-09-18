@@ -255,18 +255,18 @@ story label for team routing: {A} Data M1 · {B} Morphology M2 · {C} Perception
 
 ### Tests
 
-- [ ] T127 [P] [US4] {G} Optimiser tests (N variants, all compliant, Pareto ordering, seed reproducibility) in `services/generator/tests/integration/test_optimiser.py`
-- [ ] T128 [P] [US4] {H} Gallery + compare E2E in `apps/web/tests/e2e/variants.spec.ts`
+- [X] T127 [P] [US4] {G} Optimiser tests (N variants, all compliant, Pareto ordering, seed reproducibility) in `services/generator/tests/integration/test_optimiser.py` _(plus the shared mock/real contract test for `strategy: options` and gateway `tests/integration/test_variants.py`)_
+- [X] T128 [P] [US4] {H} Gallery + compare E2E in `apps/web/tests/e2e/variants.spec.ts` _(mock; incl. control budgets and axe light/dark; real engines: `tests/e2e-live/variants-live.spec.ts`)_
 
 ### Implementation
 
-- [ ] T129 [US4] {G} Multi-objective optimiser (NSGA-II over intent-bounded parameter ranges, seeded) in `services/generator/src/optimiser.py`
-- [ ] T130 [P] [US4] {G} Scores: yield, walkability (network access), daylight proxy in `services/generator/src/scoring/`
-- [ ] T131 [US4] {G} Character-match via re-analysis (libs/analysis form + M3 feel on rendered street views) in `services/generator/src/scoring/character.py`
+- [X] T129 [US4] {G} Multi-objective optimiser (NSGA-II over intent-bounded parameter ranges, seeded) in `services/generator/src/optimiser.py` _(`pingala_generator/optimiser.py`: (mu+lambda) NSGA-II, Latin-hypercube exploration streamed as it runs + one improvement round of up to 10 children; constraint-domination puts compliant options first; option provenance carried in `metrics.block_metrics.option` until RFC-0008)_
+- [X] T130 [P] [US4] {G} Scores: yield, walkability (network access), daylight proxy in `services/generator/src/scoring/` _(`pingala_generator/scoring/`: yield = achieved vs permissible FSI, kernel walkability/daylight measures, open-space score; compliance is a gate, never a weight)_
+- [ ] T131 [US4] {G} Character-match via re-analysis (libs/analysis form + M3 feel on rendered street views) in `services/generator/src/scoring/character.py` _(partial: `scoring/character.py` scores options against the original intent with the kernel's parameter-adherence measure (`evaluate.py`); re-analysis with form + feel vectors still open, needs T132)_
 - [ ] T132 [US4] {C} Variant street-view renderer for perception re-analysis in `services/perception/src/render_variant.py`
-- [ ] T133 [US4] {H} "Make more options" + progressive variant gallery (overall + 3 sub-scores) in `apps/web/src/features/variants/`
-- [ ] T134 [US4] {H} Compare view (2–3 synced viewers + difference summary) in `apps/web/src/features/compare/`
-- [ ] T135 [US4] {H} Promote variant to working design in `services/gateway/src/api/variants.py`
+- [X] T133 [US4] {H} "Make more options" + progressive variant gallery (overall + 3 sub-scores) in `apps/web/src/features/variants/` _(Refine "Options" drawer: make 10/20/50, cards stream in, best 3 first with plan thumbnails, "Show all" for the rest)_
+- [X] T134 [US4] {H} Compare view (2–3 synced viewers + difference summary) in `apps/web/src/features/compare/`
+- [X] T135 [US4] {H} Promote variant to working design in `services/gateway/src/api/variants.py` _(`pingala_gateway/routes/variants.py`: `POST /variants/{id}/promote` makes the working intent's parameters equal to the option's via a normal intent edit; also `GET /generations/{jobId}/options`)_
 
 **Checkpoint**: US1–US4 work independently.
 

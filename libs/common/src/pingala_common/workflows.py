@@ -77,6 +77,10 @@ class Progress:
     def add_result(self, result_id: str) -> None:
         self._job.result_ids.append(result_id)
 
+    def set_results(self, result_ids: list[str]) -> None:
+        """Replace the results, e.g. with a search's final, ranked set."""
+        self._job.result_ids = list(result_ids)
+
 
 JobFn = Callable[[Progress], Awaitable[None]]
 

@@ -1,9 +1,10 @@
 import { Edges, OrbitControls } from '@react-three/drei';
 import { useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
-import { useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import type { DesignVariant, MultiPolygon, Polygon } from '@pingala/schema';
 import { originOf, ribbon, signedArea, toLocalRing, type Origin, type Ring } from './geometry';
+import type { CameraPose, CameraSync } from './cameraSync';
 import type { SceneColors } from './useSceneColors';
 
 export interface SiteSceneProps {
@@ -14,9 +15,62 @@ export interface SiteSceneProps {
   selectedId: string | null;
   lockedIds: readonly string[];
   interactive: boolean;
+  /** Orbit with the pointer without picking buildings (compare views). */
+  orbit?: boolean;
+  /** Share the camera with other views (compare views). */
+  sync?: CameraSync | null;
   reducedMotion: boolean;
   colors: SceneColors;
   onSelect?: (id: string | null, point?: { x: number; y: number }) => void;
+}
+
+/** The part of drei's OrbitControls this scene uses. */
+interface Controls {
+  target: THREE.Vector3;
+  update: () => void;
+  addEventListener: (type: 'change', listener: () => void) => void;
+  removeEventListener: (type: 'change', listener: () => void) => void;
+}
+
+/** Keeps this view's camera in step with the other views sharing `sync`. */
+function CameraSyncer({ sync }: { sync: CameraSync }) {
+  const camera = useThree((s) => s.camera);
+  const controls = useThree((s) => s.controls) as unknown as Controls | null;
+  const invalidate = useThree((s) => s.invalidate);
+  const id = useMemo(() => Symbol('view'), []);
+  const applying = useRef(false);
+
+  useEffect(() => {
+    if (!controls) return;
+    const apply = (pose: CameraPose) => {
+      applying.current = true;
+      camera.position.set(...pose.position);
+      controls.target.set(...pose.target);
+      controls.update();
+      applying.current = false;
+      invalidate();
+    };
+    if (sync.pose) apply(sync.pose);
+    const unsubscribe = sync.subscribe((pose, source) => {
+      if (source !== id) apply(pose);
+    });
+    const onChange = () => {
+      if (applying.current) return;
+      sync.publish(
+        {
+          position: camera.position.toArray() as CameraPose['position'],
+          target: controls.target.toArray() as CameraPose['target'],
+        },
+        id,
+      );
+    };
+    controls.addEventListener('change', onChange);
+    return () => {
+      unsubscribe();
+      controls.removeEventListener('change', onChange);
+    };
+  }, [camera, controls, sync, id, invalidate]);
+  return null;
 }
 
 function shapeFrom(ring: Ring): THREE.Shape {
@@ -178,6 +232,8 @@ export function SiteScene({
   selectedId,
   lockedIds,
   interactive,
+  orbit = false,
+  sync = null,
   reducedMotion,
   colors,
   onSelect,
@@ -284,8 +340,9 @@ export function SiteScene({
         maxPolarAngle={Math.PI * 0.46}
         minDistance={extent * 0.3}
         maxDistance={extent * 5}
-        enabled={interactive}
+        enabled={interactive || orbit}
       />
+      {sync ? <CameraSyncer sync={sync} /> : null}
     </>
   );
 }

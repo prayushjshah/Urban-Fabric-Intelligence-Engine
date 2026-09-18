@@ -100,6 +100,42 @@ class GeneratorContract(ContractSuite):
                 "POST", "/generations", expect=422, code="VALIDATION_FAILED", json=body
             )
 
+    async def test_options_study_is_scored_ranked_and_reproducible(
+        self, client: ContractClient
+    ) -> None:
+        """US4: ``strategy=options`` returns n scored options, best first, with a summary list."""
+        site = site_context("GS-01")
+        body = {"intent_id": INTENT, "n_variants": 4, "seed": 7, "strategy": "options"}
+        job = await client.call(
+            "POST", "/generations", expect=202, json={**body, "site_context": site}
+        )
+        done = await client.wait_for_job(f"/jobs/{job['id']}", timeout_s=60)
+        assert done["status"] == "succeeded", done
+        assert len(done["result_ids"]) == 4 and len(set(done["result_ids"])) == 4
+        listing = await client.call("GET", f"/generations/{job['id']}/options", expect=200)
+        assert listing["requested"] == listing["ready"] == 4
+        assert listing["phase"] == "done"
+        assert [o["variant_id"] for o in listing["options"]] == done["result_ids"]
+        overall = [o["scores"]["overall"] for o in listing["options"]]
+        assert overall == sorted(overall, reverse=True)
+        assert sum(o["as_briefed"] for o in listing["options"]) <= 1
+        for summary in listing["options"]:
+            assert summary["passed"] is True and summary["violations"] == 0
+            assert summary["fsi_permissible"] == 2.5
+            variant = await client.call(
+                "GET", f"/variants/{summary['variant_id']}", expect=200, ups="DesignVariant"
+            )
+            assert variant["metrics"]["block_metrics"]["option"]["label"] == summary["label"]
+            check_content_hash(variant)
+        again = await client.call(
+            "POST", "/generations", expect=202, json={**body, "site_context": site}
+        )
+        again_done = await client.wait_for_job(f"/jobs/{again['id']}", timeout_s=60)
+        assert again_done["result_ids"] == done["result_ids"]
+        await client.problem(
+            "GET", f"/generations/{fid('nope')}/options", expect=404, code="NOT_FOUND"
+        )
+
     async def test_unknown_variant(self, client: ContractClient) -> None:
         await client.problem("GET", f"/variants/{fid('x')}", expect=404, code="NOT_FOUND")
 

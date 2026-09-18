@@ -81,6 +81,9 @@ class GenerationCreate(BaseModel):
     n_variants: int = Field(default=1, ge=1, le=50)
     seed: int | None = Field(default=None, ge=0, le=MAX_INT64)
     locks: list[dict[str, Any]] = Field(default_factory=list)
+    #: ``seeds``: n variants of the intent with consecutive seeds (default); ``options``: a scored
+    #: options study over intent-bounded parameter ranges, best first (US4).
+    strategy: Literal["seeds", "options"] = "seeds"
 
     @field_validator("locks")
     @classmethod
