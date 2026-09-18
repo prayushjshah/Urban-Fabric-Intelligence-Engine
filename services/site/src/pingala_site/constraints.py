@@ -8,7 +8,9 @@
 3. Code constraints and the designer's limits are merged per ``(kind, applies_to)``; the STRICTER
    value wins (FSI / height / coverage: lower; setbacks / road width / parking / open space:
    higher). The winner lists the ids it replaced in ``strictest_of``. Ties keep the code value.
-   ``use_restriction`` constraints are never merged.
+   ``use_restriction`` constraints are never merged, nor are code rules that depend on the design
+   (``depends_on_design``, RFC-0006): those are resolved building by building by the kernel and
+   are listed with their base-case value so every violation cites a real constraint id.
 4. Buildable envelope (documented simplification): the boundary inset uniformly by the LARGEST
    applicable setback of any kind (front, side or rear) — conservative until per-edge setbacks
    land with the road-facing edge detection. Height cap: the lowest ``height_max``, or
@@ -175,7 +177,7 @@ def merge(constraints: list[dict[str, Any]]) -> list[dict[str, Any]]:
     groups: dict[str, list[dict[str, Any]]] = {}
     merged: list[dict[str, Any]] = []
     for constraint in constraints:
-        if constraint["kind"] not in LOWER_IS_STRICTER:
+        if constraint["kind"] not in LOWER_IS_STRICTER or constraint.get("depends_on_design"):
             merged.append(dict(constraint))
             continue
         groups.setdefault(_group_key(constraint), []).append(constraint)
@@ -192,7 +194,41 @@ def merge(constraints: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return sorted(merged, key=lambda c: (c["kind"], c["id"]))
 
 
+def site_wide(constraints: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Constraints known from the site alone (design-dependent code rules left out)."""
+    return [c for c in constraints if not c.get("depends_on_design")]
+
+
+def envelope_constraint(site_id: str, envelope: dict[str, Any]) -> dict[str, Any]:
+    """The buildable envelope's default height cap as a hard constraint (RFC-0006 decision 2)."""
+    cap = float(envelope["height_cap_m"])
+    return {
+        "id": fid(f"hc:{site_id}:height_max:envelope"),
+        "kind": "height_max",
+        "value": cap,
+        "unit": "m",
+        "applies_to": {"scope": "site"},
+        "provenance": {
+            "source": "default",
+            "note": f"Height cap of the buildable envelope: no code or user limit caps height "
+            f"here, so buildings stop at {cap:g} m.",
+        },
+    }
+
+
+def with_envelope_cap(
+    site_id: str, merged: list[dict[str, Any]], envelope: dict[str, Any]
+) -> list[dict[str, Any]]:
+    """``merged`` plus the envelope's default height cap when no code or user limit sets it."""
+    if any(c["kind"] == "height_max" for c in site_wide(merged)):
+        return merged
+    return sorted(
+        [*merged, envelope_constraint(site_id, envelope)], key=lambda c: (c["kind"], c["id"])
+    )
+
+
 def buildable_envelope(boundary: BaseGeometry, constraints: list[dict[str, Any]]) -> dict[str, Any]:
+    constraints = site_wide(constraints)
     setback = max(
         (float(c["value"]) for c in constraints if c["kind"] in SETBACK_KINDS), default=0.0
     )

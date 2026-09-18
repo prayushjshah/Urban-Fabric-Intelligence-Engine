@@ -2,8 +2,11 @@
 
 Sheets: ``Summary`` (site, FSI, built-up area, open-space ratio, parking, scores, compliance),
 ``Areas by use``, ``Plots`` (per-plot area, building footprint, floors, height, use, BUA, coverage),
-``Buildings``, ``Streets``, ``Open space``, ``Constraints`` (hard limits with source clause, the
-code-check's unchecked limits and every violation) and ``About`` (layers, units, CRS and local
+``Buildings`` (with ``Structure``: a parking podium under a tower, RFC-0007, whose floor area is
+FSI-exempt and totalled in ``Summary``), ``Streets``, ``Open space``, ``Constraints`` (hard limits
+with source clause, the code-check's unchecked limits and every violation, grouped by clause and
+marked "not yet verified by a planner" where the code rule is unreviewed, RFC-0006) and ``About``
+(layers, units, CRS and local
 origin, attribution, provisional-data notice). When the design used provisional local data the
 notice is also the first row of ``Summary``.
 
@@ -79,7 +82,18 @@ def write_xlsx(model: ExportModel, report: ExportReport) -> bytes:
     )
     _table(
         wb.create_sheet("Buildings"),
-        ["Building id", "Plot id", "Use", "Floors", "Height (m)", "Footprint (m²)", "BUA (m²)"],
+        [
+            "Building id",
+            "Plot id",
+            "Use",
+            "Floors",
+            "Height (m)",
+            "Footprint (m²)",
+            "BUA (m²)",
+            "Structure",
+            "Stands on podium (m)",
+            "Counts in FSI",
+        ],
         [
             [
                 i.id,
@@ -89,6 +103,9 @@ def write_xlsx(model: ExportModel, report: ExportReport) -> bytes:
                 i.attributes["height_m"],
                 i.attributes["footprint_m2"],
                 i.attributes["bua_m2"],
+                i.attributes.get("structure", "building"),
+                i.attributes.get("base_m", 0.0),
+                "no (FSI-exempt parking)" if i.attributes.get("fsi_exempt") else "yes",
             ]
             for i in model.layers["Buildings"]
         ],

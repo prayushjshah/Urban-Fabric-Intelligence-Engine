@@ -4,7 +4,13 @@ import { useMemo } from 'react';
 import type { MultiPolygon } from '@pingala/schema';
 import { api, type OptionSummary, type Polygon } from '@/api';
 import { Button, ErrorNotice } from '@/design-system/components';
-import { intensityText, rulesText, score, SUB_SCORES } from '@/features/variants/format';
+import {
+  intensityText,
+  rulesText,
+  score,
+  SUB_SCORES,
+  withVariantFacts,
+} from '@/features/variants/format';
 import { formatArea } from '@/steps/shared/labels';
 import { usePreferences } from '@/state/preferences';
 import { createCameraSync } from '@/viewer/cameraSync';
@@ -20,7 +26,7 @@ import './compare.css';
 export function CompareView({
   open,
   onOpenChange,
-  options,
+  options: listed,
   boundary,
   currentVariantId,
   onUse,
@@ -39,13 +45,14 @@ export function CompareView({
   const units = usePreferences((s) => s.units);
   const sync = useMemo(() => createCameraSync(), []);
   const variants = useQueries({
-    queries: options.map((o) => ({
+    queries: listed.map((o) => ({
       queryKey: ['variant', o.variant_id],
       queryFn: () => api.getVariant(o.variant_id),
       staleTime: Infinity,
       enabled: open,
     })),
   });
+  const options = listed.map((o, i) => withVariantFacts(o, variants[i]?.data));
   const lines = differenceSummary(options);
 
   return (

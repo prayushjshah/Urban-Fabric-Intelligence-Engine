@@ -42,8 +42,10 @@ def generate(
 ) -> dict[str, Any]:
     """Generate one schema-valid DesignVariant from a confirmed intent and a constrained site.
 
-    ``options`` switches kernel-level typologies (plot amalgamation, tower on podium); the defaults
-    are on. Same inputs, seed, options and kernel version give byte-identical output.
+    The code-aware typologies follow the intent's massing switches ``plot_amalgamation`` and
+    ``podium`` (``auto | off``, absent = ``auto``; RFC-0007). ``options`` overrides them (tests and
+    benchmarks); the options used are recorded in ``version_stamp.kernel_options``. Same inputs,
+    seed and kernel version give byte-identical output.
     """
     ctx = make_ctx(intent, site, seed, options)
     for number, label, run in STAGES:
@@ -55,6 +57,7 @@ def generate(
     stamp: dict[str, Any] = {
         **intent.get("version_stamp", {"schema": "1.0.0"}),
         "kernel": KERNEL_VERSION,
+        "kernel_options": ctx.options.to_json(),
     }
     stamp.pop("data_versions", None)
     pinned = rules.data_versions(site)  # the local data this design was made with (FR-024)

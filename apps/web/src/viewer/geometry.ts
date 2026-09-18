@@ -95,14 +95,35 @@ export function ribbon(line: readonly Position[], width: number, origin: Origin)
   return out;
 }
 
+type Building = DesignVariant['buildings'][number];
+
+export const isPodium = (b: Building) => b.structure === 'podium';
+
+/**
+ * Vertical extent of a building in metres above ground (RFC-0007). `height_m` is always the
+ * height above ground and includes any podium the building stands on, so a tower is drawn from
+ * `base_m` up to `height_m` and sits on its podium. A podium itself (or a building without a
+ * base) starts at the ground. Absent `base_m` = 0, absent `structure` = building.
+ */
+export function verticalExtent(b: Building): { bottom: number; top: number; depth: number } {
+  const top = Math.max(0, b.height_m);
+  const bottom = isPodium(b) ? 0 : Math.min(Math.max(0, b.base_m ?? 0), top);
+  return { bottom, top, depth: top - bottom };
+}
+
 /** Plain-language text alternative for the 3D view. */
 export function describeVariant(variant: DesignVariant): string {
-  const floors = variant.buildings.map((b) => b.floors);
+  const buildings = variant.buildings.filter((b) => !isPodium(b));
+  const podiums = variant.buildings.length - buildings.length;
+  const floors = buildings.map((b) => b.floors);
   const min = floors.length ? Math.min(...floors) : 0;
   const max = floors.length ? Math.max(...floors) : 0;
   const plazas = variant.open_spaces.length;
+  const onPodiums = podiums
+    ? ` (some on ${podiums} parking podium${podiums === 1 ? '' : 's'})`
+    : '';
   return (
-    `${variant.blocks.length} blocks with ${variant.buildings.length} buildings from ${min} to ${max} floors, ` +
+    `${variant.blocks.length} blocks with ${buildings.length} buildings from ${min} to ${max} floors${onPodiums}, ` +
     `${variant.network.edges.length} streets and ${plazas} open space${plazas === 1 ? '' : 's'}.`
   );
 }

@@ -20,6 +20,7 @@ import siteConstrained from '@fixtures/SiteContext/valid/constrained.json';
 import variant42 from '@fixtures/DesignVariant/valid/seed-42.json';
 import variant7 from '@fixtures/DesignVariant/valid/seed-7.json';
 import variant1 from '@fixtures/DesignVariant/valid/seed-1.json';
+import variantPodium from '@fixtures/DesignVariant/valid/tower-on-podium.json';
 import exportRhino from '@fixtures/ExportBundle/valid/rhino.json';
 import exportGis from '@fixtures/ExportBundle/valid/gis.json';
 import exportViolations from '@fixtures/ExportBundle/valid/violations.json';
@@ -49,6 +50,8 @@ export const fixtures = {
     as<DesignVariant>(variant7),
     as<DesignVariant>(variant1),
   ],
+  /** A tower standing on its parking podium (RFC-0007). */
+  podiumVariant: () => as<DesignVariant>(variantPodium),
   exports: {
     rhino: () => as<ExportBundle>(exportRhino),
     gis: () => as<ExportBundle>(exportGis),

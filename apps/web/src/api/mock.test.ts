@@ -170,6 +170,15 @@ describe('mock API', () => {
     expect(listing.options.every((o) => o.passed && o.fsi_permissible === 2.5)).toBe(true);
 
     const pick = listing.options.find((o) => !o.as_briefed)!;
+    // RFC-0008: typed fields, plus the old block_metrics carrier for one release (dual write).
+    const option = await settle(api.getVariant(pick.variant_id));
+    expect(option.option).toMatchObject({ label: pick.label, index: pick.index });
+    expect(option.option).not.toHaveProperty('front');
+    expect(option.scores.open_space).toBe(pick.scores.open_space);
+    expect(option.metrics.fsi_permissible).toBe(2.5);
+    expect(option.metrics.block_metrics).toMatchObject({
+      option: { label: pick.label, fsi_permissible: 2.5, front: null },
+    });
     const promoted = await settle(api.promoteVariant(pick.variant_id, seeded.intent.id));
     expect(promoted.variant).toMatchObject({ id: pick.variant_id, status: 'promoted' });
     expect(promoted.intent).toMatchObject({

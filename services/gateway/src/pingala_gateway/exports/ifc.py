@@ -3,7 +3,11 @@
 Spatial tree: ``IfcProject`` → ``IfcSite`` (named with the site id) → one ``IfcBuilding`` per
 generated building (named with its UPS id) → ``IfcBuildingStorey`` stubs, one per floor at
 ``floor x height_m / floors`` → an ``IfcBuildingElementProxy`` massing solid (``ObjectType``
-``Massing``) in the ground storey. Blocks, plots and open space are ``IfcGeographicElement`` slabs
+``Massing``) in the ground storey. A tower on a parking podium (RFC-0007) starts at its ``base_m``
+(storeys and solid above the podium); the podium is its own building whose solid has ``ObjectType``
+``Podium`` and sits on the extra presentation layer ``Podiums`` (present only when the design has
+podiums; its floor area is FSI-exempt, ``fsi_exempt`` in the property set). Blocks, plots and open
+space are ``IfcGeographicElement`` slabs
 (5 cm, ``ObjectType`` = layer), streets and adjacent roads ``IfcCivilElement`` right-of-way slabs,
 context buildings ``IfcBuildingElementProxy`` (``ObjectType`` ``Context building``); all contained
 in the site. Geometry is ``IfcExtrudedAreaSolid`` from the footprint (holes as voids).
@@ -40,6 +44,8 @@ from pingala_gateway.exports.model import (
 
 NAMESPACE = uuid.UUID("0b8e3f1a-7c0d-4e53-9f0e-69666370696e")
 SLAB_M = 0.05
+#: extra presentation layer for parking podiums (RFC-0007), only written when a design has one
+PODIUM_LAYER = "Podiums"
 ELEMENT_CLASS = {
     "Blocks": "IFCGEOGRAPHICELEMENT",
     "Plots": "IFCGEOGRAPHICELEMENT",
@@ -267,7 +273,7 @@ class _Writer:
     def __init__(self, model: ExportModel) -> None:
         self.model = model
         self.f = StepFile()
-        self.layer_items: dict[str, list[Entity]] = {layer: [] for layer in LAYERS}
+        self.layer_items: dict[str, list[Entity]] = {layer: [] for layer in (*LAYERS, PODIUM_LAYER)}
         self.body: Entity | None = None
 
     # -- geometry -------------------------------------------------------------------------
@@ -457,7 +463,7 @@ class _Writer:
             self.aggregate(site, buildings)
         if in_site:
             self.contain(site, in_site)
-        for layer in LAYERS:
+        for layer in (*LAYERS, PODIUM_LAYER):
             if self.layer_items[layer]:
                 f.add(
                     "IFCPRESENTATIONLAYERASSIGNMENT",
@@ -473,29 +479,31 @@ class _Writer:
 
     def building(self, item: Item) -> Entity:
         model = self.model
+        podium = item.is_podium
         building = self.root(
             "IFCBUILDING",
             item.id,
-            Description=f"{item.attributes.get('use')} building",
+            Description="parking podium" if podium else f"{item.attributes.get('use')} building",
             ObjectPlacement=self.placement(),
             CompositionType=Enum("ELEMENT"),
         )
         floors = int(item.attributes.get("floors") or 1)
-        storey_h = item.height / floors
+        storey_h = (item.height - item.base) / floors
         storeys = [
             self.root(
                 "IFCBUILDINGSTOREY",
                 f"{item.id} L{level}",
-                ObjectPlacement=self.placement(round(level * storey_h, 3)),
+                ObjectPlacement=self.placement(round(item.base + level * storey_h, 3)),
                 CompositionType=Enum("ELEMENT"),
-                Elevation=float(round(level * storey_h, 3)),
+                Elevation=float(round(item.base + level * storey_h, 3)),
             )
             for level in range(floors)
         ]
         self.aggregate(building, storeys)
         polys = tuple(model.local_polygon(p) for p in item.polygons)
-        rep = self.shape("Buildings", polys, 0.0, item.height)
-        mass = self.element("IFCBUILDINGELEMENTPROXY", item, "Massing", rep)
+        layer = PODIUM_LAYER if podium else "Buildings"
+        rep = self.shape(layer, polys, item.base, item.height - item.base)
+        mass = self.element("IFCBUILDINGELEMENTPROXY", item, "Podium" if podium else "Massing", rep)
         self.contain(storeys[0], [mass])
         self.pset(building, item)
         return building

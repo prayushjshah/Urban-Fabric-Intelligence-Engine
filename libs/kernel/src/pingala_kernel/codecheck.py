@@ -51,6 +51,23 @@ CHECKED_KINDS = frozenset(
 )
 #: kinds whose limit is a maximum (all others are minimums)
 MAX_KINDS = frozenset({"height_max"})
+#: rule kinds and units a UPS violation can name (``ConstraintKind`` / ``ConstraintUnit``); pack
+#: kinds such as ``plot_area_min`` (unit m2) have no UPS value yet and are left out of the label
+VIOLATION_KINDS = frozenset(
+    {
+        "fsi_max",
+        "coverage_max",
+        "height_max",
+        "setback_front",
+        "setback_side",
+        "setback_rear",
+        "road_width_min",
+        "parking_min",
+        "use_restriction",
+        "open_space_min",
+    }
+)
+VIOLATION_UNITS = frozenset({"ratio", "share", "m", "spaces_per_100m2", "none"})
 HIGH_RISE_M = 32.0  # DCPR Reg. 2(75): a high-rise building is more than 32 m tall
 ABUT_TOLERANCE_M = 1.5
 TOLERANCE_M = 0.01
@@ -350,13 +367,28 @@ class CodeCheck:
     def _violation(self, rule_id: str, found: Sequence[Finding]) -> dict[str, Any]:
         worst = max(found, key=lambda f: (f.shortfall, f.building_id))
         ids = sorted({f.building_id for f in found})
-        return {
+        rule = _rule(self.pack, rule_id)
+        out: dict[str, Any] = {
             "constraint_id": self.constraint_id(rule_id),
             "message": message(worst, len(ids)),
             "actual": round(worst.actual, 3),
             "limit": round(worst.limit, 3),
             "element_ids": ids,
         }
+        # RFC-0006: what rule, how it was broken, and where it comes from. With no matching case,
+        # actual is the building height and limit the tallest height the rule covers there.
+        if rule["kind"] in VIOLATION_KINDS:
+            out["kind"] = rule["kind"]
+        if worst.kind == "unmatched":
+            out["outcome"], out["unit"] = "no_matching_case", "m"
+        else:
+            out["outcome"] = "above_max" if worst.kind in MAX_KINDS else "below_min"
+            if rule["unit"] in VIOLATION_UNITS:
+                out["unit"] = rule["unit"]
+        out["source"] = "code"
+        out["code_ref"] = {"pack": self.pack, "clause": rule["clause"], "rule_id": rule_id}
+        out["review_status"] = rule["review"]["status"]
+        return out
 
 
 # ------------------------------------------------------------------------------ helpers

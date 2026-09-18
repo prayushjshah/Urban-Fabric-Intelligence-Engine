@@ -1,4 +1,4 @@
-"""Plot amalgamation for code-aware massing (stage 4 helper; kernel option ``amalgamate``).
+"""Plot amalgamation for code-aware massing (stage 4; ``massing.plot_amalgamation``, RFC-0007).
 
 Stage 3 cuts each block piece into rows of small plots (front row, rear row, and a middle row or
 an open courtyard between them). Under a code such as DCPR 2034 every plot keeps its own side and

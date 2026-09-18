@@ -57,16 +57,46 @@ def test_returns_n_schema_valid_scored_options(study: Any) -> None:
     for c in ranked:
         variant = variants[c.variant_id]
         validate("DesignVariant", variant)
-        option = variant["metrics"]["block_metrics"]["option"]
+        # RFC-0008: the typed UPS fields...
+        option = variant["option"]
         assert option["method"] == "nsga2" and option["front"] >= 1
-        assert option["genome"] == c.genome
+        assert option["genome"] == c.genome and option["index"] == c.index
+        assert option["base_seed"] == SEED and "set_id" not in option  # no job in a sync run
         assert set(variant["scores"]) == {
             "yield",
             "walkability",
             "character_match",
             "daylight_proxy",
+            "open_space",
             "overall",
         }
+        assert variant["metrics"]["fsi_permissible"] == 2.5  # GS-01 code FSI
+        # ...and, for one release, the old carrier with the same facts
+        legacy = variant["metrics"]["block_metrics"]["option"]
+        assert legacy["front"] == option["front"] and legacy["genome"] == option["genome"]
+        assert legacy["open_space_score"] == variant["scores"]["open_space"]
+
+
+def test_unranked_option_omits_front(gs01: tuple[dict[str, Any], dict[str, Any]]) -> None:
+    intent, site = gs01
+    v = realise(intent, site, 5, {}, label="As briefed", set_id=fid("options:test"))
+    validate("DesignVariant", v)
+    assert "front" not in v["option"] and v["option"]["set_id"] == fid("options:test")
+    assert v["metrics"]["block_metrics"]["option"]["front"] is None
+    facts = summary(v)
+    assert facts["front"] is None and facts["as_briefed"]
+    assert facts["scores"]["open_space"] == v["scores"]["open_space"]
+    assert facts["fsi_permissible"] == v["metrics"]["fsi_permissible"]
+
+
+def test_summary_reads_the_old_carrier_when_typed_fields_are_missing(
+    gs01: tuple[dict[str, Any], dict[str, Any]],
+) -> None:
+    intent, site = gs01
+    v = realise(intent, site, 5, {}, label="As briefed")
+    old = copy.deepcopy(v)
+    del old["option"], old["scores"]["open_space"], old["metrics"]["fsi_permissible"]
+    assert summary(old) == summary(v)
 
 
 def test_every_option_is_compliant_on_a_feasible_site(study: Any) -> None:

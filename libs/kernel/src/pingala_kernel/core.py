@@ -21,7 +21,7 @@ from shapely.geometry import LineString, MultiPolygon, Point, Polygon, shape
 from shapely.geometry.base import BaseGeometry
 from shapely.geometry.polygon import orient
 
-KERNEL_VERSION = "0.2.0"
+KERNEL_VERSION = "0.2.1"
 PRECISION_M = 0.001
 FLOOR_HEIGHT_M = 3.2
 MIN_PARCEL_AREA_M2 = 40.0
@@ -160,17 +160,25 @@ def pval(node: dict[str, Any] | None, default: Any) -> Any:
 
 @dataclass
 class Limits:
-    """Hard constraints resolved to the strictest applicable value."""
+    """Hard constraints resolved to the strictest applicable value.
+
+    Only site-wide limits are resolved here; code rules that depend on the design
+    (``depends_on_design``) are checked building by building in :mod:`pingala_kernel.codecheck`.
+    ``ids`` maps an attribute to the id of the constraint that set it and ``constraints`` to that
+    constraint itself (its provenance, clause and review status label the violation, RFC-0006).
+    """
 
     fsi_max: float = math.inf
     height_max_m: float = math.inf
     coverage_max: float = 1.0
     setback_front_m: float = 0.0
     setback_side_m: float = 0.0
+    setback_rear_m: float = 0.0
     road_width_min_m: float = 0.0
     parking_min_per_100m2: float = 0.0
     open_space_min: float = 0.0
     ids: dict[str, str] = field(default_factory=dict)
+    constraints: dict[str, dict[str, Any]] = field(default_factory=dict)
 
     @classmethod
     def from_site(cls, site: dict[str, Any]) -> Limits:
@@ -181,39 +189,70 @@ class Limits:
             "coverage_max": ("coverage_max", min),
             "setback_front": ("setback_front_m", max),
             "setback_side": ("setback_side_m", max),
-            "setback_rear": ("setback_side_m", max),
+            "setback_rear": ("setback_rear_m", max),
             "road_width_min": ("road_width_min_m", max),
             "parking_min": ("parking_min_per_100m2", max),
             "open_space_min": ("open_space_min", max),
         }
-        for hc in sorted(site.get("hard_constraints", []), key=lambda h: h["id"]):
+        site_wide = [
+            hc for hc in site.get("hard_constraints", []) if not hc.get("depends_on_design")
+        ]
+        for hc in sorted(site_wide, key=lambda h: h["id"]):
             if hc["kind"] not in mapping:
                 continue
             attr, pick = mapping[hc["kind"]]
             new = pick(getattr(lim, attr), float(hc["value"]))
             if new != getattr(lim, attr):
                 lim.ids[attr] = hc["id"]
+                lim.constraints[attr] = hc
             setattr(lim, attr, new)
         env = site.get("buildable_envelope")
-        if env:
-            lim.height_max_m = min(lim.height_max_m, float(env["height_cap_m"]))
+        if env and float(env["height_cap_m"]) < lim.height_max_m:
+            cap = float(env["height_cap_m"])
+            lim.height_max_m = cap
+            # the envelope cap is a hard constraint of its own (the site service lists it)
+            same = [
+                hc
+                for hc in sorted(site_wide, key=lambda h: h["id"])
+                if hc["kind"] == "height_max" and float(hc["value"]) == cap
+            ]
+            lim.ids.pop("height_max_m", None)
+            lim.constraints.pop("height_max_m", None)
+            if same:
+                lim.ids["height_max_m"] = same[0]["id"]
+                lim.constraints["height_max_m"] = same[0]
         return lim
 
 
 @dataclass(frozen=True)
 class KernelOptions:
-    """Kernel-level switches for code-aware typologies (not UPS parameters; see RFC-0007).
+    """Internal adapter for the UPS massing switches (RFC-0007).
 
-    Both only act when the site carries a code pack the kernel can check (e.g. DCPR 2034):
+    ``DesignIntent.massing.plot_amalgamation`` and ``.podium`` (``auto | off``, absent = ``auto``)
+    are read into this; both only act when the site carries a code pack the kernel can check
+    (e.g. DCPR 2034):
 
     - ``amalgamate``: merge adjacent small plots of a block into larger development plots (through
       plots, or rows deepened into a courtyard) where that raises the floor area the code permits;
     - ``podium``: put a parking podium under a set-back tower on plots where the pack permits a
       podium and it costs no FSI floor area or height allowance.
+
+    The options a variant was made with are written to ``VersionStamp.kernel_options``.
     """
 
     amalgamate: bool = True
     podium: bool = True
+
+    @classmethod
+    def from_intent(cls, intent: dict[str, Any]) -> KernelOptions:
+        massing = intent.get("massing") or {}
+        return cls(
+            amalgamate=pval(massing.get("plot_amalgamation"), "auto") != "off",
+            podium=pval(massing.get("podium"), "auto") != "off",
+        )
+
+    def to_json(self) -> dict[str, bool]:
+        return {"amalgamate": self.amalgamate, "podium": self.podium}
 
 
 DEFAULT_OPTIONS = KernelOptions()
@@ -261,5 +300,5 @@ def make_ctx(
         limits=Limits.from_site(site),
         boundary=snap(boundary),
         frame=site_frame(boundary),
-        options=options or DEFAULT_OPTIONS,
+        options=options if options is not None else KernelOptions.from_intent(intent),
     )

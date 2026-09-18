@@ -112,7 +112,10 @@ class SiteContract(ContractSuite):
             json={**DCPR_SUBURB_18M, "user_limits": {"height_max_m": 24, "fsi_max": 2.0}},
         )
         assert constrained["status"] == "constrained"
-        by_kind = {c["kind"]: c for c in constrained["hard_constraints"]}
+        # site-wide limits; code rules resolved per building (RFC-0006) are listed apart
+        by_kind = {
+            c["kind"]: c for c in constrained["hard_constraints"] if not c.get("depends_on_design")
+        }
         height = by_kind["height_max"]
         assert height["value"] == 24 and height["provenance"]["source"] == "user"
         fsi = by_kind["fsi_max"]

@@ -9,8 +9,9 @@ import {
   type SiteDataRecord,
   type SiteOrigin,
 } from './localData';
-import { deriveOption, listing, optionMeta } from './mockOptions';
+import { deriveOption, listing, scaleBuilding } from './mockOptions';
 import { STAGE_COUNT, stageLabel } from './stages';
+import { variantOptionFacts } from './variantOption';
 import { createValidationBackend, type ValidationUser } from './validation/backend';
 import {
   ApiError,
@@ -86,9 +87,64 @@ const HEIGHT_FACTOR: Record<HeightValue, number> = { low: 0.7, mid: 1, high: 1.4
 const DENSITY_FACTOR: Record<DensityValue, number> = { low: 0.82, medium: 1, high: 1.18 };
 const STREET_FACTOR: Record<StreetValue, number> = { intimate: 1, balanced: 1.15, generous: 1.35 };
 
-/** Deterministically derive a variant from the fixture geometry and the intent's headline. */
+/**
+ * Broken rules for `?mock=violations` (RFC-0006): two DCPR open-space rules from the same clause
+ * (not yet verified by a planner) and one of the designer's own limits, on real building ids.
+ */
+export function mockViolations(
+  variant: DesignVariant,
+): DesignVariant['constraint_report']['violations'] {
+  const ids = variant.buildings.filter((b) => b.structure !== 'podium').map((b) => b.id);
+  const clause = 'Reg. 41(2)(i)(a), Table A, columns 3 and 5 (light & ventilation)';
+  return [
+    {
+      constraint_id: ulid(),
+      message: '2 buildings are closer to the side boundary than allowed.',
+      actual: 2.4,
+      limit: 3.6,
+      element_ids: ids.slice(0, 2),
+      kind: 'setback_side',
+      outcome: 'below_min',
+      unit: 'm',
+      source: 'code',
+      code_ref: { pack: 'dcpr', clause, rule_id: 'dcpr.41.2.table_a.side_open_space' },
+      review_status: 'needs_expert_review',
+    },
+    {
+      constraint_id: ulid(),
+      message: '1 building is closer to the rear boundary than allowed.',
+      actual: 3,
+      limit: 4.5,
+      element_ids: ids.slice(2, 3),
+      kind: 'setback_rear',
+      outcome: 'below_min',
+      unit: 'm',
+      source: 'code',
+      code_ref: { pack: 'dcpr', clause, rule_id: 'dcpr.41.2.table_a.rear_open_space' },
+      review_status: 'needs_expert_review',
+    },
+    {
+      constraint_id: ulid(),
+      message: `Built intensity (FSI ${variant.metrics.fsi_achieved.toFixed(1)}) is above your limit of 2.0.`,
+      actual: variant.metrics.fsi_achieved,
+      limit: 2,
+      element_ids: [],
+      kind: 'fsi_max',
+      outcome: 'above_max',
+      unit: 'ratio',
+      source: 'user',
+    },
+  ];
+}
+
+/**
+ * Deterministically derive a variant from the fixture geometry and the intent's headline.
+ * `?mock=podium` uses the tower-on-podium fixture (RFC-0007); `?mock=violations` makes the
+ * design break three rules (RFC-0006).
+ */
 export function deriveVariant(intent: DesignIntent, seedIndex = 0): DesignVariant {
-  const bases = fixtures.variants();
+  const mode = mockMode();
+  const bases = mode === 'podium' ? [fixtures.podiumVariant()] : fixtures.variants();
   const base = bases[seedIndex % bases.length] ?? bases[0];
   if (!base) throw new Error('missing variant fixtures');
   const h = intent.headline;
@@ -104,10 +160,7 @@ export function deriveVariant(intent: DesignIntent, seedIndex = 0): DesignVarian
     intent_id: intent.id,
     status: 'ready',
     stage: STAGE_COUNT,
-    buildings: base.buildings.map((b) => {
-      const height = Math.round(b.height_m * hf * (0.9 + 0.1 * df) * 10) / 10;
-      return { ...b, height_m: height, floors: Math.max(1, Math.round(height / 3.2)) };
-    }),
+    buildings: base.buildings.map((b) => scaleBuilding(b, hf * (0.9 + 0.1 * df))),
     network: {
       edges: base.network.edges.map((e) => ({
         ...e,
@@ -121,6 +174,9 @@ export function deriveVariant(intent: DesignIntent, seedIndex = 0): DesignVarian
       open_space_ratio: Math.round((base.metrics.open_space_ratio + openBoost) * 1000) / 1000,
     },
   };
+  if (mode === 'violations') {
+    variant.constraint_report = { passed: false, violations: mockViolations(variant) };
+  }
   return variant;
 }
 
@@ -836,7 +892,7 @@ export function createMockApi(): MockApi {
       if (!variant) throw new ApiError(problem('NOT_FOUND', 'We could not find that option.'), 404);
       const base = requireIntent(variant.intent_id);
       const target = intentId ? requireIntent(intentId) : base;
-      const option = optionMeta(variant);
+      const option = variantOptionFacts(variant).option;
       const label = option?.label ?? 'the chosen design';
       const desired: DesignIntent = structuredClone(base);
       for (const [pointer, value] of Object.entries(option?.params ?? {})) {

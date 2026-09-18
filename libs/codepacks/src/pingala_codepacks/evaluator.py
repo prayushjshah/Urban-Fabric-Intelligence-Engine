@@ -73,6 +73,9 @@ class Evaluation:
     unmatched: list[str] = field(default_factory=list)
     needs_review: list[str] = field(default_factory=list)
     unchecked_limits: list[UncheckedLimit] = field(default_factory=list)
+    #: UPS ``HardConstraint`` dicts (``depends_on_design: true``) for hard limits that wait only for
+    #: the design (RFC-0006): the kernel checks them per building and cites their real ids.
+    design_constraints: list[dict[str, Any]] = field(default_factory=list)
 
     @property
     def complete(self) -> bool:
@@ -201,6 +204,91 @@ def _value(case: dict[str, Any], inputs: dict[str, Any]) -> float | None:
     return round(v, 4)
 
 
+#: kinds whose limit is a maximum (a higher value is less strict)
+MAX_KINDS = {"fsi_max", "coverage_max", "height_max"}
+
+
+def _lower_bound(cond: Any) -> float:
+    """Smallest value a ``when`` condition on a number allows (0 when unbounded below)."""
+    if isinstance(cond, dict):
+        bounds = [float(cond[op]) for op in ("gt", "gte") if op in cond]
+        return max(bounds, default=0.0)
+    if isinstance(cond, list):
+        numbers = [float(v) for v in cond if isinstance(v, int | float)]
+        return min(numbers, default=0.0)
+    return float(cond) if isinstance(cond, int | float) else 0.0
+
+
+def base_case_value(rule: dict[str, Any], inputs: dict[str, Any]) -> float | None:
+    """The least demanding limit a design-dependent rule can set with the inputs known so far.
+
+    Every case still possible given the known inputs is read at the lowest design value it covers
+    (e.g. DCPR Table A side open space: max(3.6 m, H/5) for buildings up to 32 m gives 3.6 m). The
+    value of ``HardConstraint`` with ``depends_on_design``; the kernel reports the resolved limit on
+    each violation. ``None`` when no case can give a number.
+    """
+    known = {k: v for k, v in inputs.items() if v is not None}
+    values: list[float] = []
+    for case in [*rule["cases"], *([rule["default"]] if rule.get("default") else [])]:
+        if case.get("not_applicable"):
+            continue
+        partial = {k: v for k, v in case.get("when", {}).items() if k in known}
+        if not _matches(partial, known):
+            continue
+        if "value" in case:
+            values.append(float(case["value"]))
+            continue
+        f = case["formula"]
+        x = (
+            float(known[f["input"]])
+            if f["input"] in known
+            else _lower_bound(case.get("when", {}).get(f["input"]))
+        )
+        v = f["factor"] * x + f.get("offset", 0.0)
+        if "max_value" in f:
+            v = min(v, f["max_value"])
+        if "min_value" in f:
+            v = max(v, f["min_value"])
+        values.append(round(v, 4))
+    if not values:
+        return None
+    return max(values) if rule["kind"] in MAX_KINDS else min(values)
+
+
+def _ups_applies_to(applies_to: dict[str, Any]) -> dict[str, Any]:
+    """Pack ``applies_to`` in UPS terms: a per-building rule applies site-wide (or to a use)."""
+    out = dict(applies_to)
+    if out.get("scope") == "building":
+        out["scope"] = "use" if out.get("use") else "site"
+    return out
+
+
+def design_constraint(
+    pack: str, rule: dict[str, Any], inputs: dict[str, Any], subject_id: str
+) -> dict[str, Any] | None:
+    """UPS ``HardConstraint`` for a hard limit that waits only for the design (RFC-0006)."""
+    if rule["kind"] not in HARD_KINDS or rule["unit"] not in UNIT_TO_UPS:
+        return None
+    value = base_case_value(rule, inputs)
+    if value is None:
+        return None
+    return {
+        "id": fid(f"hc:{subject_id}:{pack}:{rule['id']}"),
+        "kind": rule["kind"],
+        "value": value,
+        "unit": UNIT_TO_UPS[rule["unit"]],
+        "applies_to": _ups_applies_to(rule["applies_to"]),
+        "provenance": {
+            "source": "code",
+            "code_ref": {"pack": pack, "clause": rule["clause"], "rule_id": rule["id"]},
+            "note": "Depends on the design; checked building by building. At least: "
+            + _statement(rule, value),
+        },
+        "depends_on_design": True,
+        "review_status": rule["review"]["status"],
+    }
+
+
 def _statement(rule: dict[str, Any], value: float | None) -> str:
     template = rule.get("statement") or f"{rule['clause']}: {rule['kind']} = {{value}} {{unit}}"
     shown = "" if value is None else (f"{value:g}")
@@ -238,15 +326,16 @@ def evaluate(
                     missing.setdefault(name, []).append(rule["id"])
                 if rule["kind"] in HARD_KINDS and _could_apply(rule, inputs):
                     scopes = {declared.get(name, {}).get("scope", "site") for name in absent}
+                    waiting_for = "site" if "site" in scopes else "design"
                     result.unchecked_limits.append(
                         UncheckedLimit(
-                            rule["id"],
-                            rule["clause"],
-                            rule["kind"],
-                            tuple(absent),
-                            "site" if "site" in scopes else "design",
+                            rule["id"], rule["clause"], rule["kind"], tuple(absent), waiting_for
                         )
                     )
+                    if waiting_for == "design":
+                        hc = design_constraint(pack, rule, inputs, subject_id)
+                        if hc is not None:
+                            result.design_constraints.append(hc)
                 continue
             case = next(
                 (c for c in rule["cases"] if _matches(c["when"], inputs)), rule.get("default")
@@ -269,10 +358,15 @@ def evaluate(
                         "applies_to": dict(rule["applies_to"]),
                         "provenance": {
                             "source": "code",
-                            "code_ref": {"pack": pack, "clause": rule["clause"]},
+                            "code_ref": {
+                                "pack": pack,
+                                "clause": rule["clause"],
+                                "rule_id": rule["id"],
+                            },
                             "note": _statement(rule, value)
                             + (f" — {case['note']}" if case.get("note") else ""),
                         },
+                        "review_status": rule["review"]["status"],
                     }
                 )
             else:
@@ -290,4 +384,5 @@ def evaluate(
         MissingInput(name, tuple(ids)) for name, ids in sorted(missing.items())
     ]
     result.hard_constraints.sort(key=lambda h: (h["kind"], h["id"]))
+    result.design_constraints.sort(key=lambda h: (h["kind"], h["id"]))
     return result

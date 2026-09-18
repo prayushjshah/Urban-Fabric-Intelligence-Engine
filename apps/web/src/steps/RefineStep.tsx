@@ -15,6 +15,8 @@ import { provisionalOf, useDataStatus } from '@/features/localData/queries';
 import { CompareView } from '@/features/compare/CompareView';
 import { OptionsDrawer } from '@/features/variants/OptionsDrawer';
 import { useOptions } from '@/features/variants/options';
+import { breaksRulesText } from '@/features/violations/group';
+import { ViolationsDrawer } from '@/features/violations/ViolationsDrawer';
 
 const errorText = (error: unknown, fallback: string) =>
   error instanceof ApiError ? error.problem.message : fallback;
@@ -22,8 +24,10 @@ const errorText = (error: unknown, fallback: string) =>
 /**
  * Step 4 — Refine. Default (budget 7 + chrome): full-bleed 3D model, chat edit box, collapsed
  * headline pill, 3-number summary, Undo, "Options", primary "Export". Selecting a building opens
- * a mini-menu. "Options" (one click) is the variant gallery and, before any options exist, the
- * place to make them (US4); from it, 2–3 options open side by side in Compare.
+ * a mini-menu. Only when the design breaks a rule, the summary's "Breaks N rules" opens the
+ * broken rules grouped by clause (one click, RFC-0006). "Options" (one click) is the variant
+ * gallery and, before any options exist, the place to make them (US4); from it, 2–3 options open
+ * side by side in Compare.
  */
 export function RefineStep({ projectId }: StepProps) {
   const journey = useJourney(projectId);
@@ -49,6 +53,7 @@ export function RefineStep({ projectId }: StepProps) {
   const [comparing, setComparing] = useState<OptionSummary[] | null>(null);
   const [promoting, setPromoting] = useState<string | null>(null);
   const [optionError, setOptionError] = useState<string | null>(null);
+  const [rulesOpen, setRulesOpen] = useState(false);
 
   const closeMenu = useCallback(() => {
     setSelection((s) => (s ? { id: s.id, point: null } : s));
@@ -132,11 +137,13 @@ export function RefineStep({ projectId }: StepProps) {
 
   const selectedIndex = selection ? variant.buildings.findIndex((b) => b.id === selection.id) : -1;
   const selected = selectedIndex >= 0 ? variant.buildings[selectedIndex] : undefined;
-  const selectedLabel = selected
-    ? `Building ${selectedIndex + 1} · ${selected.floors} floors, ${selected.use === 'mixed' ? 'shops below homes' : selected.use}`
-    : '';
+  const selectedLabel = !selected
+    ? ''
+    : selected.structure === 'podium'
+      ? `Building ${selectedIndex + 1} · parking podium`
+      : `Building ${selectedIndex + 1} · ${selected.floors} floors${selected.base_m ? ' on a parking podium' : ''}, ${selected.use === 'mixed' ? 'shops below homes' : selected.use}`;
   const isLocked = selection ? ctx.locked.includes(selection.id) : false;
-  const violations = variant.constraint_report.violations.length;
+  const violations = variant.constraint_report.violations;
 
   return (
     <main
@@ -201,10 +208,19 @@ export function RefineStep({ projectId }: StepProps) {
               <dd>Provisional</dd>
             </div>
           ) : null}
-          {violations > 0 ? (
+          {violations.length > 0 ? (
             <div className="summary-strip__item summary-strip__item--warning">
               <dt>Rules</dt>
-              <dd>{violations} broken</dd>
+              <dd>
+                <button
+                  type="button"
+                  className="summary-strip__rules"
+                  aria-haspopup="dialog"
+                  onClick={() => setRulesOpen(true)}
+                >
+                  {breaksRulesText(violations.length)}
+                </button>
+              </dd>
             </div>
           ) : null}
         </dl>
@@ -338,6 +354,11 @@ export function RefineStep({ projectId }: StepProps) {
         onUse={(option) => void applyOption(option)}
         busyId={promoting}
         error={optionError}
+      />
+      <ViolationsDrawer
+        open={rulesOpen && violations.length > 0}
+        onOpenChange={setRulesOpen}
+        violations={violations}
       />
       <WhyDrawer
         open={whyFor !== null}

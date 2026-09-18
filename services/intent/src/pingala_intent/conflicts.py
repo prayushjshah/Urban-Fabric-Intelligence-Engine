@@ -12,6 +12,22 @@ from typing import Any
 
 from pingala_schema.factories import fid
 
+#: UPS ``ConstraintKind`` values a conflict's ``rule_kind`` can take
+RULE_KINDS = frozenset(
+    {
+        "fsi_max",
+        "coverage_max",
+        "height_max",
+        "setback_front",
+        "setback_side",
+        "setback_rear",
+        "road_width_min",
+        "parking_min",
+        "use_restriction",
+        "open_space_min",
+    }
+)
+
 
 @dataclass(frozen=True)
 class Limit:
@@ -22,11 +38,18 @@ class Limit:
 
     @property
     def conflict_kind(self) -> str:
-        return "brief_vs_user_limit" if self.provenance.get("source") == "user" else "brief_vs_code"
+        source = self.provenance.get("source")
+        if source == "user":
+            return "brief_vs_user_limit"
+        # the buildable envelope's own height cap (no code or user limit): a site limit
+        return "brief_vs_site" if source == "default" else "brief_vs_code"
 
     def source_text(self) -> str:
-        if self.provenance.get("source") == "user":
+        source = self.provenance.get("source")
+        if source == "user":
             return "your limit"
+        if source == "default":
+            return "the site's height cap"
         ref = self.provenance.get("code_ref", {})
         return f"{ref.get('pack', 'local').upper()} {ref.get('clause', 'code')}".strip()
 
@@ -36,6 +59,8 @@ def collect_limits(
 ) -> list[Limit]:
     limits: list[Limit] = []
     for hc in (site or {}).get("hard_constraints", []):
+        if hc.get("depends_on_design"):
+            continue  # resolved per building once the design exists (RFC-0006), not site-wide
         limits.append(Limit(hc["kind"], float(hc["value"]), hc["provenance"], hc["id"]))
     user_prov = {"source": "user", "user_ref": {"user_id": user_id}}
     for key, kind in (
@@ -60,6 +85,12 @@ def _conflict(
     }
     if limit.constraint_id:
         conflict["constraint_ref"] = limit.constraint_id
+    # RFC-0006: name the rule a brief-vs-code conflict comes from
+    if limit.kind in RULE_KINDS:
+        conflict["rule_kind"] = limit.kind
+    ref = limit.provenance.get("code_ref")
+    if limit.provenance.get("source") == "code" and ref and ref.get("pack") and ref.get("clause"):
+        conflict["code_ref"] = {k: ref[k] for k in ("pack", "clause", "rule_id") if k in ref}
     return conflict
 
 

@@ -1,8 +1,9 @@
 """Option scoring (T130/T131): compliance first, then yield, walkability, character and open space.
 
 ``score_option`` returns the UPS ``DesignVariant.scores`` (yield, walkability, character_match,
-daylight_proxy, overall) plus the option facts the gallery and compare views need. The extras are
-not UPS fields yet (RFC-0008); the optimiser carries them in ``metrics.block_metrics.option``.
+daylight_proxy, overall) plus the option facts the gallery and compare views need. The optimiser
+writes them as the UPS fields ``scores.open_space`` and ``metrics.fsi_permissible`` (RFC-0008),
+and for one release also in ``metrics.block_metrics.option``.
 
 Compliance is a gate, never a weight (Constitution V): a variant whose constraint report has
 violations is never ``passed`` and always ranks after every compliant option, whatever its score.
