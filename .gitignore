@@ -29,3 +29,6 @@ data/reports/
 *key*.txt
 *.key
 secrets/
+
+# Agent worktrees (temporary)
+.claude/worktrees/
