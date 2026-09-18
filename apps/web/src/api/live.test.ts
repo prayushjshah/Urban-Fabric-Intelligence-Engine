@@ -27,7 +27,7 @@ describe('live API', () => {
     await api.listProjects();
     const signIns = fetchMock.mock.calls.filter(([url]) => url.endsWith('/dev/token'));
     expect(signIns).toHaveLength(1);
-    expect(sessionStorage.getItem('pingala.devToken')).toBe('tok-1');
+    expect(sessionStorage.getItem('pingala.devToken:usr-demo')).toBe('tok-1');
   });
 
   it('relays the missing code inputs from the constraints response', async () => {

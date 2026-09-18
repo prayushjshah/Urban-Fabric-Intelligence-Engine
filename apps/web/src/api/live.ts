@@ -18,7 +18,8 @@ import {
  * cannot send, so jobs started from this client are polled and turned into project events.
  */
 
-const TOKEN_KEY = 'pingala.devToken';
+/** One development token per persona, so tabs signed in as different people don't collide. */
+const TOKEN_KEY = `pingala.devToken:${currentUser.id}`;
 const POLL_MS = 500;
 
 export const NOT_RUNNING_MESSAGE =

@@ -7,7 +7,7 @@
 # precedents already covered above are not repeated). Centres are approximate neighbourhood centres
 # (validators confirm boundaries); nothing here is collected from non-open sources.
 version: 1
-updated: 2026-09-17
+updated: 2026-09-18
 
 # Share of collected background areas each region should reach (sums to 1).
 regions:
@@ -22,6 +22,158 @@ regions:
   oceania: {quota: 0.015}
 
 areas:
+  # Reference cities (owner, 2026-09-18): well-documented US/European/Singapore open data first,
+  # so parameters are easier to extract and validate. Priority 120 = ahead of everything else.
+  - name: "New York - Greenwich Village"
+    center: [-74.001, 40.7335]
+    half_size_deg: 0.0025
+    priority: 120
+    region: north_america
+    tags: [usa, nyc, reference]
+  - name: "New York - Upper West Side grid"
+    center: [-73.976, 40.785]
+    half_size_deg: 0.0025
+    priority: 120
+    region: north_america
+    tags: [usa, nyc, grid, reference]
+  - name: "New York - Park Slope brownstones"
+    center: [-73.98, 40.672]
+    half_size_deg: 0.0025
+    priority: 120
+    region: north_america
+    tags: [usa, nyc, reference]
+  - name: "Copenhagen - Indre By"
+    center: [12.579, 55.68]
+    half_size_deg: 0.0025
+    priority: 120
+    region: europe
+    tags: [denmark, copenhagen, reference]
+  - name: "Copenhagen - Nørrebro"
+    center: [12.55, 55.692]
+    half_size_deg: 0.0025
+    priority: 120
+    region: europe
+    tags: [denmark, copenhagen, perimeter-block, reference]
+  - name: "Copenhagen - Christianshavn"
+    center: [12.593, 55.672]
+    half_size_deg: 0.0025
+    priority: 120
+    region: europe
+    tags: [denmark, copenhagen, canal, reference]
+  - name: "Amsterdam - Jordaan"
+    center: [4.882, 52.376]
+    half_size_deg: 0.0025
+    priority: 120
+    region: europe
+    tags: [netherlands, amsterdam, reference]
+  - name: "Amsterdam - De Pijp"
+    center: [4.895, 52.353]
+    half_size_deg: 0.0025
+    priority: 120
+    region: europe
+    tags: [netherlands, amsterdam, reference]
+  - name: "Paris - Le Marais"
+    center: [2.359, 48.859]
+    half_size_deg: 0.0025
+    priority: 120
+    region: europe
+    tags: [france, paris, reference]
+  - name: "Paris - Saint-Germain-des-Prés"
+    center: [2.334, 48.853]
+    half_size_deg: 0.0025
+    priority: 120
+    region: europe
+    tags: [france, paris, reference]
+  - name: "London - Bloomsbury squares"
+    center: [-0.128, 51.522]
+    half_size_deg: 0.0025
+    priority: 120
+    region: europe
+    tags: [uk, london, squares, reference]
+  - name: "London - Covent Garden"
+    center: [-0.124, 51.512]
+    half_size_deg: 0.0025
+    priority: 120
+    region: europe
+    tags: [uk, london, reference]
+  - name: "London - Notting Hill terraces"
+    center: [-0.2, 51.513]
+    half_size_deg: 0.0025
+    priority: 120
+    region: europe
+    tags: [uk, london, terraces, reference]
+  - name: "Singapore - Tiong Bahru"
+    center: [103.827, 1.285]
+    half_size_deg: 0.0025
+    priority: 120
+    region: southeast_asia
+    tags: [singapore, reference]
+  - name: "Singapore - Tanjong Pagar"
+    center: [103.844, 1.278]
+    half_size_deg: 0.0025
+    priority: 120
+    region: southeast_asia
+    tags: [singapore, shophouse, reference]
+  - name: "Helsinki - Kallio"
+    center: [24.95, 60.184]
+    half_size_deg: 0.0025
+    priority: 120
+    region: europe
+    tags: [finland, helsinki, reference]
+  - name: "Helsinki - Kruununhaka"
+    center: [24.957, 60.172]
+    half_size_deg: 0.0025
+    priority: 120
+    region: europe
+    tags: [finland, helsinki, reference]
+  - name: "Stockholm - Gamla stan"
+    center: [18.071, 59.325]
+    half_size_deg: 0.0025
+    priority: 120
+    region: europe
+    tags: [sweden, stockholm, medieval, reference]
+  - name: "Stockholm - Södermalm"
+    center: [18.07, 59.315]
+    half_size_deg: 0.0025
+    priority: 120
+    region: europe
+    tags: [sweden, stockholm, reference]
+  - name: "Barcelona - Gràcia"
+    center: [2.157, 41.403]
+    half_size_deg: 0.0025
+    priority: 120
+    region: europe
+    tags: [spain, barcelona, reference]
+  - name: "Barcelona - El Born"
+    center: [2.181, 41.385]
+    half_size_deg: 0.0025
+    priority: 120
+    region: europe
+    tags: [spain, barcelona, medieval, reference]
+  - name: "Berlin - Kreuzberg SO36"
+    center: [13.425, 52.499]
+    half_size_deg: 0.0025
+    priority: 120
+    region: europe
+    tags: [germany, berlin, perimeter-block, reference]
+  - name: "Berlin - Prenzlauer Berg"
+    center: [13.415, 52.538]
+    half_size_deg: 0.0025
+    priority: 120
+    region: europe
+    tags: [germany, berlin, perimeter-block, reference]
+  - name: "Zurich - Altstadt"
+    center: [8.543, 47.372]
+    half_size_deg: 0.0025
+    priority: 120
+    region: europe
+    tags: [switzerland, zurich, medieval, reference]
+  - name: "Zurich - Kreis 4 (Langstrasse)"
+    center: [8.527, 47.377]
+    half_size_deg: 0.0025
+    priority: 120
+    region: europe
+    tags: [switzerland, zurich, reference]
   - name: "Mumbai - Fort (A ward)"
     center: [72.835, 18.932]
     half_size_deg: 0.0025
@@ -187,7 +339,7 @@ areas:
   - name: "Singapore - Chinatown shophouses"
     center: [103.844, 1.283]
     half_size_deg: 0.0025
-    priority: 50
+    priority: 120
     region: southeast_asia
     tags: [precedent, singapore-chinatown]
   - name: "Istanbul - Balat and Fener"
@@ -253,19 +405,19 @@ areas:
   - name: "Amsterdam - Canal Ring"
     center: [4.885, 52.37]
     half_size_deg: 0.0025
-    priority: 50
+    priority: 120
     region: europe
     tags: [precedent, amsterdam-grachtengordel]
   - name: "Barcelona - Eixample"
     center: [2.162, 41.392]
     half_size_deg: 0.0025
-    priority: 50
+    priority: 120
     region: europe
     tags: [precedent, barcelona-eixample]
   - name: "Paris - Haussmannian 9th arrondissement"
     center: [2.33, 48.873]
     half_size_deg: 0.0025
-    priority: 50
+    priority: 120
     region: europe
     tags: [precedent, paris-haussmann]
   - name: "Siena - Terzo di Città"

@@ -21,8 +21,10 @@ const DESIGNER: Identity = {
 };
 
 /**
- * Mock personas for the validation window (feature 002). Pick one with `?as=<key>`; the choice is
- * remembered for the browser tab. Mock mode only; live mode always uses the signed-in identity.
+ * Personas for the validation window (feature 002). Pick one with `?as=<key>`; the choice is
+ * remembered for the browser tab. In the local live preview the persona is what the development
+ * sign-in uses (so one person can act as validator A and B in two tabs); the gateway refuses the
+ * development sign-in outside development, so production always uses the real signed-in identity.
  */
 export const MOCK_PERSONAS: Record<string, Identity> = {
   designer: DESIGNER,
@@ -55,7 +57,6 @@ export const MOCK_PERSONAS: Record<string, Identity> = {
 const PERSONA_KEY = 'pingala.mockPersona';
 
 function pickPersona(): Identity {
-  if (import.meta.env.VITE_API_MODE === 'live') return DESIGNER;
   try {
     const requested = new URLSearchParams(globalThis.location?.search ?? '').get('as');
     if (requested && MOCK_PERSONAS[requested]) {
