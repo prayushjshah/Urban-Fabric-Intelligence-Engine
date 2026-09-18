@@ -13,6 +13,7 @@ import {
   getSiteRules,
   siteRulesStore,
 } from '@/journey/siteRules';
+import { referencesStore, useReferences } from '@/journey/references';
 import { sendJourney, useJourney } from '@/journey/store';
 import { LocalDataStatus } from './describe/LocalDataStatus';
 import { MapDraw } from './describe/MapDraw';
@@ -63,7 +64,13 @@ export function DescribeStep({ projectId }: StepProps) {
   const [reading, setReading] = useState(false);
   const [readError, setReadError] = useState<string | null>(null);
   const [limits, setLimits] = useState<Limits>({ fsi: '', height: '', setback: '' });
-  const [references, setReferences] = useState<string[]>([]);
+  // Shared with Explore cities ("Use in a brief"), so a place picked there is already chosen here.
+  const chosen = useReferences(projectId);
+  const references = chosen.map((p) => p.sample_id);
+  const referenceChips = [
+    ...fixtures.samples().map((s) => ({ sample_id: s.id, name: s.name })),
+    ...chosen,
+  ].filter((p, i, all) => all.findIndex((q) => q.sample_id === p.sample_id) === i);
   const [images, setImages] = useState<string[]>([]);
 
   // Rotate example briefs in the placeholder while the box is empty and idle.
@@ -222,6 +229,14 @@ export function DescribeStep({ projectId }: StepProps) {
 
         {readError ? <ErrorNotice title="Your brief wasn't read." message={readError} /> : null}
 
+        {chosen.length ? (
+          // Quiet, read-only line: references picked in Explore cities travel with the brief.
+          <p className="describe-references" data-testid="brief-references">
+            {chosen.length === 1 ? 'Reference: ' : 'References: '}
+            {chosen.map((p) => p.name).join(' · ')}
+          </p>
+        ) : null}
+
         <Disclosure
           id="describe.limits-references"
           label="Add limits or references"
@@ -265,12 +280,14 @@ export function DescribeStep({ projectId }: StepProps) {
               <legend>References</legend>
               <p className="field-group__hint">Cities whose character you want to borrow.</p>
               <div className="chip-row">
-                {fixtures.samples().map((s) => (
+                {referenceChips.map((s) => (
                   <Chip
-                    key={s.id}
-                    pressed={references.includes(s.id)}
+                    key={s.sample_id}
+                    pressed={references.includes(s.sample_id)}
                     onPressedChange={(on) =>
-                      setReferences((r) => (on ? [...r, s.id] : r.filter((id) => id !== s.id)))
+                      on
+                        ? referencesStore.getState().add(projectId, s)
+                        : referencesStore.getState().remove(projectId, s.sample_id)
                     }
                   >
                     {s.name}

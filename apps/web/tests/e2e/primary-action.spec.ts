@@ -1,12 +1,13 @@
 import { expect, test } from '@playwright/test';
 import { openRoute, ROUTES } from '../support/routes';
 
-/** T041 — exactly one primary action per screen (none on Generate while it runs). */
+/**
+ * T041 — exactly one primary action per screen (none on Generate while it runs, none on Explore
+ * cities until a place is picked).
+ */
 for (const route of ROUTES) {
   const title =
-    route.primaries === 1
-      ? 'has exactly one primary action'
-      : 'has no primary action while running';
+    route.primaries === 1 ? 'has exactly one primary action' : 'has no primary action on arrival';
   test(`${route.name} ${title}`, async ({ page }) => {
     await openRoute(page, route);
     const primaries = page.locator('[data-primary="true"]:visible');

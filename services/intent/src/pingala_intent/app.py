@@ -7,8 +7,8 @@ Pipeline for ``POST /intents``:
    (``quota`` | ``unavailable`` | ``not_configured``) is returned in the
    ``X-Pingala-Reading-Fallback`` response header so the designer can be told (UPS has no field for
    it yet: RFC needed for ``BriefReading.fallback_reason``).
-2. Retrieve the top precedents from the knowledge library (in-process seed store for now) and weight
-   them by similarity.
+2. Retrieve the top precedents from the knowledge library (the live in-process index the knowledge
+   service also serves) and weight them by similarity.
 3. Build the DesignIntent from archetype presets blended by weight, overridden by brief signals,
    and record the reading on it (``brief_reading``, RFC-0003).
 4. Apply hard limits (site constraints incl. DCPR code packs, user limits) and report conflicts.
@@ -24,9 +24,9 @@ from typing import NamedTuple
 from fastapi import FastAPI
 from pingala_common.config import get_settings
 from pingala_knowledge.analysed import default_library_dir
+from pingala_knowledge.live import LiveLibrary
 from pingala_knowledge.search import search
-from pingala_knowledge.seed import load_seed
-from pingala_knowledge.store import Filters, InMemoryStore, VectorStore
+from pingala_knowledge.store import Filters, VectorStore
 from pingala_schema.factories import fid
 
 from pingala_intent.builder import Builder, Precedent, normalise_weights
@@ -41,11 +41,15 @@ TOP_K = 3
 
 
 @cache
+def _library() -> LiveLibrary:
+    return LiveLibrary(default_library_dir(), get_settings().knowledge_seed_library)
+
+
 def knowledge_store() -> VectorStore:
-    store = InMemoryStore()
-    # Seed library plus any analysed tiles from `pingala ingest` (they replace same-key seeds).
-    load_seed(store, analysed_dir=default_library_dir())
-    return store
+    """Seed library plus the analysed samples in ``LIBRARY_DIR`` (they replace same-key seeds),
+    the same index the knowledge service serves; follows ``pingala library build`` (``index.json``
+    changes) without a restart."""
+    return _library().current().store
 
 
 def query_text(brief: str, signals: BriefSignals) -> str:

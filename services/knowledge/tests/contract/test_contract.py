@@ -1,11 +1,18 @@
-"""M4 Knowledge contract (module-interfaces.md). The real service (owned by the knowledge
-workstream) is picked up automatically at ``pingala_knowledge.app:create_app``."""
+"""M4 Knowledge contract (module-interfaces.md), run against the mock and the real service
+(``pingala_knowledge.app:create_app``). The real service reads a fixture library written into a
+temporary directory (``pingala_knowledge.testing``), never ``data/cache/library``."""
 
 from __future__ import annotations
 
+from collections.abc import AsyncIterator
+from pathlib import Path
 from typing import Any, ClassVar
 
-from pingala_common.testing.contract import ContractClient, ContractSuite
+import pytest
+import pytest_asyncio
+from pingala_common.config import reset_settings
+from pingala_common.testing.contract import ContractClient, ContractSuite, contract_client
+from pingala_knowledge.testing import write_fixture_library
 from pingala_schema.factories import SEED_SAMPLES, fid
 from pingala_schema.invariants import check_blend, check_search_result
 
@@ -33,11 +40,85 @@ DISTRIBUTION_SCHEMA: dict[str, Any] = {
 }
 
 
+PLACE_SCHEMA: dict[str, Any] = {
+    "type": "object",
+    "required": [
+        "sample_id",
+        "key",
+        "name",
+        "display_name",
+        "city",
+        "country",
+        "region",
+        "style_tags",
+        "data_status",
+        "measured",
+        "center",
+    ],
+    "properties": {
+        "sample_id": {"type": "string", "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$"},
+        "name": {"type": "string", "minLength": 1},
+        "style_tags": {"type": "array", "items": {"type": "string"}},
+        "data_status": {"enum": ["validated", "provisional"]},
+        "measured": {"type": "boolean"},
+        "center": {
+            "oneOf": [
+                {"type": "null"},
+                {"type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
+            ]
+        },
+    },
+}
+PLACES_SCHEMA: dict[str, Any] = {
+    "type": "object",
+    "required": ["version", "samples"],
+    "properties": {
+        "version": {"type": "string"},
+        "samples": {"type": "array", "items": PLACE_SCHEMA},
+    },
+}
+PREVIEW_SCHEMA: dict[str, Any] = {
+    "type": "object",
+    "required": ["format", "origin", "size_m", "streets", "buildings", "truncated"],
+    "properties": {
+        "streets": {"type": "array", "items": {"type": "array", "minItems": 2}},
+        "buildings": {"type": "array", "items": {"type": "array", "minItems": 4}},
+        "truncated": {"type": "boolean"},
+    },
+}
+DETAIL_SCHEMA: dict[str, Any] = {
+    "type": "object",
+    "required": ["match", "place", "preview"],
+    "properties": {
+        "match": {
+            "$ref": "https://schema.pingala.dev/ups/v1/precedent.schema.json#/$defs/PrecedentMatch"
+        },
+        "place": PLACE_SCHEMA,
+        "preview": {"oneOf": [{"type": "null"}, PREVIEW_SCHEMA]},
+    },
+}
+
+
 class KnowledgeContract(ContractSuite):
     targets: ClassVar[dict[str, str]] = {
         "mock": "pingala_knowledge.mock:create_app",
         "real": "pingala_knowledge.app:create_app",
     }
+
+    @pytest_asyncio.fixture
+    async def client(
+        self, target: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> AsyncIterator[ContractClient]:
+        if target == "real":
+            library = write_fixture_library(tmp_path / "library")
+            monkeypatch.setenv("LIBRARY_DIR", str(library))
+            monkeypatch.setenv("KNOWLEDGE_SEED_LIBRARY", str(library / "seed.json"))
+            reset_settings()
+        try:
+            async with contract_client(self.make_app(target)) as client:
+                yield client
+        finally:
+            reset_settings()
 
     async def search(self, client: ContractClient, body: dict[str, Any]) -> list[dict[str, Any]]:
         """UPS 1.3.0 ``PrecedentMatch[]`` (RFC-0004), wrappable as a ``PrecedentSearchResult``."""
@@ -121,6 +202,25 @@ class KnowledgeContract(ContractSuite):
         await client.problem(
             "GET", f"/samples/{fid('none')}/fingerprint", expect=404, code="NOT_FOUND"
         )
+
+    async def test_samples_list_places(self, client: ContractClient) -> None:
+        body = await client.call("GET", "/samples", expect=200, schema=PLACES_SCHEMA)
+        ids = [p["sample_id"] for p in body["samples"]]
+        assert fid("sample:siena") in ids and len(ids) == len(set(ids))
+        statuses = {p["data_status"] for p in body["samples"]}
+        assert statuses == {"validated", "provisional"}
+        # The map shows the status itself, so the display name never repeats the label.
+        assert all("(provisional data)" not in p["display_name"] for p in body["samples"])
+
+    async def test_sample_detail(self, client: ContractClient) -> None:
+        sid = fid("sample:barcelona-eixample")
+        detail = await client.call("GET", f"/samples/{sid}", expect=200, schema=DETAIL_SCHEMA)
+        match = detail["match"]
+        assert match["sample_id"] == sid and match["metrics"]
+        assert len(match["headline"]["metrics"]) <= 4
+        assert detail["place"]["sample_id"] == sid
+        assert detail["preview"] is not None and detail["preview"]["buildings"]
+        await client.problem("GET", f"/samples/{fid('none')}", expect=404, code="NOT_FOUND")
 
 
 class TestKnowledgeContract(KnowledgeContract):

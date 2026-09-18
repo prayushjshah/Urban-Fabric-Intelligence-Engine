@@ -42,6 +42,16 @@ export function AvatarMenu() {
             <Menu.Item className="menu__item" onSelect={() => navigate('/')}>
               Projects
             </Menu.Item>
+            <Menu.Item
+              className="menu__item"
+              onSelect={() =>
+                navigate(
+                  projectId ? `/explore?project=${encodeURIComponent(projectId)}` : '/explore',
+                )
+              }
+            >
+              Explore cities
+            </Menu.Item>
             <Menu.Item className="menu__item" disabled>
               Organisation
             </Menu.Item>

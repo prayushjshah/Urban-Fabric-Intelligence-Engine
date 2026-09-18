@@ -118,6 +118,9 @@ class Settings(BaseSettings):
     #: Raw downloads (gitignored), analysed library (gitignored) and generated reports.
     raw_data_root: Path = Path("data/raw")
     library_dir: Path = Path("data/cache/library")
+    #: Curated seed precedent library the knowledge service merges under ``library_dir``; empty =
+    #: the bundled ``services/knowledge/seed/library.json`` (tests point it at a fixture).
+    knowledge_seed_library: Path | None = None
     reports_dir: Path = Path("data/reports")
 
     #: Data Hub (feature 002). Raw datasets, library snapshots and the dev SQLite database live

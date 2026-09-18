@@ -72,6 +72,20 @@ export const ROUTES: RouteCase[] = [
   },
   { name: 'export', path: '/project/demo/export', budget: 4, primaries: 1, ready: primaryReady },
   {
+    // ui-disclosure.md "Precedent explorer": default budget 5 (search, 2 filters, list, map).
+    // No primary until a place is picked (its card holds "Use in a brief").
+    name: 'explore cities',
+    path: '/explore',
+    budget: 5,
+    primaries: 0,
+    ready: async (page) => {
+      await expect(page.getByRole('status').filter({ hasText: /\d+ places/ })).toBeVisible();
+      await expect(page.locator('.explore-map[data-ready], .explore-map__fallback')).toBeVisible({
+        timeout: 20_000,
+      });
+    },
+  },
+  {
     // contracts/ui-validation.md §B: queue budget 5 + chrome.
     name: 'validation queue',
     path: '/validate?as=validator-a',

@@ -235,10 +235,24 @@ paths:
                 query: { type: string }
                 filters: { type: object, properties: { region: { type: string }, climate: { type: string }, style: { type: string }, era: { type: string } } }
                 k: { type: integer, minimum: 1, maximum: 100, default: 20 }
+                include: { type: array, maxItems: 1, items: { type: string, enum: [metrics] }, description: '["metrics"] adds each match''s full metric set' }
       responses:
         # UPS 1.3.0 (RFC-0004): each match carries a compact headline (<= 4 values with their
         # analysis versions) and vector_origins; the gateway validates every match before sending.
         '200': { description: Ranked matches, content: { application/json: { schema: { type: array, maxItems: 100, items: { $ref: 'ups:PrecedentMatch' } } } } }
+
+  /precedents:
+    get:
+      summary: Every library sample with where it is (Explore cities map)
+      responses:
+        '200': { description: Library places, content: { application/json: { schema: { $ref: '#/components/schemas/PrecedentPlaces' } } } }
+
+  /precedents/{sampleId}:
+    get:
+      summary: One library sample — its match with headline and full metrics, place and plan preview
+      parameters: [ { name: sampleId, in: path, required: true, schema: { type: string } } ]
+      responses:
+        '200': { description: Library sample, content: { application/json: { schema: { $ref: '#/components/schemas/PrecedentDetail' } } } }
 
   /precedents/{sampleId}/fingerprint:
     get:
@@ -368,6 +382,54 @@ components:
         intent: { $ref: 'ups:DesignIntent' }
         variant: { $ref: 'ups:DesignVariant' }
         change_summary: { type: string }
+    PrecedentPlace:
+      type: object
+      description: >
+        A library sample on the map. data_status is validated (checked by professional validators)
+        or provisional (not yet checked); it sits beside the UPS match because UPS 1.3.0
+        PrecedentMatch is closed (moving it onto the match needs an RFC). measured is false for
+        curated descriptions whose vectors are placeholders.
+      required: [sample_id, key, name, display_name, city, country, region, style_tags, data_status, measured, center]
+      properties:
+        sample_id: { type: string }
+        key: { type: string }
+        name: { type: string, description: As in search results (provisional samples end in "(provisional data)") }
+        display_name: { type: string, description: The name without the status label }
+        city: { type: string }
+        country: { type: string }
+        region: { type: string }
+        climate_zone: { type: string }
+        style_tags: { type: array, items: { type: string } }
+        era_tags: { type: array, items: { type: string } }
+        data_status: { type: string, enum: [validated, provisional] }
+        measured: { type: boolean }
+        center: { type: [array, 'null'], items: { type: number }, minItems: 2, maxItems: 2, description: '[lon, lat] WGS84' }
+        bbox_wgs84: { type: [array, 'null'], items: { type: number }, minItems: 4, maxItems: 4 }
+    PrecedentPlaces:
+      type: object
+      required: [version, samples]
+      properties:
+        version: { type: string, description: Changes whenever the library index is rebuilt }
+        samples: { type: array, items: { $ref: '#/components/schemas/PrecedentPlace' } }
+    PlanPreview:
+      type: object
+      description: Streets and building footprints for a thumbnail, whole metres from origin in the sample's projected CRS; at most 300 KB.
+      required: [format, origin, size_m, streets, buildings, truncated]
+      properties:
+        format: { type: string }
+        crs: { type: string }
+        origin: { type: array, items: { type: number }, minItems: 2, maxItems: 2 }
+        size_m: { type: array, items: { type: number }, minItems: 2, maxItems: 2 }
+        streets: { type: array, items: { type: array, items: { type: array, items: { type: number } } } }
+        buildings: { type: array, items: { type: array, items: { type: array, items: { type: number } } } }
+        truncated: { type: boolean, description: True when the smallest buildings were left out to stay small }
+    PrecedentDetail:
+      type: object
+      required: [match, place, preview]
+      properties:
+        match: { $ref: 'ups:PrecedentMatch' }
+        place: { $ref: '#/components/schemas/PrecedentPlace' }
+        preview: { oneOf: [ { type: 'null' }, { $ref: '#/components/schemas/PlanPreview' } ] }
     Explanation:
       type: object
       properties: { statement: { type: string }, rationale: { type: string }, provenance: { $ref: 'ups:Provenance' } }

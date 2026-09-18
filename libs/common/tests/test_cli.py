@@ -82,6 +82,9 @@ def test_preview_sets_safe_defaults_migrates_and_serves(
     settings = cli.get_settings()
     assert settings.dev_auth_enabled and settings.intent_url == "inprocess"
     assert settings.datahub_url == "inprocess"
+    # The precedent library is real in preview (Explore cities, search): never the mock.
+    assert settings.knowledge_url == "inprocess" and not settings.uses_mock("knowledge")
+    assert "City library search (Explore cities) (in this process)" in result.output
     assert settings.site_url == "http://site.internal:9000"
     assert "http://localhost:5391" in settings.cors_origins
     assert "Real engines" in result.output and "Sample data" in result.output

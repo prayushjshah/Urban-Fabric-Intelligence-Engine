@@ -1,0 +1,321 @@
+/* Explore cities (US5): a full-bleed world map, a small search panel on the left and, once a place
+   is picked, its card on the right. Colours are semantic tokens only, so light and dark follow
+   BRAND.md without extra rules. */
+
+.surface--explore {
+  height: calc(100vh - var(--chrome-height));
+  min-height: 520px;
+}
+
+.explore {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+
+.explore__map {
+  position: absolute;
+  inset: 0;
+  background: var(--color-surface-sunken);
+}
+
+/* More specific than MapLibre's own .maplibregl-map { position: relative }. */
+.explore__map .explore-map {
+  position: absolute;
+  inset: 0;
+}
+
+.explore-map--loading {
+  background: var(--color-surface-sunken);
+}
+
+.explore-map__fallback {
+  padding: var(--space-7) var(--space-6) var(--space-6) 400px;
+  color: var(--color-text-muted);
+}
+
+.explore__panel {
+  position: absolute;
+  z-index: 2;
+  top: var(--space-4);
+  left: var(--space-4);
+  width: min(360px, calc(100% - 2 * var(--space-4)));
+  max-height: calc(100% - 2 * var(--space-4));
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-md);
+}
+
+.explore__title {
+  font-size: var(--text-xl);
+}
+
+.explore__search input {
+  width: 100%;
+}
+
+.explore__filters {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-2);
+}
+
+.explore__filter select {
+  width: 100%;
+  font-size: var(--text-sm);
+  color: var(--color-text);
+}
+
+.explore__status {
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+  min-height: 1.4em;
+}
+
+.explore__list-toggle {
+  align-self: flex-start;
+}
+
+.explore__list-wrap {
+  min-height: 0;
+  overflow: auto;
+}
+
+.explore__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 2px;
+}
+
+.explore__list-item {
+  width: 100%;
+  display: grid;
+  gap: 2px;
+  padding: var(--space-2) var(--space-3);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.explore__list-item:hover,
+.explore__list-item[aria-current='true'] {
+  background: var(--color-surface-sunken);
+}
+
+.explore__list-item:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 1px;
+}
+
+.explore__list-name {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+}
+
+.explore__list-meta {
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+}
+
+.explore__legend {
+  position: absolute;
+  z-index: 1;
+  left: var(--space-4);
+  bottom: var(--space-4);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+  pointer-events: none;
+}
+
+.explore__legend-dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-left: var(--space-1);
+  border-radius: 50%;
+  border: 1.75px solid var(--color-text-muted);
+  background: var(--color-surface);
+}
+
+.explore__legend-dot--validated {
+  margin-left: 0;
+  border-color: var(--color-surface);
+  background: var(--color-accent);
+  box-shadow: 0 0 0 1px var(--color-accent);
+}
+
+/* ---------- Place card ---------- */
+.place-card {
+  position: absolute;
+  z-index: 3;
+  top: var(--space-4);
+  right: var(--space-4);
+  bottom: var(--space-4);
+  width: min(380px, calc(100% - 2 * var(--space-4)));
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-lg);
+  animation: ds-fade var(--motion-fast) var(--motion-easing);
+}
+
+.place-card__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-4) 0 var(--space-5);
+}
+
+.place-card__title {
+  font-size: var(--text-xl);
+}
+
+.place-card__where {
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+.place-card__status {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: var(--space-3) var(--space-5) 0;
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+.place-card__status-dot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 1.75px solid var(--color-text-muted);
+  background: var(--color-surface);
+}
+
+.place-card__status--validated .place-card__status-dot {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+}
+
+.place-card__body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-4) var(--space-5);
+}
+
+.plan-preview {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  max-height: 260px;
+  border-radius: var(--radius-md);
+  background: var(--color-scene);
+}
+
+.plan-preview__ground {
+  fill: var(--color-scene);
+}
+
+.plan-preview__streets {
+  fill: none;
+  stroke: var(--color-road);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.plan-preview__buildings {
+  fill: var(--color-text-muted);
+  fill-opacity: 0.55;
+  stroke: none;
+}
+
+.place-card__facts {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-2) var(--space-4);
+  font-size: var(--text-sm);
+}
+
+.place-card__tags {
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+.place-card__metrics {
+  list-style: none;
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  display: grid;
+  gap: 2px;
+  font-size: var(--text-sm);
+}
+
+.place-card__actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4) var(--space-4) var(--space-5);
+  border-top: 1px solid var(--color-border);
+}
+
+.place-card__hint {
+  font-size: var(--text-xs);
+  max-width: 20ch;
+}
+
+.place-card .ds-error {
+  margin: 0 var(--space-5) var(--space-3);
+}
+
+@media (max-width: 760px) {
+  .explore__panel {
+    right: var(--space-4);
+    width: auto;
+  }
+
+  .place-card {
+    top: auto;
+    left: var(--space-4);
+    width: auto;
+    max-height: 70%;
+  }
+
+  .explore-map__fallback {
+    padding: 280px var(--space-4) var(--space-4);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .place-card {
+    animation: none;
+  }
+}

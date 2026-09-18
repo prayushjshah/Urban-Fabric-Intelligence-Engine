@@ -329,7 +329,15 @@ export function createLiveApi(baseUrl: string): PingalaApi {
       const origin = globalThis.location?.origin ?? '';
       return { ...link, url: link.url.startsWith('/') ? `${origin}${link.url}` : link.url };
     },
-    searchPrecedents: (query, k = 20) => post('/precedents/search', { query, k }),
+    searchPrecedents: (query, k = 20, options = {}) =>
+      post('/precedents/search', {
+        ...(query.trim() ? { query } : {}),
+        k,
+        ...(options.filters ? { filters: options.filters } : {}),
+        ...(options.include?.length ? { include: options.include } : {}),
+      }),
+    listPrecedents: () => request('/precedents'),
+    getPrecedent: (sampleId) => request(`/precedents/${enc(sampleId)}`),
     getCapabilities: async () =>
       (await request<{ capabilities: Capability[] }>('/me/capabilities')).capabilities,
     getDataStatus: (projectId) => request(`/projects/${enc(projectId)}/data-status`),
