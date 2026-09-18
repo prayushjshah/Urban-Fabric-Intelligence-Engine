@@ -9,7 +9,7 @@
 # `licence` must equal the stage class's `licence` exactly (checked before a stage runs and before
 # anything is stored); heavy-stage entries mirror services/datahub/src/pingala_datahub/stages/.
 version: 1
-updated: 2026-09-17
+updated: 2026-09-18
 sources:
   osm_overpass:
     name: OpenStreetMap via Overpass API (development)
@@ -166,3 +166,135 @@ sources:
     pause_reason: "Terms not yet verified at legal review; collect only after review."
     rate_limit_setting: rate_default_per_min
     verify: true
+  # --- Official open data of the reference cities (owner, 2026-09-18). Every licence/terms page
+  # below was read on the `retrieved` date. The data is used internally (validation evidence and
+  # parameter extraction); raw data is never sold or redistributed. Stages only call a source for
+  # cells inside its coverage and only for the cell's bounding box.
+  nyc_building_footprints:
+    name: "NYC Open Data - Building Footprints (dataset 5zhs-2jue, OTI)"
+    layers: [heights]
+    access_mode: official_api
+    licence: "NYC Open Data terms (no registration, licence requirement or usage restrictions; NYC.gov Terms of Use apply)"
+    terms_url: "https://cityofnewyork.github.io/opendatatsm/publicpolicies.html"
+    attribution: "NYC Open Data: Building Footprints, NYC Office of Technology and Innovation (OTI)"
+    register_row: "NYC Open Data - Building Footprints"
+    status: enabled
+    rate_limit_setting: rate_default_per_min
+    verify: false
+    retrieved: 2026-09-18
+    notes: >-
+      Socrata SODA API (https://data.cityofnewyork.us/resource/5zhs-2jue.json), within_box of the
+      cell, $select whitelist (geometry, BIN, DOITT id, BBL, construction year, ground elevation,
+      roof height, feature code, geometry source, status). No app token: the shared throttled
+      pool is used slowly and sequentially. Roof heights (feet, photogrammetric) are stored in
+      metres as measured.
+  nyc_pluto:
+    name: "NYC Open Data - PLUTO tax lots with zoning (dataset 64uk-42ks, DCP)"
+    layers: [plan_zones]
+    access_mode: official_api
+    licence: "NYC Open Data terms (no registration, licence requirement or usage restrictions; NYC.gov Terms of Use apply)"
+    terms_url: "https://cityofnewyork.github.io/opendatatsm/publicpolicies.html"
+    attribution: "NYC Open Data: Primary Land Use Tax Lot Output (PLUTO), NYC Department of City Planning"
+    register_row: "NYC Open Data - PLUTO"
+    status: enabled
+    rate_limit_setting: rate_default_per_min
+    verify: false
+    retrieved: 2026-09-18
+    notes: >-
+      Lot points (latitude/longitude range of the cell) with zoning districts, overlays, special
+      districts, built and maximum FAR, lot and floor area, floors, year built, land use and
+      building class. Owner names are never requested ($select whitelist). Release (e.g. 26v2)
+      recorded in the payload.
+  nl_3dbag:
+    name: "3DBAG building heights (TU Delft 3D geoinformation group / 3DGI)"
+    layers: [heights]
+    access_mode: official_api
+    licence: "CC BY 4.0 (3DBAG)"
+    terms_url: "https://docs.3dbag.nl/en/copyright/"
+    attribution: "© 3DBAG by tudelft3d and 3DGI (https://docs.3dbag.nl/en/copyright), CC BY 4.0"
+    register_row: "3D BAG (Netherlands)"
+    status: enabled
+    rate_limit_setting: rate_default_per_min
+    verify: false
+    retrieved: 2026-09-18
+    notes: >-
+      Official WFS https://data.3dbag.nl/api/BAG3D/wfs (BAG3D:lod12), cell BBOX, paged.
+      height = b3_h_70p - b3_h_maaiveld (AHN LiDAR, measured); b3_bouwlagen stored as an estimate.
+      CC BY 4.0: credit and link to the copyright page, indicate changes.
+  berlin_building_heights:
+    name: "Berlin Gebäudehöhen (Umweltatlas): LoD2 roof heights on ALKIS footprints"
+    layers: [heights]
+    access_mode: official_api
+    licence: "dl-de/zero-2.0 (Datenlizenz Deutschland - Zero - Version 2.0)"
+    terms_url: "https://www.govdata.de/dl-de/zero-2-0"
+    attribution: "Gebäudehöhen (Umweltatlas), Senatsverwaltung für Stadtentwicklung, Bauen und Wohnen Berlin, dl-de/zero-2.0"
+    register_row: "Berlin Gebäudehöhen (Umweltatlas)"
+    status: enabled
+    rate_limit_setting: rate_default_per_min
+    verify: false
+    retrieved: 2026-09-18
+    notes: >-
+      Official WFS https://gdi.berlin.de/services/wfs/ua_gebaeudehoehen
+      (ua_gebaeudehoehen:gebaeudehoehen); service AccessConstraints "Es gelten keine
+      Zugriffsbeschränkungen"; dataset page
+      https://daten.berlin.de/datensaetze/gebaudehohen-umweltatlas-wfs-d918088d. Street names and
+      house numbers are not stored.
+  fr_ign_bdtopo:
+    name: "IGN BD TOPO buildings (Géoplateforme WFS)"
+    layers: [heights]
+    access_mode: official_api
+    licence: "Licence Ouverte / Open Licence 2.0 (Etalab)"
+    terms_url: "https://www.data.gouv.fr/datasets/bd-topo-r"
+    attribution: "IGN, BD TOPO® via Géoplateforme, Licence Ouverte 2.0 (Etalab); retrieval date in the dataset record"
+    register_row: "IGN BD TOPO (France)"
+    status: enabled
+    rate_limit_setting: rate_default_per_min
+    verify: false
+    retrieved: 2026-09-18
+    notes: >-
+      WFS https://data.geopf.fr/wfs/ows (BDTOPO_V3:batiment), cell BBOX, paged. Géoplateforme CGU
+      (https://cartes.gouv.fr/cgu, 15 Oct 2024): commercial use allowed, WFS limit 30 requests/s.
+      Interpolated heights (methode_d_acquisition_altimetrique) stay flagged estimated.
+  sg_ura_mp19:
+    name: "URA Master Plan 2019 Land Use layer (data.gov.sg)"
+    layers: [plan_zones]
+    access_mode: official_api
+    licence: "Singapore Open Data Licence version 1.0"
+    terms_url: "https://data.gov.sg/open-data-licence"
+    attribution: "Contains information from Master Plan 2019 Land Use layer (URA) accessed from data.gov.sg which is made available under the terms of the Singapore Open Data Licence version 1.0 (https://data.gov.sg/open-data-licence)"
+    register_row: "URA Master Plan 2019 Land Use"
+    status: enabled
+    rate_limit_setting: rate_default_per_min
+    verify: false
+    retrieved: 2026-09-18
+    notes: >-
+      Dataset d_90d86daa5bfaa371668b84fa5f01424f via the data.gov.sg API (poll-download). The
+      island-wide GeoJSON (~175 MB) cannot be queried by bbox: it is downloaded once, only for
+      Singapore cells, reduced to a compact index (LU_DESC, GPR, ids, geometry) and deleted. Must
+      not suggest official status or URA endorsement.
+  helsinki_buildings:
+    name: "Helsingin rakennukset (Buildings in Helsinki, City Survey Services)"
+    layers: [heights]
+    access_mode: official_api
+    licence: "CC BY 4.0"
+    terms_url: "https://avoindata.suomi.fi/data/fi/dataset/helsingin-rakennukset"
+    attribution: "Helsingin kaupunkiympäristön toimiala / Kaupunkimittauspalvelut, CC BY 4.0"
+    register_row: "Helsinki buildings (Helsingin rakennukset)"
+    status: paused
+    pause_reason: "Licence verified (CC BY 4.0, 2026-09-18), but the official WFS kartta.hel.fi could not be reached from our network (connection refused / timed out), so its fields (floors, heights) are unverified. No stage yet: implement after checking the WFS."
+    rate_limit_setting: rate_default_per_min
+    verify: false
+    retrieved: 2026-09-18
+  dk_dataforsyningen:
+    name: "Denmark BBR / GeoDanmark buildings (Dataforsyningen / Datafordeler)"
+    layers: [heights]
+    access_mode: official_api
+    licence: "CC BY 4.0 (free Danish base data: BBR, GeoDanmark)"
+    terms_url: "https://www.geodanmark.dk/home/vejledninger/vilkaar-for-data-anvendelse/"
+    attribution: "@geodanmark (https://www.geodanmark.dk/home/vejledninger/vilkaar-for-data-anvendelse/); BBR: Datafordeler, CC BY 4.0"
+    register_row: "Denmark BBR / GeoDanmark (Dataforsyningen)"
+    status: paused
+    pause_reason: "Data are free (CC BY 4.0), but every API call needs a Dataforsyningen / Datafordeler user account and token; an operator must create the account and accept the terms first. No stage yet."
+    rate_limit_setting: rate_default_per_min
+    verify: true
+    retrieved: 2026-09-18

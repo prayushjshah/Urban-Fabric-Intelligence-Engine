@@ -64,8 +64,55 @@ FAST_PLAN: tuple[PlannedStage, ...] = (
 #: Layers the designer needs before designing (SC-001).
 CORE_LAYERS: tuple[str, ...] = ("streets", "buildings", "land_use")
 FAST_LAYERS: tuple[str, ...] = tuple(dict.fromkeys(p.layer for p in FAST_PLAN))
-#: Heavy stages are appended by the US5 stream; empty until then.
-HEAVY_PLAN: tuple[PlannedStage, ...] = ()
+#: Heavy stages that run in the queue. Official open data of the reference cities (NYC,
+#: Netherlands, Berlin, France, Singapore) comes first: real heights, floors and zoning. Each entry
+#: only joins a request whose area intersects the source's coverage (:func:`plan_for_cells`), and
+#: sources paused in the licence register are left out.
+OFFICIAL_PLAN: tuple[PlannedStage, ...] = (
+    PlannedStage(
+        "heights",
+        "nyc_building_footprints",
+        "Getting official building heights",
+        "Official building heights ready",
+        "NYC Open Data building footprints",
+    ),
+    PlannedStage(
+        "plan_zones",
+        "nyc_pluto",
+        "Getting official zoning",
+        "Official zoning ready",
+        "NYC Open Data PLUTO",
+    ),
+    PlannedStage(
+        "heights",
+        "nl_3dbag",
+        "Getting official building heights",
+        "Official building heights ready",
+        "3DBAG",
+    ),
+    PlannedStage(
+        "heights",
+        "berlin_building_heights",
+        "Getting official building heights",
+        "Official building heights ready",
+        "Berlin building heights",
+    ),
+    PlannedStage(
+        "heights",
+        "fr_ign_bdtopo",
+        "Getting official building heights",
+        "Official building heights ready",
+        "IGN BD TOPO",
+    ),
+    PlannedStage(
+        "plan_zones",
+        "sg_ura_mp19",
+        "Getting official zoning",
+        "Official zoning ready",
+        "URA Master Plan 2019",
+    ),
+)
+HEAVY_PLAN: tuple[PlannedStage, ...] = OFFICIAL_PLAN
 
 LAYER_NAMES = {
     "streets": "Streets",
@@ -93,6 +140,55 @@ def planned(layer: str, source_id: str) -> PlannedStage | None:
     )
 
 
+def _coverage(source_id: str) -> Any:
+    from pingala_datahub.stages._official_common import official_stage_classes
+
+    for cls in official_stage_classes():
+        if cls.source_id == source_id:
+            return cls.coverage
+    return None
+
+
+def applies(planned_stage: PlannedStage, cells: Iterable[str]) -> bool:
+    """Does a heavy stage apply to an area? Official sources only where they publish data (a
+    cheap bounding-box check, no network); other heavy stages everywhere."""
+    coverage = _coverage(planned_stage.source_id)
+    return True if coverage is None else bool(coverage.covers_any(cells))
+
+
+def plan_for_cells(cells: Iterable[str], register: Any = None) -> list[PlannedStage]:
+    """Default plan of a new request: every fast stage, then the heavy stages that apply to these
+    cells and whose source isn't paused in the licence register."""
+    keys = list(cells)
+    heavy = [
+        p
+        for p in HEAVY_PLAN
+        if applies(p, keys) and not _paused(register, p.source_id)
+    ]
+    return [*FAST_PLAN, *heavy]
+
+
+def top_up(entries: list[dict[str, Any]], cells: Iterable[str], register: Any = None) -> int:
+    """Add applicable heavy stages missing from an existing request's stage list (requests queued
+    before those stages existed). Returns how many were added."""
+    have = {(e["layer"], e["source_id"]) for e in entries}
+    keys = list(cells)
+    added = 0
+    for p in plan_for_cells(keys, register)[len(FAST_PLAN) :]:
+        if (p.layer, p.source_id) not in have:
+            entries.append(p.to_entry())
+            have.add((p.layer, p.source_id))
+            added += 1
+    return added
+
+
+def _paused(register: Any, source_id: str) -> bool:
+    if register is None:
+        return False
+    entry = register.get(source_id)
+    return entry is None or entry.status == "paused"
+
+
 class StageSet:
     """Stage instances available on this server, keyed by (layer, source_id)."""
 
@@ -112,7 +208,8 @@ class StageSet:
 
 
 def default_stage_set(settings: Settings) -> StageSet:
-    """Network stages: OSM via Overpass (polite, cached) and Overture via DuckDB."""
+    """Network stages: OSM via Overpass (polite, cached), Overture via DuckDB and the official
+    open-data stages of the reference cities (each only runs where its source has coverage)."""
     from pingala_datahub.stages.osm import OSM_STAGE_CLASSES, OsmCellCache, default_client_factory
     from pingala_datahub.stages.overture import OvertureBuildingsStage
 
@@ -121,7 +218,15 @@ def default_stage_set(settings: Settings) -> StageSet:
     )
     stages: list[Stage] = [cls(cache) for cls in OSM_STAGE_CLASSES]
     stages.append(OvertureBuildingsStage(settings.overture_release))
+    stages.extend(official_stages())
     return StageSet(stages)
+
+
+def official_stages() -> list[Stage]:
+    """Official open-data stages (no network until a covered cell is collected)."""
+    from pingala_datahub.stages._official_common import official_stage_classes
+
+    return [cls() for cls in official_stage_classes()]
 
 
 def recorded_stage_set(

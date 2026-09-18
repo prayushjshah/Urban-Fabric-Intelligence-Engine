@@ -1,0 +1,512 @@
+{
+ "type": "FeatureCollection",
+ "features": [
+  {
+   "type": "Feature",
+   "id": "lod12.6441624",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       4.88092865,
+       52.37910874
+      ],
+      [
+       4.88079362,
+       52.3790871
+      ],
+      [
+       4.8808128,
+       52.37904561
+      ],
+      [
+       4.88094642,
+       52.37907034
+      ],
+      [
+       4.88092865,
+       52.37910874
+      ]
+     ]
+    ]
+   },
+   "geometry_name": "geom",
+   "properties": {
+    "fid": 6441624,
+    "b3_h_70p": 10.0489692687988,
+    "b3_h_max": 11.3647794723511,
+    "identificatie": "NL.IMBAG.Pand.0363100012173161",
+    "b3_pand_deel_id": 0,
+    "b3_dak_type": "slanted",
+    "b3_h_maaiveld": 0.537000000476837,
+    "b3_kas_warenhuis": false,
+    "b3_pw_bron": "ahn5",
+    "b3_pw_datum": 2023,
+    "b3_bouwlagen": 3,
+    "oorspronkelijkbouwjaar": 2002,
+    "status": "Pand in gebruik"
+   },
+   "bbox": [
+    4.88079362,
+    52.37904561,
+    4.88094642,
+    52.37910874
+   ]
+  },
+  {
+   "type": "Feature",
+   "id": "lod12.6441625",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       4.88087223,
+       52.37871416
+      ],
+      [
+       4.88084804,
+       52.37875254
+      ],
+      [
+       4.88083862,
+       52.37874379
+      ],
+      [
+       4.88084,
+       52.37875363
+      ],
+      [
+       4.88072633,
+       52.3787405
+      ],
+      [
+       4.88074835,
+       52.3786906
+      ],
+      [
+       4.88087223,
+       52.37871416
+      ]
+     ]
+    ]
+   },
+   "geometry_name": "geom",
+   "properties": {
+    "fid": 6441625,
+    "b3_h_70p": 13.967812538147,
+    "b3_h_max": 14.5018949508667,
+    "identificatie": "NL.IMBAG.Pand.0363100012173168",
+    "b3_pand_deel_id": 0,
+    "b3_dak_type": "slanted",
+    "b3_h_maaiveld": 0.531000018119812,
+    "b3_kas_warenhuis": false,
+    "b3_pw_bron": "ahn5",
+    "b3_pw_datum": 2023,
+    "b3_bouwlagen": 4,
+    "oorspronkelijkbouwjaar": 1909,
+    "status": "Pand in gebruik"
+   },
+   "bbox": [
+    4.88072633,
+    52.3786906,
+    4.88087223,
+    52.37875363
+   ]
+  },
+  {
+   "type": "Feature",
+   "id": "lod12.6441626",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       4.88165551,
+       52.37990473
+      ],
+      [
+       4.8817334,
+       52.37991686
+      ],
+      [
+       4.88173257,
+       52.37991882
+      ],
+      [
+       4.88173475,
+       52.37991911
+      ],
+      [
+       4.88169881,
+       52.38001249
+      ],
+      [
+       4.88169594,
+       52.38001219
+      ],
+      [
+       4.88167619,
+       52.38006351
+      ],
+      [
+       4.88159888,
+       52.38005166
+      ],
+      [
+       4.88165551,
+       52.37990473
+      ]
+     ]
+    ]
+   },
+   "geometry_name": "geom",
+   "properties": {
+    "fid": 6441626,
+    "b3_h_70p": 16.2497062683105,
+    "b3_h_max": 18.4974937438965,
+    "identificatie": "NL.IMBAG.Pand.0363100012172695",
+    "b3_pand_deel_id": 0,
+    "b3_dak_type": "slanted",
+    "b3_h_maaiveld": 0.18299999833107,
+    "b3_kas_warenhuis": false,
+    "b3_pw_bron": "ahn5",
+    "b3_pw_datum": 2023,
+    "b3_bouwlagen": 5,
+    "oorspronkelijkbouwjaar": 2006,
+    "status": "Pand in gebruik"
+   },
+   "bbox": [
+    4.88159888,
+    52.37990473,
+    4.88173475,
+    52.38006351
+   ]
+  },
+  {
+   "type": "Feature",
+   "id": "lod12.6441627",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       4.88187571,
+       52.37826261
+      ],
+      [
+       4.88195494,
+       52.37827755
+      ],
+      [
+       4.88189469,
+       52.37839919
+      ],
+      [
+       4.88181523,
+       52.37838452
+      ],
+      [
+       4.88187571,
+       52.37826261
+      ]
+     ]
+    ]
+   },
+   "geometry_name": "geom",
+   "properties": {
+    "fid": 6441627,
+    "b3_h_70p": 11.5505456924438,
+    "b3_h_max": 13.876932144165,
+    "identificatie": "NL.IMBAG.Pand.0363100012169483",
+    "b3_pand_deel_id": 0,
+    "b3_dak_type": "slanted",
+    "b3_h_maaiveld": 0.319999992847443,
+    "b3_kas_warenhuis": false,
+    "b3_pw_bron": "ahn5",
+    "b3_pw_datum": 2023,
+    "b3_bouwlagen": null,
+    "oorspronkelijkbouwjaar": 1905,
+    "status": "Pand in gebruik"
+   },
+   "bbox": [
+    4.88181523,
+    52.37826261,
+    4.88195494,
+    52.37839919
+   ]
+  },
+  {
+   "type": "Feature",
+   "id": "lod12.6441628",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       4.88075848,
+       52.37857746
+      ],
+      [
+       4.88093582,
+       52.37861136
+      ],
+      [
+       4.88091396,
+       52.37864693
+      ],
+      [
+       4.88077474,
+       52.37862022
+      ],
+      [
+       4.88078413,
+       52.378602
+      ],
+      [
+       4.88074922,
+       52.37859511
+      ],
+      [
+       4.88075848,
+       52.37857746
+      ]
+     ]
+    ]
+   },
+   "geometry_name": "geom",
+   "properties": {
+    "fid": 6441628,
+    "b3_h_70p": 11.664044380188,
+    "b3_h_max": 11.7124338150024,
+    "identificatie": "NL.IMBAG.Pand.0363100012173065",
+    "b3_pand_deel_id": 0,
+    "b3_dak_type": "horizontal",
+    "b3_h_maaiveld": 0.441000014543533,
+    "b3_kas_warenhuis": false,
+    "b3_pw_bron": "ahn5",
+    "b3_pw_datum": 2023,
+    "b3_bouwlagen": 4,
+    "oorspronkelijkbouwjaar": 1904,
+    "status": "Pand in gebruik"
+   },
+   "bbox": [
+    4.88074922,
+    52.37857746,
+    4.88093582,
+    52.37864693
+   ]
+  },
+  {
+   "type": "Feature",
+   "id": "lod12.6441629",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       4.8808421,
+       52.37837868
+      ],
+      [
+       4.88091617,
+       52.37839304
+      ],
+      [
+       4.88092098,
+       52.37838351
+      ],
+      [
+       4.88105482,
+       52.37840908
+      ],
+      [
+       4.88102605,
+       52.37845671
+      ],
+      [
+       4.88076537,
+       52.37840672
+      ],
+      [
+       4.880786,
+       52.37835794
+      ],
+      [
+       4.8808468,
+       52.37836943
+      ],
+      [
+       4.8808421,
+       52.37837868
+      ]
+     ]
+    ]
+   },
+   "geometry_name": "geom",
+   "properties": {
+    "fid": 6441629,
+    "b3_h_70p": 12.0341453552246,
+    "b3_h_max": 13.647967338562,
+    "identificatie": "NL.IMBAG.Pand.0363100012173082",
+    "b3_pand_deel_id": 0,
+    "b3_dak_type": "slanted",
+    "b3_h_maaiveld": 0.368000000715256,
+    "b3_kas_warenhuis": false,
+    "b3_pw_bron": "ahn5",
+    "b3_pw_datum": 2023,
+    "b3_bouwlagen": 4,
+    "oorspronkelijkbouwjaar": 1861,
+    "status": "Pand in gebruik"
+   },
+   "bbox": [
+    4.88076537,
+    52.37835794,
+    4.88105482,
+    52.37845671
+   ]
+  },
+  {
+   "type": "Feature",
+   "id": "lod12.6441630",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       4.88060552,
+       52.37948316
+      ],
+      [
+       4.88064541,
+       52.3793957
+      ],
+      [
+       4.88070463,
+       52.37940438
+      ],
+      [
+       4.88067035,
+       52.37949242
+      ],
+      [
+       4.88060781,
+       52.37948345
+      ],
+      [
+       4.88060816,
+       52.37948261
+      ],
+      [
+       4.88060552,
+       52.37948316
+      ]
+     ]
+    ]
+   },
+   "geometry_name": "geom",
+   "properties": {
+    "fid": 6441630,
+    "b3_h_70p": 14.2228755950928,
+    "b3_h_max": 15.6159267425537,
+    "identificatie": "NL.IMBAG.Pand.0363100012173273",
+    "b3_pand_deel_id": 0,
+    "b3_dak_type": "slanted",
+    "b3_h_maaiveld": 0.490000009536743,
+    "b3_kas_warenhuis": false,
+    "b3_pw_bron": "ahn5",
+    "b3_pw_datum": 2023,
+    "b3_bouwlagen": 5,
+    "oorspronkelijkbouwjaar": 1867,
+    "status": "Pand in gebruik"
+   },
+   "bbox": [
+    4.88060552,
+    52.3793957,
+    4.88070463,
+    52.37949242
+   ]
+  },
+  {
+   "type": "Feature",
+   "id": "lod12.6441631",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       4.88072915,
+       52.37849307
+      ],
+      [
+       4.88097496,
+       52.3785399
+      ],
+      [
+       4.88095769,
+       52.37857578
+      ],
+      [
+       4.88068452,
+       52.3785235
+      ],
+      [
+       4.88069294,
+       52.37848955
+      ],
+      [
+       4.88072915,
+       52.37849307
+      ]
+     ]
+    ]
+   },
+   "geometry_name": "geom",
+   "properties": {
+    "fid": 6441631,
+    "b3_h_70p": 10.0383224487305,
+    "b3_h_max": 12.317910194397,
+    "identificatie": "NL.IMBAG.Pand.0363100012173076",
+    "b3_pand_deel_id": 0,
+    "b3_dak_type": "slanted",
+    "b3_h_maaiveld": 0.388000011444092,
+    "b3_kas_warenhuis": false,
+    "b3_pw_bron": "ahn5",
+    "b3_pw_datum": 2023,
+    "b3_bouwlagen": 3,
+    "oorspronkelijkbouwjaar": 1650,
+    "status": "Pand in gebruik"
+   },
+   "bbox": [
+    4.88068452,
+    52.37848955,
+    4.88097496,
+    52.37857578
+   ]
+  }
+ ],
+ "totalFeatures": 1033,
+ "numberMatched": 1033,
+ "numberReturned": 8,
+ "crs": {
+  "type": "name",
+  "properties": {
+   "name": "urn:ogc:def:crs:EPSG::4326"
+  }
+ },
+ "bbox": [
+  4.88060552,
+  52.37826261,
+  4.88195494,
+  52.38006351
+ ],
+ "links": [
+  {
+   "title": "next page",
+   "type": "application/json",
+   "rel": "next",
+   "href": "https://data.3dbag.nl/api/BAG3D/wfs?PROPERTYNAME=geom%2Cidentificatie%2Cb3_pand_deel_id%2Cb3_h_70p%2Cb3_h_max%2Cb3_h_maaiveld%2Cb3_bouwlagen%2Coorspronkelijkbouwjaar%2Cb3_dak_type%2Cb3_pw_bron%2Cb3_pw_datum%2Cstatus%2Cb3_kas_warenhuis&REQUEST=GetFeature&BBOX=52.375%2C4.88%2C52.38%2C4.885%2Curn%3Aogc%3Adef%3Acrs%3AEPSG%3A%3A4326&SORTBY=fid&SRSNAME=EPSG%3A4326&OUTPUTFORMAT=application%2Fjson&VERSION=2.0.0&TYPENAMES=BAG3D%3Alod12&COUNT=8&SERVICE=WFS&STARTINDEX=8"
+  }
+ ]
+}

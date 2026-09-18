@@ -274,9 +274,15 @@ def test_rate_limiter_paces_background_but_never_on_demand() -> None:
 
 
 def test_priority_file_lists_india_first_then_precedent_cities() -> None:
+    """Reference cities with official open data come first (owner, 2026-09-18), then India
+    (Mumbai first: DCPR 2034 is the first code pack), then the precedent cities."""
     priority = load_priority_file()
     names = [a.name for a in priority.areas]
-    assert names[0].startswith("Mumbai")
+    reference = [a for a in priority.areas if "reference" in a.tags]
+    assert reference and priority.areas[: len(reference)] == reference
+    assert all(a.priority > 100 for a in reference)
+    india = [a for a in priority.areas if "reference" not in a.tags]
+    assert india[0].name.startswith("Mumbai")
     assert any(n.startswith("Pune") for n in names) and any(
         n.startswith("Ahmedabad") for n in names
     )

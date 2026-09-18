@@ -4,8 +4,10 @@ disagree by 3 floors or more.
 Sources compared per building of the primary footprint layer (OpenStreetMap):
 - the building's own height (OpenStreetMap tags, or the pipeline's estimate);
 - matching footprints from other building sources that carry a height (Overture, Microsoft Global
-  ML Building Footprints; Google Open Buildings v3 has no heights) — matched when the footprints
-  overlap by at least :data:`MATCH_IOU` or one contains the other's centroid;
+  ML Building Footprints; Google Open Buildings v3 has no heights) and the official open-data
+  footprints of the reference cities (NYC, 3DBAG, Berlin, IGN BD TOPO; measured heights are marked
+  "measured" and never estimated) — matched when the footprints overlap by at least
+  :data:`MATCH_IOU` or one contains the other's centroid;
 - the GHSL built-height pixel (100 m, average net building height) containing the building's
   centroid, when that pixel is built up.
 
@@ -23,6 +25,7 @@ from shapely.geometry import shape
 from shapely.strtree import STRtree
 
 from pingala_datahub.quality.base import FlagSpec, item_view
+from pingala_datahub.stages._official_common import OFFICIAL_SOURCES
 
 STOREY_M = 3.2
 DISAGREEMENT_FLOORS = 3.0
@@ -35,6 +38,7 @@ SOURCE_NAMES = {
     "ms_footprints": "Microsoft footprints",
     "google_open_buildings": "Google Open Buildings",
     "ghsl_built_h": "GHSL built height",
+    **OFFICIAL_SOURCES,
 }
 
 
@@ -47,18 +51,25 @@ class HeightSource:
     height_m: float
     estimated: bool = True
     ref: str = ""
+    floors: float | None = None  # official storey count, when the source records one
 
 
 def floors_of(height_m: float) -> float:
     return float(height_m) / STOREY_M
 
 
-def _describe(source_id: str, height_m: float, floors: float | None = None) -> str:
+def _describe(
+    source_id: str, height_m: float, floors: float | None = None, *, measured: bool = False
+) -> str:
     name = SOURCE_NAMES.get(source_id, source_id)
     storeys = floors if floors is not None else round(floors_of(height_m))
+    count = f"{int(storeys)} floors" if floors is not None else f"about {int(storeys)} floors"
+    if source_id in OFFICIAL_SOURCES:
+        how = "measured" if measured else "estimated by the source"
+        return f"{name} {height_m:g} m {how} ({count})"
     if floors is not None:
         return f"{name} {int(storeys)} floors"
-    return f"{name} {height_m:g} m (about {int(storeys)} floors)"
+    return f"{name} {height_m:g} m ({count})"
 
 
 def ghsl_sources(items: Iterable[Any]) -> list[HeightSource]:
@@ -81,15 +92,21 @@ def footprint_sources(items: Iterable[Any], source_id: str) -> list[HeightSource
     out = []
     for raw in items:
         view = item_view(raw)
-        height = view["attributes"].get("height_m")
+        attrs = view["attributes"]
+        height = attrs.get("height_m")
         if view.get("geometry") and height is not None and float(height) > 0:
+            floors = attrs.get("floors")
+            official_floors = (
+                float(floors) if floors and not attrs.get("floors_estimated") else None
+            )
             out.append(
                 HeightSource(
                     source_id,
                     view["geometry"],
                     float(height),
-                    bool(view["attributes"].get("height_estimated", True)),
+                    bool(attrs.get("height_estimated", True)),
                     view["external_ref"],
+                    official_floors if attrs.get("official") else None,
                 )
             )
     return out
@@ -134,22 +151,35 @@ def check_heights(
             }
         ]
         if fp_tree is not None:
-            for index in fp_tree.query(geom):
-                other = fp_shapes[int(index)]
+            # one value per source: its best-overlapping footprint (a small structure inside the
+            # building, e.g. a rooftop shed, must not stand in for the building's height)
+            best: dict[str, tuple[float, int]] = {}
+            for index in sorted(int(i) for i in fp_tree.query(geom)):
+                other = fp_shapes[index]
                 union = geom.union(other).area
                 iou = geom.intersection(other).area / union if union > 0 else 0.0
                 if iou >= MATCH_IOU or other.contains(centroid) or geom.contains(other.centroid):
-                    src = footprints[int(index)]
-                    values.append(
-                        {
-                            "source": src.source_id,
-                            "ref": src.ref,
-                            "height_m": src.height_m,
-                            "floors": round(floors_of(src.height_m), 1),
-                            "estimated": src.estimated,
-                            "text": _describe(src.source_id, src.height_m),
-                        }
-                    )
+                    source_id = footprints[index].source_id
+                    if iou > best.get(source_id, (-1.0, 0))[0]:
+                        best[source_id] = (iou, index)
+            for source_id in sorted(best):
+                src = footprints[best[source_id][1]]
+                values.append(
+                    {
+                        "source": src.source_id,
+                        "ref": src.ref,
+                        "height_m": src.height_m,
+                        "floors": round(floors_of(src.height_m), 1),
+                        "estimated": src.estimated,
+                        **({"recorded_floors": src.floors} if src.floors else {}),
+                        "text": _describe(
+                            src.source_id,
+                            src.height_m,
+                            src.floors,
+                            measured=not src.estimated and src.source_id in OFFICIAL_SOURCES,
+                        ),
+                    }
+                )
         if px_tree is not None:
             for index in px_tree.query(centroid):
                 if px_shapes[int(index)].contains(centroid):

@@ -1,0 +1,504 @@
+{
+ "type": "FeatureCollection",
+ "features": [
+  {
+   "type": "Feature",
+   "id": "gebaeudehoehen.587083",
+   "geometry": {
+    "type": "MultiPolygon",
+    "coordinates": [
+     [
+      [
+       [
+        13.42846072,
+        52.49717359
+       ],
+       [
+        13.42838133,
+        52.49720254
+       ],
+       [
+        13.42830194,
+        52.49723149
+       ],
+       [
+        13.42839707,
+        52.4973288
+       ],
+       [
+        13.42841458,
+        52.49734674
+       ],
+       [
+        13.42841912,
+        52.49735138
+       ],
+       [
+        13.42849908,
+        52.49732198
+       ],
+       [
+        13.42857901,
+        52.49729258
+       ],
+       [
+        13.42857409,
+        52.49728763
+       ],
+       [
+        13.42855753,
+        52.49727095
+       ],
+       [
+        13.42846072,
+        52.49717359
+       ]
+      ]
+     ]
+    ]
+   },
+   "geometry_name": "geom",
+   "properties": {
+    "gisid": 587083,
+    "gml_id": "DEBE02YY40000DzM",
+    "hoehe": 19.789,
+    "geschosse": "4",
+    "grundrissaktualitaet": "2015-08-27",
+    "funktion_txt": "Wohnhaus",
+    "dachart_txt": "Satteldach",
+    "quelledachhoehe_txt": "Laserscan"
+   },
+   "bbox": [
+    13.42830194,
+    52.49717359,
+    13.42857901,
+    52.49735138
+   ]
+  },
+  {
+   "type": "Feature",
+   "id": "gebaeudehoehen.587084",
+   "geometry": {
+    "type": "MultiPolygon",
+    "coordinates": [
+     [
+      [
+       [
+        13.42778306,
+        52.4950004
+       ],
+       [
+        13.42798711,
+        52.49497126
+       ],
+       [
+        13.42773325,
+        52.4946821
+       ],
+       [
+        13.42766842,
+        52.4946907
+       ],
+       [
+        13.42766474,
+        52.49469196
+       ],
+       [
+        13.42778306,
+        52.4950004
+       ]
+      ]
+     ]
+    ]
+   },
+   "geometry_name": "geom",
+   "properties": {
+    "gisid": 587084,
+    "gml_id": "DEBE02YY400006jx",
+    "hoehe": 22.515,
+    "geschosse": "7",
+    "grundrissaktualitaet": "2015-08-27",
+    "funktion_txt": "Wohnhaus",
+    "dachart_txt": "Flachdach",
+    "quelledachhoehe_txt": "Laserscan"
+   },
+   "bbox": [
+    13.42766474,
+    52.4946821,
+    13.42798711,
+    52.4950004
+   ]
+  },
+  {
+   "type": "Feature",
+   "id": "gebaeudehoehen.587085",
+   "geometry": {
+    "type": "MultiPolygon",
+    "coordinates": [
+     [
+      [
+       [
+        13.4285892,
+        52.49750754
+       ],
+       [
+        13.42858887,
+        52.49752145
+       ],
+       [
+        13.42860968,
+        52.49754135
+       ],
+       [
+        13.42862736,
+        52.49755823
+       ],
+       [
+        13.42862907,
+        52.49755987
+       ],
+       [
+        13.42866292,
+        52.49759525
+       ],
+       [
+        13.42882219,
+        52.49753716
+       ],
+       [
+        13.42878536,
+        52.4975001
+       ],
+       [
+        13.42876839,
+        52.49748303
+       ],
+       [
+        13.42869745,
+        52.49741168
+       ],
+       [
+        13.42853219,
+        52.49747149
+       ],
+       [
+        13.42857123,
+        52.49750887
+       ],
+       [
+        13.4285892,
+        52.49750754
+       ]
+      ]
+     ]
+    ]
+   },
+   "geometry_name": "geom",
+   "properties": {
+    "gisid": 587085,
+    "gml_id": "DEBE02YY400007Og",
+    "hoehe": 19.765,
+    "geschosse": "5",
+    "grundrissaktualitaet": "2015-08-27",
+    "funktion_txt": "Wohnhaus",
+    "dachart_txt": "Flachdach",
+    "quelledachhoehe_txt": "Photogrammetrie (automatisch)"
+   },
+   "bbox": [
+    13.42853219,
+    52.49741168,
+    13.42882219,
+    52.49759525
+   ]
+  },
+  {
+   "type": "Feature",
+   "id": "gebaeudehoehen.587089",
+   "geometry": {
+    "type": "MultiPolygon",
+    "coordinates": [
+     [
+      [
+       [
+        13.42795913,
+        52.49824942
+       ],
+       [
+        13.42803936,
+        52.4982206
+       ],
+       [
+        13.42801809,
+        52.49819742
+       ],
+       [
+        13.42793664,
+        52.49822588
+       ],
+       [
+        13.42795913,
+        52.49824942
+       ]
+      ]
+     ]
+    ]
+   },
+   "geometry_name": "geom",
+   "properties": {
+    "gisid": 587089,
+    "gml_id": "DEBE02YY40001Mkc",
+    "hoehe": 4.906,
+    "geschosse": "0",
+    "grundrissaktualitaet": "2015-08-27",
+    "funktion_txt": "Überdachung",
+    "dachart_txt": "Pultdach",
+    "quelledachhoehe_txt": "Laserscan"
+   },
+   "bbox": [
+    13.42793664,
+    52.49819742,
+    13.42803936,
+    52.49824942
+   ]
+  },
+  {
+   "type": "Feature",
+   "id": "gebaeudehoehen.587091",
+   "geometry": {
+    "type": "MultiPolygon",
+    "coordinates": [
+     [
+      [
+       [
+        13.42722188,
+        52.49749408
+       ],
+       [
+        13.42719591,
+        52.49750255
+       ],
+       [
+        13.42723456,
+        52.49754662
+       ],
+       [
+        13.42726066,
+        52.4975384
+       ],
+       [
+        13.42722188,
+        52.49749408
+       ]
+      ]
+     ]
+    ]
+   },
+   "geometry_name": "geom",
+   "properties": {
+    "gisid": 587091,
+    "gml_id": "DEBE02YY40001Mjy",
+    "hoehe": 4.343,
+    "geschosse": "0",
+    "grundrissaktualitaet": "2015-08-27",
+    "funktion_txt": "Überdachung",
+    "dachart_txt": "Pultdach",
+    "quelledachhoehe_txt": "Laserscan"
+   },
+   "bbox": [
+    13.42719591,
+    52.49749408,
+    13.42726066,
+    52.49754662
+   ]
+  },
+  {
+   "type": "Feature",
+   "id": "gebaeudehoehen.587094",
+   "geometry": {
+    "type": "MultiPolygon",
+    "coordinates": [
+     [
+      [
+       [
+        13.42653674,
+        52.49766672
+       ],
+       [
+        13.42645674,
+        52.49769287
+       ],
+       [
+        13.42655093,
+        52.49780032
+       ],
+       [
+        13.42660638,
+        52.49778218
+       ],
+       [
+        13.42663111,
+        52.49777417
+       ],
+       [
+        13.42664059,
+        52.49777109
+       ],
+       [
+        13.42671123,
+        52.49774793
+       ],
+       [
+        13.42661674,
+        52.49764057
+       ],
+       [
+        13.42653674,
+        52.49766672
+       ]
+      ]
+     ]
+    ]
+   },
+   "geometry_name": "geom",
+   "properties": {
+    "gisid": 587094,
+    "gml_id": "DEBE02YY40001MEV",
+    "hoehe": 14.573,
+    "geschosse": "0",
+    "grundrissaktualitaet": "2015-08-27",
+    "funktion_txt": "Überdachung",
+    "dachart_txt": "Satteldach",
+    "quelledachhoehe_txt": "Photogrammetrie (automatisch)"
+   },
+   "bbox": [
+    13.42645674,
+    52.49764057,
+    13.42671123,
+    52.49780032
+   ]
+  },
+  {
+   "type": "Feature",
+   "id": "gebaeudehoehen.587095",
+   "geometry": {
+    "type": "MultiPolygon",
+    "coordinates": [
+     [
+      [
+       [
+        13.42782127,
+        52.49770935
+       ],
+       [
+        13.42776543,
+        52.49772976
+       ],
+       [
+        13.4277802,
+        52.49774479
+       ],
+       [
+        13.42783602,
+        52.49772439
+       ],
+       [
+        13.42782127,
+        52.49770935
+       ]
+      ]
+     ]
+    ]
+   },
+   "geometry_name": "geom",
+   "properties": {
+    "gisid": 587095,
+    "gml_id": "DEBE02YY40001Mew",
+    "hoehe": 3.765,
+    "geschosse": "0",
+    "grundrissaktualitaet": "2015-08-27",
+    "funktion_txt": "Carport",
+    "dachart_txt": "Flachdach",
+    "quelledachhoehe_txt": "Laserscan"
+   },
+   "bbox": [
+    13.42776543,
+    52.49770935,
+    13.42783602,
+    52.49774479
+   ]
+  },
+  {
+   "type": "Feature",
+   "id": "gebaeudehoehen.587096",
+   "geometry": {
+    "type": "MultiPolygon",
+    "coordinates": [
+     [
+      [
+       [
+        13.42658301,
+        52.49842631
+       ],
+       [
+        13.42655481,
+        52.49843543
+       ],
+       [
+        13.42657598,
+        52.49845978
+       ],
+       [
+        13.42660334,
+        52.49844998
+       ],
+       [
+        13.42658301,
+        52.49842631
+       ]
+      ]
+     ]
+    ]
+   },
+   "geometry_name": "geom",
+   "properties": {
+    "gisid": 587096,
+    "gml_id": "DEBE02YY40001MVZ",
+    "hoehe": 4.041,
+    "geschosse": "0",
+    "grundrissaktualitaet": "2015-08-27",
+    "funktion_txt": "Überdachung",
+    "dachart_txt": "Flachdach",
+    "quelledachhoehe_txt": "Laserscan"
+   },
+   "bbox": [
+    13.42655481,
+    52.49842631,
+    13.42660334,
+    52.49845978
+   ]
+  }
+ ],
+ "totalFeatures": 629,
+ "numberMatched": 629,
+ "numberReturned": 8,
+ "links": [
+  {
+   "title": "next page",
+   "type": "application/json",
+   "rel": "next",
+   "href": "https://gdi.berlin.de/services/wfs/ua_gebaeudehoehen?PROPERTYNAME=geom%2Cgml_id%2Choehe%2Cgeschosse%2Cdachart_txt%2Cfunktion_txt%2Cgrundrissaktualitaet%2Cquelledachhoehe_txt&REQUEST=GetFeature&BBOX=52.495%2C13.425%2C52.5%2C13.43%2Curn%3Aogc%3Adef%3Acrs%3AEPSG%3A%3A4326&SORTBY=gisid&SRSNAME=EPSG%3A4326&OUTPUTFORMAT=application%2Fjson&VERSION=2.0.0&TYPENAMES=ua_gebaeudehoehen%3Agebaeudehoehen&COUNT=8&SERVICE=WFS&STARTINDEX=8"
+  }
+ ],
+ "crs": {
+  "type": "name",
+  "properties": {
+   "name": "urn:ogc:def:crs:EPSG::4326"
+  }
+ },
+ "bbox": [
+  13.42645674,
+  52.4946821,
+  13.42882219,
+  52.49845978
+ ]
+}

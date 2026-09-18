@@ -53,8 +53,10 @@ from pingala_datahub.models import (
     ValidationAction,
     utcnow,
 )
+from pingala_datahub.official_evidence import official_evidence
 from pingala_datahub.quality.streets import PLAIN_CLASS, WIDTH_BANDS_M
 from pingala_datahub.registry import org_settings
+from pingala_datahub.stages._official_common import OFFICIAL_SOURCES
 
 LEASE_MINUTES = 15
 STOREY_M = 3.2
@@ -78,6 +80,7 @@ SOURCE_NAMES = {
     "ghsl": "GHSL built height",
     "ghsl_built_h": "GHSL built height",
     "dp_maps": "Development plan",
+    **OFFICIAL_SOURCES,
 }
 LAND_USE_OPTIONS = (
     "residential",
@@ -500,11 +503,16 @@ def _conflicting(flags: Sequence[QualityFlag]) -> list[dict[str, str]]:
         if ev.get("check") == "height_disagreement":
             for v in ev.get("values", []):
                 name = SOURCE_NAMES.get(v.get("source"), v.get("source"))
+                floors = (
+                    f"{int(v['recorded_floors'])} floors"
+                    if v.get("recorded_floors")
+                    else f"about {round(float(v.get('floors') or 0))} floors"
+                )
+                how = "" if v.get("estimated", True) else " measured"
                 out.append(
                     {
                         "source": str(name),
-                        "value": f"{_fmt(v.get('height_m'))} m "
-                        f"(about {round(float(v.get('floors') or 0))} floors)",
+                        "value": f"{_fmt(v.get('height_m'))} m{how} ({floors})",
                     }
                 )
         elif flag.kind == "conflict" and ev.get("other_ref"):
@@ -550,6 +558,7 @@ def group_view(
     group: ItemGroup,
     flags: Sequence[QualityFlag],
     last: ValidationAction | None,
+    official: Sequence[dict[str, str]] = (),
 ) -> dict[str, Any]:
     corrected = last is not None and last.action == "correct"
     attrs = current_attributes(group, last)
@@ -571,7 +580,9 @@ def group_view(
                 "source": SOURCE_NAMES.get(group.source_id, group.source_id),
                 "value": _source_value(layer, raw),
                 "licence": group.licence,
-            }
+            },
+            # official open data matching this item (reference cities), shown as evidence
+            *official,
         ],
         "photos": [],
     }
@@ -773,15 +784,23 @@ def layer_views(session: Session, area: Area, layer: str) -> list[dict[str, Any]
     else:
         last = latest_by_item(actions)
         flags = flags_by_item(session, area, layer)
+        groups = layer_groups(session, area, layer)
+        official = official_evidence(
+            session, area.cells, layer, [(g.ref, g.rep.geometry) for g in groups.values()]
+        )
         views = []
-        for group in layer_groups(session, area, layer).values():
+        for group in groups.values():
             group_flags = [f for i in group.ids for f in flags.get(i, [])]
             latest = max(
                 (last[i] for i in group.ids if i in last),
                 key=lambda a: (a.at, a.id),
                 default=None,
             )
-            views.append(group_view(area, layer, group, group_flags, latest))
+            views.append(
+                group_view(
+                    area, layer, group, group_flags, latest, official.get(group.ref, ())
+                )
+            )
     indexed = list(enumerate(views))
     indexed.sort(key=lambda iv: (_rank(iv[1]), iv[0]))
     return [v for _, v in indexed]

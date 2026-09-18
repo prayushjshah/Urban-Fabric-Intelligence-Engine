@@ -45,7 +45,7 @@ from pingala_datahub.models import (
     SourceDataset,
     utcnow,
 )
-from pingala_datahub.plan import CORE_LAYERS, planned
+from pingala_datahub.plan import CORE_LAYERS, planned, top_up
 from pingala_datahub.quality import (
     FlagSpec,
     check_buildings,
@@ -174,6 +174,10 @@ class Collector:
             self._mark_cells_collecting(s, cells)
             switches = dict(org_settings(s, org_id, self.defaults).source_switches or {})
             entries = [dict(e) for e in req.stages]
+            # Requests queued before a heavy source existed get its stage now (only where the
+            # source covers the area and its register entry isn't paused).
+            if top_up(entries, cells, self.register):
+                req.stages = [dict(e) for e in entries]
 
         pool = ThreadPoolExecutor(max_workers=4, thread_name_prefix="datahub-fetch")
         try:
@@ -493,6 +497,14 @@ class Collector:
         ghsl = latest_dataset(s, cell_key, "heights", "ghsl")
         if ghsl is not None and not ghsl.missing:
             others.extend(ghsl_sources(self._items(s, ghsl.id)))
+        for source_id in self._sources_for(s, cell_key, "heights"):
+            if source_id == "ghsl":
+                continue
+            # official footprints with heights (NYC, 3DBAG, Berlin, IGN): measured values carry
+            # height_estimated False, so the flag shows official vs estimated heights
+            ds = latest_dataset(s, cell_key, "heights", source_id)
+            if ds is not None and not ds.missing:
+                others.extend(footprint_sources(self._items(s, ds.id), source_id))
         if not others:
             return 0
         buildings = self._items(s, primary.id)

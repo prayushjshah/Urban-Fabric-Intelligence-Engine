@@ -26,7 +26,7 @@ from sqlalchemy import select
 from pingala_datahub.collect import Collector
 from pingala_datahub.db import Database
 from pingala_datahub.models import LANES, Area, CollectionRequest, utcnow
-from pingala_datahub.plan import FAST_PLAN, HEAVY_PLAN, PlannedStage
+from pingala_datahub.plan import PlannedStage, plan_for_cells
 
 log = logging.getLogger("pingala.datahub.queue")
 
@@ -67,7 +67,11 @@ class CollectionQueue:
         if lane not in LANES:
             raise ValueError(f"unknown lane {lane!r}")
         cells = sorted(set(cells))
-        stages = list(plan) if plan is not None else [*FAST_PLAN, *HEAVY_PLAN]
+        stages = (
+            list(plan)
+            if plan is not None
+            else plan_for_cells(cells, getattr(self.collector, "register", None))
+        )
         with self.db.session() as s:
             area = self._find_area(s, org_id, cells, lane)
             if area is None:

@@ -1,0 +1,30 @@
+{
+  "type": "FeatureCollection",
+  "name": "G_MP19_LAND_USE_PL",
+  "features": [
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[[103.8410, 1.2760], [103.8430, 1.2760], [103.8430, 1.2780], [103.8410, 1.2780], [103.8410, 1.2760]]]
+      },
+      "properties": {"OBJECTID": 101, "LU_DESC": "COMMERCIAL", "LU_TEXT": 0, "GPR": "4.2", "WHI_Q_MX": 0, "GPR_B_MN": 0, "INC_CRC": "A1B2C3D4E5F60001", "FMEL_UPD_D": 20191209, "SHAPE.AREA": 49000, "SHAPE.LEN": 880}
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[[103.8440, 1.2785], [103.8460, 1.2785], [103.8460, 1.2810], [103.8440, 1.2810], [103.8440, 1.2785]]]
+      },
+      "properties": {"OBJECTID": 102, "LU_DESC": "RESIDENTIAL WITH COMMERCIAL AT 1ST STOREY", "LU_TEXT": 0, "GPR": "3.0", "WHI_Q_MX": 0, "GPR_B_MN": 0, "INC_CRC": "A1B2C3D4E5F60002", "FMEL_UPD_D": 20191209, "SHAPE.AREA": 61000, "SHAPE.LEN": 990}
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[[103.8600, 1.2900], [103.8610, 1.2900], [103.8610, 1.2910], [103.8600, 1.2910], [103.8600, 1.2900]]]
+      },
+      "properties": {"OBJECTID": 103, "LU_DESC": "ROAD", "LU_TEXT": 0, "GPR": null, "WHI_Q_MX": 0, "GPR_B_MN": 0, "INC_CRC": "A1B2C3D4E5F60003", "FMEL_UPD_D": 20191209, "SHAPE.AREA": 12000, "SHAPE.LEN": 440}
+    }
+  ]
+}
