@@ -1,6 +1,7 @@
 import * as Menu from '@radix-ui/react-dropdown-menu';
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
+import { CompanyMark } from '@/design-system/components';
 import { hasCapability, useCapabilities } from '@/features/localData/queries';
 import { SettingsDrawer } from '@/validate/SettingsDrawer';
 import { usePreferences, type ThemePreference, type Units } from '@/state/preferences';
@@ -76,6 +77,14 @@ export function AvatarMenu() {
             <Menu.Item className="menu__item" onSelect={() => navigate('/')}>
               Sign out
             </Menu.Item>
+            <Menu.Separator className="menu__separator" />
+            {/* About line: product, company and model. Text only — not a menu item. */}
+            <div className="menu__about">
+              <p className="colophon">
+                Pingala <span className="colophon__by">by</span> <CompanyMark height={13} />
+              </p>
+              <p className="menu__meta">Model: Pingala 1</p>
+            </div>
           </Menu.Content>
         </Menu.Portal>
       </Menu.Root>

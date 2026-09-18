@@ -94,11 +94,11 @@ export default function ReviewMap({ area, items, selectedId, imagery, onSelect }
       bg: cssVar('--color-scene', '#eceae5'),
       road: cssVar('--color-road', '#d4d0c8'),
       massing: cssVar('--color-massing', '#fbfaf7'),
-      border: cssVar('--color-border-strong', '#b9b5ac'),
-      accent: cssVar('--color-accent', '#2f5d50'),
+      border: cssVar('--color-border-strong', '#b8b3a7'),
+      accent: cssVar('--color-accent', '#2e5aa7'),
       warning: cssVar('--color-warning', '#8a5a00'),
       success: cssVar('--color-success', '#2f6b3a'),
-      danger: cssVar('--color-danger', '#a3342b'),
+      danger: cssVar('--color-danger', '#b42318'),
     };
     const satellite = satellitePlaceholder(area.area_version_id);
     const [minLon, minLat, maxLon, maxLat] = area.bbox;

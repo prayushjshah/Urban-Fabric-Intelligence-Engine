@@ -2,6 +2,8 @@ export { Button, PrimaryButton } from './Button';
 export type { ButtonProps, PrimaryButtonProps } from './Button';
 export { Card } from './Card';
 export { Chip } from './Chip';
+export { CompanyMark } from './CompanyMark';
+export type { CompanyMarkProps } from './CompanyMark';
 export { Disclosure } from './Disclosure';
 export { Drawer } from './Drawer';
 export { EmptyState } from './EmptyState';

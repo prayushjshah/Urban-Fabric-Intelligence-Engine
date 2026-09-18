@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { color, cssVariables, MAX_MOTION_MS, motion } from './tokens';
+import { brand, color, cssVariables, MAX_MOTION_MS, motion, type ColorToken } from './tokens';
 
 // Vitest runs from apps/web.
 // Compared case- and quote-insensitively (Prettier normalises hex case and quotes).
@@ -43,17 +43,6 @@ describe('design tokens', () => {
   });
 
   it('meets AA contrast for body text and the primary button', () => {
-    const lum = (hex: string) => {
-      const [r, g, b] = [1, 3, 5].map((i) => {
-        const c = parseInt(hex.slice(i, i + 2), 16) / 255;
-        return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
-      }) as [number, number, number];
-      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-    };
-    const ratio = (a: string, b: string) => {
-      const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x) as [number, number];
-      return (hi + 0.05) / (lo + 0.05);
-    };
     for (const theme of [color.light, color.dark]) {
       expect(ratio(theme.text, theme.bg)).toBeGreaterThanOrEqual(4.5);
       expect(ratio(theme.textMuted, theme.bg)).toBeGreaterThanOrEqual(4.5);
@@ -61,4 +50,75 @@ describe('design tokens', () => {
       expect(ratio(theme.accentText, theme.accent)).toBeGreaterThanOrEqual(4.5);
     }
   });
+
+  // The pairs documented in BRAND.md. Text pairs need 4.5:1; focus rings need 3:1 (WCAG 1.4.11).
+  const TEXT_PAIRS: [ColorToken, ColorToken][] = [
+    ['text', 'surface'],
+    ['textMuted', 'surface'],
+    ['accentText', 'accentHover'],
+    ['accentText', 'accentPressed'],
+    ['accent', 'bg'],
+    ['accent', 'surface'],
+    ['accent', 'accentSoft'],
+    ['highlightText', 'highlight'],
+    ['text', 'highlightSoft'],
+    ['danger', 'surface'],
+    ['danger', 'dangerSoft'],
+    ['warning', 'surface'],
+    ['warning', 'warningSoft'],
+    ['success', 'surface'],
+  ];
+
+  it.each(['light', 'dark'] as const)('%s theme meets AA for every brand pairing', (name) => {
+    const theme = color[name];
+    for (const [fg, bg] of TEXT_PAIRS) {
+      expect(ratio(theme[fg], theme[bg]), `${fg} on ${bg}`).toBeGreaterThanOrEqual(4.5);
+    }
+    for (const bg of ['bg', 'surface', 'surfaceSunken'] as const) {
+      expect(ratio(theme.focus, theme[bg]), `focus on ${bg}`).toBeGreaterThanOrEqual(3);
+    }
+  });
+
+  it('uses the owner palette for primary, accent and warm tint', () => {
+    expect(color.light.accent).toBe(brand.amalfiTile);
+    expect(color.dark.accent).toBe(brand.seaBreeze);
+    expect(color.light.highlight).toBe(brand.citrusZest);
+    expect(color.light.highlightSoft).toBe(brand.creamGelato);
+    // Citrus is never legible as text on white, nor white on citrus — the tokens must not pair them.
+    expect(ratio(brand.citrusZest, '#FFFFFF')).toBeLessThan(3);
+  });
+
+  it('keeps danger clearly distinct from the citrus accent', () => {
+    for (const theme of [color.light, color.dark]) {
+      expect(theme.danger).not.toBe(theme.highlight);
+      // Hue gap of at least 25° so "breaks N rules" never reads as brand orange.
+      expect(Math.abs(hue(theme.danger) - hue(theme.highlight))).toBeGreaterThanOrEqual(25);
+    }
+  });
 });
+
+function channel(hex: string, i: number) {
+  return parseInt(hex.slice(1 + i * 2, 3 + i * 2), 16) / 255;
+}
+
+function lum(hex: string) {
+  const [r, g, b] = [0, 1, 2].map((i) => {
+    const c = channel(hex, i);
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  }) as [number, number, number];
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+function ratio(a: string, b: string) {
+  const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x) as [number, number];
+  return (hi + 0.05) / (lo + 0.05);
+}
+
+function hue(hex: string) {
+  const [r, g, b] = [0, 1, 2].map((i) => channel(hex, i)) as [number, number, number];
+  const max = Math.max(r, g, b);
+  const d = max - Math.min(r, g, b);
+  if (d === 0) return 0;
+  const h = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  return (h * 60 + 360) % 360;
+}

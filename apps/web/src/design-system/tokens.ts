@@ -6,22 +6,40 @@
  * chose light, and under `[data-theme="dark"]` always.
  */
 
+/**
+ * UrbanLM brand palette (owner-provided). Semantic tokens below derive from these; see BRAND.md
+ * for the usage rules and measured contrast ratios.
+ */
+export const brand = {
+  citrusZest: '#FFA62B',
+  seaBreeze: '#86C5FF',
+  amalfiTile: '#2E5AA7',
+  creamGelato: '#F8E6A0',
+} as const;
+
 export const color = {
   light: {
-    bg: '#F6F5F2',
+    bg: '#F8F6F0',
     surface: '#FFFFFF',
-    surfaceSunken: '#EFEDE8',
-    border: '#DEDBD4',
-    borderStrong: '#B9B5AC',
-    text: '#1E2124',
-    textMuted: '#5B6066',
-    accent: '#2F5D50',
-    accentHover: '#244A40',
+    surfaceSunken: '#EFEDE6',
+    border: '#DEDAD0',
+    borderStrong: '#B8B3A7',
+    text: '#1B2330',
+    textMuted: '#545D6B',
+    // Primary: Amalfi Tile (white text 6.7:1).
+    accent: brand.amalfiTile,
+    accentHover: '#254B8F',
+    accentPressed: '#1D3D76',
     accentText: '#FFFFFF',
-    accentSoft: '#E3ECE8',
-    focus: '#1F6FEB',
-    danger: '#A3342B',
-    dangerSoft: '#F7E7E5',
+    // Sea Breeze tint for selected/secondary fills.
+    accentSoft: '#E4EEFB',
+    focus: brand.amalfiTile,
+    // Citrus Zest: accent fill only, always with dark text; never text on white, never status.
+    highlight: brand.citrusZest,
+    highlightText: '#1B2330',
+    highlightSoft: brand.creamGelato,
+    danger: '#B42318',
+    dangerSoft: '#FCE9E7',
     warning: '#8A5A00',
     warningSoft: '#FBF1DC',
     success: '#2F6B3A',
@@ -31,26 +49,32 @@ export const color = {
     openSpace: '#CFDCCB',
   },
   dark: {
-    bg: '#15171A',
-    surface: '#1D2024',
-    surfaceSunken: '#111315',
-    border: '#30343A',
-    borderStrong: '#4A4F57',
-    text: '#ECEBE8',
-    textMuted: '#A3A8AE',
-    accent: '#8CC7B3',
-    accentHover: '#A6D6C5',
-    accentText: '#0F1F1A',
-    accentSoft: '#23332E',
-    focus: '#79B0FF',
-    danger: '#F0968C',
-    dangerSoft: '#3A2220',
+    bg: '#12161D',
+    surface: '#1A1F28',
+    surfaceSunken: '#0E1117',
+    border: '#2C3340',
+    borderStrong: '#4A515E',
+    text: '#ECEBE6',
+    textMuted: '#A4ACB9',
+    // Primary on dark: Sea Breeze with navy text (9.5:1).
+    accent: brand.seaBreeze,
+    accentHover: '#A6D5FF',
+    accentPressed: '#6BB3F5',
+    accentText: '#0B1A30',
+    accentSoft: '#1C2A40',
+    // Citrus focus ring reads clearly on the dark surfaces (8.5:1+).
+    focus: brand.citrusZest,
+    highlight: brand.citrusZest,
+    highlightText: '#1B2330',
+    highlightSoft: '#4A3A12',
+    danger: '#FF8B8B',
+    dangerSoft: '#3B1F22',
     warning: '#E8BF6A',
     warningSoft: '#342B18',
     success: '#8FD19A',
-    scene: '#24272B',
+    scene: '#22262E',
     massing: '#D9D6CF',
-    road: '#3A3E44',
+    road: '#3A404A',
     openSpace: '#3E4D3F',
   },
 } as const;

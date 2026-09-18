@@ -1,7 +1,13 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate } from 'react-router';
 import { api, ApiError, type Project } from '@/api';
-import { EmptyState, ErrorNotice, PrimaryButton, RovingGroup } from '@/design-system/components';
+import {
+  CompanyMark,
+  EmptyState,
+  ErrorNotice,
+  PrimaryButton,
+  RovingGroup,
+} from '@/design-system/components';
 import { mockProjectStep } from '@/journey/store';
 import { FabricThumb } from '@/steps/shared/FabricThumb';
 import { projectKeys, useProjects } from './queries';
@@ -95,12 +101,13 @@ export function ProjectsHome() {
           />
         ) : null}
       </div>
-      {projects.data && projects.data.length > 0 ? (
-        <footer className="surface__actions">
-          <span />
-          {newProject}
-        </footer>
-      ) : null}
+      <footer className="surface__actions">
+        {/* Quiet company colophon — text only, never a control. */}
+        <p className="colophon">
+          Pingala <span className="colophon__by">by</span> <CompanyMark height={15} />
+        </p>
+        {projects.data && projects.data.length > 0 ? newProject : null}
+      </footer>
     </main>
   );
 }

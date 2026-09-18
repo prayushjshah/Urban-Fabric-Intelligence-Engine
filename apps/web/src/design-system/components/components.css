@@ -42,6 +42,10 @@
   background: var(--color-accent-hover);
 }
 
+.ds-button--primary:active:not([aria-disabled='true']) {
+  background: var(--color-accent-pressed);
+}
+
 .ds-button--primary[aria-disabled='true']:not([aria-busy='true']) {
   background: var(--color-surface-sunken);
   color: var(--color-text-muted);
@@ -518,6 +522,23 @@ button.ds-chip {
   background: var(--color-accent-soft);
   border-color: transparent;
   color: var(--color-accent);
+}
+
+/* ---------- Company mark (UrbanLM) ---------- */
+.ds-company-mark {
+  display: inline-block;
+  flex: none;
+  vertical-align: middle;
+  background-color: currentColor;
+  -webkit-mask: var(--mark-url) center / contain no-repeat;
+  mask: var(--mark-url) center / contain no-repeat;
+}
+
+@media (forced-colors: active) {
+  .ds-company-mark {
+    forced-color-adjust: none;
+    background-color: CanvasText;
+  }
 }
 
 @media (max-width: 1100px) {
