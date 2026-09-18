@@ -9,6 +9,7 @@ import {
   type SiteDataRecord,
   type SiteOrigin,
 } from './localData';
+import { mockBriefGap } from './mockBriefGap';
 import { deriveOption, listing, scaleBuilding } from './mockOptions';
 import { STAGE_COUNT, stageLabel } from './stages';
 import { variantOptionFacts } from './variantOption';
@@ -27,6 +28,7 @@ import {
   type Problem,
   type Project,
   type ProjectEvent,
+  type ReadingFallback,
   type RoadInput,
   type SiteContext,
 } from './types';
@@ -175,7 +177,7 @@ export function deriveVariant(intent: DesignIntent, seedIndex = 0): DesignVarian
       open_space_ratio: Math.round((base.metrics.open_space_ratio + openBoost) * 1000) / 1000,
     },
   };
-  if (mode === 'violations') {
+  if (hasMockMode('violations')) {
     variant.constraint_report = { passed: false, violations: mockViolations(variant) };
   }
   return variant;
@@ -264,6 +266,8 @@ export interface SeededJourney {
   site: SiteContext;
   intent: DesignIntent;
   variant: DesignVariant | null;
+  /** `?mock=basic-reading` / `?mock=quota-reading`: the brief was read without the model. */
+  readingFallback?: ReadingFallback | null;
 }
 
 export type MockApi = PingalaApi & {
@@ -282,6 +286,27 @@ function mockMode(): string | null {
   }
 }
 
+/** Whether `?mock=` names this mode (several may be combined: `?mock=gap&mock=violations`). */
+function hasMockMode(name: string): boolean {
+  try {
+    return new URLSearchParams(globalThis.location?.search ?? '').getAll('mock').includes(name);
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Brief readings without the language model (the designer is told on Review):
+ * `?mock=basic-reading` — the model was busy (the first reading of each brief falls back; reading
+ * again works); `?mock=quota-reading` — today's limit is reached (every reading falls back).
+ */
+function mockReadingFallback(firstRead: boolean): ReadingFallback | null {
+  const mode = mockMode();
+  if (mode === 'quota-reading') return 'quota';
+  if (mode === 'basic-reading' && firstRead) return 'unavailable';
+  return null;
+}
+
 export function createMockApi(): MockApi {
   const projects = new Map<string, Project>();
   const briefs = new Map<string, Brief>();
@@ -296,6 +321,8 @@ export function createMockApi(): MockApi {
   const listeners = new Map<string, Set<(e: ProjectEvent) => void>>();
   /** Options studies (US4): requested count and the options made so far, per job. */
   const optionJobs = new Map<string, { requested: number; ids: string[] }>();
+  /** Briefs read at least once (`?mock=basic-reading`: reading again works). */
+  const readBriefs = new Set<string>();
   let seedCounter = 0;
   /** Local data record of each project's latest site (feature 002). */
   const siteData = new Map<string, SiteDataRecord>();
@@ -491,7 +518,9 @@ export function createMockApi(): MockApi {
         variant = deriveVariant(intent, seedCounter++);
         variants.set(variant.id, variant);
       }
-      return { briefText: brief.text, briefId: brief.id, site, intent, variant };
+      const readingFallback = mockReadingFallback(!readBriefs.has(brief.id));
+      readBriefs.add(brief.id);
+      return { briefText: brief.text, briefId: brief.id, site, intent, variant, readingFallback };
     },
 
     async listProjects() {
@@ -659,7 +688,9 @@ export function createMockApi(): MockApi {
         setHeadline(intent, 'density', 'high');
       }
       intents.set(intent.id, intent);
-      return intent;
+      const fallback = mockReadingFallback(!readBriefs.has(brief.id));
+      readBriefs.add(brief.id);
+      return fallback ? { ...intent, reading_fallback: fallback } : intent;
     },
 
     async editIntent(intentId, edit) {
@@ -947,6 +978,16 @@ export function createMockApi(): MockApi {
       if (!rule)
         throw new ApiError(problem('NOT_FOUND', 'No rule is attached to this element.'), 404);
       return { statement: rule.statement, rationale: rule.rationale, provenance: rule.provenance };
+    },
+
+    async briefGap(variantId) {
+      await latency();
+      const variant = variants.get(variantId);
+      const intent = variant ? intents.get(variant.intent_id) : undefined;
+      if (!variant || !intent) {
+        throw new ApiError(problem('NOT_FOUND', 'We lost track of this design.'), 404);
+      }
+      return mockBriefGap(intent, variant, hasMockMode('gap'));
     },
 
     async createExport(projectId, variantId, input) {

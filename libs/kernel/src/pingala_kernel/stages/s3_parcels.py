@@ -1,8 +1,10 @@
 """Stage 3 — blocks, reserved open space and parcel subdivision.
 
-Blocks are the site minus the road corridors. Plaza attractors claim the block they sit in (or a
-square around them in large blocks); pocket spaces are then added from the smallest blocks until the
-open-space target is met. Remaining block area is subdivided into perimeter parcels of the intended
+Blocks are the site minus the road corridors. When the intent's open-space ``hierarchy`` starts with
+``green`` (a central park, e.g. "big central park" in the brief), the blocks nearest the site's
+centre become one green first. Plaza attractors claim the block they sit in (or a square around them
+in large blocks); pocket spaces are then added from the smallest blocks until the open-space target
+is met. Remaining block area is subdivided into perimeter parcels of the intended
 frontage and depth, with an optional courtyard or deep lots in the middle.
 """
 
@@ -28,6 +30,8 @@ from pingala_kernel.core import (
 )
 
 STAGE = 3
+#: share of the open-space target given to the central park when the intent asks for one
+CENTRAL_PARK_SHARE = 0.6
 
 
 @dataclass
@@ -79,6 +83,28 @@ def _blocks(ctx: Ctx) -> list[Block]:
     return [Block(f"b-{i:03d}", p) for i, p in enumerate(raw)]
 
 
+def central_park_blocks(ctx: Ctx, blocks: list[Block], area_goal: float) -> list[Block]:
+    """The blocks nearest the site's centre whose area first reaches ``area_goal``.
+
+    Blocks are taken in order of their centroid's distance from the site's centre (ties by id),
+    skipping one that would overshoot the goal by more than half once a first block is taken, so
+    the park stays one compact green in the middle of the district.
+    """
+    centre = ctx.boundary.centroid
+    if not centre.within(ctx.boundary):
+        centre = ctx.boundary.representative_point()
+    chosen: list[Block] = []
+    area = 0.0
+    for b in sorted(blocks, key=lambda b: (round(b.geom.centroid.distance(centre), 3), b.id)):
+        if area >= area_goal:
+            break
+        if chosen and area + b.geom.area > area_goal * 1.5:
+            continue
+        chosen.append(b)
+        area += b.geom.area
+    return chosen
+
+
 def _reserve_open_space(ctx: Ctx, blocks: list[Block]) -> list[OpenSpace]:
     os_intent = ctx.intent.get("open_space", {})
     target = (
@@ -90,10 +116,24 @@ def _reserve_open_space(ctx: Ctx, blocks: list[Block]) -> list[OpenSpace]:
     for b in blocks:
         b.buildable = [b.geom]
 
+    # A hierarchy led by "green" asks for a central park: the central blocks become one green
+    # holding CENTRAL_PARK_SHARE of the open-space target; squares and pockets follow.
+    park: set[str] = set()
+    if hierarchy and hierarchy[0] == "green" and blocks:
+        for b in central_park_blocks(ctx, blocks, target * CENTRAL_PARK_SHARE):
+            spaces.append(OpenSpace("", b.geom, "green"))
+            b.buildable = []
+            park.add(b.id)
+    ctx.state["central_park_m2"] = sum(s.geom.area for s in spaces)
+
     for att in ctx.state["attractors"]:
         if att.type not in ("plaza", "water", "view_axis"):
             continue
-        host = min(blocks, key=lambda b: (b.geom.distance(att.position), b.id), default=None)
+        host = min(
+            (b for b in blocks if b.id not in park),
+            key=lambda b: (b.geom.distance(att.position), b.id),
+            default=None,
+        )
         if host is None:
             continue
         kind = "plaza" if att.type == "plaza" else "green"

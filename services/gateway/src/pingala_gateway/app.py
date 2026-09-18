@@ -112,6 +112,7 @@ def create_app(settings: Settings | None = None, database: Database | None = Non
             "x-trace-id",
             "x-ups-version",
             "x-pingala-missing-inputs",
+            "x-pingala-reading-fallback",
         ],
     )
 

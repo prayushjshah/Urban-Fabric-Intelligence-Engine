@@ -1,5 +1,6 @@
 import type {
   AuditEntry,
+  BriefGap,
   Brief,
   Capability,
   BriefCreate,
@@ -26,6 +27,7 @@ import type {
   ProjectCreate,
   ProjectEvent,
   ProjectUpdate,
+  ReadIntent,
   ReviewAreaDetail,
   ReviewItemsPage,
   ReviewLayer,
@@ -64,7 +66,8 @@ export interface PingalaApi {
   applyConstraints(siteId: string, input: ConstraintsInput): Promise<ConstraintsResult>;
   listCodePacks(): Promise<CodePack[]>;
 
-  interpretIntent(input: { brief_id: string; site_id: string }): Promise<DesignIntent>;
+  /** Read the brief into an intent; `reading_fallback` says when the language model wasn't used. */
+  interpretIntent(input: { brief_id: string; site_id: string }): Promise<ReadIntent>;
   editIntent(intentId: string, edit: IntentEdit): Promise<DesignIntent>;
   confirmIntent(intentId: string): Promise<DesignIntent>;
 
@@ -77,6 +80,8 @@ export interface PingalaApi {
   /** Make an option the working design; `intentId` is the current working intent. */
   promoteVariant(variantId: string, intentId?: string): Promise<Promotion>;
   explain(variantId: string, query: { element?: string; path?: string }): Promise<Explanation>;
+  /** What the brief asked for vs what this design gives, and the rule that holds it back. */
+  briefGap(variantId: string): Promise<BriefGap>;
 
   createExport(projectId: string, variantId: string, input: ExportRequest): Promise<Job>;
   getExport(exportId: string): Promise<ExportBundle>;

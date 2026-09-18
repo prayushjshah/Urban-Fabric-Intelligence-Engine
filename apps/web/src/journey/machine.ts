@@ -1,4 +1,5 @@
 import type { DesignIntent, DesignVariant, SiteContext } from '@pingala/schema';
+import type { ReadingFallback } from '@/api/types';
 
 /**
  * Journey state machine (T038): Describe → Review → Generate → Refine → Export.
@@ -41,6 +42,8 @@ export interface JourneyContext {
   history: Snapshot[];
   /** Building ids the designer locked. */
   locked: string[];
+  /** Why the brief was read without the language model (Review says so quietly); null = it was. */
+  readingFallback?: ReadingFallback | null;
 }
 
 export interface JourneyState {
@@ -52,7 +55,14 @@ export type JourneyEvent =
   | { type: 'BRIEF_CHANGED'; text: string }
   | { type: 'SITE_SET'; site: SiteContext }
   | { type: 'SITE_CLEARED' }
-  | { type: 'INTENT_READY'; intent: DesignIntent; briefId: string }
+  | {
+      type: 'INTENT_READY';
+      intent: DesignIntent;
+      briefId: string;
+      readingFallback?: ReadingFallback | null;
+    }
+  /** "Read again" on Review: a fresh reading of the same brief replaces the intent. */
+  | { type: 'INTENT_REREAD'; intent: DesignIntent; readingFallback: ReadingFallback | null }
   | { type: 'INTENT_UPDATED'; intent: DesignIntent }
   | { type: 'CONFIRM'; intent: DesignIntent }
   | { type: 'GENERATION_STARTED' }
@@ -76,6 +86,7 @@ export const initialContext = (): JourneyContext => ({
   generation: { status: 'idle', stage: 0, error: null },
   history: [],
   locked: [],
+  readingFallback: null,
 });
 
 export const initialState = (): JourneyState => ({ step: 'describe', context: initialContext() });
@@ -141,9 +152,14 @@ export function transition(state: JourneyState, event: JourneyEvent): JourneySta
           variant: null,
           history: [],
           generation: initialContext().generation,
+          readingFallback: event.readingFallback ?? null,
         },
         'review',
       );
+
+    case 'INTENT_REREAD':
+      if (step !== 'review') return state;
+      return next({ intent: event.intent, readingFallback: event.readingFallback });
 
     case 'INTENT_UPDATED':
       if (step !== 'review') return state;

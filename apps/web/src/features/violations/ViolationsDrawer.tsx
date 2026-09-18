@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Button, Disclosure, Drawer } from '@/design-system/components';
 import { buildingsText, groupViolations, type Violation } from './group';
 import './violations.css';
@@ -14,12 +15,15 @@ export function ViolationsDrawer({
   onOpenChange,
   violations,
   onBackToRefine,
+  children,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   violations: readonly Violation[];
   /** Shown as the drawer's last action when the list is opened outside Refine (Export). */
   onBackToRefine?: () => void;
+  /** More to show after the rules (Refine: what the brief asked for). */
+  children?: ReactNode;
 }) {
   const groups = groupViolations(violations);
   const count = violations.length;
@@ -75,6 +79,8 @@ export function ViolationsDrawer({
             </ul>
           </Disclosure>
         ) : null}
+
+        {children}
 
         {onBackToRefine ? (
           <div className="violations__actions">

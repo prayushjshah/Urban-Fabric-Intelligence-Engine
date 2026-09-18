@@ -32,6 +32,7 @@ export function seededState(projectId: string, requested: Step): JourneyState {
     site: seed.site,
     intent: seed.intent,
     variant: seed.variant,
+    readingFallback: seed.readingFallback ?? null,
   };
   if (seed.variant) context.generation = { status: 'done', stage: 8, error: null };
   return { step: requested, context };

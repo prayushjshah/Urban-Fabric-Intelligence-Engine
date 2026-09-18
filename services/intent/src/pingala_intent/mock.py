@@ -10,6 +10,11 @@ Endpoints (contracts/module-interfaces.md, M5):
   ``diff`` (RFC 6902), ``change_summary`` and ``affected_stages``; the parent is ``superseded``.
 - ``POST /intents/{id}/confirm``: status ``confirmed``.
 - ``GET /intents/{id}/explain?path=``: plain-language explanation + provenance.
+- ``POST /intents/{id}/brief-gap``: ``{variant, site_context?}`` → what the brief asked for vs what
+  the variant gives, and the rule that holds it back (``gap.brief_gap``).
+
+``POST``/``GET /intents`` carry ``X-Pingala-Reading-Fallback`` (``quota`` | ``unavailable`` |
+``not_configured``) when the brief was read by the rule reader alone.
 
 Keyword rules replace the LLM; conflicts against user limits and code constraints are computed
 deterministically, as the real engine must do (research R6).
@@ -21,7 +26,7 @@ import copy
 import re
 from collections.abc import Awaitable, Callable, Mapping
 from dataclasses import dataclass
-from typing import Any, Literal
+from typing import Any, Literal, NamedTuple
 
 from fastapi import FastAPI, Query, Request
 from fastapi.responses import JSONResponse
@@ -33,6 +38,7 @@ from pingala_schema.factories import SEED_SAMPLES, design_intent, fid
 from pingala_schema.invariants import InvariantViolation, check_locks_preserved
 from pydantic import BaseModel, Field, model_validator
 
+from pingala_intent.gap import brief_gap
 from pingala_intent.signals import read_brief_rules, reading
 
 ULID = r"^[0-9A-HJKMNP-TV-Z]{26}$"
@@ -84,6 +90,13 @@ class CreateIntentRequest(BaseModel):
     actor_user_id: str | None = Field(default=None, pattern=ULID)
     #: Brief confidentiality (RFC-0003): restricted readings are stored without free text.
     confidentiality: Literal["standard", "restricted"] = "standard"
+
+
+class BriefGapRequest(BaseModel):
+    """``POST /intents/{id}/brief-gap``: a variant made from the intent, and its site."""
+
+    variant: dict[str, Any]
+    site_context: dict[str, Any] | None = None
 
 
 class EditRequest(BaseModel):
@@ -446,7 +459,20 @@ def _require_valid(intent: dict[str, Any]) -> None:
         )
 
 
-Interpreter = Callable[[CreateIntentRequest], Awaitable[dict[str, Any]]]
+#: Response header naming why the brief was read by the rule reader alone (``quota`` |
+#: ``unavailable`` | ``not_configured``); absent when the language model read it. Not in UPS yet
+#: (RFC needed: ``BriefReading.fallback_reason``), so it travels beside the intent.
+READING_FALLBACK_HEADER = "X-Pingala-Reading-Fallback"
+
+
+class Interpreted(NamedTuple):
+    """An interpreter's result: the intent and, when the model was not used, why."""
+
+    intent: dict[str, Any]
+    reading_fallback: str | None = None
+
+
+Interpreter = Callable[[CreateIntentRequest], Awaitable[dict[str, Any] | Interpreted]]
 
 
 async def mock_interpret(body: CreateIntentRequest) -> dict[str, Any]:
@@ -487,6 +513,7 @@ def build_app(
     """M5 routes shared by the mock and the real service; only brief interpretation differs."""
     app = create_service_app("intent", mock=mock, description=description)
     intents: dict[str, dict[str, Any]] = {}
+    fallbacks: dict[str, str] = {}
 
     def get(intent_id: str) -> dict[str, Any]:
         intent = intents.get(intent_id)
@@ -494,16 +521,39 @@ def build_app(
             raise not_found("design intent")
         return intent
 
+    def with_reading(response: JSONResponse, intent_id: str) -> JSONResponse:
+        reason = fallbacks.get(intent_id)
+        if reason:
+            response.headers[READING_FALLBACK_HEADER] = reason
+        return response
+
     @app.post("/intents", status_code=201)
     async def create_intent(body: CreateIntentRequest, request: Request) -> JSONResponse:
-        intent = await interpret(body)
+        result = await interpret(body)
+        intent, reason = (
+            (result.intent, result.reading_fallback)
+            if isinstance(result, Interpreted)
+            else (result, None)
+        )
         _require_valid(intent)
         intents[intent["id"]] = intent
-        return respond(request, "DesignIntent", intent, status_code=201)
+        if reason:
+            fallbacks[intent["id"]] = reason
+        return with_reading(respond(request, "DesignIntent", intent, status_code=201), intent["id"])
 
     @app.get("/intents/{intent_id}")
     async def get_intent(intent_id: str, request: Request) -> JSONResponse:
-        return respond(request, "DesignIntent", get(intent_id))
+        return with_reading(respond(request, "DesignIntent", get(intent_id)), intent_id)
+
+    @app.post("/intents/{intent_id}/brief-gap")
+    async def brief_gap_route(intent_id: str, body: BriefGapRequest) -> dict[str, Any]:
+        """Asked vs delivered for a generated variant of this intent (plain language)."""
+        intent = get(intent_id)
+        if body.variant.get("intent_id") != intent_id:
+            raise PingalaError(
+                "VALIDATION_FAILED", "That design was not made from this intent. Pick its intent."
+            )
+        return brief_gap(intent, body.variant, body.site_context)
 
     @app.post("/intents/{intent_id}/edits", status_code=201)
     async def edit_intent(intent_id: str, body: EditRequest, request: Request) -> JSONResponse:
@@ -566,4 +616,11 @@ def build_app(
     return app
 
 
-__all__ = ["CreateIntentRequest", "build_app", "create_app"]
+__all__ = [
+    "READING_FALLBACK_HEADER",
+    "BriefGapRequest",
+    "CreateIntentRequest",
+    "Interpreted",
+    "build_app",
+    "create_app",
+]

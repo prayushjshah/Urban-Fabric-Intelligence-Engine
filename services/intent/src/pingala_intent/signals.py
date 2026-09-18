@@ -17,6 +17,7 @@ from typing import Any, Literal
 from pingala_schema.models import BriefSignals
 
 __all__ = [
+    "DESIGN_CUES",
     "FREE_TEXT_FIELDS",
     "LIST_FIELDS",
     "BriefSignals",
@@ -91,6 +92,11 @@ def merge_signals(primary: BriefSignals, fallback: BriefSignals) -> tuple[BriefS
     notes = list(dict.fromkeys([*first.get("notes", []), *second.get("notes", [])]))
     if notes:
         merged["notes"] = notes
+    # The rule reader's design cues (e.g. "central-park", "tree-lined") are kept next to the
+    # model's own keywords so the same brief moves the same parameters with or without the model.
+    cues = [k for k in second.get("style_keywords", []) if k in DESIGN_CUES]
+    if "style_keywords" in first and cues:
+        merged["style_keywords"] = list(dict.fromkeys([*first["style_keywords"], *cues]))
     return BriefSignals.model_validate(merged), filled
 
 
@@ -211,6 +217,27 @@ _WORD_NUMBERS = {
 }
 
 
+#: Design cues the rule reader writes as style keywords (BriefSignals has no field for them yet):
+#: each moves specific intent parameters in the builder.
+DESIGN_CUES: dict[str, tuple[str, ...]] = {
+    "central-park": (
+        r"\b(big|large|central|grand|huge|generous|main) (central |green )?park\b",
+        r"\bcentral (green|park|lawn|garden)\b",
+        r"\bpark (at|in) the (centre|center|heart|middle)\b",
+    ),
+    "tree-lined": (
+        r"\b(lots|plenty|loads) of trees\b",
+        r"\bmany trees\b",
+        r"\btree[- ]lined\b",
+        r"\bleafy\b",
+        r"\burban forest\b",
+        r"\btree canopy\b",
+    ),
+    "shaded": (r"\bshaded\b", r"\bshady\b", r"\bshade\b"),
+    "grid": (r"\bstrict(ly)? (on a )?grid\b", r"\bgrid(ded)?\b", r"\bgridiron\b"),
+}
+
+
 def _has(t: str, *patterns: str) -> bool:
     return any(re.search(p, t) for p in patterns)
 
@@ -226,12 +253,23 @@ def read_brief_rules(text: str) -> BriefSignals:
     for word in STYLE_WORDS:
         if re.search(rf"\b{re.escape(word)}\b", t) and word not in found:
             found.append(word)
+    for cue, patterns in DESIGN_CUES.items():
+        if cue not in found and _has(t, *patterns):
+            found.append(cue)
     s["style_keywords"] = found
 
     places = re.findall(r"\blike ([A-Z][\w'\-]+(?: [A-Z][\w'\-]+)?)", text)
     s["precedent_places"] = sorted(set(places))
 
-    if _has(t, r"car[- ]free", r"no cars", r"without cars"):
+    if _has(
+        t,
+        r"car[- ]free",
+        r"no cars",
+        r"without cars",
+        r"pedestrian[- ]only",
+        r"traffic[- ]free",
+        r"no (motor )?vehicles",
+    ):
         s["car_access"], s["pedestrian_priority"] = "none", True
     elif _has(
         t,

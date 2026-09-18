@@ -562,6 +562,22 @@
   font-size: var(--text-sm);
 }
 
+/* Review: the brief was read without the language model (one quiet line). */
+.reading-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  margin-top: var(--space-3);
+  max-width: 64ch;
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+.reading-notice__text {
+  margin: 0;
+}
+
 .headline-controls {
   display: flex;
   flex-direction: column;
@@ -887,6 +903,15 @@
 
 .refine__top > * {
   pointer-events: auto;
+}
+
+.refine__summary {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+  min-width: 0;
+  max-width: 60ch;
 }
 
 .summary-strip {

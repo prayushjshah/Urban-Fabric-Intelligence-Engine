@@ -84,7 +84,16 @@ paths:
           application/json:
             schema: { type: object, properties: { brief_id: { type: string }, site_id: { type: string } }, required: [brief_id, site_id] }
       responses:
-        '201': { description: DesignIntent awaiting review, content: { application/json: { schema: { $ref: 'ups:DesignIntent' } } } }
+        '201':
+          description: DesignIntent awaiting review
+          headers:
+            X-Pingala-Reading-Fallback:
+              description: >-
+                Present when the brief was read by the rule reader alone because the language model
+                could not be used - quota (today's limit reached), unavailable (busy or unreachable;
+                reading again may help) or not_configured. Not in UPS yet (RFC needed).
+              schema: { type: string, enum: [quota, unavailable, not_configured] }
+          content: { application/json: { schema: { $ref: 'ups:DesignIntent' } } }
 
   /intents/{intentId}/edits:
     post:
@@ -180,6 +189,13 @@ paths:
         - { name: path, in: query, schema: { type: string, description: UPS JSON pointer } }
       responses:
         '200': { description: Explanation with provenance, content: { application/json: { schema: { $ref: '#/components/schemas/Explanation' } } } }
+
+  /variants/{variantId}/brief-gap:
+    get:
+      summary: What the brief asked for vs what the design gives, and the rule that holds it back
+      parameters: [ { $ref: '#/components/parameters/variantId' } ]
+      responses:
+        '200': { description: Asked vs delivered, content: { application/json: { schema: { $ref: '#/components/schemas/BriefGap' } } } }
 
   /variants/{variantId}/exports:
     post:
@@ -355,6 +371,34 @@ components:
     Explanation:
       type: object
       properties: { statement: { type: string }, rationale: { type: string }, provenance: { $ref: 'ups:Provenance' } }
+    BriefGap:
+      type: object
+      required: [intent_id, variant_id, headline, limited, items]
+      properties:
+        intent_id: { type: string }
+        variant_id: { type: string }
+        headline: { type: [string, 'null'], description: The most important shortfall in plain words; null when the design gives everything asked }
+        limited: { type: integer, minimum: 0 }
+        items:
+          type: array
+          items:
+            type: object
+            required: [topic, asked, delivered, status, text]
+            properties:
+              topic: { type: string, enum: [height, cars, density, open_space, trees] }
+              asked: { type: string }
+              delivered: { type: string }
+              status: { type: string, enum: [met, limited] }
+              text: { type: string }
+              reason:
+                type: object
+                description: The rule or condition that binds (RFC-0006 labels)
+                properties:
+                  kind: { type: string }
+                  source: { type: string, enum: [code, user, site] }
+                  code_ref: { $ref: 'ups:CodeRef' }
+                  review_status: { type: string, enum: [extracted, needs_expert_review, verified] }
+                  constraint_id: { type: string }
     Problem:
       type: object
       properties: { code: { type: string }, message: { type: string }, detail: { type: string }, retryable: { type: boolean } }

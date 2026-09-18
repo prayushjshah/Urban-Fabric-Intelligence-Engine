@@ -1,0 +1,101 @@
+"""Brief drives the open space: a central park when the hierarchy is led by "green", and trees
+planted to the intent's tree-cover target, deterministic per seed (Constitution IV)."""
+
+from __future__ import annotations
+
+import copy
+import json
+from typing import Any
+
+import pytest
+from pingala_kernel import generate
+from shapely.geometry import Point, shape
+
+
+def _with(
+    intent: dict[str, Any], *, hierarchy: list[str], ratio: float, trees: float
+) -> dict[str, Any]:
+    out = copy.deepcopy(intent)
+    out["open_space"]["hierarchy"] = hierarchy
+    out["open_space"]["ratio"]["value"] = ratio
+    out["open_space"]["tree_cover_target"]["value"] = trees
+    return out
+
+
+@pytest.fixture
+def park_intent(intent: dict[str, Any]) -> dict[str, Any]:
+    return _with(intent, hierarchy=["green", "plaza", "pocket"], ratio=0.38, trees=0.45)
+
+
+@pytest.fixture
+def plain_intent(intent: dict[str, Any]) -> dict[str, Any]:
+    return _with(intent, hierarchy=["plaza", "pocket"], ratio=0.12, trees=0.1)
+
+
+def _trees(variant: dict[str, Any]) -> list[list[float]]:
+    rule = next(r for r in variant["rules"] if r["id"] == "R-OS-TREES")
+    trees: list[list[float]] = rule["diagram_spec"]["trees"]
+    return trees
+
+
+def test_central_park_sits_in_the_middle_of_the_site(
+    park_intent: dict[str, Any], plain_intent: dict[str, Any], site: dict[str, Any]
+) -> None:
+    park = generate(park_intent, site, seed=42)
+    plain = generate(plain_intent, site, seed=42)
+    bm = park["metrics"]["block_metrics"]
+    assert bm["central_park_m2"] > 0 and plain["metrics"]["block_metrics"]["central_park_m2"] == 0
+    assert park["metrics"]["open_space_ratio"] > plain["metrics"]["open_space_ratio"] + 0.1
+
+    boundary = shape(site["boundary"])
+    greens = [shape(o["geometry"]) for o in park["open_spaces"] if o["kind"] == "green"]
+    assert greens
+    # the green nearest the centre is closer to it than any building
+    centre = boundary.centroid
+    nearest_green = min(g.distance(centre) for g in greens)
+    nearest_building = min(shape(b["footprint"]).distance(centre) for b in park["buildings"])
+    assert nearest_green <= nearest_building
+    ratio_rule = next(r for r in park["rules"] if r["id"] == "R-OS-RATIO")
+    assert "central park" in ratio_rule["statement"]
+
+
+def test_tree_cover_follows_the_target(
+    park_intent: dict[str, Any], plain_intent: dict[str, Any], site: dict[str, Any]
+) -> None:
+    leafy = generate(park_intent, site, seed=42)["metrics"]["block_metrics"]
+    sparse = generate(plain_intent, site, seed=42)["metrics"]["block_metrics"]
+    assert leafy["tree_count"] > sparse["tree_count"] > 0
+    assert leafy["tree_cover_ratio"] > sparse["tree_cover_ratio"] + 0.1
+    assert leafy["tree_cover_ratio"] >= 0.3
+
+
+def test_trees_are_listed_and_never_stand_on_buildings(
+    park_intent: dict[str, Any], site: dict[str, Any]
+) -> None:
+    variant = generate(park_intent, site, seed=42)
+    trees = _trees(variant)
+    assert len(trees) == variant["metrics"]["block_metrics"]["tree_count"]
+    boundary = shape(site["boundary"])
+    footprints = [shape(b["footprint"]) for b in variant["buildings"]]
+    for x, y, canopy in trees:
+        pt = Point(x, y)
+        assert canopy > 0 and boundary.contains(pt)
+        assert all(not f.contains(pt) for f in footprints)
+    assert trees == sorted(trees)
+
+
+def test_no_trees_when_the_target_is_zero(intent: dict[str, Any], site: dict[str, Any]) -> None:
+    bare = _with(intent, hierarchy=["plaza"], ratio=0.1, trees=0.0)
+    variant = generate(bare, site, seed=42)
+    assert variant["metrics"]["block_metrics"]["tree_count"] == 0
+    assert not [r for r in variant["rules"] if r["id"] == "R-OS-TREES"]
+
+
+def test_park_and_trees_are_deterministic_per_seed(
+    park_intent: dict[str, Any], site: dict[str, Any]
+) -> None:
+    a = generate(park_intent, site, seed=7)
+    b = generate(copy.deepcopy(park_intent), copy.deepcopy(site), seed=7)
+    assert a["content_hash"] == b["content_hash"]
+    assert json.dumps(_trees(a)) == json.dumps(_trees(b))
+    assert [o["id"] for o in a["open_spaces"]] == [o["id"] for o in b["open_spaces"]]

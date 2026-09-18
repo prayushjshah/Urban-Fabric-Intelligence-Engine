@@ -115,8 +115,9 @@ async def test_falls_back_and_never_logs_key(
     _patch(monkeypatch, lambda request: httpx.Response(403, json={"error": "denied"}))
     caplog.set_level(logging.DEBUG)
     model = GeminiIntentModel(_settings())
-    got, model_id, _ = await read_brief("car-free streets", model)
+    got, model_id, _, reason = await read_brief("car-free streets", model)
     assert model_id == "rules:brief-reader-v1" and SignalView(got).car_access == "none"
+    assert reason == "unavailable"
     assert FAKE_KEY not in caplog.text
 
 

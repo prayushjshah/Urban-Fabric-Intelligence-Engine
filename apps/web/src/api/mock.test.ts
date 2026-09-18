@@ -189,4 +189,33 @@ describe('mock API', () => {
       pick.changes?.find((c) => c.path === '/massing/height_mean')?.value,
     );
   });
+
+  it('explains the gap between a tall brief and the design, and stays quiet otherwise', async () => {
+    const api = createMockApi();
+    const tall = api.seedJourney('tall', { confirmed: true, withVariant: false });
+    const project = await settle(api.createProject({ name: 'Towers' }));
+    const brief = await settle(
+      api.submitBrief(project.id, { text: '40-storey towers around a big central park' }),
+    );
+    const intent = await settle(api.interpretIntent({ brief_id: brief.id, site_id: tall.site.id }));
+    expect(intent.headline.height.value).toBe('high');
+    expect(intent.reading_fallback).toBeUndefined();
+    const confirmed = await settle(api.confirmIntent(intent.id));
+    const job = await settle(api.startGeneration(project.id, { intent_id: confirmed.id }));
+    await vi.runAllTimersAsync();
+    const done = await settle(api.getJob(job.id));
+    const variant = await settle(api.getVariant(done.result_ids![0]!));
+    const gap = await settle(api.briefGap(variant.id));
+    expect(gap.limited).toBe(gap.items.filter((i) => i.status === 'limited').length);
+    expect(gap.limited).toBeGreaterThanOrEqual(2);
+    expect(gap.headline).toMatch(
+      /^You asked for 40-storey towers\. Here the rules allow about \d+ floors/,
+    );
+    expect(gap.items[0]?.reason?.code_ref?.rule_id).toBe('dcpr.19.table6.min_road_width');
+    expect(gap.items[1]?.text).toContain('still requires parking');
+
+    const plain = api.seedJourney('plain', { confirmed: true, withVariant: true });
+    const quiet = await settle(api.briefGap(plain.variant!.id));
+    expect(quiet).toMatchObject({ headline: null, limited: 0, items: [] });
+  });
 });

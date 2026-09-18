@@ -8,9 +8,16 @@ from __future__ import annotations
 
 import copy
 from dataclasses import dataclass
+from functools import cache
 from typing import Any
 
+from pingala_codepacks import evaluate, load_pack, packs
+from pingala_codepacks.evaluator import PackError
 from pingala_schema.factories import fid
+
+FLOOR_M = 3.2
+#: DCPR Reg. 2(75): a high-rise building is more than 32 m tall (same threshold as the kernel)
+HIGH_RISE_M = 32.0
 
 #: UPS ``ConstraintKind`` values a conflict's ``rule_kind`` can take
 RULE_KINDS = frozenset(
@@ -178,3 +185,172 @@ def apply_limits(intent: dict[str, Any], limits: list[Limit]) -> None:
                 )
             )
             edge["setback"].update(value=lim.value, provenance=copy.deepcopy(lim.provenance))
+
+
+# ---------------------------------------------------------------------------------------------
+# Brief-vs-code conflicts from rules that depend on the design (RFC-0006)
+#
+# Site-wide limits are applied above. Some code rules only bite once the design exists (street width
+# by building height, parking for homes): the kernel resolves them building by building, but the
+# designer should hear about them before generating (Constitution V: surfaced, never silent).
+
+
+def short_clause(clause: str) -> str:
+    """The first clause of a compound citation, for prose ("Reg. 19(2), Table No 6; Reg.
+    19(3)(b)(i)" -> "Reg. 19(2), Table No 6"); the full clause stays in ``code_ref``."""
+    return clause.split(";", 1)[0].strip()
+
+
+def _pack_of(site: dict[str, Any] | None) -> tuple[str, dict[str, Any]] | None:
+    code_pack = (site or {}).get("code_pack") or {}
+    pack = code_pack.get("id")
+    if not pack or pack not in packs():
+        return None
+    return pack, dict(code_pack.get("inputs") or {})
+
+
+def street_needed(pack: str, inputs: dict[str, Any], height: float) -> dict[str, Any] | None:
+    """The strictest access-street width the pack asks of a residential building of ``height``
+    (a UPS ``HardConstraint`` dict), or ``None`` when the pack has no such rule for it."""
+    values = {
+        **inputs,
+        "building_height_m": round(height, 2),
+        "building_type": "high_rise" if height > HIGH_RISE_M + 1e-9 else "ordinary",
+        "use": "residential",
+    }
+    try:
+        found = evaluate(pack, values, kinds={"road_width_min"}).hard_constraints
+    except (PackError, KeyError, ValueError, TypeError):
+        return None
+    return max(found, key=lambda hc: (float(hc["value"]), hc["id"]), default=None)
+
+
+def tallest_on_street(pack: str, inputs: dict[str, Any], street_m: float, height: float) -> int:
+    """Most whole floors (up to ``height``) a building may have on a street ``street_m`` wide."""
+    lo, hi = 0, max(1, int(height // FLOOR_M))
+    while lo < hi:  # requirements only grow with height
+        mid = (lo + hi + 1) // 2
+        req = street_needed(pack, inputs, mid * FLOOR_M)
+        if req is None or float(req["value"]) <= street_m + 0.01:
+            lo = mid
+        else:
+            hi = mid - 1
+    return lo
+
+
+def _street_conflict(
+    intent: dict[str, Any], site: dict[str, Any], pack: str, inputs: dict[str, Any]
+) -> None:
+    height = float(intent["massing"]["height_max"]["value"])
+    need = street_needed(pack, inputs, height)
+    if need is None:
+        return
+    car_free = intent["mobility"]["car_access_level"]["value"] == "none"
+    level = "lane" if car_free else "local"
+    # the kernel widens every street to the code's minimum for ordinary buildings (stage 1)
+    widest_min = max(
+        (
+            float(hc["value"])
+            for hc in site.get("hard_constraints", [])
+            if hc["kind"] == "road_width_min"
+        ),
+        default=0.0,
+    )
+    street = max(float(intent["network"]["row_width_by_level"][level]["value"]), widest_min)
+    if float(need["value"]) <= street + 0.01:
+        return
+    ok = tallest_on_street(pack, inputs, street, height)
+    ref = need["provenance"]["code_ref"]
+    streets = "car-free lanes" if car_free else "local streets"
+    stop = (
+        f"so most buildings will stop at about {ok * FLOOR_M:g} m ({ok} floors)."
+        if ok > 0
+        else "so most plots cannot take buildings that tall."
+    )
+    conflict: dict[str, Any] = {
+        "id": fid(f"conflict:{intent['id']}:street-for-height:{height}:{street}"),
+        "kind": "brief_vs_code",
+        "message": (
+            f"Buildings of {height:g} m ({round(height / FLOOR_M)} floors) need an access street "
+            f"at least {float(need['value']):g} m wide ({pack.upper()} {short_clause(ref['clause'])}). The "
+            f"{streets} planned here are about {street:g} m wide, {stop} Wider streets would let "
+            "them rise."
+        ),
+        "affected_params": ["/massing/height_max", f"/network/row_width_by_level/{level}"],
+        "resolution": "auto_resolved_by_constraint",
+        "rule_kind": "road_width_min",
+        "code_ref": {k: ref[k] for k in ("pack", "clause", "rule_id") if k in ref},
+    }
+    same = [
+        hc["id"]
+        for hc in sorted(site.get("hard_constraints", []), key=lambda h: h["id"])
+        if (hc.get("provenance", {}).get("code_ref") or {}).get("rule_id") == ref.get("rule_id")
+    ]
+    if same:
+        conflict["constraint_ref"] = same[0]
+    intent["conflicts"].append(conflict)
+
+
+@cache
+def parking_rule(pack: str) -> dict[str, Any] | None:
+    """The pack's general parking rule for homes: among the residential rules of the table that
+    holds a ``parking_min`` rule (its clause up to the last comma, e.g. "Reg. 44(2), Table No
+    21"), the one with the shortest clause (DCPR: Reg. 44(2), Table No 21, Sr. 1(i)). ``None``
+    when the pack has no parking rules."""
+    try:
+        docs = load_pack(pack)
+    except (PackError, OSError, KeyError, ValueError):
+        return None
+    for doc in docs:
+        rules = doc.get("rules", [])
+        tables = {r["clause"].rsplit(",", 1)[0] for r in rules if r.get("kind") == "parking_min"}
+        homes = [
+            r
+            for r in rules
+            if (r.get("applies_to") or {}).get("use") == "residential"
+            and any(r["clause"].startswith(t) for t in tables)
+        ]
+        if homes:
+            best = min(homes, key=lambda r: (len(r["clause"]), r["id"]))
+            return {
+                "clause": best["clause"],
+                "rule_id": best["id"],
+                "review_status": (best.get("review") or {}).get("status"),
+            }
+    return None
+
+
+def _parking_conflict(intent: dict[str, Any], pack: str) -> None:
+    if intent["mobility"]["car_access_level"]["value"] != "none":
+        return
+    rule = parking_rule(pack)
+    if rule is None:
+        return
+    intent["conflicts"].append(
+        {
+            "id": fid(f"conflict:{intent['id']}:parking-for-homes:{rule['rule_id']}"),
+            "kind": "brief_vs_code",
+            "message": (
+                f"The brief asks for no cars. {pack.upper()} {rule['clause']} still requires "
+                "parking for new homes, so the design keeps it underground and in podiums at the "
+                "edges; the streets stay car-free."
+            ),
+            "affected_params": ["/mobility/car_access_level", "/mobility/parking/type_mix"],
+            "resolution": "auto_resolved_by_constraint",
+            "rule_kind": "parking_min",
+            "code_ref": {"pack": pack, "clause": rule["clause"], "rule_id": rule["rule_id"]},
+        }
+    )
+
+
+def add_code_conflicts(intent: dict[str, Any], site: dict[str, Any] | None) -> None:
+    """Brief-vs-code conflicts for design-dependent rules of the site's code pack: tall buildings
+    that need wider access streets than the brief's streets give, and a car-free brief on a site
+    whose code still requires parking for homes. Values are never changed here (the kernel resolves
+    these rules per building); this only tells the designer before generating."""
+    found = _pack_of(site)
+    if found is None or site is None:
+        return
+    pack, inputs = found
+    _street_conflict(intent, site, pack, inputs)
+    _parking_conflict(intent, pack)

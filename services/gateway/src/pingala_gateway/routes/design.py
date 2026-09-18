@@ -43,6 +43,9 @@ log = logging.getLogger(__name__)
 
 MAX_UPLOAD_BYTES = 50 * 1024 * 1024
 MISSING_INPUTS_HEADER = "X-Pingala-Missing-Inputs"
+#: Why a brief was read by the rule reader alone (from the intent module; UPS has no field yet).
+READING_FALLBACK_HEADER = "X-Pingala-Reading-Fallback"
+READING_FALLBACKS = frozenset({"quota", "unavailable", "not_configured"})
 #: Optional multipart form fields relayed to the site processor with an uploaded boundary.
 SITE_FORM_FIELDS = ("crs", "units", "adjacent_roads")
 
@@ -204,7 +207,7 @@ async def list_codepacks(actor: ActorDep, state: StateDep) -> list[dict[str, Any
 @router.post("/intents", status_code=201)
 async def create_intent(
     body: IntentCreate, actor: ActorDep, session: SessionDep, state: StateDep
-) -> dict[str, Any]:
+) -> JSONResponse:
     await set_tenant_context(session, actor.org_ids)
     brief = await session.get(Brief, body.brief_id)
     if brief is None or actor.role_in(brief.org_id) is None:
@@ -223,7 +226,8 @@ async def create_intent(
             "Confirm the site boundary before we interpret the brief. "
             "Review the site and choose Confirm.",
         )
-    intent: dict[str, Any] = await state.modules["intent"].post(
+    intent, headers = await state.modules["intent"].request_with_headers(
+        "POST",
         "/intents",
         json={
             "brief_id": brief.id,
@@ -250,16 +254,26 @@ async def create_intent(
         project_id=project.id,
     )
     await session.commit()
-    return intent
+    return _with_reading(JSONResponse(intent, status_code=201), headers)
+
+
+def _with_reading(response: JSONResponse, headers: Any) -> JSONResponse:
+    """Relay why the brief was read without the language model (UPS has no field yet)."""
+    reason = headers.get(READING_FALLBACK_HEADER)
+    if reason in READING_FALLBACKS:
+        response.headers[READING_FALLBACK_HEADER] = reason
+    return response
 
 
 @router.get("/intents/{intent_id}")
 async def get_intent(
     intent_id: str, actor: ActorDep, session: SessionDep, state: StateDep
-) -> dict[str, Any]:
+) -> JSONResponse:
     await require_resource(session, actor, intent_id, ["intent"], "viewer")
-    intent: dict[str, Any] = await state.modules["intent"].get(f"/intents/{intent_id}")
-    return intent
+    intent, headers = await state.modules["intent"].request_with_headers(
+        "GET", f"/intents/{intent_id}"
+    )
+    return _with_reading(JSONResponse(intent), headers)
 
 
 @router.post("/intents/{intent_id}/edits", status_code=201)
@@ -370,6 +384,24 @@ async def get_variant(
 ) -> dict[str, Any]:
     _, variant = await _variant(state, session, actor, variant_id, "viewer")
     return variant
+
+
+@router.get("/variants/{variant_id}/brief-gap")
+async def variant_brief_gap(
+    variant_id: str, actor: ActorDep, session: SessionDep, state: StateDep
+) -> dict[str, Any]:
+    """What the brief asked for vs what this design gives, and the rule that holds it back."""
+    _, variant = await _variant(state, session, actor, variant_id, "viewer")
+    site: dict[str, Any] | None = None
+    try:
+        site = await state.modules["site"].get(f"/sites/{variant['site_context_id']}")
+    except PingalaError as exc:  # explain without the site's rules rather than fail
+        log.warning("brief gap without site context for %s: %s", variant_id, exc.code)
+    gap: dict[str, Any] = await state.modules["intent"].post(
+        f"/intents/{variant['intent_id']}/brief-gap",
+        json={"variant": variant, "site_context": site},
+    )
+    return gap
 
 
 ELEMENT_GROUPS = (

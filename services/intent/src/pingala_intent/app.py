@@ -3,7 +3,10 @@
 Pipeline for ``POST /intents``:
 1. Read the brief with the configured reader (Gemini API, constitution 2.0.0 VIII: only the brief
    text is sent; the paused local Gemma path when ``LOCAL_LLM_URL`` is set). The deterministic rule
-   reader fills whatever the model left empty, and is used alone on any model failure.
+   reader fills whatever the model left empty, and is used alone on any model failure; the reason
+   (``quota`` | ``unavailable`` | ``not_configured``) is returned in the
+   ``X-Pingala-Reading-Fallback`` response header so the designer can be told (UPS has no field for
+   it yet: RFC needed for ``BriefReading.fallback_reason``).
 2. Retrieve the top precedents from the knowledge library (in-process seed store for now) and weight
    them by similarity.
 3. Build the DesignIntent from archetype presets blended by weight, overridden by brief signals,
@@ -16,7 +19,7 @@ Edits, confirmation and explanations share the contract-tested routes in ``mock.
 from __future__ import annotations
 
 from functools import cache
-from typing import Any, NamedTuple
+from typing import NamedTuple
 
 from fastapi import FastAPI
 from pingala_common.config import get_settings
@@ -27,10 +30,10 @@ from pingala_knowledge.store import Filters, InMemoryStore, VectorStore
 from pingala_schema.factories import fid
 
 from pingala_intent.builder import Builder, Precedent, normalise_weights
-from pingala_intent.conflicts import apply_limits, collect_limits
-from pingala_intent.gemini_llm import GeminiIntentModel, IntentModelSettings
+from pingala_intent.conflicts import add_code_conflicts, apply_limits, collect_limits
+from pingala_intent.gemini_llm import FallbackReason, GeminiIntentModel, IntentModelSettings
 from pingala_intent.local_llm import LocalIntentModel, LocalModelConfig
-from pingala_intent.mock import CreateIntentRequest, build_app
+from pingala_intent.mock import CreateIntentRequest, Interpreted, build_app
 from pingala_intent.signals import BriefSignals, SignalView, merge_signals, read_brief_rules
 
 RULES_MODEL_ID = "rules:brief-reader-v1"
@@ -62,21 +65,28 @@ def retrieve(store: VectorStore, brief: str, signals: BriefSignals) -> list[Prec
 
 
 class BriefRead(NamedTuple):
-    """Result of reading a brief: signals, reader chain and the fields the rule reader filled."""
+    """Result of reading a brief: signals, reader chain, the fields the rule reader filled and,
+    when the language model could not be used, why (``quota`` | ``unavailable`` |
+    ``not_configured``; ``None`` when the model read it or the brief was empty)."""
 
     signals: BriefSignals
     reader: str
     filled_by_rules: list[str]
+    fallback_reason: FallbackReason | None = None
 
 
 async def read_brief(text: str, model: LocalIntentModel | GeminiIntentModel | None) -> BriefRead:
     rules = read_brief_rules(text)
-    if model is not None and text.strip():
-        signals = await model.read_brief(text)
-        if signals is not None:
-            merged, filled = merge_signals(signals, rules)
-            return BriefRead(merged, f"{model.model_id}+{RULES_MODEL_ID}", filled)
-    return BriefRead(rules, RULES_MODEL_ID, [])
+    if not text.strip():
+        return BriefRead(rules, RULES_MODEL_ID, [])
+    if model is None:
+        return BriefRead(rules, RULES_MODEL_ID, [], "not_configured")
+    signals = await model.read_brief(text)
+    if signals is not None:
+        merged, filled = merge_signals(signals, rules)
+        return BriefRead(merged, f"{model.model_id}+{RULES_MODEL_ID}", filled)
+    reason: FallbackReason = getattr(model, "last_fallback_reason", None) or "unavailable"
+    return BriefRead(rules, RULES_MODEL_ID, [], reason)
 
 
 def select_model(
@@ -102,7 +112,7 @@ def create_app() -> FastAPI:
         settings.local_llm_url, settings.local_llm_model, settings.local_llm_timeout_s
     )
 
-    async def interpret(body: CreateIntentRequest) -> dict[str, Any]:
+    async def interpret(body: CreateIntentRequest) -> Interpreted:
         store = knowledge_store()
         text = body.brief_text or ""
         read = await read_brief(text, model)
@@ -119,7 +129,8 @@ def create_app() -> FastAPI:
             confidentiality=body.confidentiality,
         )
         apply_limits(intent, collect_limits(body.site_context, body.user_limits, user_id))
-        return intent
+        add_code_conflicts(intent, body.site_context)
+        return Interpreted(intent, read.fallback_reason)
 
     store = knowledge_store()
     names = {sid: rec.name for sid in store.list_ids(Filters()) if (rec := store.get(sid))}

@@ -46,6 +46,10 @@ The app is a single guided journey. Only the current step's surface exists.
   similarity %); conflicts banner (only if conflicts exist, with count); "Edit by typing" field; primary button.
 - One click: each precedent card → weight + remove; conflicts banner → list with choices;
   "Show all parameters" → grouped, collapsed UPS groups (each shows ≤ 3 headline params first).
+- Only when the brief was read without the language model (quota, busy, not set up): one quiet line
+  under the summary ("Read with basic understanding — …"; never an error code). When reading again
+  can help (model busy), it carries "Read again" (1 control), which takes the place of "Show all
+  parameters" until the fuller reading arrives, so the screen stays ≤ 9 controls.
 - Advanced: raw intent JSON, provenance per parameter, feel target vector.
 
 ### Step 3 — Generate
@@ -62,6 +66,11 @@ The app is a single guided journey. Only the current step's surface exists.
 - Default (budget 7 + chrome): full-bleed 3D view; chat edit box ("Tell me what to change");
   3 headline controls (collapsed pill that expands); summary strip with 3 numbers (FSI achieved,
   built area, open space %); Undo; "Options" (variant gallery, only if > 1 variant); primary button.
+- Only when the design falls short of the brief: one quiet line under the summary strip naming the
+  most important gap and the rule that holds it back (e.g. "You asked for 40-storey towers. Here the
+  rules allow about 10 floors: …"), with "What you asked for" (1 control) opening every ask, met or
+  held back. When "Breaks N rules" is shown, that list moves into the broken-rules drawer instead
+  (no extra control). Justification (Constitution V): a brief-vs-code gap must never be silent.
 - Contextual (select an element in 3D): floating mini-menu with ≤ 4 actions — Why?, Lock,
   Move (attractors only), Paint height (zones only).
 - One click: variant gallery (cards with overall score + 3 sub-scores; select 2–3 → Compare);

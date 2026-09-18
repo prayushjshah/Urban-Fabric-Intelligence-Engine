@@ -17,6 +17,8 @@ import { OptionsDrawer } from '@/features/variants/OptionsDrawer';
 import { useOptions } from '@/features/variants/options';
 import { breaksRulesText } from '@/features/violations/group';
 import { ViolationsDrawer } from '@/features/violations/ViolationsDrawer';
+import { BriefGapDrawer, BriefGapLine, BriefGapList } from '@/features/briefGap/BriefGap';
+import { useBriefGap } from '@/features/briefGap/queries';
 
 const errorText = (error: unknown, fallback: string) =>
   error instanceof ApiError ? error.problem.message : fallback;
@@ -25,7 +27,9 @@ const errorText = (error: unknown, fallback: string) =>
  * Step 4 — Refine. Default (budget 7 + chrome): full-bleed 3D model, chat edit box, collapsed
  * headline pill, 3-number summary, Undo, "Options", primary "Export". Selecting a building opens
  * a mini-menu. Only when the design breaks a rule, the summary's "Breaks N rules" opens the
- * broken rules grouped by clause (one click, RFC-0006). "Options" (one click) is the variant
+ * broken rules grouped by clause (one click, RFC-0006). When the design falls short of the brief,
+ * one quiet line under the summary says what and why, with "What you asked for" one click away
+ * (inside the broken-rules drawer when that control is shown). "Options" (one click) is the variant
  * gallery and, before any options exist, the place to make them (US4); from it, 2–3 options open
  * side by side in Compare.
  */
@@ -54,6 +58,8 @@ export function RefineStep({ projectId }: StepProps) {
   const [promoting, setPromoting] = useState<string | null>(null);
   const [optionError, setOptionError] = useState<string | null>(null);
   const [rulesOpen, setRulesOpen] = useState(false);
+  const [gapOpen, setGapOpen] = useState(false);
+  const gap = useBriefGap(ctx?.variant?.id ?? '');
 
   const closeMenu = useCallback(() => {
     setSelection((s) => (s ? { id: s.id, point: null } : s));
@@ -195,35 +201,44 @@ export function RefineStep({ projectId }: StepProps) {
       </div>
 
       <div className="refine__top">
-        <dl className="summary-strip" aria-label="Design summary">
-          {summaryNumbers(variant, units).map((n) => (
-            <div key={n.label} className="summary-strip__item">
-              <dt>{n.label}</dt>
-              <dd>{n.value}</dd>
-            </div>
-          ))}
-          {provisionalOf(dataStatus.data) ? (
-            <div className="summary-strip__item summary-strip__item--note">
-              <dt>Local data</dt>
-              <dd>Provisional</dd>
-            </div>
+        <div className="refine__summary">
+          <dl className="summary-strip" aria-label="Design summary">
+            {summaryNumbers(variant, units).map((n) => (
+              <div key={n.label} className="summary-strip__item">
+                <dt>{n.label}</dt>
+                <dd>{n.value}</dd>
+              </div>
+            ))}
+            {provisionalOf(dataStatus.data) ? (
+              <div className="summary-strip__item summary-strip__item--note">
+                <dt>Local data</dt>
+                <dd>Provisional</dd>
+              </div>
+            ) : null}
+            {violations.length > 0 ? (
+              <div className="summary-strip__item summary-strip__item--warning">
+                <dt>Rules</dt>
+                <dd>
+                  <button
+                    type="button"
+                    className="summary-strip__rules"
+                    aria-haspopup="dialog"
+                    onClick={() => setRulesOpen(true)}
+                  >
+                    {breaksRulesText(violations.length)}
+                  </button>
+                </dd>
+              </div>
+            ) : null}
+          </dl>
+          {gap.data ? (
+            <BriefGapLine
+              gap={gap.data}
+              showDetails={violations.length === 0}
+              onDetails={() => setGapOpen(true)}
+            />
           ) : null}
-          {violations.length > 0 ? (
-            <div className="summary-strip__item summary-strip__item--warning">
-              <dt>Rules</dt>
-              <dd>
-                <button
-                  type="button"
-                  className="summary-strip__rules"
-                  aria-haspopup="dialog"
-                  onClick={() => setRulesOpen(true)}
-                >
-                  {breaksRulesText(violations.length)}
-                </button>
-              </dd>
-            </div>
-          ) : null}
-        </dl>
+        </div>
 
         <div className="headline-pill">
           <button
@@ -359,7 +374,21 @@ export function RefineStep({ projectId }: StepProps) {
         open={rulesOpen && violations.length > 0}
         onOpenChange={setRulesOpen}
         violations={violations}
-      />
+      >
+        {gap.data?.headline ? (
+          <section className="brief-gap__section" aria-label="What you asked for">
+            <h3>What you asked for</h3>
+            <BriefGapList gap={gap.data} />
+          </section>
+        ) : null}
+      </ViolationsDrawer>
+      {gap.data?.headline ? (
+        <BriefGapDrawer
+          open={gapOpen && violations.length === 0}
+          onOpenChange={setGapOpen}
+          gap={gap.data}
+        />
+      ) : null}
       <WhyDrawer
         open={whyFor !== null}
         onOpenChange={(open) => !open && setWhyFor(null)}

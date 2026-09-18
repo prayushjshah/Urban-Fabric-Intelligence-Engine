@@ -3,7 +3,10 @@
 1. Each matched precedent maps to a fabric archetype from its style tags.
 2. Archetype parameter presets are blended by precedent weight (numbers: weighted mean; enums:
    heaviest vote). These values carry *precedent* provenance with the blend weights.
-3. Explicit brief signals override (``user`` provenance: the brief author said it).
+3. Explicit brief signals override (``user`` provenance: the brief author said it). Design cues
+   the rule reader writes as style keywords move their parameters: ``central-park`` (more open
+   space, led by a central green), ``tree-lined`` / ``shaded`` (tree cover), ``grid`` (a straight
+   grid); ``car_access: none`` keeps parking off the streets.
 4. Hard limits from the site are applied later by ``conflicts.py``.
 5. The reading behind the intent is recorded as ``brief_reading`` (RFC-0003); its ``reader`` is
    the same string as ``version_stamp.intent_model``.
@@ -20,6 +23,13 @@ from pingala_schema.factories import fid
 from pingala_intent.signals import BriefSignals, Confidentiality, SignalView, reading
 
 FLOOR_M = 3.2
+#: brief cues -> parameter targets (the brief's own numbers always win)
+GREEN_OPEN_SPACE = 0.3  # "green", "parks", "garden"
+CENTRAL_PARK_OPEN_SPACE = 0.38  # "big central park": the kernel carves 60% of it at the centre
+TREE_RICH_COVER = 0.45  # "lots of trees", "tree-lined", "leafy"
+SHADED_COVER = 0.25  # "shaded lanes"
+GRID_ORGANICNESS = 0.05  # "strict grid"
+CAR_FREE_PEDESTRIAN_SHARE = 0.75  # "no cars", "pedestrian only"
 KERNEL_CHOOSES: dict[str, Any] = {
     "source": "default",
     "note": "Pingala chooses per plot where the local code permits more floor area.",
@@ -436,10 +446,33 @@ class Builder:
             ped_share = self.pn(min(ped_share["value"], 0.3), "share", prov)
         if s.car_access == "none" or s.pedestrian_priority:
             ped_share = self.pn(
-                max(ped_share["value"], 0.6),
+                max(
+                    ped_share["value"], CAR_FREE_PEDESTRIAN_SHARE if s.car_access == "none" else 0.6
+                ),
                 "share",
                 self.user_prov("The brief puts people first."),
             )
+        keywords = set(s.style_keywords)
+        grid = "grid" in keywords
+        organicness = self.pn(self.num("organicness"), "share")
+        irregularity = self.pn(self.num("shape_irregularity"), "share")
+        if grid:
+            prov = self.user_prov("The brief asks for a grid.")
+            organicness = self.pn(min(organicness["value"], GRID_ORGANICNESS), "share", prov)
+            irregularity = self.pn(min(irregularity["value"], 0.1), "share", prov)
+        parking_mix = {
+            "on_street": self.pn(0.1, "share"),
+            "podium": self.pn(0.3, "share"),
+            "basement": self.pn(0.6, "share"),
+        }
+        if s.car_access == "none":
+            # Parking the code still requires goes underground and into podiums, off the streets.
+            prov = self.user_prov("The brief keeps cars off the streets.")
+            parking_mix = {
+                "on_street": self.pn(0.0, "share", prov),
+                "podium": self.pn(0.35, "share", prov),
+                "basement": self.pn(0.65, "share", prov),
+            }
 
         hmin, hmax, hmean = self.num("height_min"), self.num("height_max"), self.num("height_mean")
         fsi = self.num("fsi_target")
@@ -466,18 +499,35 @@ class Builder:
             fsi, fsi_prov = s.fsi_target, self.user_prov("The brief states the target FSI.")
 
         os_ratio, tree = self.num("open_space_ratio"), self.num("tree_cover_target")
-        os_prov = None
+        os_prov = tree_prov = None
+        central_park = "central-park" in keywords
         if s.green:
-            os_ratio, tree, os_prov = (
-                max(os_ratio, 0.22),
+            prov = self.user_prov("The brief asks for green space.")
+            os_ratio, tree, os_prov, tree_prov = (
+                max(os_ratio, GREEN_OPEN_SPACE),
                 max(tree, 0.3),
-                self.user_prov("The brief asks for green space."),
+                prov,
+                prov,
             )
+        if central_park:
+            prov = self.user_prov("The brief asks for a big central park.")
+            os_ratio, tree, os_prov = max(os_ratio, CENTRAL_PARK_OPEN_SPACE), max(tree, 0.35), prov
+            tree_prov = tree_prov or prov
+        if "tree-lined" in keywords:
+            tree, tree_prov = (
+                max(tree, TREE_RICH_COVER),
+                self.user_prov("The brief asks for lots of trees."),
+            )
+        elif "shaded" in keywords:
+            tree, tree_prov = max(tree, SHADED_COVER), self.user_prov("The brief asks for shade.")
         if s.open_space_share is not None:
             os_ratio, os_prov = (
                 s.open_space_share,
                 self.user_prov("The brief states the open-space share."),
             )
+        hierarchy = ["plaza", "pocket"] + (["green"] if s.green else [])
+        if central_park:  # "green" first: the kernel carves a central park (stage 3)
+            hierarchy = ["green", "plaza", "pocket"]
 
         wwr_ground, wwr_mid = self.num("wwr_ground"), self.num("wwr_middle")
         if s.modern_twist:
@@ -570,7 +620,7 @@ class Builder:
                 "intersection_spacing": self.pn(self.num("intersection_spacing"), "m", digits=0),
                 "block_perimeter_max": self.pn(self.num("block_perimeter_max"), "m", digits=0),
                 "connectivity_index": self.pn(self.num("connectivity_index"), "share"),
-                "organicness": self.pn(self.num("organicness"), "share"),
+                "organicness": organicness,
                 "dead_end_ratio": self.pn(self.num("dead_end_ratio"), "share"),
             },
             "mobility": {
@@ -590,17 +640,13 @@ class Builder:
                 ),
                 "parking": {
                     "ratio_per_100m2": self.pn(self.num("parking_ratio"), "spaces_per_100m2"),
-                    "type_mix": {
-                        "on_street": self.pn(0.1, "share"),
-                        "podium": self.pn(0.3, "share"),
-                        "basement": self.pn(0.6, "share"),
-                    },
+                    "type_mix": parking_mix,
                 },
             },
             "blocks": {
                 "size_min": self.pn(self.num("size_min"), "m2", digits=0),
                 "size_max": self.pn(self.num("size_max"), "m2", digits=0),
-                "shape_irregularity": self.pn(self.num("shape_irregularity"), "share"),
+                "shape_irregularity": irregularity,
                 "parcel_frontage": self.pn(self.num("parcel_frontage"), "m", digits=1),
                 "parcel_depth": self.pn(self.num("parcel_depth"), "m", digits=1),
                 "grain": self.pe(self.enum("grain")),
@@ -644,8 +690,8 @@ class Builder:
             },
             "open_space": {
                 "ratio": self.pn(min(0.9, os_ratio), "share", os_prov),
-                "hierarchy": ["plaza", "pocket"] + (["green"] if s.green else []),
-                "tree_cover_target": self.pn(min(1.0, tree), "share", os_prov),
+                "hierarchy": hierarchy,
+                "tree_cover_target": self.pn(min(1.0, tree), "share", tree_prov),
                 "nmt_network": self.pe("continuous", self.user_prov("The brief puts people first."))
                 if s.pedestrian_priority
                 else self.pe(self.enum("nmt_network")),
@@ -680,8 +726,12 @@ class Builder:
             )
         elif s.car_access == "none":
             parts.append("and streets kept free of cars")
-        if s.green:
+        if "central-park" in s.style_keywords:
+            parts.append("around a big central park")
+        elif s.green:
             parts.append("and generous green space")
+        if "tree-lined" in s.style_keywords:
+            parts.append("and tree-lined streets")
         return (
             ", ".join(parts[:1]) + (" " + " ".join(parts[1:]) if len(parts) > 1 else "")
         ).rstrip(".") + "."

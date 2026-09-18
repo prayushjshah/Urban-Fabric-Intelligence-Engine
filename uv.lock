@@ -1372,6 +1372,7 @@ source = { editable = "services/intent" }
 dependencies = [
     { name = "fastapi" },
     { name = "httpx" },
+    { name = "pingala-codepacks" },
     { name = "pingala-common" },
     { name = "pingala-knowledge" },
     { name = "pingala-schema" },
@@ -1382,6 +1383,7 @@ dependencies = [
 requires-dist = [
     { name = "fastapi", specifier = ">=0.115" },
     { name = "httpx", specifier = ">=0.27" },
+    { name = "pingala-codepacks", editable = "libs/codepacks" },
     { name = "pingala-common", editable = "libs/common" },
     { name = "pingala-knowledge", editable = "services/knowledge" },
     { name = "pingala-schema", editable = "packages/schema" },

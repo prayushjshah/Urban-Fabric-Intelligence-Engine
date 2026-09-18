@@ -178,4 +178,30 @@ describe('journey machine', () => {
     expect(transition(refine, { type: 'GO_TO', step: 'review' }).step).toBe('review');
     expect(transition(refine, { type: 'GO_TO', step: 'describe' }).step).toBe('describe');
   });
+
+  it('remembers a basic reading and replaces it when the brief is read again', () => {
+    const review = run([
+      { type: 'BRIEF_CHANGED', text: 'A medieval town' },
+      { type: 'SITE_SET', site },
+      { type: 'INTENT_READY', intent: intent(), briefId: 'b1', readingFallback: 'unavailable' },
+    ]);
+    expect(review.step).toBe('review');
+    expect(review.context.readingFallback).toBe('unavailable');
+    const fresh = { ...intent(), id: 'fresh' };
+    const reread = transition(review, {
+      type: 'INTENT_REREAD',
+      intent: fresh,
+      readingFallback: null,
+    });
+    expect(reread.step).toBe('review');
+    expect(reread.context.intent?.id).toBe('fresh');
+    expect(reread.context.readingFallback).toBeNull();
+    expect(reread.context.briefId).toBe('b1');
+    // only on Review
+    const refine = toRefine();
+    expect(
+      transition(refine, { type: 'INTENT_REREAD', intent: fresh, readingFallback: null }),
+    ).toBe(refine);
+    expect(refine.context.readingFallback).toBeNull();
+  });
 });
