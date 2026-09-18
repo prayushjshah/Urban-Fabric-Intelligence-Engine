@@ -1,7 +1,7 @@
 import * as Dialog from '@radix-ui/react-dialog';
 import { useQueries } from '@tanstack/react-query';
 import { useMemo } from 'react';
-import type { MultiPolygon } from '@pingala/schema';
+import type { MultiPolygon, SiteContext } from '@pingala/schema';
 import { api, type OptionSummary, type Polygon } from '@/api';
 import { Button, ErrorNotice } from '@/design-system/components';
 import {
@@ -28,6 +28,7 @@ export function CompareView({
   onOpenChange,
   options: listed,
   boundary,
+  surroundings = null,
   currentVariantId,
   onUse,
   busyId,
@@ -37,6 +38,8 @@ export function CompareView({
   onOpenChange: (open: boolean) => void;
   options: OptionSummary[];
   boundary: Polygon | MultiPolygon | null;
+  /** Existing surroundings of the site, drawn around each option. */
+  surroundings?: SiteContext['context'] | null;
   currentVariantId: string;
   onUse: (option: OptionSummary) => void;
   busyId: string | null;
@@ -121,6 +124,7 @@ export function CompareView({
                       <ModelView
                         variant={variant}
                         boundary={boundary}
+                        surroundings={surroundings}
                         orbit
                         sync={sync}
                         label={`3D model of ${option.label}`}
