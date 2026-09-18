@@ -11,6 +11,7 @@ from typing import Any
 import ezdxf
 import pytest
 from pingala_common.testing.contract import ContractClient
+from pingala_schema.factories import fid
 from shapely.geometry import shape
 
 pytestmark = pytest.mark.asyncio
@@ -39,7 +40,9 @@ async def test_dcpr_suburbs_residential_on_18m_road(
     assert fsi["provenance"]["code_ref"] == {
         "pack": "dcpr",
         "clause": "Reg. 30(A), Table 12, column 7",
+        "rule_id": "dcpr.30.table12.permissible_fsi",
     }
+    assert fsi["review_status"] == "needs_expert_review"
     assert (
         body["code_pack"]["id"] == "dcpr" and body["code_pack"]["inputs"]["plot_area_m2"] == 60_000
     )
@@ -124,6 +127,51 @@ async def test_generic_pack_applies_only_user_limits(
     assert shape(body["buildable_envelope"]["footprint"]).area == pytest.approx(288 * 188)
     check = await client.call("GET", f"/sites/{site['id']}/code-check", expect=200)
     assert check["notice"].startswith("No local code applied")
+
+
+async def test_design_dependent_rules_and_envelope_cap_get_real_ids(
+    client: ContractClient, make_rect: Rect, confirm: Any
+) -> None:
+    """RFC-0006 decision 2: every limit the kernel can report exists as a hard constraint."""
+    site = await confirm(client, make_rect(300, 200, *MUMBAI))
+    body = await client.call(
+        "POST",
+        f"/sites/{site['id']}/constraints",
+        expect=200,
+        ups="SiteContext",
+        json={
+            "code_pack": "dcpr",
+            "zone": "residential",
+            "inputs": {"area_type": "suburbs", "road_width_m": 18},
+            "user_limits": {"setback_side_m": 1.0},
+        },
+    )
+    design = {
+        c["provenance"]["code_ref"]["rule_id"]: c
+        for c in body["hard_constraints"]
+        if c.get("depends_on_design")
+    }
+    side = design["dcpr.41.2.table_a.side_open_space"]
+    assert side["id"] == fid(f"hc:{site['id']}:dcpr:dcpr.41.2.table_a.side_open_space")
+    assert (side["kind"], side["value"], side["review_status"]) == (
+        "setback_side",
+        3.6,  # Table A's least demanding case: H/5, at least 3.6 m
+        "needs_expert_review",
+    )
+    assert "dcpr.37.31.podium_max_height" in design and "dcpr.19.table6.min_road_width" in design
+    # Design-dependent rules are never merged with, nor replace, the designer's own limits...
+    user_side = [c for c in body["hard_constraints"] if c["provenance"]["source"] == "user"]
+    assert [c["value"] for c in user_side] == [1.0] and "strictest_of" not in user_side[0]
+    # ...and never shape the envelope: the podium's 32 m is not a site-wide height cap.
+    assert body["buildable_envelope"]["height_cap_m"] == 300.0
+    assert shape(body["buildable_envelope"]["footprint"]).area == pytest.approx(298 * 198)
+    (cap,) = [
+        c
+        for c in body["hard_constraints"]
+        if c["kind"] == "height_max" and not c.get("depends_on_design")
+    ]
+    assert cap["id"] == fid(f"hc:{site['id']}:height_max:envelope")
+    assert (cap["value"], cap["provenance"]["source"]) == (300.0, "default")
 
 
 async def test_unavailable_and_bad_inputs_are_plain_errors(

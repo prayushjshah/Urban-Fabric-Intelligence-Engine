@@ -28,9 +28,12 @@ def r3(x: float) -> float:
 
 
 def site_limit(site: dict[str, Any] | None, kind: str, pick: Any = min) -> float | None:
-    """The strictest hard constraint of one kind (``min`` for maximums, ``max`` for minimums)."""
+    """The strictest site-wide hard constraint of one kind (``min`` for maximums, ``max`` for
+    minimums). Code rules resolved per building (``depends_on_design``) are not site-wide."""
     values = [
-        float(c["value"]) for c in (site or {}).get("hard_constraints", []) if c["kind"] == kind
+        float(c["value"])
+        for c in (site or {}).get("hard_constraints", [])
+        if c["kind"] == kind and not c.get("depends_on_design")
     ]
     return float(pick(values)) if values else None
 

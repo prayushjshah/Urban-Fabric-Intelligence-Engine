@@ -87,6 +87,17 @@ version alone pins behaviour.
   `DesignVariant/invalid/{negative-base-m,structure-tower,podium-not-parking,negative-fsi-exempt-area}.json`.
   `factories.podium_variant()` builds the pair (the default `design_variant` is unchanged).
 
+### Phase 2 (kernel 0.2.1)
+
+- The kernel reads `massing.plot_amalgamation` / `massing.podium` (absent = `auto`);
+  `KernelOptions` stays as an internal adapter (`KernelOptions.from_intent`) and an explicit
+  override for benchmarks. Every variant records `version_stamp.kernel_options`.
+- Buildings carry `base_m` (tower) and `structure: podium` only when set, so podium-free designs keep
+  their content hash; `metrics.fsi_exempt_area_m2` is always written.
+- Web viewer draws towers from `base_m`; exports extrude from `base_m` (3DM, DXF, glTF, OBJ, IFC),
+  IFC puts podiums on the extra presentation layer `Podiums` (`ObjectType` `Podium`), and the XLSX
+  lists structure, podium height, "counts in FSI" and the FSI-exempt total.
+
 ## 3. Semver impact
 
 - [ ] **PATCH**

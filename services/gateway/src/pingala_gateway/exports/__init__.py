@@ -37,6 +37,7 @@ from pingala_schema.invariants import (
 from shapely.geometry import MultiPolygon, mapping
 
 from pingala_gateway.exports.model import LAYERS, ExportModel, build_model
+from pingala_gateway.exports.report import UNVERIFIED, unverified, violation_groups
 
 FILE_NAMES = {
     "3dm": ("model.3dm", "application/octet-stream"),
@@ -84,11 +85,23 @@ def _with_notice(bundle: dict[str, Any], notice: str | None) -> dict[str, Any]:
 
 
 def violation_message(variant: dict[str, Any]) -> str:
+    """Plain refusal text citing the clauses broken (RFC-0006), at most three groups in full."""
     violations = variant["constraint_report"]["violations"]
-    details = " ".join(v["message"] for v in violations[:3])
+    groups = violation_groups(violations)
+    parts = []
+    for clause, group in groups[:3]:
+        text = " ".join(v["message"] for v in group[:2])
+        parts.append(f"{clause}: {text}" if clause else text)
+    if len(groups) > 3:
+        parts.append(f"and {len(groups) - 3} more rule group(s).")
+    note = (
+        f" Some of these rules are {UNVERIFIED}; check them against the official text."
+        if any(unverified(v) for v in violations)
+        else ""
+    )
     return (
-        f"This design breaks {len(violations)} hard constraint(s): {details} Adjust the design, "
-        "or export it anyway with a clear 'not compliant' label."
+        f"This design breaks {len(violations)} hard constraint(s): {' '.join(parts)}{note} "
+        "Adjust the design, or export it anyway with a clear 'not compliant' label."
     )
 
 

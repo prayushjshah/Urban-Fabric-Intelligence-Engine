@@ -95,6 +95,12 @@ normal edit path; each changed `Param` keeps its source and gains `provenance.no
   `factories.design_option()` builds the object.
 - Target version moved from 1.4.0 to 1.3.0: shipped with RFC-0003..0007 in one bump.
 
+### Phase 2
+
+- The optimiser writes `option` (with `set_id` = the generation job, `front` omitted until ranked),
+  `scores.open_space` and `metrics.fsi_permissible`, and keeps `metrics.block_metrics.option` for
+  one release. The gallery summary, the gateway promotion and the web read the typed fields first.
+
 ## 3. Semver impact
 
 - [ ] **PATCH**

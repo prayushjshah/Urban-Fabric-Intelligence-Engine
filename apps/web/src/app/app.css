@@ -905,6 +905,23 @@
   color: var(--color-danger);
 }
 
+/* "Breaks N rules": reads like the other numbers, opens the grouped list (RFC-0006). */
+.summary-strip__rules {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.summary-strip__rules:hover {
+  text-decoration-thickness: 2px;
+}
+
 .headline-pill {
   display: flex;
   flex-direction: column;

@@ -80,9 +80,13 @@ def write_3dm(model: ExportModel) -> bytes:
             continue
         for part, poly in enumerate(model.local_polygon(p) for p in item.polygons):
             if item.height > 0:
-                ext = r3.Extrusion.Create(_polyline(list(poly.exterior.coords)), item.height, True)
+                ext = r3.Extrusion.Create(
+                    _polyline(list(poly.exterior.coords), item.base),
+                    item.height - item.base,
+                    True,
+                )
                 for ring in poly.interiors:
-                    ext.AddInnerProfile(_polyline(list(ring.coords)))
+                    ext.AddInnerProfile(_polyline(list(ring.coords), item.base))
                 doc.Objects.AddExtrusion(ext, _attributes(model, item, index, part))
             else:
                 for ring_no, ring in enumerate([poly.exterior, *poly.interiors]):

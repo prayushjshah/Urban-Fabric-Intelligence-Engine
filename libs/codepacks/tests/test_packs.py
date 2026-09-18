@@ -9,8 +9,9 @@ from pathlib import Path
 import pytest
 import yaml
 from pingala_codepacks import evaluate, load_pack, pack_inputs, packs
-from pingala_codepacks.evaluator import manifest
+from pingala_codepacks.evaluator import base_case_value, manifest
 from pingala_schema import is_valid
+from pingala_schema.factories import fid
 
 REPO = Path(__file__).resolve().parents[3]
 
@@ -193,3 +194,56 @@ def test_dcpr_podium_rules_apply_only_to_a_podium() -> None:
     # Without a design the podium height limit is honestly listed as design-dependent, not checked.
     unchecked = {u.rule_id: u for u in evaluate("dcpr", site).unchecked_limits}
     assert unchecked["dcpr.37.31.podium_max_height"].waiting_for == "design"
+
+
+def test_code_constraints_carry_rule_id_and_review_status() -> None:
+    result = evaluate("dcpr", {"area_type": "suburbs", "zone": "residential", "road_width_m": 18})
+    fsi = next(h for h in result.hard_constraints if h["kind"] == "fsi_max")
+    assert fsi["provenance"]["code_ref"]["rule_id"] == "dcpr.30.table12.permissible_fsi"
+    assert fsi["review_status"] == "needs_expert_review"
+    assert is_valid("HardConstraint", fsi)
+
+
+def test_design_dependent_limits_become_real_hard_constraints() -> None:
+    """RFC-0006 decision 2: a limit waiting only for the design is listed with a real id and its
+    least demanding value, so the kernel's violation of it resolves to a HardConstraint."""
+    site = {
+        "area_type": "suburbs",
+        "zone": "residential",
+        "road_width_m": 18,
+        "plot_area_m2": 12000,
+        "plot_width_m": 90,
+        "plot_depth_m": 120,
+    }
+    result = evaluate("dcpr", site, subject_id="S1")
+    design = {h["provenance"]["code_ref"]["rule_id"]: h for h in result.design_constraints}
+    waiting = {u.rule_id for u in result.unchecked_limits if u.waiting_for == "design"}
+    assert design and set(design) <= waiting
+    side = design["dcpr.41.2.table_a.side_open_space"]
+    assert side["id"] == fid("hc:S1:dcpr:dcpr.41.2.table_a.side_open_space")
+    assert (side["value"], side["depends_on_design"], side["review_status"]) == (
+        3.6,
+        True,
+        "needs_expert_review",
+    )
+    assert design["dcpr.37.31.podium_max_height"]["value"] == 32
+    for h in result.design_constraints:
+        assert is_valid("HardConstraint", h), h
+        assert h["applies_to"]["scope"] != "building"
+    # never duplicated among the site-wide constraints
+    assert not {h["id"] for h in result.hard_constraints} & {h["id"] for h in design.values()}
+
+
+def test_base_case_value_reads_each_case_at_its_lowest_design_value() -> None:
+    rule = {
+        "kind": "setback_side",
+        "cases": [
+            {"when": {"h": {"lte": 32}}, "formula": {"input": "h", "factor": 0.2, "min_value": 3}},
+            {"when": {"h": {"gt": 32}}, "formula": {"input": "h", "factor": 0.25}},
+        ],
+    }
+    assert base_case_value(rule, {}) == 3  # min(max(3, 0 x 0.2), 32 x 0.25)
+    assert base_case_value({**rule, "kind": "height_max"}, {}) == 8  # a maximum: the largest
+    assert base_case_value(rule, {"h": 50}) == 12.5  # a known input gives the rule's own value
+    gone = {"kind": "setback_side", "cases": [{"when": {}, "not_applicable": True}]}
+    assert base_case_value(gone, {}) is None

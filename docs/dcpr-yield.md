@@ -21,8 +21,11 @@ generation time of 3 runs per seed, one Windows 11 laptop, same session.
   width of each internal street is not applied (the layout is one plot on the 18 m road).
 - Generation time grows by about 0.11 s per design (the amalgamation compares layouts with the
   same code checks massing uses). The performance guard (< 5 s) is far away.
-- "Before" is reproducible: with `KernelOptions(amalgamate=False, podium=False)` the kernel output
-  is byte-identical to kernel 0.1.0 apart from the version stamp (checked on three seeds).
+- "Before" is reproducible: with the intent's massing switches `plot_amalgamation: off` and
+  `podium: off` (UPS 1.3.0, RFC-0007; the benchmark passes the same through the internal
+  `KernelOptions(amalgamate=False, podium=False)` adapter) the kernel output is byte-identical to
+  kernel 0.1.0 apart from the version stamp (checked on three seeds). Every variant records the
+  switches it was made with in `version_stamp.kernel_options`.
 
 Reproduce: `uv run python -m benchmarks.runner.dcpr_yield --lengths 30,60,0` (writes nothing
 unless `--json` is given; the numbers above are in `benchmarks/reports/dcpr-yield-latest.json`).

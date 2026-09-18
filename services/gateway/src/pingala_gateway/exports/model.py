@@ -15,7 +15,9 @@ document strings, DXF custom header properties, glTF ``asset.extras``, OBJ heade
 Geometry is the own-kernel output as-is; the only processing here is Shapely triangulation and
 prism extrusion for the mesh formats (no Rhino.Compute, no network). Simplifications written into
 the bundle: buildings are single prisms of ``height_m`` (stepbacks and arcades are attributes, not
-geometry, matching how the kernel counts built-up area: footprint x floors); streets are centre
+geometry, matching how the kernel counts built-up area: footprint x floors); a tower on a parking
+podium (RFC-0007) is a prism from its ``base_m`` up to ``height_m`` and the podium is its own
+building with ``structure = podium`` (its floor area is FSI-exempt); streets are centre
 lines in CAD/GIS formats and right-of-way ribbons (centre line buffered by ``row_width_m / 2``) in
 mesh formats; flat layers sit a few millimetres apart so viewers don't flicker.
 """
@@ -66,7 +68,8 @@ FIXED_TIMESTAMP = "2000-01-01T00:00:00"
 
 @dataclass(frozen=True)
 class Item:
-    """One exported element. ``height`` > 0 means a prism (buildings, context buildings)."""
+    """One exported element. ``height`` > 0 means a prism (buildings, context buildings) from
+    ``base`` (a tower's podium height, RFC-0007; 0 on the ground) up to ``height``."""
 
     id: str
     layer: str
@@ -74,6 +77,11 @@ class Item:
     line: LineString | None = None
     height: float = 0.0
     attributes: dict[str, Any] = field(default_factory=dict)
+    base: float = 0.0
+
+    @property
+    def is_podium(self) -> bool:
+        return self.attributes.get("structure") == "podium"
 
 
 @dataclass
@@ -177,20 +185,29 @@ def build_model(
         )
     for building in variant["buildings"]:
         polys = _polygons(building["footprint"])
+        attributes: dict[str, Any] = {
+            "parcel_id": building["parcel_id"],
+            "use": building["use"],
+            "height_m": building["height_m"],
+            "floors": building["floors"],
+            "footprint_m2": round(sum(p.area for p in polys), 1),
+            "bua_m2": building_bua(building),
+        }
+        # RFC-0007, written only when set so podium-free designs export as before
+        base = float(building.get("base_m") or 0.0)
+        if base > 0:
+            attributes["base_m"] = base
+        if building.get("structure", "building") != "building":
+            attributes["structure"] = building["structure"]
+            attributes["fsi_exempt"] = True
         layers["Buildings"].append(
             Item(
                 id=building["id"],
                 layer="Buildings",
                 polygons=polys,
                 height=float(building["height_m"]),
-                attributes={
-                    "parcel_id": building["parcel_id"],
-                    "use": building["use"],
-                    "height_m": building["height_m"],
-                    "floors": building["floors"],
-                    "footprint_m2": round(sum(p.area for p in polys), 1),
-                    "bua_m2": building_bua(building),
-                },
+                attributes=attributes,
+                base=min(base, float(building["height_m"])),
             )
         )
     for edge in variant["network"]["edges"]:
@@ -340,5 +357,5 @@ def item_mesh(model: ExportModel, item: Item) -> Mesh:
         return flat(polys, FLAT_Z["Streets"])
     polys = tuple(model.local_polygon(p) for p in item.polygons)
     if item.height > 0:
-        return prism(polys, 0.0, item.height)
+        return prism(polys, item.base, item.height)
     return flat(polys, FLAT_Z.get(item.layer, 0.0))

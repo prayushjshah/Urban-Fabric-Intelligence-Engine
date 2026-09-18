@@ -29,11 +29,14 @@ def metrics(ctx: Ctx) -> dict[str, Any]:
     # Floor area counted in FSI: parking podium floors are free of FSI (DCPR Reg. 31(1)(iii)) and
     # are reported separately under built_area_by_use["parking"].
     built = sum(b.gross_area for b in buildings if b.counts_in_fsi)
+    exempt = sum(b.gross_area for b in buildings if not b.counts_in_fsi)
     blocks = ctx.state["blocks"]
     return {
         "fsi_achieved": r3(built / ctx.site_area),
         "built_area_m2": round(built, 1),
         "built_area_by_use": {k: round(v, 1) for k, v in sorted(by_use.items())},
+        # RFC-0007: floor area left out of FSI (parking podiums), so the total stays visible
+        "fsi_exempt_area_m2": round(exempt, 1),
         "open_space_ratio": r3(ctx.state["open_space_ratio"]),
         "parking_provided": sum(ctx.state["parking"].values()),
         "block_metrics": {
@@ -66,6 +69,41 @@ def _intersections(ctx: Ctx) -> int:
     return len(points)
 
 
+#: kernel limit attribute -> (UPS ConstraintKind, ConstraintUnit) of its violation (RFC-0006)
+LIMIT_KINDS: dict[str, tuple[str, str]] = {
+    "fsi_max": ("fsi_max", "ratio"),
+    "height_max_m": ("height_max", "m"),
+    "coverage_max": ("coverage_max", "share"),
+    "road_width_min_m": ("road_width_min", "m"),
+    # actual and limit are numbers of spaces (the norm is per 100 m2 of built area)
+    "parking_min_per_100m2": ("parking_min", "none"),
+    "open_space_min": ("open_space_min", "share"),
+}
+#: HardConstraint provenance source -> violation source
+SOURCES = {"code": "code", "user": "user"}
+
+
+def limit_labels(ctx: Ctx, attr: str) -> dict[str, Any]:
+    """``kind``, ``unit``, ``source``, ``code_ref`` and ``review_status`` of a site-wide limit,
+    taken from the hard constraint that won strictest-wins (``source: site`` for the buildable
+    envelope, site geometry, or a constraint without code or user provenance)."""
+    kind, unit = LIMIT_KINDS[attr]
+    out: dict[str, Any] = {"kind": kind, "unit": unit}
+    hc = ctx.limits.constraints.get(attr)
+    prov = (hc or {}).get("provenance") or {}
+    out["source"] = SOURCES.get(prov.get("source", ""), "site")
+    ref = prov.get("code_ref")
+    pack = (ctx.site.get("code_pack") or {}).get("id")
+    if out["source"] == "code":
+        if ref and ref.get("pack") == pack:
+            out["code_ref"] = {k: ref[k] for k in ("pack", "clause", "rule_id") if k in ref}
+        else:  # a code value from another pack cannot be cited against this site's pack
+            out["source"] = "site"
+    if hc and hc.get("review_status") and "code_ref" in out:
+        out["review_status"] = hc["review_status"]
+    return out
+
+
 def constraint_report(ctx: Ctx, m: dict[str, Any]) -> dict[str, Any]:
     lim, violations = ctx.limits, []
 
@@ -81,6 +119,8 @@ def constraint_report(ctx: Ctx, m: dict[str, Any]) -> dict[str, Any]:
                     "message": message,
                     "actual": r3(actual),
                     "limit": r3(limit),
+                    "outcome": "above_max" if over else "below_min",
+                    **limit_labels(ctx, attr),
                 }
             )
 
@@ -186,4 +226,4 @@ def scores(ctx: Ctx, m: dict[str, Any]) -> dict[str, float]:
     }
 
 
-__all__ = ["constraint_report", "metrics", "scores", "shape"]
+__all__ = ["LIMIT_KINDS", "constraint_report", "limit_labels", "metrics", "scores", "shape"]

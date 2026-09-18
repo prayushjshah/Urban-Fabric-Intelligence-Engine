@@ -8,6 +8,7 @@ import { useDisclosure } from '@/state/disclosure';
 import { StepSurface } from './shared/StepSurface';
 import { PRESETS, type PresetId } from './export/presets';
 import { provisionalOf, useDataStatus } from '@/features/localData/queries';
+import { ViolationsDrawer } from '@/features/violations/ViolationsDrawer';
 
 const FORMAT_LABELS: Record<ExportFormat, string> = {
   '3dm': 'Rhino model (3DM)',
@@ -54,7 +55,9 @@ async function saveFiles(bundle: ExportBundle) {
 
 /**
  * Step 5 — Export. Default (budget 4 + chrome): 3 format presets, "Share link", primary
- * "Download". One click: "Choose formats".
+ * "Download". One click: "Choose formats". A design that breaks a rule says so; the quiet
+ * "Back to refine" slot then becomes "See which rules" (the broken rules grouped by clause, one
+ * click), and that list ends with the way back to Refine — so the budget holds in both states.
  */
 export function ExportStep({ projectId }: StepProps) {
   const journey = useJourney(projectId);
@@ -66,11 +69,14 @@ export function ExportStep({ projectId }: StepProps) {
   const [bundle, setBundle] = useState<ExportBundle | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [shareStatus, setShareStatus] = useState('');
+  const [rulesOpen, setRulesOpen] = useState(false);
   const dataStatus = useDataStatus(projectId);
 
   if (!variant) return null;
 
   const compliant = variant.constraint_report.passed;
+  const violations = variant.constraint_report.violations;
+  const backToRefine = () => sendJourney(projectId, { type: 'GO_TO', step: 'refine' });
   const useCustom = customOpen && custom.length > 0;
   const formats: ExportFormat[] = useCustom
     ? custom
@@ -122,12 +128,15 @@ export function ExportStep({ projectId }: StepProps) {
       lead="Pick where you'll open it next. Every download includes the guideline book's rules and sources."
       secondary={
         <>
-          <Button
-            variant="quiet"
-            onClick={() => sendJourney(projectId, { type: 'GO_TO', step: 'refine' })}
-          >
-            Back to refine
-          </Button>
+          {compliant || violations.length === 0 ? (
+            <Button variant="quiet" onClick={backToRefine}>
+              Back to refine
+            </Button>
+          ) : (
+            <Button variant="quiet" aria-haspopup="dialog" onClick={() => setRulesOpen(true)}>
+              See which rules
+            </Button>
+          )}
           <Button variant="secondary" onClick={share}>
             Share link
           </Button>
@@ -152,7 +161,7 @@ export function ExportStep({ projectId }: StepProps) {
       <div className="export">
         {!compliant ? (
           <ErrorNotice
-            title={`This design breaks ${variant.constraint_report.violations.length} local rule${variant.constraint_report.violations.length === 1 ? '' : 's'}.`}
+            title={`This design breaks ${violations.length} local rule${violations.length === 1 ? '' : 's'}.`}
             message="Fix it in Refine, or download it clearly labelled as not compliant."
           />
         ) : null}
@@ -229,6 +238,12 @@ export function ExportStep({ projectId }: StepProps) {
           </div>
         ) : null}
       </div>
+      <ViolationsDrawer
+        open={rulesOpen && violations.length > 0}
+        onOpenChange={setRulesOpen}
+        violations={violations}
+        onBackToRefine={backToRefine}
+      />
     </StepSurface>
   );
 }

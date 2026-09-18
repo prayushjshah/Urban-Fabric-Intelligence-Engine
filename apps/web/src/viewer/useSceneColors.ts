@@ -5,6 +5,8 @@ import { preferencesStore } from '@/state/preferences';
 export interface SceneColors {
   scene: string;
   massing: string;
+  /** Parking podiums (RFC-0007): the paved tone, so towers read apart from their base. */
+  podium: string;
   road: string;
   openSpace: string;
   ground: string;
@@ -18,6 +20,7 @@ function read(): SceneColors {
   return {
     scene: t.scene,
     massing: t.massing,
+    podium: t.road,
     road: t.road,
     openSpace: t.openSpace,
     ground: t.surfaceSunken,

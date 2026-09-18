@@ -144,6 +144,7 @@ def create_app() -> FastAPI:
 
         async def work(progress: Progress) -> None:
             done = 0
+            optimiser.set_id = progress.job_id  # DesignOption.set_id (RFC-0008)
             book.phase(progress.job_id, "exploring")
             progress.stage(0, options_label("exploring", 0, n))
             for candidate in optimiser.explore():

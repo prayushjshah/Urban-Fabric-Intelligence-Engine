@@ -302,6 +302,7 @@ def build_option(
     locks: list[dict[str, Any]],
 ) -> dict[str, Any]:
     """A mock option: the fixture layout with heights varied per seed, scored like the real one."""
+    from pingala_generator.optimiser import write_option
     from pingala_generator.scoring import score_option
 
     variant = build_variant(intent["id"], site, site_id, seed, locks)
@@ -316,7 +317,7 @@ def build_option(
     scored = score_option(variant, intent, site)
     variant["scores"] = scored["scores"]
     height = variant["buildings"][0]["height_m"] if variant["buildings"] else 0.0
-    variant["metrics"].setdefault("block_metrics", {})["option"] = {
+    option = {
         "method": "mock",
         "label": "As briefed" if index == 0 else f"Option {index + 1}",
         "index": index,
@@ -324,11 +325,8 @@ def build_option(
         "base_seed": base_seed,
         "genome": genome,
         "params": {"/massing/height_mean": round(height, 1)} if index else {},
-        "open_space_score": scored["open_space_score"],
-        "open_space_target": scored["open_space_target"],
-        "fsi_permissible": scored["fsi_permissible"],
-        "front": None,
     }
+    write_option(variant, option, scored)
     variant["content_hash"] = content_hash(variant)
     return variant
 

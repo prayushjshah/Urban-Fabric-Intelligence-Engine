@@ -97,6 +97,24 @@ Source of truth: `common.schema.json`, `design-variant.schema.json`, `design-int
 - Invariant `check_violation_sources(variant, site?)`: `source == "code"` ⇒ `code_ref`; `code_ref.pack`
   equals the site's pack. Added to `check_all`.
 
+### Phase 2 (producers and consumers, kernel 0.2.1)
+
+- `libs/codepacks`: code `HardConstraint`s carry `provenance.code_ref.rule_id` and `review_status`;
+  hard limits that wait only for the design become `Evaluation.design_constraints`
+  (`depends_on_design: true`, value = the least demanding case still possible on the site, e.g.
+  Table A's 3.6 m), with the same id scheme the kernel cites (`hc:<site>:<pack>:<rule>`).
+- Site service: lists those rules (never merged with user limits, never shaping the envelope) and,
+  when no code or user limit caps height, the envelope's default cap as its own constraint
+  (`provenance.source: default`).
+- Kernel: every violation carries `kind`, `outcome`, `unit`, `source`, `code_ref` and
+  `review_status`. Pack kinds UPS has no value for (`plot_area_min`, unit m2: podium plot size) are
+  left without `kind`/`unit`. Parking violations report numbers of spaces, so `unit` is `none`.
+  `Limits.from_site` keeps `setback_rear` apart from `setback_side` and skips design-dependent rules.
+- Intent `conflicts.py`: `rule_kind` and `code_ref` on conflicts; design-dependent rules are not
+  applied to the brief; the envelope cap conflicts as `brief_vs_site`.
+- Gateway exports cite clauses (refusal text, XLSX Constraints, PDF book) and add "not yet verified
+  by a planner"; the web groups violations by clause one click from the "Breaks N rules" chip.
+
 ## 3. Semver impact
 
 - [x] **MINOR**: optional properties and one new definition. 1.2.0 → 1.3.0.

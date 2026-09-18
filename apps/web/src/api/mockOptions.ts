@@ -1,5 +1,6 @@
-import type { DesignIntent, DesignVariant, SiteContext } from '@pingala/schema';
+import type { DesignIntent, DesignOption, DesignVariant, SiteContext } from '@pingala/schema';
 import type { OptionSummary, OptionsListing } from './types';
+import { variantOptionFacts, type LegacyOptionMeta } from './variantOption';
 
 /**
  * Mock design options (US4) for the in-browser API. The real generator runs a seeded NSGA-II on
@@ -17,18 +18,43 @@ export const OPTION_WEIGHTS = {
   daylight_proxy: 0.05,
 } as const;
 
-/** What an option records about itself (`metrics.block_metrics.option`, RFC-0008). */
-export interface OptionMeta {
-  method: string;
-  label: string;
-  index: number;
-  base_seed: number;
-  genome: Record<string, number>;
-  params: Record<string, number>;
-  open_space_score: number;
-  open_space_target: number;
-  fsi_permissible: number | null;
-  front: number | null;
+type Building = DesignVariant['buildings'][number];
+
+/**
+ * Scale a building's height by `factor` above its podium (RFC-0007): a podium keeps its height and
+ * a tower keeps standing on it (`height_m` includes `base_m`; `floors` counts floors above it).
+ * `round` rounds the new height in metres.
+ */
+export function scaleBuilding(
+  b: Building,
+  factor: number,
+  round: (m: number) => number = (m) => Math.round(m * 10) / 10,
+): Building {
+  if (b.structure === 'podium') return { ...b };
+  const base = Math.min(Math.max(0, b.base_m ?? 0), b.height_m);
+  const height = round(base + (b.height_m - base) * factor);
+  return { ...b, height_m: height, floors: Math.max(1, Math.round((height - base) / 3.2)) };
+}
+
+type HardConstraint = SiteContext['hard_constraints'][number];
+type Violation = DesignVariant['constraint_report']['violations'][number];
+
+/**
+ * Where a violated limit came from (RFC-0006), copied from the hard constraint that won:
+ * a code rule (with its clause and review status), the designer's own limit, or the site.
+ */
+export function violationSource(
+  c: HardConstraint,
+): Pick<Violation, 'source' | 'code_ref' | 'review_status'> {
+  const ref = c.provenance.code_ref;
+  if (c.provenance.source === 'code' && ref) {
+    return {
+      source: 'code',
+      code_ref: ref,
+      ...(c.review_status ? { review_status: c.review_status } : {}),
+    };
+  }
+  return { source: c.provenance.source === 'user' ? 'user' : 'site' };
 }
 
 const clamp = (x: number) => Math.max(0, Math.min(1, x));
@@ -41,12 +67,6 @@ function unit(seed: number, salt: number): number {
   h = Math.imul(h, 2246822519) >>> 0;
   h ^= h >>> 13;
   return (h % 10_000) / 10_000;
-}
-
-export function optionMeta(variant: DesignVariant): OptionMeta | null {
-  const bm = variant.metrics.block_metrics as Record<string, unknown> | undefined;
-  const option = bm?.['option'];
-  return option && typeof option === 'object' ? (option as OptionMeta) : null;
 }
 
 const limit = (site: SiteContext | null | undefined, kind: string, pick: 'min' | 'max') => {
@@ -84,10 +104,9 @@ export function deriveOption(
   const openShift = index === 0 ? 0 : (unit(seed, 2) - 0.35) * 0.08;
   const grainShift = index === 0 ? 0 : (unit(seed, 3) - 0.5) * 0.2;
 
-  const buildings = base.buildings.map((b) => {
-    const height = Math.floor(b.height_m * heightFactor * 10) / 10;
-    return { ...b, height_m: height, floors: Math.max(1, Math.round(height / 3.2)) };
-  });
+  const buildings = base.buildings.map((b) =>
+    scaleBuilding(b, heightFactor, (m) => Math.floor(m * 10) / 10),
+  );
   const fsi = Math.floor(base.metrics.fsi_achieved * heightFactor * 1000) / 1000;
   const openRatio = r3(clamp(base.metrics.open_space_ratio + openShift));
 
@@ -132,13 +151,19 @@ export function deriveOption(
           '/massing/height_mean': Math.round(meanHeight * 10) / 10,
           '/open_space/ratio': r3(clamp((intent.open_space.ratio?.value ?? 0.1) + openShift)),
         };
-  const option: OptionMeta = {
+  // RFC-0008: the typed `option` (`front` omitted: the mock does not rank fronts) ...
+  const option: DesignOption = {
     method: 'mock',
     label: index === 0 ? 'As briefed' : `Option ${index + 1}`,
     index,
     base_seed: baseSeed,
+    origin: 'explore',
     genome: index === 0 ? {} : { height: r3(unit(seed, 1)), open_space: r3(unit(seed, 2)) },
     params,
+  };
+  // ... and, for one release, the old `block_metrics.option` carrier as well (dual write).
+  const legacy: LegacyOptionMeta = {
+    ...option,
     open_space_score: r3(parts.open_space),
     open_space_target: r3(openTarget),
     fsi_permissible: permissible,
@@ -158,14 +183,20 @@ export function deriveOption(
       character_match: r3(parts.character_match),
       daylight_proxy: r3(parts.daylight_proxy),
       overall: r3(overall),
+      open_space: r3(parts.open_space),
     },
     metrics: {
       ...base.metrics,
       fsi_achieved: fsi,
       built_area_m2: Math.round(base.metrics.built_area_m2 * heightFactor),
       open_space_ratio: openRatio,
-      block_metrics: { ...(base.metrics.block_metrics ?? {}), option } as Record<string, unknown>,
+      ...(permissible === null ? {} : { fsi_permissible: permissible }),
+      block_metrics: {
+        ...(base.metrics.block_metrics ?? {}),
+        option: legacy,
+      } as Record<string, unknown>,
     },
+    option,
     constraint_report:
       over !== null && heightRule
         ? {
@@ -177,6 +208,10 @@ export function deriveOption(
                 actual: over,
                 limit: Number(heightRule.value),
                 element_ids: buildings[0] ? [buildings[0].id] : [],
+                kind: 'height_max',
+                outcome: 'above_max',
+                unit: 'm',
+                ...violationSource(heightRule),
               },
             ],
           }
@@ -184,20 +219,24 @@ export function deriveOption(
   };
 }
 
-/** Gallery facts for one option (mirrors the generator's `optimiser.summary`). */
+/**
+ * Gallery facts for one option (mirrors the generator's `optimiser.summary`). Reads the typed
+ * RFC-0008 fields first and the `block_metrics.option` carrier only as a fallback.
+ */
 export function optionSummary(variant: DesignVariant): OptionSummary {
-  const option = optionMeta(variant);
+  const facts = variantOptionFacts(variant);
+  const option = facts.option;
   return {
     variant_id: variant.id,
     label: option?.label ?? 'Option',
     index: option?.index ?? 0,
     as_briefed: !option || Object.keys(option.params).length === 0,
     seed: variant.seed,
-    scores: { ...variant.scores, open_space: option?.open_space_score ?? null },
+    scores: { ...variant.scores, open_space: facts.openSpaceScore },
     fsi_achieved: variant.metrics.fsi_achieved,
-    fsi_permissible: option?.fsi_permissible ?? null,
+    fsi_permissible: facts.fsiPermissible,
     open_space_ratio: variant.metrics.open_space_ratio,
-    open_space_target: option?.open_space_target ?? null,
+    open_space_target: facts.openSpaceTarget,
     built_area_m2: variant.metrics.built_area_m2,
     buildings: variant.buildings.length,
     passed: variant.constraint_report.passed,

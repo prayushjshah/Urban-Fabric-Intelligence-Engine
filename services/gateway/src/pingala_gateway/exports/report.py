@@ -20,6 +20,9 @@ KIND_LABELS = {
     "open_space_min": "Minimum open space",
 }
 PACK_LABELS = {"dcpr": "DCPR 2034", "udcpr": "UDCPR", "gdcr": "GDCR", "generic": "Generic"}
+#: shown next to a code rule a planner has not verified yet (RFC-0006 review_status)
+UNVERIFIED = "not yet verified by a planner"
+UNIT_LABELS = {"ratio": "ratio", "share": "share", "m": "m", "spaces_per_100m2": "per 100 m²"}
 
 
 def source_label(provenance: dict[str, Any] | None) -> str:
@@ -31,10 +34,34 @@ def source_label(provenance: dict[str, Any] | None) -> str:
         return f"{PACK_LABELS.get(ref['pack'], ref['pack'])}, {ref['clause']}"
     if source == "user":
         return "Designer's limit"
+    if source == "default" and provenance.get("note"):
+        return "Site limit (no code or designer limit)"
     if source == "precedent":
         refs = provenance.get("precedent_refs") or []
         return f"Precedent ({len(refs)} reference{'s' if len(refs) != 1 else ''})"
     return "Default"
+
+
+def unverified(item: dict[str, Any]) -> bool:
+    """A code rule (constraint or violation) whose review status says no planner verified it."""
+    status = item.get("review_status")
+    return status is not None and status != "verified"
+
+
+def violation_clause(violation: dict[str, Any]) -> str:
+    """Where a broken limit comes from, in plain words (RFC-0006; older variants: '')."""
+    ref = violation.get("code_ref")
+    if ref:
+        return f"{PACK_LABELS.get(ref['pack'], ref['pack'])}, {ref['clause']}"
+    return {"user": "Designer's limit", "site": "Site limit"}.get(violation.get("source", ""), "")
+
+
+def violation_groups(violations: list[dict[str, Any]]) -> list[tuple[str, list[dict[str, Any]]]]:
+    """Violations grouped by clause, in first-seen order ('' = not recorded)."""
+    groups: dict[str, list[dict[str, Any]]] = {}
+    for v in violations:
+        groups.setdefault(violation_clause(v), []).append(v)
+    return list(groups.items())
 
 
 @dataclass
@@ -67,6 +94,16 @@ class ExportReport:
             ["Zone", pack.get("zone", ""), ""],
             ["FSI achieved", m["fsi_achieved"], "ratio"],
             ["Built-up area", m["built_area_m2"], "m²"],
+            *(
+                [["FSI permissible", m["fsi_permissible"], "ratio"]]
+                if m.get("fsi_permissible") is not None
+                else []
+            ),
+            *(
+                [["FSI-exempt area (parking podiums)", m["fsi_exempt_area_m2"], "m²"]]
+                if m.get("fsi_exempt_area_m2") is not None
+                else []
+            ),
             ["Open space ratio", m["open_space_ratio"], "share"],
             ["Parking provided", m["parking_provided"], "spaces"],
             ["Buildings", len(v["buildings"]), "count"],
@@ -88,7 +125,8 @@ class ExportReport:
         ]
         coverage = (m.get("block_metrics") or {}).get("ground_coverage")
         if coverage is not None:
-            rows.insert(8, ["Ground coverage", coverage, "share"])
+            at = next(i for i, r in enumerate(rows) if r[0] == "Open space ratio")
+            rows.insert(at + 1, ["Ground coverage", coverage, "share"])
         return rows
 
     def use_rows(self) -> list[list[Any]]:
@@ -111,19 +149,21 @@ class ExportReport:
                         [plot.id, plot.attributes["block_id"], area, "", "", 0, 0, 0, 0, 0.0, 0.0]
                     )
                     continue
+                podium = b.get("structure") == "podium"
+                fsi_bua = 0.0 if podium else b["bua_m2"]  # podium parking is FSI-exempt
                 rows.append(
                     [
                         plot.id,
                         plot.attributes["block_id"],
                         area,
                         b["id"],
-                        b["use"],
+                        f"{b['use']} (podium)" if podium else b["use"],
                         b["floors"],
                         b["height_m"],
                         b["footprint_m2"],
                         b["bua_m2"],
                         round(b["footprint_m2"] / area, 3) if area else None,
-                        round(b["bua_m2"] / area, 3) if area else None,
+                        round(fsi_bua / area, 3) if area else None,
                     ]
                 )
         return rows
@@ -133,24 +173,51 @@ class ExportReport:
         rows: list[list[Any]] = []
         violations = self.variant["constraint_report"]["violations"]
         broken = {v["constraint_id"] for v in violations}
+        per_building: set[str] = set()
         for hc in (self.site or {}).get("hard_constraints", []):
             applies = hc.get("applies_to") or {}
             scope = applies.get("road_class") or applies.get("use") or applies.get("scope", "")
+            source = source_label(hc.get("provenance"))
+            if unverified(hc):
+                source = f"{source}; {UNVERIFIED}"
+            design = bool(hc.get("depends_on_design"))
+            if design:  # RFC-0006: resolved building by building; value = least demanding case
+                ref = (hc.get("provenance") or {}).get("code_ref") or {}
+                if ref.get("rule_id"):
+                    per_building.add(ref["rule_id"])
+            status = "checked, met"
+            if hc["id"] in broken:
+                status = "BROKEN"
+            elif design:
+                status = "checked per building, met"
             rows.append(
                 [
-                    "BROKEN" if hc["id"] in broken else "checked, met",
+                    status,
                     f"{KIND_LABELS.get(hc['kind'], hc['kind'])} ({scope})",
                     hc["value"],
                     hc.get("unit", ""),
-                    "",
-                    source_label(hc.get("provenance")),
+                    "depends on each building; at least this" if design else "",
+                    source,
                 ]
             )
-        for v in violations:
-            rows.append(
-                ["VIOLATION", v["message"], v["limit"], "", v["actual"], v["constraint_id"]]
-            )
+        for clause, group in violation_groups(violations):
+            for v in group:
+                source = clause or v["constraint_id"]
+                if unverified(v):
+                    source = f"{source}; {UNVERIFIED}"
+                rows.append(
+                    [
+                        "VIOLATION",
+                        v["message"],
+                        v["limit"],
+                        UNIT_LABELS.get(v.get("unit", ""), ""),
+                        v["actual"],
+                        source,
+                    ]
+                )
         for u in (self.code_check or {}).get("unchecked_limits", []):
+            if u.get("waiting_for") == "design" and u.get("rule_id") in per_building:
+                continue  # already listed above as a per-building constraint
             needs = ", ".join(u.get("needs", []))
             pack = PACK_LABELS.get((self.code_check or {}).get("pack", ""), "")
             rows.append(

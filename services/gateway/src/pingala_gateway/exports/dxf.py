@@ -64,7 +64,9 @@ def _drawing(model: ExportModel) -> Any:
                 points = [(x, y) for x, y, *_ in list(ring.coords)[:-1]]
                 entity = msp.add_lwpolyline(points, close=True, dxfattribs=attribs)
                 if item.height > 0:
-                    entity.dxf.thickness = item.height
+                    if item.base > 0:  # a tower on its podium (RFC-0007)
+                        entity.dxf.elevation = item.base
+                    entity.dxf.thickness = item.height - item.base
                 entity.set_xdata(APPID, _xdata(item))
     return doc
 

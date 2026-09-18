@@ -12,9 +12,12 @@ then removed from the tallest buildings until the FSI cap holds.
 
 With a code pack (T204, Constitution V) massing honours per-building limits geometrically:
 - consecutive narrow plots of a row are combined so side open spaces still leave a floor plate;
-- with the ``amalgamate`` kernel option, back-to-back rows are merged into through plots, or rows
-  are deepened into the courtyard behind them, wherever that permits more floor area
-  (:mod:`pingala_kernel.stages.amalgamate`);
+- unless ``massing.plot_amalgamation`` is ``off`` (RFC-0007), back-to-back rows are merged into
+  through plots, or rows are deepened into the courtyard behind them, wherever that permits more
+  floor area (:mod:`pingala_kernel.stages.amalgamate`);
+- unless ``massing.podium`` is ``off``, a tower may stand on a parking podium where the pack
+  permits it (Reg. 37(31)); the tower records the podium height in ``base_m``, the podium is its
+  own ``structure: podium`` building, and podium floors are FSI-exempt;
 - the front set-back is the stricter of the intent and the code (e.g. DCPR Table 18A);
 - each footprint is inset from its side and rear plot boundaries by the open space its height needs
   (DCPR Table A), and each plot takes the floor count with the most floor area among the heights the
@@ -106,7 +109,7 @@ class Building:
         return float(self.footprint.area) * self.floors
 
     def to_json(self) -> dict[str, Any]:
-        return {
+        out: dict[str, Any] = {
             "id": self.id,
             "parcel_id": self.parcel_id,
             "footprint": polygon_json(self.footprint),
@@ -118,6 +121,13 @@ class Building:
             "facade": self.facade,
             "rule_refs": sorted(set(self.rules)),
         }
+        # RFC-0007: written only when they differ from the UPS defaults (base 0, "building"), so
+        # designs without podiums keep their content hash
+        if self.base_m > 0:
+            out["base_m"] = r3(self.base_m)
+        if self.structure != "building":
+            out["structure"] = self.structure
+        return out
 
 
 # ------------------------------------------------------------------------------ parameters
@@ -362,7 +372,7 @@ class PlotPlan:
         lim = self.ctx.limits
         key = (
             max(rules.side, lim.setback_side_m),
-            max(rules.rear, lim.setback_side_m),
+            max(rules.rear, lim.setback_rear_m),
             rules.front if rules.front > self.front else 0.0,
         )
         if key not in self._insets:

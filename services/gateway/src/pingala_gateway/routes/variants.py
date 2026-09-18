@@ -5,7 +5,8 @@ working design (T135).
   geometry), best first, while it runs and when it is done. Listed variants become addressable
   through ``GET /variants/{id}`` straight away, so the gallery can fill in progressively.
 - ``POST /variants/{variantId}/promote``: make an option the working design. An option is its
-  base intent with a few parameters moved (``metrics.block_metrics.option.params``, RFC-0008);
+  base intent with a few parameters moved (``DesignVariant.option.params``, RFC-0008; variants
+  from before UPS 1.3.0 carry them in ``metrics.block_metrics.option``);
   promoting makes the working intent's parameters equal to the option's through a normal intent
   edit (so Undo, history and later edits work as usual), confirms it, and records a version.
 """
@@ -27,7 +28,8 @@ from pingala_gateway.state import ActorDep, SessionDep, StateDep
 
 router = APIRouter(tags=["design"])
 
-#: Where an option records the parameter values it was made with (not UPS yet: RFC-0008).
+#: Where an option records the parameter values it was made with: ``DesignVariant.option``
+#: (RFC-0008), and for one release also the old carrier ``metrics.block_metrics.option``.
 OPTION_KEY = "option"
 #: Intent parameter groups a promotion makes equal to the option's (locks stay the designer's).
 PARAM_GROUPS = (
@@ -52,8 +54,12 @@ class PromoteRequest(BaseModel):
 
 
 def option_of(variant: dict[str, Any]) -> dict[str, Any]:
-    option = (variant.get("metrics", {}).get("block_metrics") or {}).get(OPTION_KEY)
-    return option if isinstance(option, dict) else {}
+    """The option's provenance: the typed ``option`` first, else the old carrier."""
+    typed = variant.get(OPTION_KEY)
+    if isinstance(typed, dict) and typed:
+        return typed
+    legacy = (variant.get("metrics", {}).get("block_metrics") or {}).get(OPTION_KEY)
+    return legacy if isinstance(legacy, dict) else {}
 
 
 def option_intent(base: dict[str, Any], option: dict[str, Any]) -> dict[str, Any]:

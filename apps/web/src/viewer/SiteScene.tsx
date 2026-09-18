@@ -3,7 +3,15 @@ import { useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
 import { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import type { DesignVariant, MultiPolygon, Polygon } from '@pingala/schema';
-import { originOf, ribbon, signedArea, toLocalRing, type Origin, type Ring } from './geometry';
+import {
+  originOf,
+  ribbon,
+  signedArea,
+  toLocalRing,
+  verticalExtent,
+  type Origin,
+  type Ring,
+} from './geometry';
 import type { CameraPose, CameraSync } from './cameraSync';
 import type { SceneColors } from './useSceneColors';
 
@@ -83,6 +91,7 @@ const FLAT = new THREE.Euler(-Math.PI / 2, 0, 0);
 function Building({
   id,
   shape,
+  base,
   height,
   color,
   showEdges,
@@ -93,6 +102,9 @@ function Building({
 }: {
   id: string;
   shape: THREE.Shape;
+  /** Metres above ground where the building starts (the top of its podium). */
+  base: number;
+  /** Extruded height from `base` up. */
   height: number;
   color: string;
   showEdges: boolean;
@@ -125,6 +137,7 @@ function Building({
       ref={mesh}
       geometry={geometry}
       rotation={FLAT}
+      position={[0, base, 0]}
       scale={[1, 1, reducedMotion ? Math.max(0.001, height) : 0.001]}
       castShadow
       receiveShadow
@@ -263,11 +276,17 @@ export function SiteScene({
   );
   const buildings = useMemo(
     () =>
-      variant.buildings.map((b) => ({
-        id: b.id,
-        height: b.height_m,
-        shape: shapeFrom(toLocalRing(b.footprint.coordinates[0], origin)),
-      })),
+      variant.buildings.map((b) => {
+        // RFC-0007: a tower stands on its podium; height_m is above ground and includes the base.
+        const extent = verticalExtent(b);
+        return {
+          id: b.id,
+          base: extent.bottom,
+          height: extent.depth,
+          podium: b.structure === 'podium',
+          shape: shapeFrom(toLocalRing(b.footprint.coordinates[0], origin)),
+        };
+      }),
     [variant, origin],
   );
 
@@ -316,13 +335,16 @@ export function SiteScene({
               key={b.id}
               id={b.id}
               shape={b.shape}
+              base={b.base}
               height={b.height}
               color={
                 b.id === selectedId
                   ? colors.accent
                   : lockedIds.includes(b.id)
                     ? colors.locked
-                    : colors.massing
+                    : b.podium
+                      ? colors.podium
+                      : colors.massing
               }
               showEdges={stage >= 6}
               edgeColor={colors.edge}

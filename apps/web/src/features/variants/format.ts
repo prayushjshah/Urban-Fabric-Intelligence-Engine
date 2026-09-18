@@ -1,4 +1,6 @@
-import type { OptionSummary } from '@/api';
+import type { DesignVariant, OptionSummary } from '@/api';
+import { variantOptionFacts } from '@/api/variantOption';
+import { breaksRulesText } from '@/features/violations/group';
 
 /** Scores shown on a card: 0–100, rounded (ui-disclosure.md: rounded, labelled numbers). */
 export const score = (x: number | null | undefined) => Math.round((x ?? 0) * 100);
@@ -17,8 +19,26 @@ export function intensityText(option: OptionSummary): string {
 }
 
 export function rulesText(option: OptionSummary): string {
-  if (option.passed) return 'Keeps every rule';
-  return option.violations === 1 ? 'Breaks 1 rule' : `Breaks ${option.violations} rules`;
+  return option.passed ? 'Keeps every rule' : breaksRulesText(option.violations);
+}
+
+/**
+ * Fill facts the options listing left out from the option's own design, once it is loaded:
+ * the typed RFC-0008 fields first (`metrics.fsi_permissible`, `scores.open_space`), then the old
+ * `block_metrics.option` carrier. What the listing says always wins.
+ */
+export function withVariantFacts(
+  option: OptionSummary,
+  variant: DesignVariant | undefined,
+): OptionSummary {
+  if (!variant) return option;
+  const facts = variantOptionFacts(variant);
+  return {
+    ...option,
+    fsi_permissible: option.fsi_permissible ?? facts.fsiPermissible,
+    open_space_target: option.open_space_target ?? facts.openSpaceTarget,
+    scores: { ...option.scores, open_space: option.scores.open_space ?? facts.openSpaceScore },
+  };
 }
 
 export function optionName(option: OptionSummary, current: boolean): string {

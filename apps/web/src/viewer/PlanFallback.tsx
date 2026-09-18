@@ -1,5 +1,5 @@
 import type { DesignVariant, MultiPolygon, Polygon } from '@pingala/schema';
-import { boundsOf, originOf, toLocalRing } from './geometry';
+import { boundsOf, isPodium, originOf, toLocalRing } from './geometry';
 
 /** 2D figure-ground plan used when WebGL is unavailable. */
 export function PlanFallback({
@@ -53,15 +53,24 @@ export function PlanFallback({
           ))
         : null}
       {stage >= 4
-        ? variant.buildings.map((bl) => (
-            <path
-              key={bl.id}
-              d={path(toLocalRing(bl.footprint.coordinates[0], origin))}
-              fill={bl.id === selectedId ? 'var(--color-accent)' : 'var(--color-massing)'}
-              stroke="var(--color-border-strong)"
-              strokeWidth={1}
-            />
-          ))
+        ? // Podiums first so towers draw on top (footprints never overlap, RFC-0007).
+          [...variant.buildings]
+            .sort((a, b) => Number(isPodium(b)) - Number(isPodium(a)))
+            .map((bl) => (
+              <path
+                key={bl.id}
+                d={path(toLocalRing(bl.footprint.coordinates[0], origin))}
+                fill={
+                  bl.id === selectedId
+                    ? 'var(--color-accent)'
+                    : isPodium(bl)
+                      ? 'var(--color-road)'
+                      : 'var(--color-massing)'
+                }
+                stroke="var(--color-border-strong)"
+                strokeWidth={1}
+              />
+            ))
         : null}
     </svg>
   );

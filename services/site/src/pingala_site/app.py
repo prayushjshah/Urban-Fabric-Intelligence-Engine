@@ -9,7 +9,10 @@ Contract endpoints (contracts/module-interfaces.md M6, shared contract suite wit
 - ``POST /sites/{id}/confirm``: ``{adjustments?: {geometry?, crs?, units?, map_pin?: {lon, lat,
   rotation_deg?, reference_point?: [x, y]}, adjacent_roads?: [RoadInput]}}`` → ``confirmed``.
 - ``POST /sites/{id}/constraints``: ``{code_pack, zone?, inputs?, user_limits?, actor_user_id?}`` →
-  ``constrained`` with merged ``hard_constraints`` and ``buildable_envelope``. The response header
+  ``constrained`` with merged ``hard_constraints`` and ``buildable_envelope``. Code rules that
+  depend on the design are listed with ``depends_on_design: true`` (base-case value), and the
+  envelope's default height cap gets its own constraint, so every kernel violation cites a real
+  constraint id (RFC-0006). The response header
   ``X-Pingala-Missing-Inputs`` lists code inputs still needed (comma separated, empty if none).
 - ``GET /codepacks``: packs that can be applied, with their inputs; always includes ``generic``.
 
@@ -581,10 +584,12 @@ def create_app(local_data: LocalDataService | None = None) -> FastAPI:
         merged = constraints.merge(
             [
                 *(evaluation.hard_constraints if evaluation else []),
+                *(evaluation.design_constraints if evaluation else []),
                 *constraints.user_constraints(site_id, body.user_limits or {}, user_id),
             ]
         )
         envelope = constraints.buildable_envelope(shape(site["boundary"]), merged)
+        merged = constraints.with_envelope_cap(site_id, merged, envelope)
         code_pack: dict[str, Any] = {
             "id": body.code_pack,
             "version": summary["version"],

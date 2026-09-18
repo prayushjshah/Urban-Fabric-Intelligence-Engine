@@ -19,7 +19,13 @@ from typing import Any
 
 from pingala_gateway.book.pdf import MM, RGB, PdfDocument
 from pingala_gateway.exports.model import LAYER_COLOURS, LAYERS, ExportModel
-from pingala_gateway.exports.report import ExportReport, source_label
+from pingala_gateway.exports.report import (
+    UNVERIFIED,
+    ExportReport,
+    source_label,
+    unverified,
+    violation_groups,
+)
 
 BOOK_TITLE = "Design guideline book"
 GROUP_TITLES = {
@@ -145,6 +151,19 @@ def write_book(model: ExportModel, report: ExportReport) -> bytes:
         report.constraint_rows(),
         [26, 45, 15, 15, 36, 33],
     )
+    violations = variant["constraint_report"]["violations"]
+    if violations:  # RFC-0006: the broken rules, grouped by the clause they come from
+        doc.heading("Rules this design breaks", 12)
+        for clause, broken in violation_groups(violations):
+            doc.paragraph(clause or "Other rules", bold=True)
+            for v in broken:
+                doc.paragraph(v["message"])
+            if any(unverified(v) for v in broken):
+                doc.paragraph(
+                    f"This rule is {UNVERIFIED}: machine-read from the code text; check it "
+                    "against the official notification.",
+                    8,
+                )
     advisories = report.advisories()
     if advisories:
         doc.heading("Advisories", 12)
@@ -197,6 +216,14 @@ def write_book(model: ExportModel, report: ExportReport) -> bytes:
     for key in ("schema", "kernel", "analysis_catalogue", "codepack", "intent_model"):
         if stamp.get(key):
             doc.paragraph(f"{key.replace('_', ' ').capitalize()}: {stamp[key]}", 8)
+    options = stamp.get("kernel_options")
+    if options:  # RFC-0007: the massing switches this design was made with
+        on = {True: "on", False: "off"}
+        doc.paragraph(
+            f"Kernel options: plot amalgamation {on[bool(options.get('amalgamate', True))]}, "
+            f"tower on podium {on[bool(options.get('podium', True))]}",
+            8,
+        )
     for dv in stamp.get("data_versions") or []:
         doc.paragraph(f"Local data version: {dv.get('version_id', dv)}", 8)
     doc.paragraph(f"Content hash: {variant['content_hash']}", 8)

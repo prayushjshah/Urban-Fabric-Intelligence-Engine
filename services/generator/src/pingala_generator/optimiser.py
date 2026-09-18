@@ -3,7 +3,8 @@
 An *option* is one kernel run of the confirmed intent with a few parameters moved inside bounds
 the intent itself sets (a *genome*), plus its own seed. Every option is reproducible from
 ``(intent, site, seed, genome)``; the genome and the parameter values it produced travel with the
-variant (``metrics.block_metrics.option``, RFC-0008), and the whole set is reproducible from
+variant (``DesignVariant.option``, RFC-0008; also written to the old carrier
+``metrics.block_metrics.option`` for one release), and the whole set is reproducible from
 ``(intent, site, base seed, n)``.
 
 Search (``Optimiser``), a (mu + lambda) NSGA-II:
@@ -259,6 +260,7 @@ def realise(
     base_seed: int | None = None,
     origin: Origin = "explore",
     on_stage: Callable[[int, str], None] | None = None,
+    set_id: str | None = None,
 ) -> dict[str, Any]:
     """Generate one option with the own kernel and score it against the original intent."""
     child, params = apply_genome(intent, genome)
@@ -269,7 +271,7 @@ def realise(
     variant["scores"] = scored["scores"]
     bm = variant["metrics"].setdefault("block_metrics", {})
     bm["character_match_method"] = scored["character_method"]
-    bm["option"] = {
+    option: dict[str, Any] = {
         "method": "nsga2",
         "label": label,
         "index": index,
@@ -277,18 +279,57 @@ def realise(
         "base_seed": seed if base_seed is None else base_seed,
         "genome": dict(sorted(genome.items())),
         "params": dict(sorted(params.items())),
+    }
+    if set_id is not None:
+        option["set_id"] = set_id
+    write_option(variant, option, scored)
+    return variant
+
+
+def write_option(variant: dict[str, Any], option: dict[str, Any], scored: dict[str, Any]) -> None:
+    """Write an option's provenance and scores as typed UPS fields (RFC-0008): ``option``
+    (``front`` omitted until ranked), ``scores.open_space`` and ``metrics.fsi_permissible``.
+
+    Dual write for one release: the same facts also go to ``metrics.block_metrics.option``, the
+    carrier older readers use (with ``front: None`` until ranked)."""
+    variant["option"] = dict(option)
+    variant["scores"]["open_space"] = scored["open_space_score"]
+    if scored["fsi_permissible"] is not None:
+        variant["metrics"]["fsi_permissible"] = scored["fsi_permissible"]
+    bm = variant["metrics"].setdefault("block_metrics", {})
+    bm["option"] = {
+        **{k: v for k, v in option.items() if k != "set_id"},
         "open_space_score": scored["open_space_score"],
         "open_space_target": scored["open_space_target"],
         "fsi_permissible": scored["fsi_permissible"],
         "front": None,
     }
-    # The kernel validated the variant; only scores (0-1) and free-form block metrics changed.
-    return variant
+
+
+def set_front(variant: dict[str, Any], front: int) -> None:
+    """Record an option's Pareto front in both the typed field and the old carrier."""
+    if isinstance(variant.get("option"), dict):
+        variant["option"]["front"] = front
+    carrier = (variant["metrics"].get("block_metrics") or {}).get("option")
+    if isinstance(carrier, dict):
+        carrier["front"] = front
+
+
+def option_facts(variant: dict[str, Any]) -> dict[str, Any]:
+    """An option's facts, typed UPS fields first, then the old ``block_metrics.option`` carrier."""
+    legacy = (variant["metrics"].get("block_metrics") or {}).get("option") or {}
+    typed = variant.get("option") or {}
+    facts: dict[str, Any] = {**legacy, **typed}
+    if "open_space" in variant["scores"]:
+        facts["open_space_score"] = variant["scores"]["open_space"]
+    if "fsi_permissible" in variant["metrics"]:
+        facts["fsi_permissible"] = variant["metrics"]["fsi_permissible"]
+    return facts
 
 
 def summary(variant: dict[str, Any]) -> dict[str, Any]:
     """Gallery card facts for one option (no geometry)."""
-    option = (variant["metrics"].get("block_metrics") or {}).get("option") or {}
+    option = option_facts(variant)
     report = variant["constraint_report"]
     return {
         "variant_id": variant["id"],
@@ -476,6 +517,8 @@ class Optimiser:
     offspring: int | None = None
     population: list[Candidate] = field(default_factory=list)
     evaluated: list[Candidate] = field(default_factory=list)
+    #: the options study (generation job) these options belong to, recorded as ``option.set_id``
+    set_id: str | None = None
 
     def __post_init__(self) -> None:
         if not 1 <= self.n <= 50:
@@ -520,7 +563,7 @@ class Optimiser:
         candidate.variant_id = variant["id"]
         candidate.scored = {
             "scores": variant["scores"],
-            "open_space_score": variant["metrics"]["block_metrics"]["option"]["open_space_score"],
+            "open_space_score": variant["scores"]["open_space"],
             "passed": variant["constraint_report"]["passed"],
             "violations": len(variant["constraint_report"]["violations"]),
         }
@@ -603,6 +646,7 @@ class Optimiser:
             base_seed=self.base_seed,
             origin=candidate.origin,
             on_stage=on_stage,
+            set_id=self.set_id,
         )
 
 
@@ -610,7 +654,7 @@ def finalise(ranked: Sequence[Candidate], variants: dict[str, dict[str, Any]]) -
     """Write each surviving option's Pareto front into its stored variant."""
     for c in ranked:
         if c.variant_id and c.variant_id in variants:
-            variants[c.variant_id]["metrics"]["block_metrics"]["option"]["front"] = c.rank
+            set_front(variants[c.variant_id], c.rank)
 
 
 __all__ = [
@@ -627,7 +671,10 @@ __all__ = [
     "genome_key",
     "latin_hypercube",
     "non_dominated_sort",
+    "option_facts",
     "option_id",
     "realise",
+    "set_front",
     "summary",
+    "write_option",
 ]
