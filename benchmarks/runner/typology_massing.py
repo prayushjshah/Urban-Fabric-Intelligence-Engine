@@ -142,6 +142,12 @@ def measure(variant: dict[str, Any]) -> dict[str, Any]:
         "light_missing": b.get("light_well_missing", 0),
         "breathability": b.get("breathability", 0.0),
         "mix": b.get("typology_mix", {}),
+        "too_close": b.get("spacing_violations", 0),
+        "repaired": b.get("spacing_repaired", 0),
+        "street_issues": b.get("street_issues", 0),
+        "heights_estimated": b.get("heights_estimated", 0),
+        "plots_open": b.get("plots_open", 0),
+        "plots_fallback": b.get("plots_fallback", 0),
         "max_height_m": max((x["height_m"] for x in variant["buildings"]), default=0.0),
     }
 
@@ -168,6 +174,12 @@ def _summary(rows: list[dict[str, Any]]) -> dict[str, Any]:
                 "light_missing",
                 "breathability",
                 "max_height_m",
+                "too_close",
+                "repaired",
+                "street_issues",
+                "heights_estimated",
+                "plots_open",
+                "plots_fallback",
             )
         },
         "pass_rate": round(sum(r["passed"] for r in rows) / len(rows), 3),
@@ -229,9 +241,16 @@ def to_markdown(report: dict[str, Any]) -> str:
         "gap/H ok = floor-area share whose clear distance to the next building is >= k x height "
         "(k = 0.5, hot-humid); wells missing = deep / courtyard buildings without a court.",
         "",
+        "- Too close = building pairs under the global spacing floor after massing (3 m / 0.25 x H "
+        "up to 15 m, 6 m / 0.3 x H above; party walls up to 24 m exempt); repaired = pairs "
+        "massing brought up to it; streets = streets under the class minimums; open / fallback "
+        "plots = plots left open / given a lower typology. Pass = no violation at all (code, "
+        "user limits, spacing floor, streets).",
+        "",
         "| Site / brief | | Typologies | FSI | Coverage | Gap m | Attached | Wall | Court | "
-        "Gap/H ok | Wells missing | Breathability | Code pass |",
-        "|---|---|---|---|---|---|---|---|---|---|---|---|---|",
+        "Gap/H ok | Wells missing | Too close | Repaired | Streets | Open / fallback plots | "
+        "Breathability | Pass |",
+        "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|",
     ]
     for key, r in report["runs"].items():
         for tag in ("before", "after"):
@@ -241,7 +260,9 @@ def to_markdown(report: dict[str, Any]) -> str:
                 f"{_mix_text(s['mix']) if tag == 'after' else 'plot = building'} | "
                 f"{s['fsi']:.2f} | {s['coverage']:.2f} | {s['gap_median_m']:.1f} | "
                 f"{s['attached_share']:.2f} | {s['continuity']:.2f} | {s['courtyard_share']:.3f} | "
-                f"{s['gh_ok']:.2f} | {s['light_missing']:.0f} | {s['breathability']:.2f} | "
+                f"{s['gh_ok']:.2f} | {s['light_missing']:.0f} | {s['too_close']:.0f} | "
+                f"{s['repaired']:.0f} | {s['street_issues']:.0f} | "
+                f"{s['plots_open']:.0f} / {s['plots_fallback']:.0f} | {s['breathability']:.2f} | "
                 f"{s['pass_rate']:.0%} |"
             )
     return "\n".join(lines) + "\n"
@@ -368,7 +389,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         print(
             f"{key}: FSI {b['fsi']:.2f}->{f_['fsi']:.2f} | cover {b['coverage']:.2f}->"
             f"{f_['coverage']:.2f} | gap/H ok {b['gh_ok']:.2f}->{f_['gh_ok']:.2f} | breath "
-            f"{b['breathability']:.2f}->{f_['breathability']:.2f} | pass {b['pass_rate']:.0%}->"
+            f"{b['breathability']:.2f}->{f_['breathability']:.2f} | too close "
+            f"{b['too_close']:.0f}->{f_['too_close']:.0f} | pass {b['pass_rate']:.0%}->"
             f"{f_['pass_rate']:.0%} | {_mix_text(f_['mix'])}"
         )
     a.out.mkdir(parents=True, exist_ok=True)

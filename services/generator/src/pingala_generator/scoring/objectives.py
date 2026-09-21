@@ -14,6 +14,8 @@ the optimiser score options the same way.
   intent's target.
 - **Context fit** (RFC-0012): the share of the surrounding streets reaching the site that the
   design continues (``street_continuity``); only when the site carries context streets.
+- **Breathability** (RFC-0013): light and air between buildings, the kernel's
+  ``metrics.buildable.breathability``; only when the kernel measured it.
 """
 
 from __future__ import annotations
@@ -99,7 +101,15 @@ def context_fit(variant: dict[str, Any]) -> float | None:
     return clamp(float(value)) if isinstance(value, int | float) else None
 
 
+def breathability(variant: dict[str, Any]) -> float | None:
+    """Breathability (RFC-0013): gap-to-height, light wells, coverage and the spacing floor, as
+    the kernel measured them (``metrics.buildable``); None for variants without the measure."""
+    value = (variant["metrics"].get("buildable") or {}).get("breathability")
+    return clamp(float(value)) if isinstance(value, int | float) else None
+
+
 __all__ = [
+    "breathability",
     "clamp",
     "context_fit",
     "daylight",
