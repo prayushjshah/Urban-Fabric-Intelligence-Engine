@@ -27,6 +27,7 @@ PACKAGES = [
     "libs/common",
     "libs/methods",
     "services/datahub",
+    "services/rnd",
     "services/site",
     "services/intent",
     "services/generator",
