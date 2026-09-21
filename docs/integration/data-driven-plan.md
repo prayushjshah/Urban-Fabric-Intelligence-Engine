@@ -30,7 +30,7 @@
 | **W1** | #2–#9, #12, #13, #20: brief + precedents → parameters | precedent library (measured metrics), typology profiles, Data Hub street widths per class and region | No preset numbers remain. Every intent value carries data, brief, user or code provenance. Three different precedents give measurably different parameters. |
 | **W2** | #16 height field, #17 and #24 use per building (from brief use shares plus land-use and POI statistics), #18 open-space location (catchment method from `libs/methods` + typology open-space share), #19 trees, #20 parking tied to podiums, #26 water removed from buildable blocks (`context.features`), dead parameters wired or hidden | Data Hub land use and POIs, methods dataset, typology | Use, open space and height all trace to data. Each dead parameter either changes the design or is hidden. |
 | **W3** | #23 option ranking, judge v2 (brief fidelity checked on the measured form: organicness, block size, height distribution), realism against the data distributions | precedent library, typology | The judge penalises an "organic" brief that produces a grid, and ranking objectives are measured against real distributions. |
-| **W4** | Re-run the 500 scenarios; rebuild design memory (data era); re-run the audit (v2); live end-to-end in the preview; update STATUS; investor-ready checklist | all | Audit v2 shows no HARD-CODED rows where data exists. Before/after scores against the archived preset-era baseline. The live journey and exports work. |
+| **W4** | Re-run the 500 scenarios; rebuild design memory (data era); re-run the audit (v2); live end-to-end in the preview; update STATUS; investor-ready checklist; write the consolidated gap list (`docs/roadmap/next-package.md`) | all | Audit v2 shows no HARD-CODED rows where data exists. Before/after scores against the archived preset-era baseline. The live journey and exports work. |
 
 ## Status
 
@@ -40,6 +40,17 @@
 | W1 | Done (`2437ff8`): every intent value carries data, brief, user or code provenance |
 | W2a | Done (`53b3c61`, `docs/research/w2a/README.md`): unchecked is not broken, zone from data, no empty plots, brief-faithful typologies |
 | W2b | Done (kernel 0.7.0, UPS 1.8.0 / RFC-0016, `docs/research/w2b/README.md`): use per building from brief + use statistics (#17, #24); parks by walking catchment from the methods dataset, block courts instead of bare land (#18); tree density from the measured green share, canopy said to be unmapped (#19); parking in the podiums built, the rest underground, car-free = none on the street (#20); mapped water out of the blocks (#26); unwired parameters hidden (B9); FSI recovered within DCPR by courtyard blocks and data-backed character heights. Still partial: #16 height field (attractor Gaussian), civic uses under DCPR (Table A has no civic row up to 32 m: reported, not placed), DCPR Table 21 parking (flat sizes not designed: a no-data stand-in) |
+
+## Package model (owner, 2026-09-22)
+
+Development runs in packages.
+
+1. **Integrate** everything already built into the engine, end to end (this package: W0–W4 plus the density hierarchy and Explore/Comply modes).
+2. **Collect** every gap the integration reveals into ONE consolidated list, `docs/roadmap/next-package.md`, grouped by: data, interface, system behaviour, architecture, UI, and logical flow across layers.
+3. **Plan** the next package from that list: new data collection, features and fixes, together.
+4. **Integrate** that package as a whole.
+
+No new data collection or features start before the current package is integrated and the consolidated list is agreed. Every wave report ends with a **"Gaps found"** section, which feeds the consolidated list.
 
 ## NO DATA yet (flagged, not faked)
 
