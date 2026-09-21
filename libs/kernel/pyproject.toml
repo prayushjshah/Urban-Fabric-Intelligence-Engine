@@ -10,9 +10,15 @@ dependencies = [
   "numpy>=2.1,<3",
 ]
 
+[project.optional-dependencies]
+# Reading the typology of the surrounding buildings (pingala_typology.classify); without it the
+# kernel chooses block typologies from the brief, climate and code only.
+typology = ["pingala-typology"]
+
 [tool.uv.sources]
 pingala-schema = { workspace = true }
 pingala-codepacks = { workspace = true }
+pingala-typology = { workspace = true }
 
 [build-system]
 requires = ["hatchling"]

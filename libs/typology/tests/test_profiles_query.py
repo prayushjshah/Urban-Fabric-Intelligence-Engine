@@ -251,3 +251,18 @@ def test_cli_query_prints_cards_within_budget(tmp_path: Path) -> None:
     assert estimate_tokens("\n".join(cards)) <= 120
     listed = runner.invoke(cli.app, ["typology", "profiles", "--out", str(tmp_path)])
     assert listed.exit_code == 0 and "typ:terrace_row:all" in listed.output
+
+
+def test_kernel_snapshot_keeps_all_and_climate_groups_with_provenance() -> None:
+    from pingala_typology.profiles import kernel_snapshot, snapshot_json
+
+    blocks, plots = rows()
+    profs = build_profiles(blocks, plots)
+    snap = kernel_snapshot(profs, {"built_at": "2026-09-21T00:00:00+00:00"})
+    groups = snap["profiles"]["terrace_row"]
+    assert set(groups) == {"all", "hot_humid"}  # regions are not exported
+    assert groups["all"]["setback_front_m"] == [2.75, 5.5, 8.25]
+    assert snap["built_at"].startswith("2026-09-21") and "osm_overpass" in snap["licence_refs"]
+    text = snapshot_json(snap)
+    assert "[2.75, 5.5, 8.25]" in text and json.loads(text) == snap
+    assert snapshot_json(kernel_snapshot(list(reversed(profs)), {"built_at": snap["built_at"]})) == text

@@ -50,6 +50,8 @@ ROAD_SEARCH_M = 20.0
 ROAD_CLIP_M = 60.0
 MAX_ROADS = 8
 NEIGHBOUR_RADIUS_M = 120.0
+#: storey height for a neighbour whose height has to be estimated from its floors (the kernel's)
+NEIGHBOUR_FLOOR_M = 3.2
 MAX_NEIGHBOURS = 300
 MIN_ROAD_LENGTH_M = 10.0
 #: RFC-0012: surrounding streets within this band are handed to the kernel (context.streets)
@@ -361,6 +363,11 @@ def neighbours_from_buildings(
         if props.get("height_m") is not None:
             record["height_m"] = round(float(props["height_m"]), 2)
             record["height_estimated"] = bool(props.get("height_estimated", True))
+        else:  # every neighbour has a height: from its floors, else a typical 3 floors, estimated
+            floors = props.get("floors")
+            storeys = int(floors) if isinstance(floors, int | float) and floors > 0 else 3
+            record["height_m"] = round(storeys * NEIGHBOUR_FLOOR_M, 2)
+            record["height_estimated"] = True
         out.append((footprint.distance(boundary), ref, record))
     out.sort(key=lambda t: (t[0], t[1]))
     return [record for _, _, record in out[:MAX_NEIGHBOURS]]
