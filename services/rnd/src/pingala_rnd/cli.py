@@ -6,6 +6,7 @@
     pingala rnd memory             # vector dataset + index (D:/pingala-data/rnd/memory)
     pingala rnd report             # held-out scores per round, learned changes, worst cases
     pingala rnd query S0042 --k 5  # best past designs for a scenario's brief + site
+    pingala rnd compare --baseline <archived runs.db>   # before/after of the held-out rounds
     pingala rnd status
 
 Working mode: set ``PINGALA_RND_TREAT_PROVISIONAL_AS_VALIDATED=true`` to use provisional Data Hub
@@ -137,6 +138,24 @@ def report(
     ws = _workspace(root, source)
     out = build_report(ws, examples_dir=examples)
     typer.echo(json.dumps(out["summary"], indent=2))
+
+
+@app.command()
+def compare(
+    baseline: Annotated[Path, typer.Option(help="Archived checkpoint store (read-only)")],
+    root: RootOpt = None,
+    out: Annotated[Path | None, typer.Option(help="Write the comparison JSON here")] = None,
+) -> None:
+    """Before/after of the held-out rounds against an archived store (both opened read-only)."""
+    from pingala_rnd.compare import compare as run_compare
+
+    ws = _workspace(root)
+    result = run_compare(baseline, ws.store, ws.scenarios)
+    text = json.dumps(result, indent=2)
+    if out is not None:
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(text + "\n", encoding="utf-8")
+    typer.echo(text)
 
 
 @app.command()
