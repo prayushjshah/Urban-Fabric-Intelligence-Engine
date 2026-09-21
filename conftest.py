@@ -8,7 +8,9 @@ set the variables they need themselves (with fakes).
 The intent builder reads data (``pingala_intent.estimate``): typology profiles and the library's
 layer statistics. Tests never read the developer's typology dataset (``D:/pingala-data``): the
 typology folder points at a path that does not exist, and the layer statistics are never built
-from a library folder during a test. Tests that need data supply fixtures.
+from a library folder during a test. The option ranking (W3) never loads the analysed library
+(``PINGALA_RANKING_REFERENCE=0``): tests that rank against real distributions pass fixture places.
+Tests that need data supply fixtures.
 """
 
 from __future__ import annotations
@@ -22,3 +24,4 @@ for _key in ("GEMINI_API_KEY", "LOCAL_LLM_URL", "CLAUDE_CODE_PATH", "GLM_API_KEY
     os.environ.pop(_key, None)
 os.environ["PINGALA_TYPOLOGY_DIR"] = str(Path(tempfile.gettempdir()) / "pingala-tests-no-typology")
 os.environ["PINGALA_LAYER_STATS_AUTOBUILD"] = "0"
+os.environ["PINGALA_RANKING_REFERENCE"] = "0"

@@ -1,0 +1,230 @@
+"""Data-driven option ranking (W3, audit row #23): objectives measured against real places,
+weights from the brief.
+
+**Objectives** (all 0-1, maximised). Each data objective is the design's position among
+comparable real places (``reference``: the site's city, else its region / climate group, else all
+library places), measured on the design's own form (``form.measure_form``):
+
+- ``yield``: position of the design's FSI among comparable places' FSI;
+- ``walkability``: mean of the positions of intersection density and of *small* blocks
+  (``1 - position(mean block area)``);
+- ``open_space``: position of the open-space share;
+- ``character_match``: brief fidelity on the measured form (``fidelity``); when the brief asked
+  nothing measurable, the typicality of the form among comparable places (the method is recorded);
+- ``realism``: typicality (``1 - |2p - 1|``) of FSI, coverage, block size, intersection density,
+  street orientation, mean height and open share among comparable places;
+- ``light``: the kernel's breathability (RFC-0013; no measured distribution exists for it), else
+  its street height-to-width daylight proxy;
+- ``context_fit``: the kernel's street continuity (RFC-0012) when the site has context streets.
+
+Compliance stays a gate, never a weight (Constitution V; ``rank_key``).
+
+**Weights** come from the brief. Every applicable objective starts with one unit (the documented
+default where the brief is silent: no objective is preferred without an ask). Each ask of the
+brief adds a unit to the objective it concerns: every measurable ask adds one to brief fidelity
+(``character_match``); a density ask (high density, an FSI, towers) adds one to yield; an
+open-space ask (a share, green, a central park, trees, garden city) adds one to open space; a
+walking ask (car-free, pedestrian priority, lanes, markets, cycling, transit) adds one to
+walkability. Weights are the units normalised to sum 1, and each records its source (``brief`` with
+the asks behind it, or ``default``).
+"""
+
+from __future__ import annotations
+
+import statistics
+from collections.abc import Mapping
+from typing import Any
+
+from pingala_generator.scoring.fidelity import Ask, asks_from_intent, brief_fidelity
+from pingala_generator.scoring.form import measure_form
+from pingala_generator.scoring.objectives import breathability, context_fit, daylight
+from pingala_generator.scoring.reference import Reference
+
+METHOD = "data-positioned-v1"
+#: measures whose typicality among comparable places is the realism objective
+REALISM_MEASURES: tuple[str, ...] = (
+    "fsi",
+    "coverage",
+    "block_area_m2",
+    "intersection_density",
+    "orientation_entropy",
+    "height_mean_m",
+    "open_share",
+)
+#: objective order in the optimiser's vector (light and context fit last, when they apply)
+ORDER: tuple[str, ...] = (
+    "yield",
+    "character_match",
+    "walkability",
+    "open_space",
+    "realism",
+    "light",
+    "context_fit",
+)
+DEFAULT_UNITS = 1.0
+#: brief words (style keywords) that ask for each objective
+WALK_WORDS = frozenset(
+    {
+        "narrow-lanes",
+        "laneways",
+        "market",
+        "bazaar",
+        "arcade",
+        "plazas",
+        "squares",
+        "souk",
+        "fine-grain",
+    }
+)
+OPEN_WORDS = frozenset({"central-park", "tree-lined", "garden-city"})
+YIELD_WORDS = frozenset({"high-rise"})
+
+
+def brief_weights(
+    intent: Mapping[str, Any], asks: list[Ask], objectives: list[str]
+) -> dict[str, dict[str, Any]]:
+    """Weight of each objective with its provenance (deterministic from the intent)."""
+    s = dict((intent.get("brief_reading") or {}).get("signals") or {})
+    words = {str(w).lower() for w in s.get("style_keywords") or []}
+    because: dict[str, list[str]] = {k: [] for k in objectives}
+    if "character_match" in because:
+        because["character_match"] += [a.why for a in asks]
+    if "yield" in because:
+        if s.get("density") == "high":
+            because["yield"].append("high density")
+        if isinstance(s.get("fsi_target"), int | float):
+            because["yield"].append(f"FSI {s['fsi_target']}")
+        because["yield"] += sorted(f"'{w}'" for w in words & YIELD_WORDS)
+    if "open_space" in because:
+        if isinstance(s.get("open_space_share"), int | float):
+            because["open_space"].append(f"{round(s['open_space_share'] * 100)}% open space")
+        if s.get("green"):
+            because["open_space"].append("green")
+        because["open_space"] += sorted(f"'{w}'" for w in words & OPEN_WORDS)
+    if "walkability" in because:
+        if s.get("car_access") in ("none", "limited"):
+            because["walkability"].append(f"car access {s['car_access']}")
+        for key in ("pedestrian_priority", "cycling", "transit"):
+            if s.get(key):
+                because["walkability"].append(key.replace("_", " "))
+        because["walkability"] += sorted(f"'{w}'" for w in words & WALK_WORDS)
+    units = {k: DEFAULT_UNITS + len(v) for k, v in because.items()}
+    total = sum(units.values())
+    return {
+        k: {
+            "weight": round(units[k] / total, 4),
+            "units": units[k],
+            "source": "brief" if because[k] else "default",
+            "because": because[k]
+            or ["brief silent: one default unit (every objective weighs the same)"],
+        }
+        for k in objectives
+    }
+
+
+def _pos(reference: Reference, measure: str, value: float) -> tuple[float | None, dict | None]:
+    dist = reference.distribution(measure)
+    if dist is None:
+        return None, None
+    return dist.position(value), dist.ref()
+
+
+def _typical(reference: Reference, form: Mapping[str, Any]) -> tuple[float | None, dict]:
+    parts: dict[str, float] = {}
+    for m in REALISM_MEASURES:
+        dist = reference.distribution(m)
+        if dist is not None:
+            parts[m] = round(dist.typicality(float(form[m])), 4)
+    return (statistics.fmean(parts.values()) if parts else None), parts
+
+
+def rank_option(
+    variant: dict[str, Any],
+    intent: Mapping[str, Any],
+    site: Mapping[str, Any] | None,
+    reference: Reference,
+) -> dict[str, Any]:
+    """Objective scores, weights and overall of one option, all with provenance."""
+    form = measure_form(variant)
+    detail: dict[str, Any] = {}
+    scores: dict[str, float | None] = {}
+    p_fsi, ref = _pos(reference, "fsi", form["fsi"])
+    scores["yield"] = p_fsi
+    detail["yield"] = {"measured": {"fsi": round(form["fsi"], 3)}, "position": p_fsi, "data": ref}
+    p_int, ref_int = _pos(reference, "intersection_density", form["intersection_density"])
+    p_blk, ref_blk = _pos(reference, "block_area_m2", form["block_area_m2"])
+    walk_parts = [x for x in (p_int, None if p_blk is None else 1 - p_blk) if x is not None]
+    scores["walkability"] = statistics.fmean(walk_parts) if walk_parts else None
+    detail["walkability"] = {
+        "measured": {
+            "intersection_density": round(form["intersection_density"], 1),
+            "block_area_m2": round(form["block_area_m2"], 1),
+        },
+        "position": {"intersection_density": p_int, "block_area_m2": p_blk},
+        "data": {"intersection_density": ref_int, "block_area_m2": ref_blk},
+    }
+    p_open, ref_open = _pos(reference, "open_share", form["open_share"])
+    scores["open_space"] = p_open
+    detail["open_space"] = {
+        "measured": {"open_share": round(form["open_share"], 3)},
+        "position": p_open,
+        "data": ref_open,
+    }
+    typical, typical_parts = _typical(reference, form)
+    scores["realism"] = typical
+    detail["realism"] = {"typicality": typical_parts}
+    asks = asks_from_intent(intent, site)
+    fid, ask_results = brief_fidelity(asks, form, reference)
+    if fid is not None:
+        scores["character_match"] = fid
+        character_method = "brief-fidelity-on-measured-form"
+    else:
+        scores["character_match"] = typical
+        scores["realism"] = None  # the same measure: not counted twice
+        character_method = "typicality-vs-comparable-places (brief asked nothing measurable)"
+    detail["character_match"] = {"method": character_method, "asks": ask_results}
+    breath = breathability(variant)
+    scores["light"] = breath if breath is not None else daylight(variant)
+    detail["light"] = {
+        "source": "kernel breathability (RFC-0013)"
+        if breath is not None
+        else "kernel street height-to-width (daylight proxy)",
+        "note": "no measured distribution of light and air between buildings in our data",
+    }
+    fit = context_fit(variant)
+    if fit is not None:
+        scores["context_fit"] = fit
+        detail["context_fit"] = {"source": "kernel street continuity (RFC-0012)"}
+    applicable = [k for k in ORDER if scores.get(k) is not None]
+    weights = brief_weights(
+        intent,
+        [a for a, r in zip(asks, ask_results, strict=True) if r["score"] is not None],
+        applicable,
+    )
+    overall = sum(weights[k]["weight"] * float(scores[k] or 0.0) for k in applicable)
+    for k, d in detail.items():
+        if isinstance(d.get("position"), float):
+            d["position"] = round(d["position"], 4)
+        elif isinstance(d.get("position"), dict):
+            d["position"] = {
+                m: None if v is None else round(v, 4) for m, v in d["position"].items()
+            }
+        d["score"] = None if scores.get(k) is None else round(float(scores[k] or 0.0), 4)
+    return {
+        "method": METHOD,
+        "character_method": character_method,
+        "reference": reference.describe(),
+        "scores": {k: round(float(scores[k] or 0.0), 4) for k in applicable},
+        "objectives": applicable,
+        "weights": weights,
+        "overall": round(overall, 4),
+        "detail": detail,
+        "form": {
+            k: (round(v, 4) if isinstance(v, float) else v)
+            for k, v in form.items()
+            if not isinstance(v, dict)
+        },
+    }
+
+
+__all__ = ["METHOD", "ORDER", "REALISM_MEASURES", "brief_weights", "rank_option"]
