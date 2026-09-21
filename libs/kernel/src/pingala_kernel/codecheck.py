@@ -49,6 +49,11 @@ CHECKED_KINDS = frozenset(
         "plot_area_min",
     }
 )
+#: checked kinds whose rules must not be skipped silently when a site input is missing (the
+#: minimum plot size is read with its own inputs, see :meth:`CodeCheck.min_plot`)
+UNCHECKED_KINDS = frozenset(
+    {"setback_front", "setback_side", "setback_rear", "road_width_min", "height_max"}
+)
 #: kinds whose limit is a maximum (all others are minimums)
 MAX_KINDS = frozenset({"height_max"})
 #: rule kinds and units a UPS violation can name (``ConstraintKind`` / ``ConstraintUnit``); pack
@@ -109,6 +114,8 @@ class Rules:
 
     requirements: tuple[Requirement, ...]
     unmatched: tuple[str, ...]
+    #: (input name, rule ids) of checked rules that could not run: a site detail is missing
+    missing: tuple[tuple[str, tuple[str, ...]], ...] = ()
 
     def value(self, kind: str) -> float:
         return max((r.value for r in self.requirements if r.kind == kind), default=0.0)
@@ -136,6 +143,8 @@ class Street:
     width: float
     corridor: Polygon
     zone: Polygon  # corridor grown by the abutment tolerance
+    #: gives vehicle and fire access to plots (a pedestrian street does not, kernel 0.6.0)
+    access: bool = True
 
 
 @dataclass(frozen=True)
@@ -186,18 +195,20 @@ class PlotIndex:
 
     def streets(self) -> list[Street]:
         if self._streets is None:
-            found: list[tuple[BaseGeometry, float]] = [
-                (e.geom, float(e.row_width)) for e in self.ctx.state["edges"]
+            walk_only = self.ctx.options.typology  # kernel 0.6.0: footpaths are not access
+            found: list[tuple[BaseGeometry, float, bool]] = [
+                (e.geom, float(e.row_width), not (walk_only and e.cls == "pedestrian"))
+                for e in self.ctx.state["edges"]
             ]
             for road in sorted(
                 self.ctx.site.get("context", {}).get("adjacent_roads", []),
                 key=lambda r: (str(r["geometry"]["coordinates"]), r.get("width_m", 0.0)),
             ):
                 if road.get("width_m"):
-                    found.append((shape(road["geometry"]), float(road["width_m"])))
+                    found.append((shape(road["geometry"]), float(road["width_m"]), True))
             self._streets = [
-                Street(g, w, g.buffer(w / 2), g.buffer(w / 2 + ABUT_TOLERANCE_M, quad_segs=4))
-                for g, w in found
+                Street(g, w, g.buffer(w / 2), g.buffer(w / 2 + ABUT_TOLERANCE_M, quad_segs=4), a)
+                for g, w, a in found
             ]
         return self._streets
 
@@ -237,7 +248,7 @@ class PlotIndex:
             area_m2=round(geom.area, 1),
             width_m=width,
             depth_m=depth,
-            access_width_m=max((s.width for s in near), default=0.0),
+            access_width_m=max((s.width for s in near if s.access), default=0.0),
             corridors=corridors,
             side_lines=side,
             rear_lines=rear,
@@ -371,6 +382,41 @@ class CodeCheck:
             structure="building",
         )
         return _evaluate(self.pack, tuple(sorted(values.items())))
+
+    def unchecked(self) -> list[tuple[str, tuple[str, ...]]]:
+        """Rules the kernel could not check because a site input is missing (e.g. DCPR Table A
+        needs the ``zone``): never skipped silently, reported in the constraint report."""
+        found: dict[str, set[str]] = {}
+        for height in (9.6, 24.0, 40.0):
+            for name, ids in self.nominal_rules(height, 400.0, 16.0).missing:
+                found.setdefault(name, set()).update(ids)
+        return [(name, tuple(sorted(ids))) for name, ids in sorted(found.items())]
+
+    def unchecked_violations(self) -> list[dict[str, Any]]:
+        out = []
+        for name, ids in self.unchecked():
+            rule = _rule(self.pack, ids[0])
+            clauses = sorted({_rule(self.pack, r)["clause"] for r in ids})
+            v: dict[str, Any] = {
+                "constraint_id": fid(f"constraint:{self.ctx.site['id']}:unchecked:{name}"),
+                "message": (
+                    f"{len(ids)} {self.pack.upper()} rule{'s' if len(ids) != 1 else ''} could not "
+                    f"be checked because the site's '{name}' is not set ({'; '.join(clauses)}). "
+                    "Set it on the site so the design can be checked against them."
+                ),
+                "actual": 0.0,
+                "limit": 0.0,
+                "element_ids": [],
+                "outcome": "no_matching_case",
+                "unit": "none",
+                "source": "code",
+                "code_ref": {"pack": self.pack, "clause": rule["clause"], "rule_id": ids[0]},
+                "review_status": rule["review"]["status"],
+            }
+            if rule["kind"] in VIOLATION_KINDS:
+                v["kind"] = rule["kind"]
+            out.append(v)
+        return out
 
     def min_plot(self) -> MinPlot:
         """Smallest detached residential/commercial plot the pack allows (e.g. DCPR Table No 10)."""
@@ -562,7 +608,12 @@ def _evaluate(pack: str, inputs: tuple[tuple[str, Any], ...]) -> Rules:
         if adv.kind == "plot_area_min" and adv.unit == "m2" and adv.value is not None:
             reqs.append(Requirement(adv.rule_id, adv.clause, adv.kind, float(adv.value)))
     reqs.sort(key=lambda r: (r.kind, r.rule_id))
-    return Rules(tuple(reqs), tuple(sorted(ev.unmatched)))
+    missing = []
+    for m in ev.missing_inputs:
+        ids = tuple(sorted(r for r in m.rule_ids if _rule(pack, r)["kind"] in UNCHECKED_KINDS))
+        if ids:
+            missing.append((m.name, ids))
+    return Rules(tuple(reqs), tuple(sorted(ev.unmatched)), tuple(sorted(missing)))
 
 
 def plot_dimensions(geom: Polygon) -> tuple[float, float]:

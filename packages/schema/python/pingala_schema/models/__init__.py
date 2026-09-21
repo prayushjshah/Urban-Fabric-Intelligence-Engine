@@ -764,6 +764,16 @@ class BuildableMetrics(BaseModel):
     heights_estimated: int | None = Field(
         None, description='Buildings whose height had to be derived', ge=0
     )
+    plots_open: int | None = Field(
+        None,
+        description='Plots left without a building (no street access, or too small for any typology down the fallback chain); the reasons are in the R-MAS-BUILDABLE guideline',
+        ge=0,
+    )
+    plots_fallback: int | None = Field(
+        None,
+        description="Plots that could not take their block's typology and got its lower fallback (e.g. a tower lot too small becomes a slab)",
+        ge=0,
+    )
 
 
 class Group(Enum):

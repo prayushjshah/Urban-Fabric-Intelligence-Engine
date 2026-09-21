@@ -1039,6 +1039,20 @@ class Design:
         }
 
 
+#: least usable floor plate across (m) a plot is sized for
+MIN_PLATE_M = 8.0
+
+
+def expected_height(ctx: Ctx, spec: Spec) -> float:
+    """The height a typology's buildings are expected to reach here: the intent's mean height,
+    at least the typology's least floors, within its character and the height limit."""
+    hmean = float(pval(ctx.intent["massing"].get("height_mean"), 12.0))
+    h = max(hmean, spec.min_floors * FLOOR_HEIGHT_M)
+    if spec.floors_max is not None:
+        h = min(h, spec.floors_max * FLOOR_HEIGHT_M)
+    return min(h, height_cap_m(ctx))
+
+
 def design_for(ctx: Ctx, typology: str, index: int, climate: str) -> Design:
     """Seeded design values for block ``index`` (see the module doc)."""
     spec = SPECS[typology]
@@ -1080,19 +1094,31 @@ def design_for(ctx: Ctx, typology: str, index: int, climate: str) -> Design:
     plot_depth = max(6.0, steer(blk.get("parcel_depth"), "plot_depth_m", 7, 25.0))
     court = draw("courtyard_share", 8, 0.0)
     continuity = draw("frontage_continuity", 9, 0.5)
+    k = GAP_TO_HEIGHT.get(climate, GAP_TO_HEIGHT["unknown"])
+    # plots are sized for the height they will carry: the open space a building of the expected
+    # height needs on each side (gap >= k x height where the typology breathes outward) plus a
+    # usable floor plate, so a tall brief never gets plots too small to build on
+    expected = expected_height(ctx, spec)
+    side_need = 0.0 if party else max(side, gap / 2, k * expected / 2 if spec.gh_side else 0.0)
+    rear_need = max(rear, k * expected / 2 if spec.gh_rear else 0.0)
+    if typology == "slab":
+        rear_need = max(rear_need, SLAB_FACTOR * k * expected / 2)
     plate = None
     if spec.plate_m is not None:
         plate = min(32.0, max(16.0, draw("building_depth_m", 10, spec.plate_m)))
         # a tower lot holds the plate and its open space on every side
-        frontage = max(frontage, plate + 2 * side)
-        plot_depth = max(plot_depth, plate + front + rear)
+        frontage = max(frontage, plate + 2 * side_need)
+        plot_depth = max(plot_depth, plate + front + rear_need)
+    elif spec.party_walls < 2:
+        joined = 1 if spec.party_walls == 1 else 2  # free sides of a pair / a detached plot
+        frontage = max(frontage, MIN_PLATE_M + joined * side_need)
+        plot_depth = max(plot_depth, front + MIN_PLATE_M + rear_need)
     if typology == "slab":
         depth = min(max(depth, 10.0), 16.0)  # CEPT: slab depth ~10-15 m
     if typology == "courtyard_house":
         plot_depth = max(plot_depth, 15.0)  # CEPT: pol / haveli plots 15-25 m deep
     if spec.courtyard == "house":
         court = max(court, LIGHT_WELL_SHARE)
-    k = GAP_TO_HEIGHT.get(climate, GAP_TO_HEIGHT["unknown"])
     return Design(
         typology, spec, prof.group, climate, front, side, rear, gap, coverage, depth, frontage,
         plot_depth, court, continuity, plate, k,

@@ -109,6 +109,8 @@ message BuildableMetrics {
   int64 spacing_repaired = 20;
   int64 street_issues = 21;
   int64 heights_estimated = 22;
+  int64 plots_open = 23;
+  int64 plots_fallback = 24;
 }
 
 message CitySample {

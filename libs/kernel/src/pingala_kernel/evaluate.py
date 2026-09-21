@@ -249,9 +249,68 @@ def constraint_report(ctx: Ctx, m: dict[str, Any]) -> dict[str, Any]:
     code = codecheck.for_ctx(ctx)
     if code is not None:  # T205: design-dependent limits checked building by building
         violations.extend(code.violations())
+    if code is not None:  # rules a missing site input kept from running: never silent
+        violations.extend(code.unchecked_violations())
+    violations.extend(user_setbacks(ctx))
     # kernel 0.6.0: Pingala's own spacing floor and street workability, never silent
     violations.extend(validation.violations(ctx))
     return {"passed": not violations, "violations": violations}
+
+
+SETBACK_LIMITS = (
+    ("setback_front_m", "setback_front", "front", "corridors"),
+    ("setback_side_m", "setback_side", "side", "side_lines"),
+    ("setback_rear_m", "setback_rear", "rear", "rear_lines"),
+)
+
+
+def user_setbacks(ctx: Ctx) -> list[dict[str, Any]]:
+    """Site-wide set-backs (user limits or site constraints) measured building by building, with
+    or without a code pack (kernel <= 0.5.0 applied the side and rear ones only with a pack)."""
+    lim = ctx.limits
+    index = codecheck.plot_index(ctx)
+    parcels = {p.id: p for p in ctx.state["parcels"]}
+    out = []
+    for attr, kind, word, lines_attr in SETBACK_LIMITS:
+        need = getattr(lim, attr)
+        if need <= 0:
+            continue
+        bad: list[tuple[float, str]] = []
+        for b in ctx.state["buildings"]:
+            parcel = parcels.get(b.parcel_id)
+            if parcel is None:
+                continue
+            target = getattr(index.plot(parcel), lines_attr)
+            if target.is_empty:
+                continue
+            d = float(b.footprint.distance(target))
+            if d < need - 0.01:
+                bad.append((d, b.id))
+        if not bad:
+            continue
+        worst = min(bad)
+        hc = lim.constraints.get(attr) or {}
+        prov = hc.get("provenance") or {}
+        source = prov.get("source") if prov.get("source") in ("code", "user") else "site"
+        v: dict[str, Any] = {
+            "constraint_id": lim.ids.get(attr) or fid(f"constraint:{ctx.site['id']}:{attr}"),
+            "message": (
+                f"{len(bad)} building{'s' if len(bad) != 1 else ''} stand closer than "
+                f"{need:g} m to a {word} plot boundary: {worst[1]} is {worst[0]:.1f} m from it."
+            ),
+            "actual": r3(worst[0]),
+            "limit": r3(need),
+            "element_ids": sorted(i for _, i in bad),
+            "kind": kind,
+            "outcome": "below_min",
+            "unit": "m",
+            "source": source,
+        }
+        ref = prov.get("code_ref")
+        if source == "code" and ref:
+            v["code_ref"] = {k: ref[k] for k in ("pack", "clause", "rule_id") if k in ref}
+        out.append(v)
+    return out
 
 
 def scores(ctx: Ctx, m: dict[str, Any]) -> dict[str, float]:

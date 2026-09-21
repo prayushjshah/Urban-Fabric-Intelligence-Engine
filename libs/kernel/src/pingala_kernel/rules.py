@@ -101,6 +101,32 @@ def _context_rule(ctx: Ctx) -> dict[str, Any] | None:
     }
 
 
+def _field_used(ctx: Ctx) -> str:
+    """The height field stage 4 actually used (an attractor field without attractors is even)."""
+    field = str(pval(ctx.intent["massing"].get("height_field_type"), "attractor"))
+    if field == "attractor" and not ctx.state.get("attractors"):
+        return "uniform"
+    # stage 4 has no painted zones yet: a painted field is even (said so, not claimed otherwise)
+    return field if field in ("attractor", "gradient") else "uniform"
+
+
+def _field_statement(field: str) -> str:
+    """How heights vary, in the words of the height field actually used (stage 4)."""
+    return {
+        "attractor": ", rising towards the main square",
+        "gradient": ", rising steadily across the site",
+        "painted": ", following the painted height zones",
+    }.get(field, ", about even across the site")
+
+
+def _field_rationale(field: str) -> str:
+    return {
+        "attractor": "Height follows the square's pull, so the tallest walls frame the most important public space.",
+        "gradient": "Heights rise steadily from one side of the site to the other.",
+        "painted": "Heights follow the zones painted on the plan.",
+    }.get(field, "An even height field keeps a calm, consistent skyline; heights differ only by a small seeded variation, the code and each typology's limits.")
+
+
 def _designs(ctx: Ctx) -> list[Any]:
     return [b.design for b in ctx.state["blocks"] if b.design is not None]
 
@@ -194,6 +220,19 @@ def typology_rules(ctx: Ctx) -> list[dict[str, Any]]:
             code_prov = _clause_prov(
                 ctx, summary["open_space_clause"], "Code open spaces are hard minimums."
             )
+    fell = ctx.state.get("plot_fallbacks") or {}
+    if fell:
+        lines.append(
+            "plots too small for their block's typology take its lower fallback ("
+            + ", ".join(f"{n} as {typology.LABELS[t]}" for t, n in sorted(fell.items()))
+            + ")"
+        )
+    left = ctx.state.get("open_plots") or {}
+    if left.get("too_small"):
+        lines.append(
+            f"{_count(left['too_small'], 'plot is', 'plots are')} too small for any building "
+            "with the open space it needs and stay open"
+        )
     rules.append(
         {
             "id": "R-MAS-BUILDABLE",
@@ -310,7 +349,7 @@ def build(ctx: Ctx) -> list[dict[str, Any]]:
         hi = max(b.floors for b in buildings)
         capped = ctx.limits.height_max_m < float(pval(m.get("height_max"), 0.0))
         rationale = (
-            "Height follows the square's pull, so the tallest walls frame the most important public space."
+            _field_rationale(_field_used(ctx))
             + (" Capped by the height limit." if capped else "")
         )
         height_code_prov = None
@@ -330,7 +369,7 @@ def build(ctx: Ctx) -> list[dict[str, Any]]:
             {
                 "id": "R-MAS-HEIGHT",
                 "group": "massing",
-                "statement": f"Buildings are {lo} to {hi} floors ({_fmt(lo * FLOOR_HEIGHT_M)}–{_fmt(hi * FLOOR_HEIGHT_M)} m), rising towards the main square.",
+                "statement": f"Buildings are {lo} to {hi} floors ({_fmt(lo * FLOOR_HEIGHT_M)}–{_fmt(hi * FLOOR_HEIGHT_M)} m), {_field_statement(_field_used(ctx))}.",
                 "rationale": rationale,
                 "provenance": (_code_prov(ctx, "height_max_m") if capped else None)
                 or height_code_prov

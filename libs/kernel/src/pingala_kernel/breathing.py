@@ -214,6 +214,9 @@ def buildable_metrics(ctx: Ctx) -> dict[str, Any] | None:
         "climate": climate_group(ctx),
         "breathability": r3(breath),
     }
+    if "open_plots" in ctx.state:  # typology mode: plots left open, plots given a fallback
+        out["plots_open"] = int(sum(ctx.state["open_plots"].values()))
+        out["plots_fallback"] = int(sum(ctx.state.get("plot_fallbacks", {}).values()))
     if report is not None:
         out.update(
             spacing_violations=len(report.spacing),

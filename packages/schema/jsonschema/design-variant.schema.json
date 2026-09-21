@@ -216,7 +216,9 @@
         "spacing_violations": { "type": "integer", "minimum": 0, "description": "Pairs of buildings closer than the spacing floor (3 m / 0.25 x height up to 15 m, 6 m / 0.3 x height above; party walls up to 24 m exempt) after massing" },
         "spacing_repaired": { "type": "integer", "minimum": 0, "description": "Pairs massing brought up to the spacing floor (fewer floors or a smaller footprint)" },
         "street_issues": { "type": "integer", "minimum": 0, "description": "Streets below the least carriageway, footpath or length for their class" },
-        "heights_estimated": { "type": "integer", "minimum": 0, "description": "Buildings whose height had to be derived" }
+        "heights_estimated": { "type": "integer", "minimum": 0, "description": "Buildings whose height had to be derived" },
+        "plots_open": { "type": "integer", "minimum": 0, "description": "Plots left without a building (no street access, or too small for any typology down the fallback chain); the reasons are in the R-MAS-BUILDABLE guideline" },
+        "plots_fallback": { "type": "integer", "minimum": 0, "description": "Plots that could not take their block's typology and got its lower fallback (e.g. a tower lot too small becomes a slab)" }
       }
     },
     "GuidelineRule": {

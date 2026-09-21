@@ -970,6 +970,32 @@ def _front_clause(code: CodeCheck, plans: dict[str, PlotPlan]) -> str:
 # ------------------------------------------------------------------------------ typology
 
 
+def _fallback_plan(
+    ctx: Ctx,
+    code: CodeCheck | None,
+    parcel: Parcel,
+    p: Params,
+    zones: Zones,
+    designs: dict[str, Design | None],
+    party: dict[str, BaseGeometry],
+) -> tuple[PlotPlan | None, str | None]:
+    """The first typology down the plot's fallback chain (towers -> slabs -> open perimeter ...)
+    whose buildable area holds a building; ``(None, None)`` when none does."""
+    design = designs.get(parcel.block_id)
+    sel = ctx.state.get("typology")
+    climate = sel.climate.group if sel is not None else "unknown"
+    index = int(parcel.block_id.rsplit("-", 1)[-1]) if parcel.block_id[-1:].isdigit() else 0
+    seen: set[str] = set()
+    while design is not None and design.spec.fallback and design.spec.fallback not in seen:
+        name = design.spec.fallback
+        seen.add(name)
+        design = typ.design_for(ctx, name, index, climate)
+        plan = PlotPlan.create(ctx, code, parcel, p, zones, design, party.get(parcel.id))
+        if plan is not None and plan.best(plan.cap_floors) is not None:
+            return plan, name
+    return None, None
+
+
 def _end_row(parcel: Parcel) -> bool:
     return parcel.row.endswith((":3", ":4"))
 
@@ -1164,12 +1190,26 @@ def run(ctx: Ctx) -> None:
     plans: list[PlotPlan] = []
     unbuilt = 0
     party = party_zones(ctx.state["parcels"], designs)
+    open_plots: Counter[str] = Counter()
+    fallbacks: Counter[str] = Counter()
     for parcel in ctx.state["parcels"]:
         plan = plan_for(parcel, party.get(parcel.id))
+        if code is not None and code.plot(parcel).access_width_m <= 0:
+            unbuilt += 1
+            open_plots["no_street"] += 1
+            continue
+        if ctx.options.typology and (plan is None or plan.best(plan.cap_floors) is None):
+            # a plot that can't take its typology gets the typology's lower fallback, with the
+            # reason recorded; it is never left empty silently
+            plan, used = _fallback_plan(ctx, code, parcel, p, zones, designs, party)
+            if used:
+                fallbacks[used] += 1
+            if plan is None:
+                open_plots["too_small"] += 1
         if plan is not None:
             plans.append(plan)
-        elif code is not None and code.plot(parcel).access_width_m <= 0:
-            unbuilt += 1
+    ctx.state["open_plots"] = dict(open_plots)
+    ctx.state["plot_fallbacks"] = dict(fallbacks)
 
     _height_field(ctx, plans, p, rng)
     low = choose_low_height(ctx, plans, p)

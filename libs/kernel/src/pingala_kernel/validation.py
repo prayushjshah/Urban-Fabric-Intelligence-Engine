@@ -253,7 +253,7 @@ def _cut(
     need = required_gap(max(b.height for b in small), max(b.height for b in big))
     keep = []
     for b in small:
-        cut = snap(overlay("difference", b.footprint, other.buffer(need + 0.05, quad_segs=4)))
+        cut = snap(overlay("difference", b.footprint, other.buffer(need + 0.1, quad_segs=16)))
         part = max(polygons(cut), key=lambda q: (q.area, q.centroid.x, q.centroid.y), default=None)
         if part is None or part.area < MIN_FOOTPRINT_M2 or not isinstance(part, Polygon):
             buildings.remove(b)

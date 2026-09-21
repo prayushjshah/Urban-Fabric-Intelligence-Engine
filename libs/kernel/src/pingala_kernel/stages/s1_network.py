@@ -131,7 +131,8 @@ def _grid_lines(ctx: Ctx, rng: np.random.Generator) -> list[tuple[str, LineStrin
 
 
 def _code_min_width(ctx: Ctx) -> float:
-    """Street width the code pack asks for even the lowest building the intent allows.
+    """Street width the code pack asks for the governing building height (kernel 0.6.0: the
+    tallest the intent allows; with typologies off, the lowest, as kernel 0.5.0 did).
 
     Every street may give access to plots, so streets narrower than the Reg. 19-style minimum for an
     ordinary building are widened (Constitution V); taller buildings are capped per plot in stage 4.
@@ -141,7 +142,13 @@ def _code_min_width(ctx: Ctx) -> float:
         ctx.state["code_street_min"] = None
         return 0.0
     lowest = float(pval(ctx.intent["massing"].get("height_min"), 6.0))
-    req = code.min_access_width(max(FLOOR_HEIGHT_M, min(lowest, codecheck.HIGH_RISE_M)))
+    governing = min(lowest, codecheck.HIGH_RISE_M)
+    if ctx.options.typology:
+        # kernel 0.6.0: streets are sized for the tallest building they may serve (the intent's
+        # maximum within the height limit), not the lowest
+        tallest = float(pval(ctx.intent["massing"].get("height_max"), lowest))
+        governing = min(tallest, ctx.limits.height_max_m)
+    req = code.min_access_width(max(FLOOR_HEIGHT_M, governing))
     ctx.state["code_street_min"] = req
     return req.value if req else 0.0
 
