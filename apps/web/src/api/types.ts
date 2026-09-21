@@ -70,6 +70,36 @@ export interface ProjectUpdate {
   confidentiality: Confidentiality;
 }
 
+/** A journey step as the server records it (`JourneyStep`). */
+export type JourneyStepName = 'describe' | 'review' | 'generate' | 'refine' | 'export';
+
+/**
+ * `GET /projects/{id}/state` (T043): where the designer left the project, with the records the
+ * journey rebuilds itself from. Objects a module no longer has are null.
+ */
+export interface ProjectState {
+  project: Project;
+  step: JourneyStepName;
+  brief: Brief | null;
+  site: SiteContext | null;
+  /** The working intent. */
+  intent: DesignIntent | null;
+  /** The project's intents and their edits, newest first. */
+  intent_ids: string[];
+  generation: { job: Job; strategy: 'seeds' | 'options'; intent_id?: string | null } | null;
+  /** The working design. */
+  current_variant_id: string | null;
+  exports: ExportBundle[];
+  updated_at?: string | null;
+}
+
+/** `PUT /projects/{id}/state`: only the fields sent change; null clears. */
+export interface ProjectStateUpdate {
+  step?: JourneyStepName;
+  intent_id?: string | null;
+  variant_id?: string | null;
+}
+
 export interface BriefCreate {
   text: string;
   reference_sample_ids?: string[];

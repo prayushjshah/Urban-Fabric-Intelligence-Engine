@@ -29,6 +29,8 @@ import type {
   Project,
   ProjectCreate,
   ProjectEvent,
+  ProjectState,
+  ProjectStateUpdate,
   ProjectUpdate,
   ReadIntent,
   ReviewAreaDetail,
@@ -56,6 +58,10 @@ export interface PingalaApi {
   createProject(input: ProjectCreate): Promise<Project>;
   /** Project settings, e.g. "Restricted client brief" (RFC-0003 confidentiality). */
   updateProject(projectId: string, input: ProjectUpdate): Promise<Project>;
+  /** Where the designer left the project (T043): the journey rebuilds itself from it. */
+  getProjectState(projectId: string): Promise<ProjectState>;
+  /** Record the step and the working design, so the project reopens there. */
+  saveProjectState(projectId: string, input: ProjectStateUpdate): Promise<void>;
 
   submitBrief(projectId: string, input: BriefCreate): Promise<Brief>;
   uploadSite(projectId: string, file: File, options?: SiteOptions): Promise<SiteContext>;

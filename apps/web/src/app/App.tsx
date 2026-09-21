@@ -1,10 +1,11 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { useEffect } from 'react';
 import { createBrowserRouter, Navigate, RouterProvider, useParams } from 'react-router';
 import { AppShell } from './AppShell';
-import { JourneyPage } from './JourneyPage';
+import { JourneyPage, OpeningProject } from './JourneyPage';
 import { NotFound } from './NotFound';
 import { ProjectsHome } from './ProjectsHome';
-import { journeyStore } from '@/journey/store';
+import { loadJourney, useJourney } from '@/journey/store';
 import { furthestStep } from '@/journey/machine';
 import { ExplorePage } from '@/explore/ExplorePage';
 import { AreaReview } from '@/validate/AreaReview';
@@ -17,9 +18,14 @@ const queryClient = new QueryClient({
   },
 });
 
+/** `/project/:id` opens the project where the designer left it (T043). */
 function ProjectIndex() {
   const { projectId = '' } = useParams();
-  const state = journeyStore.getState().ensure(projectId, 'describe');
+  const state = useJourney(projectId);
+  useEffect(() => {
+    if (!state) void loadJourney(projectId, null);
+  }, [state, projectId]);
+  if (!state) return <OpeningProject />;
   return <Navigate to={`/project/${projectId}/${furthestStep(state.context)}`} replace />;
 }
 

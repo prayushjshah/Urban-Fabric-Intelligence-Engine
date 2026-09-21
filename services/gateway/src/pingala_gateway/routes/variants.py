@@ -24,6 +24,7 @@ from pydantic import BaseModel, Field
 from pingala_gateway.auth.rbac import register_resource, require_resource
 from pingala_gateway.db.models import Version
 from pingala_gateway.routes.design import _variant
+from pingala_gateway.routes.resume import record_for
 from pingala_gateway.state import ActorDep, SessionDep, StateDep
 
 router = APIRouter(tags=["design"])
@@ -172,6 +173,14 @@ async def promote_variant(
                 snapshot={"intent_id": intent["id"], "variant_id": variant_id, "locks": []},
                 created_by=actor.user_id,
             )
+        )
+        # the chosen option is the working design (T043: the project reopens on it)
+        await record_for(
+            session,
+            resource.project_id,
+            step="refine",
+            intent_id=intent["id"],
+            variant_id=variant_id,
         )
     await session.commit()
     return {

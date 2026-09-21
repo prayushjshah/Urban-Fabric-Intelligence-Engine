@@ -4,6 +4,7 @@ import { api, ApiError, type UserLimits } from '@/api';
 import { fixtures } from '@/api/fixtures';
 import { localDataKeys } from '@/features/localData/queries';
 import type { StepProps } from '@/app/JourneyPage';
+import { projectKeys } from '@/app/queries';
 import { Chip, Disclosure, ErrorNotice, PrimaryButton, TextArea } from '@/design-system/components';
 import { canReadBrief } from '@/journey/machine';
 import {
@@ -155,6 +156,8 @@ export function DescribeStep({ projectId }: StepProps) {
         ...(references.length ? { reference_sample_ids: references } : {}),
         ...(userLimits ? { user_limits: userLimits } : {}),
       });
+      // An unnamed project takes its name from the brief: refresh the name in the header.
+      void queryClient.invalidateQueries({ queryKey: projectKeys.all });
       const { reading_fallback, ...intent } = await api.interpretIntent({
         brief_id: brief.id,
         site_id: site.id,

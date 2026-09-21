@@ -216,6 +216,19 @@ async def test_every_operation_matches_spec(gateway: GatewayHarness) -> None:
                 f"/v1/projects/{pid}/events", params={"until_idle": "true", "interval_s": "0"}
             )
         ],
+        ("get", "/projects/{projectId}/state"): [lambda: http.get(f"/v1/projects/{pid}/state")],
+        ("put", "/projects/{projectId}/state"): [
+            lambda: http.put(
+                f"/v1/projects/{pid}/state",
+                json={
+                    "step": "refine",
+                    "intent_id": world["intent"]["id"],
+                    "variant_id": variant_id,
+                },
+            ),
+            # 422: not a design of this project
+            lambda: http.put(f"/v1/projects/{pid}/state", json={"variant_id": "NOPE"}),
+        ],
         ("get", "/projects/{projectId}/versions"): [
             lambda: http.get(f"/v1/projects/{pid}/versions")
         ],
