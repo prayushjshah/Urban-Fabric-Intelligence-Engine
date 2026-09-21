@@ -47,7 +47,7 @@
    - the Explore-mode baseline;
    - the Comply-mode cap, using the selected or best applicable scheme.
 
-   Status: running.
+   Status: **stopped by the owner (2026-09-22).** The owner has already codified a DCPR engine and will share its git repo, which will be integrated directly. Pingala must not build its own DCPR FSI logic meanwhile.
 2. **Volume conservation (closed loop).** Built-up area = FSI × plot area is always consumed:
    - smaller footprint → taller building;
    - lower height → larger footprint, or more buildings.
