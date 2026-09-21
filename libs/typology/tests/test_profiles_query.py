@@ -265,4 +265,7 @@ def test_kernel_snapshot_keeps_all_and_climate_groups_with_provenance() -> None:
     assert snap["built_at"].startswith("2026-09-21") and "osm_overpass" in snap["licence_refs"]
     text = snapshot_json(snap)
     assert "[2.75, 5.5, 8.25]" in text and json.loads(text) == snap
-    assert snapshot_json(kernel_snapshot(list(reversed(profs)), {"built_at": snap["built_at"]})) == text
+    assert (
+        snapshot_json(kernel_snapshot(list(reversed(profs)), {"built_at": snap["built_at"]}))
+        == text
+    )
