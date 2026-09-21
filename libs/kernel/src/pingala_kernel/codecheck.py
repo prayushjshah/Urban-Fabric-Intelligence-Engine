@@ -392,7 +392,9 @@ class CodeCheck:
                 found.setdefault(name, set()).update(ids)
         return [(name, tuple(sorted(ids))) for name, ids in sorted(found.items())]
 
-    def unchecked_violations(self) -> list[dict[str, Any]]:
+    def unchecked_report(self) -> list[dict[str, Any]]:
+        """UPS 1.7.0 ``constraint_report.unchecked`` (RFC-0015): rules a missing site input kept
+        from running. Reported, never counted as broken and never silent."""
         out = []
         for name, ids in self.unchecked():
             rule = _rule(self.pack, ids[0])
@@ -404,11 +406,8 @@ class CodeCheck:
                     f"be checked because the site's '{name}' is not set ({'; '.join(clauses)}). "
                     "Set it on the site so the design can be checked against them."
                 ),
-                "actual": 0.0,
-                "limit": 0.0,
-                "element_ids": [],
-                "outcome": "no_matching_case",
-                "unit": "none",
+                "needs": [name],
+                "rule_count": len(ids),
                 "source": "code",
                 "code_ref": {"pack": self.pack, "clause": rule["clause"], "rule_id": ids[0]},
                 "review_status": rule["review"]["status"],

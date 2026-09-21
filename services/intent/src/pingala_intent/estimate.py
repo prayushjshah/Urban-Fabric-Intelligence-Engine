@@ -486,46 +486,22 @@ def choose_typology(
     typology's profile, climate prior) with its weights and its height rules. The site-geometry
     terms (surrounding buildings, the code's party walls) are the kernel's alone: it re-chooses per
     block and steers these values into its choice's range. ``intent`` is the intent built so far.
+
+    Single source of truth (W2a): the scores are ``pingala_kernel.typology.evidence_scores``, the
+    same function the kernel scores its blocks with, so measured form (coverage, block size, street
+    pattern) outweighs modelled heights in both.
     """
     available = {str(p["typology"]) for p in profiles if p.get("metrics")}
     if not available:
         return None, ""
     from pingala_kernel import typology as kt
 
-    group = climate or "unknown"
-    words = kt.word_evidence(intent)
-    signals = kt.signal_evidence(intent)
-    fit = kt.intent_fit(intent, group)
-    prior = kt.climate_prior(group) if group != "unknown" else {}
-    hmean = (intent.get("massing", {}).get("height_mean") or {}).get("value")
-    scores: dict[str, float] = {}
-    reasons: dict[str, list[str]] = {}
-    for t in kt.TYPOLOGIES:
-        if t not in available:
-            continue
-        s, why = 0.0, []
-        if t in words:
-            s += kt.WEIGHTS["brief_words"] * words[t][0]
-            why.append("brief: " + ", ".join(f"'{w}'" for w in words[t][1][:3]))
-        if t in signals:
-            s += kt.WEIGHTS["brief_signals"] * signals[t][0]
-            why.append(signals[t][1])
-        s += kt.WEIGHTS["intent_fit"] * fit[t]
-        if fit[t] >= 0.5:
-            why.append("the measured coverage, heights and FSI fit its profile")
-        if prior:
-            s += kt.WEIGHTS["climate"] * prior.get(t, 0.0)
-        top = kt.SPECS[t].floors_max
-        if (
-            top is not None
-            and isinstance(hmean, int | float)
-            and hmean > top * kt.FLOOR_HEIGHT_M * 1.1
-        ):
-            s *= kt.TOO_LOW_FACTOR / (2 if hmean > top * kt.FLOOR_HEIGHT_M * 1.5 else 1)
-        elif top is None and isinstance(hmean, int | float) and hmean >= kt.TALL_M * 0.8:
-            s += kt.WEIGHTS["brief_signals"] * 1.5
-            why.append("the measured mean height is a tower's")
-        scores[t], reasons[t] = s, why
+    ev = kt.evidence_scores(
+        intent,
+        climate or "unknown",
+        typologies=[t for t in kt.TYPOLOGIES if t in available],
+    )
+    scores, reasons = ev.scores, ev.reasons
     if not scores:
         return None, ""
     typ = min(scores, key=lambda t: (-scores[t], t))

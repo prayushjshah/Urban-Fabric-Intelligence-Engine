@@ -162,9 +162,11 @@ def typology_rules(ctx: Ctx) -> list[dict[str, Any]]:
         )
     fallbacks = sorted({a.reason for a in sel.blocks.values() if a.source == "fallback"})
     notes += fallbacks
+    adapted = getattr(sel, "adapted", {})
+    notes += [adapted[t] for t in sorted(adapted) if t in by_typ]
     if sel.code and sel.district not in sel.code:
         notes.append("rows and courts were set aside: " + sel.code[sorted(sel.code)[0]])
-    elif sel.district in sel.code:
+    elif sel.district in sel.code and sel.district not in adapted:
         notes.append(sel.code[sel.district])
     notes += [sel.excluded[t] for t in sorted(sel.excluded)][:2]
     blocks_intent = ctx.intent.get("blocks") or {}
@@ -191,7 +193,7 @@ def typology_rules(ctx: Ctx) -> list[dict[str, Any]]:
     lines = []
     for t in order:
         ds = [b.design for b in by_typ[t]]
-        spec = typology.SPECS[t]
+        spec = ds[0].spec  # the code form where the code rules party walls out (W2a)
         side = "party walls" if spec.party_walls == 2 else f"side {_span([d.side_m for d in ds], ' m')}"
         if spec.party_walls == 1:
             side += " (joined in pairs)" if spec.run == 2 else f" (joined in runs of {spec.run})"
@@ -227,11 +229,29 @@ def typology_rules(ctx: Ctx) -> list[dict[str, Any]]:
             + ", ".join(f"{n} as {typology.LABELS[t]}" for t, n in sorted(fell.items()))
             + ")"
         )
+    joined = int(ctx.state.get("plots_merged") or 0)
+    if joined:
+        lines.append(
+            f"{_count(joined, 'plot too small for a building of its own was', 'plots too small for a building of their own were')}"
+            " joined to a neighbouring plot"
+        )
     left = ctx.state.get("open_plots") or {}
     if left.get("too_small"):
         lines.append(
             f"{_count(left['too_small'], 'plot is', 'plots are')} too small for any building "
-            "with the open space it needs and stay open"
+            "with the open space it needs, even joined to a neighbour, and become pocket open "
+            "spaces"
+        )
+    if left.get("no_room"):
+        lines.append(
+            f"{_count(left['no_room'], 'plot lost its building', 'plots lost their buildings')}"
+            " to the spacing floor, the code check or the FSI cap and "
+            + ("becomes a pocket open space" if left["no_room"] == 1 else "become pocket open spaces")
+        )
+    if left.get("no_street"):
+        lines.append(
+            f"{_count(left['no_street'], 'plot has', 'plots have')} no street to reach "
+            "it and could not be joined to one that has, so it is left as open space"
         )
     rules.append(
         {

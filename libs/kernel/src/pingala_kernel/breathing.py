@@ -217,6 +217,8 @@ def buildable_metrics(ctx: Ctx) -> dict[str, Any] | None:
     if "open_plots" in ctx.state:  # typology mode: plots left open, plots given a fallback
         out["plots_open"] = int(sum(ctx.state["open_plots"].values()))
         out["plots_fallback"] = int(sum(ctx.state.get("plot_fallbacks", {}).values()))
+        if ctx.state.get("plots_merged"):  # UPS 1.7.0 (RFC-0015)
+            out["plots_merged"] = int(ctx.state["plots_merged"])
     if report is not None:
         out.update(
             spacing_violations=len(report.spacing),

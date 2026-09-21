@@ -613,6 +613,16 @@ class Builder:
             1.0,
         )
         if self.data.typology is None:  # as the kernel will choose it (kernel typology.py)
+            # the measured form the kernel also reads: street pattern and typical block size
+            typical = E.metric("form.block.mean_area", "Typical block")
+            blocks_form = (
+                {
+                    k: self.pn(typical.value, "m2", typical.provenance(), 0)
+                    for k in ("size_min", "size_max")
+                }
+                if typical is not None
+                else {}
+            )
             self.data.typology, self.data.typology_why = choose_typology(
                 self.data.profiles,
                 {
@@ -624,6 +634,8 @@ class Builder:
                         "ground_coverage": coverage,
                         "height_mean": h_mean,
                     },
+                    "network": {"organicness": organicness},
+                    "blocks": blocks_form,
                 },
                 self.data.site.climate_group if self.data.site else None,
             )

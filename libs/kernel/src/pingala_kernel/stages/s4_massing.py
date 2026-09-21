@@ -53,8 +53,9 @@ from typing import Any
 
 import numpy as np
 from shapely import affinity, clip_by_rect, union_all
-from shapely.geometry import Polygon, box
+from shapely.geometry import Point, Polygon, box
 from shapely.geometry.base import BaseGeometry
+from shapely.ops import nearest_points
 
 from pingala_kernel import codecheck, validation
 from pingala_kernel import typology as typ
@@ -338,6 +339,8 @@ class PlotPlan:
         self.field = 0.0
         self.noise = 0.0
         self.margin_scale = 1.0
+        #: where the tower plate stands in its lot (None = the middle), see :func:`stagger`
+        self.anchor: tuple[float, float] | None = None
         #: floors -> light for the footprint fitted at that height (chowk / light well / missing)
         self.light: dict[int, str | None] = {}
         self._fits: dict[int, Polygon | None] = {}
@@ -635,7 +638,8 @@ class PlotPlan:
         return rotated
 
     def _plate(self, part: Polygon, area: float) -> Polygon | None:
-        """A compact tower plate of about ``area`` in the middle of the buildable area."""
+        """A compact tower plate of about ``area`` in the middle of the buildable area, or as near
+        its :attr:`anchor` as the buildable area allows (staggered plates, W2a)."""
         side = math.sqrt(max(area, 0.0))
         for _ in range(6):
             inner = part.buffer(-side / 2)
@@ -643,9 +647,30 @@ class PlotPlan:
                 c = inner.centroid
                 if not inner.contains(c):
                     c = inner.representative_point()
+                if self.anchor is not None:
+                    target = Point(self.anchor)
+                    c = target if inner.contains(target) else nearest_points(inner, target)[0]
                 return _largest(overlay("intersection", self._square(c, side), part))
             side *= 0.85
         return _shrink_to(part, area)
+
+    def set_anchor(self, anchor: tuple[float, float] | None) -> None:
+        """Place the tower plate as near ``anchor`` as its buildable area allows (None = the
+        middle); footprints are fitted again."""
+        self.anchor = anchor
+        self._fits.clear()
+        self._insets.clear()
+
+    def plate_region(self, floors: int, side: float) -> BaseGeometry | None:
+        """Where a plate of ``side`` metres can stand at ``floors`` (its centre's area)."""
+        spaces = self.open_spaces(floors)
+        if spaces is None:
+            return None
+        part = _largest(self._inset_lines(*spaces))
+        if part is None:
+            return None
+        inner = part.buffer(-side / 2)
+        return None if inner.is_empty else inner
 
     def _court(self, fp: Polygon, floors: int) -> Polygon:
         """Carve the typology's chowk, or a light well into a deep / fully built attached
@@ -1011,6 +1036,97 @@ def _fallback_plan(
     return None, None
 
 
+#: plots closer than this (m) are neighbours that can be joined
+TOUCH_M = 0.05
+
+
+def _joined(a: Polygon, b: Polygon) -> Polygon | None:
+    """``a`` and ``b`` as one plot (a single valid polygon), or None."""
+    union = snap(overlay("union", a, b))
+    if not isinstance(union, Polygon):
+        union = _largest(snap(overlay("union", a.buffer(TOUCH_M), b.buffer(TOUCH_M))))
+        if union is None:
+            return None
+        union = snap(union.buffer(-TOUCH_M, join_style="mitre"))
+    return union if isinstance(union, Polygon) and union.is_valid and not union.is_empty else None
+
+
+def merge_small_plots(
+    ctx: Ctx,
+    code: CodeCheck | None,
+    plans: list[PlotPlan],
+    left: dict[str, str],
+    p: Params,
+    zones: Zones,
+    designs: dict[str, Design | None],
+) -> tuple[list[PlotPlan], int]:
+    """Join each plot without a building (``left``: id -> reason) to a touching plot of its
+    block, longest shared edge first, when the joined plot takes a building (its block's typology
+    or the typology's fallback). Joined plots keep the neighbour's id; ``left`` keeps only what
+    still has no building. Deterministic (plots by id). Returns the plans and how many plots were
+    joined."""
+    parcels: list[Parcel] = list(ctx.state["parcels"])
+    by_id = {q.id: q for q in parcels}
+    plan_of = {pl.parcel.id: pl for pl in plans}
+    merged = 0
+    for pid in sorted(left):
+        if pid not in left or pid not in by_id:
+            continue
+        small = by_id[pid]
+        near = [
+            q
+            for q in parcels
+            if q.id != pid
+            and q.id in by_id
+            and q.block_id == small.block_id
+            and q.geom.distance(small.geom) < TOUCH_M
+        ]
+
+        def shared(q: Parcel, small: Parcel = small) -> float:
+            return float(q.geom.buffer(TOUCH_M).intersection(small.geom.exterior).length)
+
+        # plots with a building first (they gain room), then longest shared edge
+        near.sort(key=lambda q: (q.id not in plan_of, -round(shared(q), 2), q.id))
+        for q in near:
+            geom = _joined(q.geom, small.geom)
+            if geom is None:
+                continue
+            frontage = max(q.frontage, small.frontage)
+            joined = Parcel(q.id, q.block_id, geom, frontage, max(q.depth, small.depth), q.row)
+            if code is not None and code.plot(joined).access_width_m <= 0:
+                continue
+            plan = PlotPlan.create(ctx, code, joined, p, zones, designs.get(q.block_id))
+            if plan is None or plan.best(plan.cap_floors) is None:
+                plan, _ = _fallback_plan(ctx, code, joined, p, zones, designs, {})
+            if plan is None:
+                continue
+            by_id.pop(pid)
+            by_id[q.id] = joined
+            parcels = [joined if x.id == q.id else x for x in parcels if x.id != pid]
+            plan_of.pop(q.id, None)
+            plan_of[q.id] = plan
+            left.pop(pid)
+            left.pop(q.id, None)
+            merged += 1
+            break
+    ctx.state["parcels"] = sorted(parcels, key=lambda q: q.id)
+    return [plan_of[k] for k in sorted(plan_of)], merged
+
+
+def to_open_space(ctx: Ctx, parcel_ids: list[str]) -> None:
+    """Plots that can take no building even joined to a neighbour become pocket open spaces
+    (counted in ``plots_open`` with their reason), never silently empty land."""
+    from pingala_kernel.stages.s3_parcels import OpenSpace
+
+    by_id = {q.id: q for q in ctx.state["parcels"]}
+    spaces = list(ctx.state["open_spaces"])
+    for pid in parcel_ids:
+        q = by_id.get(pid)
+        if q is not None and q.geom.area > 0:
+            spaces.append(OpenSpace(f"os-pocket-plot-{pid}", q.geom, "pocket"))
+    ctx.state["open_spaces"] = spaces
+
+
 def _end_row(parcel: Parcel) -> bool:
     return parcel.row.endswith((":3", ":4"))
 
@@ -1100,6 +1216,192 @@ def redistribute(
          if plan_of[b.id].design is not None and b.floors >= plan_of[b.id].cap_floors}
     )
     return {"added_floors": added, "goal_m2": goal, "reached_m2": total, "capped": capped}
+
+
+#: search radius (m) for the neighbours a tower plate keeps its distance from
+STAGGER_REACH_M = 150.0
+#: candidate plate positions per tower (points along the edge of where its centre may stand)
+STAGGER_POINTS = 16
+#: a moved plate keeps at least this share of its floor plate (FSI is not traded for air)
+STAGGER_KEEP_AREA = 0.97
+
+
+def _clear_ratio(fp: Polygon, height: float, others: list[tuple[Polygon, float]]) -> float:
+    """Least clear distance to the other buildings over the taller one's height."""
+    best = math.inf
+    for g, h in others:
+        d = float(fp.distance(g))
+        best = min(best, d / max(height, h, 1e-6))
+    return best
+
+
+def stagger(ctx: Ctx, buildings: list[Building], plan_of: dict[str, PlotPlan]) -> dict[str, int]:
+    """Stagger tower plates inside their lots (W2a): towers and point blocks stand where the
+    buildable area leaves the most air to the buildings around them (gap >= k x height), using the
+    whole depth of the lot instead of its middle. Tallest first, two rounds; a plate moves only
+    when it gains clear distance per height and keeps its floor area and floors. Deterministic."""
+    sel = ctx.state.get("typology")
+    k = typ.GAP_TO_HEIGHT.get(sel.climate.group if sel else "unknown", typ.GAP_TO_HEIGHT["unknown"])
+    towers = [
+        b
+        for b in buildings
+        if b.structure == "building"
+        and plan_of[b.id].design is not None
+        and plan_of[b.id].design.plate_m is not None  # type: ignore[union-attr]
+    ]
+    if len(towers) < 2:
+        return {"moved": 0}
+    moved: set[str] = set()
+    for _ in range(2):
+        for b in sorted(towers, key=lambda b: (-b.height, b.id)):
+            plan = plan_of[b.id]
+            reach = b.footprint.buffer(STAGGER_REACH_M)
+            others = [
+                (o.footprint, o.height)
+                for o in buildings
+                if o.parcel_id != b.parcel_id and o.footprint.intersects(reach)
+            ]
+            if not others:
+                continue
+            now = _clear_ratio(b.footprint, b.height, others)
+            if now >= k - 1e-9:
+                continue
+            side = math.sqrt(b.footprint.area)
+            region = plan.plate_region(b.floors, side)
+            if region is None:
+                continue
+            ring = region.boundary if not region.boundary.is_empty else None
+            points = [region.centroid]
+            if ring is not None and ring.length > 0:
+                points += [
+                    ring.interpolate(i / STAGGER_POINTS, normalized=True)
+                    for i in range(STAGGER_POINTS)
+                ]
+            old_anchor = plan.anchor
+            best: tuple[float, Polygon, tuple[float, float]] | None = None
+            for pt in points:
+                anchor = (round(pt.x, 2), round(pt.y, 2))
+                plan.set_anchor(anchor)
+                fp = plan.footprint(b.floors)
+                if fp is None or fp.area < STAGGER_KEEP_AREA * b.footprint.area:
+                    continue
+                r = _clear_ratio(fp, b.height, others)
+                if best is None or r > best[0] + 1e-6:
+                    best = (r, fp, anchor)
+            if best is not None and best[0] > now + 0.01:
+                plan.set_anchor(best[2])
+                b.footprint = best[1]
+                moved.add(b.id)
+            else:
+                plan.set_anchor(old_anchor)
+    return {"moved": len(moved)}
+
+
+#: rounds of the tower height trade
+TRADE_ROUNDS = 40
+
+
+def trade_heights(
+    ctx: Ctx, buildings: list[Building], plan_of: dict[str, PlotPlan]
+) -> dict[str, float]:
+    """Fewer floors where towers stand too close, more where they have air (W2a).
+
+    A tower whose clear distance to its nearest building is below ``k x height`` (the taller
+    of the pair) loses the floors that make the pair meet it, down to its typology's least
+    floors; the floor area goes, a floor at a time, to the towers with the most air that still
+    meet ``k x height`` after growing (within their plan's height cap and the code). What cannot
+    be placed is reported (``block_metrics.tower_trade``) and shows in the FSI shortfall."""
+    sel = ctx.state.get("typology")
+    k = typ.GAP_TO_HEIGHT.get(sel.climate.group if sel else "unknown", typ.GAP_TO_HEIGHT["unknown"])
+    towers = [
+        b
+        for b in buildings
+        if b.structure == "building"
+        and plan_of[b.id].design is not None
+        and plan_of[b.id].design.plate_m is not None  # type: ignore[union-attr]
+    ]
+    if len(towers) < 2:
+        return {}
+
+    def nearest(b: Building, height: float, fp: Polygon | None = None) -> tuple[float, float]:
+        """(clear distance, the neighbour's height) of ``b`` at ``height``."""
+        fp = fp or b.footprint
+        best = (math.inf, 0.0)
+        for o in buildings:
+            if o.parcel_id == b.parcel_id or o is b:
+                continue
+            d = float(fp.distance(o.footprint))
+            if d / max(height, o.height, 1e-6) < best[0] / max(height, best[1], 1e-6):
+                best = (d, o.height)
+        return best
+
+    def ok(b: Building, height: float, fp: Polygon | None = None) -> bool:
+        d, h = nearest(b, height, fp)
+        return d >= k * max(height, h) - 1e-6
+
+    def ratio(b: Building) -> float:
+        d, h = nearest(b, b.height)
+        return d / max(b.height, h, 1e-6)
+
+    removed = added = 0.0
+    lowered: set[str] = set()
+    for _ in range(TRADE_ROUNDS):
+        failing = sorted((b for b in towers if not ok(b, b.height)), key=lambda b: (ratio(b), b.id))
+        if not failing:
+            break
+        b = failing[0]
+        d, h_other = nearest(b, b.height)
+        if b.height < h_other - 1e-6:
+            # the neighbour is the taller one: it is lowered when its turn comes
+            other = [o for o in towers if abs(o.height - h_other) < 1e-6 and not ok(o, o.height)]
+            if other:
+                b = min(other, key=lambda o: (o.footprint.distance(b.footprint), o.id))
+        plan = plan_of[b.id]
+        target = int((d / k - b.base_m) // FLOOR_HEIGHT_M)
+        floors = max(plan.min_floors, min(b.floors - 1, target))
+        if floors >= b.floors:  # already as low as a tower goes: reported, not hidden
+            towers.remove(b)
+            continue
+        fp = plan.footprint(floors)
+        if fp is None:
+            towers.remove(b)
+            continue
+        removed += b.gross_area - floors * fp.area
+        b.floors, b.footprint = floors, fp
+        lowered.add(b.id)
+        # the floor area goes to the towers with the most air
+        need = removed - added
+        for donor in sorted(towers, key=lambda o: (-ratio(o), o.id)):
+            if need <= 1e-6:
+                break
+            if donor.id in lowered:
+                continue
+            dplan = plan_of[donor.id]
+            while need > 1e-6 and donor.floors < dplan.cap_floors:
+                found = dplan.footprint(donor.floors + 1)
+                if found is None:
+                    break
+                h = donor.base_m + (donor.floors + 1) * FLOOR_HEIGHT_M
+                reach = found.buffer(k * h + 1.0)
+                fine = [
+                    o
+                    for o in buildings
+                    if o is not donor and o.footprint.intersects(reach) and ok(o, o.height)
+                ]
+                before = (donor.floors, donor.footprint)
+                gain = (donor.floors + 1) * found.area - donor.gross_area
+                donor.floors, donor.footprint = donor.floors + 1, found
+                if gain <= 1e-6 or not ok(donor, donor.height) or any(
+                    not ok(o, o.height) for o in fine
+                ):
+                    donor.floors, donor.footprint = before
+                    break
+                added += gain
+                need -= gain
+        if not ok(b, b.height) and b.floors <= plan.min_floors:
+            towers.remove(b)  # as low as a tower goes: what is left is reported
+    return {"floor_area_moved_m2": round(min(removed, added), 1),
+            "floor_area_lost_m2": round(max(0.0, removed - added), 1)}
 
 
 def typology_podiums(buildings: list[Building], plan_of: dict[str, PlotPlan]) -> list[Building]:
@@ -1207,11 +1509,11 @@ def run(ctx: Ctx) -> None:
     party = party_zones(ctx.state["parcels"], designs)
     open_plots: Counter[str] = Counter()
     fallbacks: Counter[str] = Counter()
+    left: dict[str, str] = {}  # parcel id -> why it has no building yet
     for parcel in ctx.state["parcels"]:
         plan = plan_for(parcel, party.get(parcel.id))
         if code is not None and code.plot(parcel).access_width_m <= 0:
-            unbuilt += 1
-            open_plots["no_street"] += 1
+            left[parcel.id] = "no_street"
             continue
         if ctx.options.typology and (plan is None or plan.best(plan.cap_floors) is None):
             # a plot that can't take its typology gets the typology's lower fallback, with the
@@ -1220,11 +1522,25 @@ def run(ctx: Ctx) -> None:
             if used:
                 fallbacks[used] += 1
             if plan is None:
-                open_plots["too_small"] += 1
+                left[parcel.id] = "too_small"
         if plan is not None:
             plans.append(plan)
+    merged = 0
+    if ctx.options.typology and left:
+        # W2a: a plot with no building of its own joins a neighbouring plot of its block, so the
+        # building there can use it; what still can't be built becomes a pocket open space
+        plans, merged = merge_small_plots(ctx, code, plans, left, p, zones, designs)
+        for why in left.values():
+            open_plots[why] += 1
+        if left:
+            to_open_space(ctx, sorted(left))
+    else:
+        for why in left.values():
+            open_plots[why] += 1
+    unbuilt = open_plots["no_street"]
     ctx.state["open_plots"] = dict(open_plots)
     ctx.state["plot_fallbacks"] = dict(fallbacks)
+    ctx.state["plots_merged"] = merged
 
     _height_field(ctx, plans, p, rng)
     low = choose_low_height(ctx, plans, p)
@@ -1257,6 +1573,12 @@ def run(ctx: Ctx) -> None:
         {b.id: plan_of[b.id].min_floors for b in buildings} if ctx.options.typology else None
     )
     _cap_fsi(ctx, buildings, p, least)
+    if ctx.options.typology:  # W2a: towers keep k x height to their neighbours
+        moved = stagger(ctx, buildings, plan_of)["moved"]
+        trade = trade_heights(ctx, buildings, plan_of)
+        moved += stagger(ctx, buildings, plan_of)["moved"]
+        if moved or trade.get("floor_area_moved_m2") or trade.get("floor_area_lost_m2"):
+            ctx.state["tower_trade"] = {"plates_moved": moved, **trade}
     ctx.state["buildings"] = buildings
     ctx.state["plan_of"] = plan_of
 
@@ -1274,6 +1596,15 @@ def run(ctx: Ctx) -> None:
 
     # every building pair and street is checked; typology mode repairs spacing (kernel 0.6.0)
     validation.run(ctx, repair_spacing=ctx.options.typology)
+    if ctx.options.typology:
+        # W2a: a plot whose building the FSI cap, the code check or the spacing floor removed
+        # is never silently empty: it becomes a pocket open space, counted with its reason
+        built = {b.parcel_id for b in buildings}
+        lost = sorted(q.id for q in ctx.state["parcels"] if q.id not in built and q.id not in left)
+        if lost:
+            open_plots["no_room"] += len(lost)
+            ctx.state["open_plots"] = dict(open_plots)
+            to_open_space(ctx, lost)
     for rule in ("R-MAS-HEIGHT", "R-MAS-COVERAGE", "R-EDGE-SETBACK"):
         for b in buildings:
             b.rules.append(rule)

@@ -46,7 +46,7 @@ import json
 import math
 import re
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from functools import cache
 from importlib import resources
 from typing import Any, Final
@@ -62,6 +62,11 @@ DESIGN_STREAM: Final = 31
 MIN_PLOTS: Final = 30
 #: runner-up within this share of the best score -> a mixed district
 MIX_MARGIN: Final = 0.12
+#: a runner-up the brief names (or the surrounding fabric) mixes in from this share of the best
+MIX_SUPPORTED_SHARE: Final = 0.5
+#: a mixed district split by main streets needs each typology on at least this area share, else
+#: the blocks are shared by score
+MIX_MIN_SHARE: Final = 0.15
 #: evidence weights of the selection score
 WEIGHTS: Final[dict[str, float]] = {
     "brief_words": 3.0,
@@ -69,6 +74,8 @@ WEIGHTS: Final[dict[str, float]] = {
     "intent_fit": 2.0,
     "climate": 0.6,
     "context": 1.25,
+    # the measured street pattern (winding vs grid), W2a
+    "form": 1.0,
 }
 #: a tall typology needs buildings of at least this height (m) to be itself
 TALL_M: Final = 30.0
@@ -220,6 +227,10 @@ WORDS: Final[dict[str, tuple[str, ...]]] = {
         "kasbah", "village", "narrow lanes",
     ),
 }
+#: brief words that describe streets rather than buildings, and how much they count as
+#: evidence of a building typology
+STREET_WORDS: Final = frozenset({"narrow lanes", "winding", "gali", "galis"})
+STREET_WORD_FACTOR: Final = 0.5
 #: precedent places whose fabric is one typology (matched in precedent names and places)
 PLACES: Final[dict[str, str]] = {
     "barcelona": "closed_perimeter_block",
@@ -530,7 +541,14 @@ def word_evidence(intent: Mapping[str, Any]) -> dict[str, tuple[float, list[str]
             # a longer phrase already counts its words: keep the most specific hits
             hits = [w for w in hits if not any(w != o and w in o for o in hits)]
             if hits:
-                strength += factor * min(1.0, 0.7 + 0.3 * len(hits))
+                # words that only describe the streets (the network stage draws those whatever
+                # the buildings are) say less about the buildings than words naming them
+                street_only = all(w in STREET_WORDS for w in hits)
+                strength += (
+                    factor
+                    * min(1.0, 0.7 + 0.3 * len(hits))
+                    * (STREET_WORD_FACTOR if street_only else 1.0)
+                )
                 found += hits
         places = [p for p, t in PLACES.items() if t == typ and _phrase(texts["places"], p)]
         if places:
@@ -541,8 +559,24 @@ def word_evidence(intent: Mapping[str, Any]) -> dict[str, tuple[float, list[str]
     return out
 
 
+def named_in_brief(intent: Mapping[str, Any]) -> dict[str, list[str]]:
+    """Typologies the brief itself names (its style keywords or text, not only a precedent
+    place): the designer asked for them explicitly, so a code never silently takes them away."""
+    texts = brief_texts(intent)
+    out: dict[str, list[str]] = {}
+    for typ in TYPOLOGIES:
+        hits = sorted(
+            {w for src in ("keywords", "summary") for w in WORDS[typ] if _phrase(texts[src], w)}
+        )
+        # words that only describe the streets ("winding lanes") don't name the buildings
+        if hits and not all(w in STREET_WORDS for w in hits):
+            out[typ] = hits
+    return out
+
+
 def signal_evidence(intent: Mapping[str, Any]) -> dict[str, tuple[float, str]]:
-    """Height and courtyard signals of the brief reading -> typologies they support."""
+    """Height and courtyard signals of the brief reading -> typologies they support. A typology
+    that fits both the height and the courtyard ask counts both (up to 2)."""
     s = (intent.get("brief_reading") or {}).get("signals") or {}
     out: dict[str, tuple[float, str]] = {}
     storeys = s.get("storeys_max")
@@ -564,21 +598,70 @@ def signal_evidence(intent: Mapping[str, Any]) -> dict[str, tuple[float, str]]:
         for t, v in (("courtyard_house", 1.0), ("closed_perimeter_block", 0.5)):
             w, why = out.get(t, (0.0, ""))
             lead = why + "; " if why else ""
-            out[t] = (min(1.0, w + v), lead + "the brief asks for courtyards")
+            out[t] = (min(2.0, w + v), lead + "the brief asks for courtyards")
     return out
 
 
-def _intent_value(intent: Mapping[str, Any], name: str) -> float | None:
-    for group in ("massing", "street_edge", "blocks"):
+def _intent_node(intent: Mapping[str, Any], name: str) -> dict[str, Any] | None:
+    for group in ("massing", "street_edge", "blocks", "network"):
         node = (intent.get(group) or {}).get(name)
         if isinstance(node, dict) and isinstance(node.get("value"), int | float):
-            return float(node["value"])
+            return node
     return None
 
 
+def _intent_value(intent: Mapping[str, Any], name: str) -> float | None:
+    node = _intent_node(intent, name)
+    return float(node["value"]) if node is not None else None
+
+
+def evidence_weight(intent: Mapping[str, Any], name: str) -> float:
+    """How much an intent value counts as evidence of the fabric's form (0-1).
+
+    - A value the brief or the designer set counts fully (``user``); so does a measured value.
+    - A value from data counts by the share of it that was measured (``data_ref.measured_share``):
+      heights of most places are modelled, not measured, so they must not outweigh the form that
+      was measured (street pattern, block size, coverage).
+    - A value read from a typology profile only echoes the typology the intent builder expected
+      (plot frontage, wall continuity, depth ... of that typology): no new evidence (0).
+    """
+    node = _intent_node(intent, name)
+    if node is None:
+        return 0.0
+    prov = node.get("provenance") or {}
+    ref = prov.get("data_ref") or {}
+    kinds = {str(d.get("kind")) for d in ref.get("datasets") or []}
+    if prov.get("source") == "data" and kinds and kinds <= {"typology_profile"}:
+        return 0.0
+    share = ref.get("measured_share")
+    if prov.get("source") in ("data", "precedent") and isinstance(share, int | float):
+        return max(0.0, min(1.0, float(share)))
+    return 1.0
+
+
+def _block_size(intent: Mapping[str, Any]) -> tuple[float, float] | None:
+    """The intent's typical block area (geometric mean of its smaller and larger blocks, m2)
+    and its evidence weight."""
+    lo, hi = _intent_value(intent, "size_min"), _intent_value(intent, "size_max")
+    if lo is None or hi is None or lo <= 0 or hi <= 0:
+        return None
+    w = min(evidence_weight(intent, "size_min"), evidence_weight(intent, "size_max"))
+    return math.sqrt(lo * hi), w
+
+
+#: block size is compared on a log scale; least half-spread (log units)
+BLOCK_LOG_SPREAD: Final = 0.25
+
+
 def intent_fit(intent: Mapping[str, Any], climate: str) -> dict[str, float]:
-    """typology -> 0-1: how well the intent's precedent-derived parameters sit in its profile
-    (``exp(-mean z^2 / 2)``, ``z`` = distance to the median over the half IQR, floored)."""
+    """typology -> 0-1: how well the intent's data-derived form sits in its profile
+    (``exp(-mean z^2 / 2)``, ``z`` = distance to the median over the half IQR, floored).
+
+    Every term is weighted by :func:`evidence_weight`: measured form (coverage, block size, wall,
+    courts) dominates, modelled heights count only by their measured share, and values that only
+    echo an expected typology count nothing. Block size (measured on the precedents' blocks)
+    is compared on a log scale with the typology's measured block areas."""
+    size = _block_size(intent)
     out: dict[str, float] = {}
     for typ in TYPOLOGIES:
         prof = profile(typ, climate)
@@ -586,13 +669,43 @@ def intent_fit(intent: Mapping[str, Any], climate: str) -> dict[str, float]:
         for name, (metric, w, spread) in FIT.items():
             x = _intent_value(intent, name)
             q = prof.get(metric)
-            if x is None or q is None:
+            ew = evidence_weight(intent, name)
+            if x is None or q is None or ew <= 0:
                 continue
             half = max((q[2] - q[0]) / 2, spread)
             z = (x - q[1]) / half
-            total += w * z * z
-            weight += w
+            total += w * ew * z * z
+            weight += w * ew
+        q = prof.get("block_area_m2")
+        if size is not None and q is not None and size[1] > 0 and min(q) > 0:
+            half = max((math.log(q[2]) - math.log(q[0])) / 2, BLOCK_LOG_SPREAD)
+            z = (math.log(size[0]) - math.log(q[1])) / half
+            total += BLOCK_FIT_WEIGHT * size[1] * z * z
+            weight += BLOCK_FIT_WEIGHT * size[1]
         out[typ] = math.exp(-(total / weight) / 2) if weight else 0.0
+    return out
+
+
+#: block size weight in the intent fit (as strong as wall continuity: both are measured form)
+BLOCK_FIT_WEIGHT: Final = 1.5
+
+
+def organic_evidence(intent: Mapping[str, Any]) -> dict[str, float]:
+    """The measured street pattern (``network.organicness``: 0 grid .. 1 winding, from the
+    precedents' orientation entropy) as evidence: winding streets carry fine irregular fabric (the
+    typologies whose plots are irregular, ``Spec.irregularity_min``), not the regular large lots
+    towers and slabs need. typology -> 0-1, weighted by the value's evidence weight."""
+    o = _intent_value(intent, "organicness")
+    if o is None:
+        return {}
+    w = evidence_weight(intent, "organicness")
+    o = max(0.0, min(1.0, o))
+    out: dict[str, float] = {}
+    for t, spec in SPECS.items():
+        if spec.irregularity_min > 0:
+            out[t] = w * o
+        elif spec.lots == "large":
+            out[t] = w * (1 - o)
     return out
 
 
@@ -723,6 +836,8 @@ class Selection:
     excluded: dict[str, str] = field(default_factory=dict)
     #: typologies whose party walls the code pack rules out, with the clause
     code: dict[str, str] = field(default_factory=dict)
+    #: brief-named typologies built in the code's form (free-standing), with the explanation
+    adapted: dict[str, str] = field(default_factory=dict)
 
     def mix(self, areas: Mapping[str, float]) -> dict[str, float]:
         """typology -> share of the buildable block area."""
@@ -783,6 +898,12 @@ def excluded_typologies(ctx: Ctx) -> dict[str, str]:
 
 #: typologies built on party walls score this share where the code asks for side open spaces
 CODE_PARTY_FACTOR: Final = 0.5
+#: party-wall typologies whose character survives standing free (the court is inside each
+#: house; the grain is in the small irregular plots): when the brief names them, a code that
+#: rules party walls out gets them in its form instead of setting them aside. Perimeter blocks
+#: and terraces are their continuous street wall, which such a code rules out: they still score
+#: less (:data:`CODE_PARTY_FACTOR`)
+CODE_ADAPTABLE: Final = frozenset({"courtyard_house", "informal_organic"})
 #: a typology whose character height is well below the intent's mean height scores this share
 TOO_LOW_FACTOR: Final = 0.6
 
@@ -813,18 +934,54 @@ def code_party_walls(ctx: Ctx, climate: str) -> dict[str, str]:
     return out
 
 
-def score_typologies(
-    ctx: Ctx, climate: Climate, context: ContextReading | None
-) -> tuple[dict[str, float], dict[str, list[str]]]:
-    words = word_evidence(ctx.intent)
-    signals = signal_evidence(ctx.intent)
-    fit = intent_fit(ctx.intent, climate.group)
-    prior = climate_prior(climate.group) if climate.group != "unknown" else {}
-    code_notes = code_party_walls(ctx, climate.group)
-    hmean = _intent_value(ctx.intent, "height_mean")
+@dataclass
+class Evidence:
+    """The typology evidence of an intent (the single source both the kernel and the intent
+    builder read): scores, the reasons behind each, and the typologies a code's open spaces
+    adapt rather than set aside (typology -> plain explanation)."""
+
+    scores: dict[str, float]
+    reasons: dict[str, list[str]]
+    adapted: dict[str, str] = field(default_factory=dict)
+    named: dict[str, list[str]] = field(default_factory=dict)
+
+
+def evidence_scores(
+    intent: Mapping[str, Any],
+    climate: str,
+    *,
+    context: ContextReading | None = None,
+    code_notes: Mapping[str, str] | None = None,
+    pack: str | None = None,
+    typologies: Sequence[str] = TYPOLOGIES,
+) -> Evidence:
+    """Score each typology from the evidence (:data:`WEIGHTS`, module doc).
+
+    - brief words and places; brief height / courtyard signals;
+    - the fit of the intent's measured form to each typology's profile (:func:`intent_fit`) and
+      the measured street pattern (:func:`organic_evidence`), both weighted by how much of the
+      evidence was measured;
+    - how common the typology is in the climate; the surrounding buildings' typology (kernel);
+    - heights: a typology whose character is well below the intent's mean height scores less,
+      and a tower typology gains where the mean height is a tower's, both only by the measured
+      share of that height (modelled heights must not decide the fabric);
+    - a code that rules out party walls (``code_notes``) halves a party-wall typology, unless the
+      brief names it: then it is built in the code's form (free-standing, the code's marginal open
+      spaces on every side, courts kept) and the adaptation is explained (``Evidence.adapted``).
+    """
+    words = word_evidence(intent)
+    named = named_in_brief(intent)
+    signals = signal_evidence(intent)
+    fit = intent_fit(intent, climate)
+    organic = organic_evidence(intent)
+    prior = climate_prior(climate) if climate != "unknown" else {}
+    hmean = _intent_value(intent, "height_mean")
+    hweight = evidence_weight(intent, "height_mean")
+    code_notes = code_notes or {}
     scores: dict[str, float] = {}
     evidence: dict[str, list[str]] = {}
-    for t in TYPOLOGIES:
+    adapted: dict[str, str] = {}
+    for t in typologies:
         s = 0.0
         why: list[str] = []
         if t in words:
@@ -835,28 +992,70 @@ def score_typologies(
             why.append(signals[t][1])
         s += WEIGHTS["intent_fit"] * fit[t]
         if fit[t] >= 0.5:
-            why.append(f"the intent's coverage, wall and heights fit its profile ({fit[t]:.2f})")
+            why.append(f"the measured form (coverage, blocks) fits its profile ({fit[t]:.2f})")
+        if t in organic:
+            s += WEIGHTS["form"] * organic[t]
+            if organic[t] >= 0.6 and SPECS[t].irregularity_min > 0:
+                why.append("the measured streets wind")
         if prior:
             s += WEIGHTS["climate"] * prior.get(t, 0.0)
             if prior.get(t, 0.0) >= 0.5:
-                why.append(f"common in the {climate.group.replace('_', '-')} climate")
+                why.append(f"common in the {climate.replace('_', '-')} climate")
         if context is not None and context.typology == t:
             s += WEIGHTS["context"] * context.confidence
             why.append(f"the surrounding buildings are {LABELS[t]}")
         if t in code_notes:
-            s *= CODE_PARTY_FACTOR
-            why.append(code_notes[t])
+            if t in named and t in CODE_ADAPTABLE:
+                adapted[t] = code_adaptation(t, pack, code_notes[t])
+                why.append(adapted[t])
+            else:
+                s *= CODE_PARTY_FACTOR
+                why.append(code_notes[t])
         top = SPECS[t].floors_max
         if top is not None and hmean is not None and hmean > top * FLOOR_HEIGHT_M * 1.1:
             far = hmean > top * FLOOR_HEIGHT_M * 1.5
-            s *= TOO_LOW_FACTOR / (2 if far else 1)
-            why.append(f"the intent's mean height ({hmean:.0f} m) is above its {top} floors")
+            factor = TOO_LOW_FACTOR / (2 if far else 1)
+            s *= 1 - hweight * (1 - factor)
+            why.append(
+                f"the intent's mean height ({hmean:.0f} m, {round(hweight * 100)}% measured) is "
+                f"above its {top} floors"
+            )
         elif top is None and hmean is not None and hmean >= TALL_M * 0.8:
-            s += WEIGHTS["brief_signals"] * 1.5
+            s += WEIGHTS["brief_signals"] * 1.5 * hweight
             why.append(f"the intent's mean height ({hmean:.0f} m) is a tower's")
         scores[t] = round(s, 4)
         evidence[t] = why
-    return scores, evidence
+    return Evidence(scores, evidence, adapted, named)
+
+
+def code_adaptation(t: str, pack: str | None, note: str) -> str:
+    """Plain explanation of a brief-named typology built in the code's form."""
+    code = (pack or "the code").upper() if pack else "the code"
+    court = " with the court kept inside each building" if SPECS[t].courtyard == "house" else ""
+    return (
+        f"{LABELS[t].capitalize()} adapted to {code} open spaces: free-standing, with the "
+        f"code's marginal open space on every side{court} ({note})"
+    )
+
+
+def score_typologies(
+    ctx: Ctx, climate: Climate, context: ContextReading | None
+) -> tuple[dict[str, float], dict[str, list[str]]]:
+    ev = site_evidence(ctx, climate, context)
+    return ev.scores, ev.reasons
+
+
+def site_evidence(ctx: Ctx, climate: Climate, context: ContextReading | None) -> Evidence:
+    from pingala_kernel import codecheck  # imported late: codecheck -> stages -> typology
+
+    code = codecheck.for_ctx(ctx)
+    return evidence_scores(
+        ctx.intent,
+        climate.group,
+        context=context,
+        code_notes=code_party_walls(ctx, climate.group),
+        pack=code.pack if code is not None else None,
+    )
 
 
 def _block_is_main(ctx: Ctx, geom: Polygon) -> bool:
@@ -895,7 +1094,8 @@ def select(ctx: Ctx, blocks: Sequence[tuple[str, Polygon]]) -> Selection:
     climate = site_climate(ctx.site)
     pref = preference(ctx.intent)
     context = context_typology(ctx.site, ctx.boundary)
-    scores, evidence = score_typologies(ctx, climate, context)
+    ev = site_evidence(ctx, climate, context)
+    scores, evidence = ev.scores, ev.reasons
     excluded = excluded_typologies(ctx)
     ranked = sorted(
         (t for t in TYPOLOGIES if t not in excluded), key=lambda t: (-scores[t], t)
@@ -913,6 +1113,17 @@ def select(ctx: Ctx, blocks: Sequence[tuple[str, Polygon]]) -> Selection:
         mixed = second is not None
     elif second is not None and scores[second] >= (1 - MIX_MARGIN) * scores[best]:
         mixed = True
+    elif (
+        second is not None
+        and (second in ev.named or (context is not None and context.typology == second))
+        and scores[second] >= MIX_SUPPORTED_SHARE * scores[best]
+    ):
+        # the runner-up is named by the brief or is the surrounding fabric: both belong here
+        mixed = True
+        evidence[second] = [
+            "the brief names it too" if second in ev.named else "the surrounding fabric",
+            *evidence.get(second, []),
+        ]
     sel = Selection(
         climate,
         pref,
@@ -924,10 +1135,12 @@ def select(ctx: Ctx, blocks: Sequence[tuple[str, Polygon]]) -> Selection:
         context,
         excluded=excluded,
         code=code_party_walls(ctx, climate.group),
+        adapted=ev.adapted,
     )
     areas = {bid: float(g.area) for bid, g in blocks}
 
     wanted: dict[str, str] = {}
+    by_score = False
     if mix:
         # largest blocks first, each to the typology furthest below its share
         got = dict.fromkeys(mix, 0.0)
@@ -941,6 +1154,22 @@ def select(ctx: Ctx, blocks: Sequence[tuple[str, Polygon]]) -> Selection:
         dense, other = sorted((best, second), key=lambda t: (-_density_rank(t), t))
         for bid, geom in blocks:
             wanted[bid] = dense if _block_is_main(ctx, geom) else other
+        total = sum(areas.values()) or 1.0
+        got = {
+            t: sum(areas[b] for b, w in wanted.items() if w == t) / total for t in (best, second)
+        }
+        if min(got.values()) < MIX_MIN_SHARE:
+            # too few (or too many) main-street blocks to split the district that way (e.g. a
+            # pedestrian brief): share the blocks by score, largest blocks first, best first
+            share = {best: scores[best], second: scores[second]}
+            norm = sum(share.values()) or 1.0
+            share = {t: v / norm for t, v in share.items()}
+            acc = dict.fromkeys(share, 0.0)
+            by_score = True
+            for bid, _ in sorted(blocks, key=lambda b: (-areas[b[0]], b[0])):
+                t = max(share, key=lambda t: (share[t] - acc[t] / total, t == best, t))
+                wanted[bid] = t
+                acc[t] += areas[bid]
     else:
         wanted = {bid: best for bid, _ in blocks}
 
@@ -961,7 +1190,9 @@ def select(ctx: Ctx, blocks: Sequence[tuple[str, Polygon]]) -> Selection:
                 "mix": "the intent's typology mix",
                 "auto": "; ".join(evidence.get(t, [])[:3]) or "best overall fit",
             }[source]
-            if mixed and source == "auto":
+            if mixed and source == "auto" and by_score:
+                reason = f"a mixed district shared by the evidence; {reason}"
+            elif mixed and source == "auto":
                 reason = (
                     "main-street block: the denser typology"
                     if _block_is_main(ctx, _geom)
@@ -1057,9 +1288,44 @@ def expected_height(ctx: Ctx, spec: Spec) -> float:
     return min(h, height_cap_m(ctx))
 
 
+def code_form(spec: Spec) -> Spec:
+    """A party-wall typology in the form a code that asks for side open space allows: free-
+    standing (the code's marginal open spaces on every side), keeping its courts, grain and
+    heights."""
+    return replace(spec, party_walls=0, run=1, gh_side=True)
+
+
+def spec_for(ctx: Ctx, typology: str) -> Spec:
+    """The typology's rules on this site: its code form when the brief named it and the code
+    rules its party walls out (:attr:`Selection.adapted`)."""
+    sel = ctx.state.get("typology")
+    if sel is not None and typology in getattr(sel, "adapted", {}):
+        return code_form(SPECS[typology])
+    return SPECS[typology]
+
+
+def _code_open_space(ctx: Ctx, height: float, prof: Profile) -> tuple[float, float]:
+    """(side, rear) open space the site's code asks for at ``height`` on a typical plot of the
+    typology (0 without a code pack)."""
+    from pingala_kernel import codecheck  # imported late: codecheck -> stages -> typology
+
+    code = codecheck.for_ctx(ctx)
+    if code is None:
+        return 0.0, 0.0
+    rules = code.nominal_rules(
+        height, prof.median("plot_area_m2", 200.0), prof.median("frontage_m", 10.0)
+    )
+    return rules.side, rules.rear
+
+
+#: rooms around a courtyard house's chowk are at least this deep (m)
+COURT_ROOMS_M: Final = 2.5
+
+
 def design_for(ctx: Ctx, typology: str, index: int, climate: str) -> Design:
     """Seeded design values for block ``index`` (see the module doc)."""
-    spec = SPECS[typology]
+    spec = spec_for(ctx, typology)
+    adapted = spec is not SPECS[typology]
     prof = profile(typology, climate)
     rng = np.random.default_rng(
         np.random.SeedSequence([ctx.seed & 0xFFFFFFFFFFFFFFFF, DESIGN_STREAM, index])
@@ -1107,6 +1373,15 @@ def design_for(ctx: Ctx, typology: str, index: int, climate: str) -> Design:
     rear_need = max(rear, k * expected / 2 if spec.gh_rear else 0.0)
     if typology == "slab":
         rear_need = max(rear_need, SLAB_FACTOR * k * expected / 2)
+    if adapted:
+        # the code form: plots sized for the code's marginal open spaces on every side
+        code_side, code_rear = _code_open_space(ctx, expected, prof)
+        side_need = max(side_need, code_side)
+        rear_need = max(rear_need, code_rear)
+        if spec.courtyard == "house":  # a house around its chowk, free on both sides
+            inner = COURT_SIDE_M[0] + 2 * COURT_ROOMS_M
+            frontage = max(frontage, inner + 2 * side_need)
+            plot_depth = max(plot_depth, front + inner + rear_need)
     plate = None
     if spec.plate_m is not None:
         plate = min(32.0, max(16.0, draw("building_depth_m", 10, spec.plate_m)))

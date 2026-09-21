@@ -89,6 +89,13 @@ def typology_notes(ctx: Ctx) -> dict[str, Any]:
     short = ctx.state.get("fsi_shortfall")
     if short:
         out["fsi_shortfall"] = short
+    used = {b.design.typology for b in ctx.state["blocks"] if b.design is not None}
+    adapted = {t: note for t, note in getattr(sel, "adapted", {}).items() if t in used}
+    if adapted:  # W2a: brief-named typologies built in the code's form, for the brief gap
+        out["typology_adapted"] = dict(sorted(adapted.items()))
+    trade = ctx.state.get("tower_trade")
+    if trade:  # W2a: staggered tower plates and floors moved to where there is air
+        out["tower_trade"] = trade
     return out
 
 
@@ -249,12 +256,16 @@ def constraint_report(ctx: Ctx, m: dict[str, Any]) -> dict[str, Any]:
     code = codecheck.for_ctx(ctx)
     if code is not None:  # T205: design-dependent limits checked building by building
         violations.extend(code.violations())
-    if code is not None:  # rules a missing site input kept from running: never silent
-        violations.extend(code.unchecked_violations())
     violations.extend(user_setbacks(ctx))
     # kernel 0.6.0: Pingala's own spacing floor and street workability, never silent
     violations.extend(validation.violations(ctx))
-    return {"passed": not violations, "violations": violations}
+    report: dict[str, Any] = {"passed": not violations, "violations": violations}
+    # rules a missing site input kept from running: reported as not checked, never counted as
+    # broken and never silent (RFC-0015, UPS 1.7.0)
+    unchecked = code.unchecked_report() if code is not None else []
+    if unchecked:
+        report["unchecked"] = unchecked
+    return report
 
 
 SETBACK_LIMITS = (
