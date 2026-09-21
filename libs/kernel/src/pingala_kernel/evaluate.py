@@ -15,7 +15,7 @@ from shapely.geometry import Point, shape
 
 from pingala_kernel import breathing, codecheck, validation
 from pingala_kernel import openspace as osp
-from pingala_kernel.core import Ctx, pval, r3
+from pingala_kernel.core import Ctx, Limits, pval, r3
 from pingala_kernel.stages import context_net
 
 
@@ -312,6 +312,72 @@ def constraint_report(ctx: Ctx, m: dict[str, Any]) -> dict[str, Any]:
     if unchecked:
         report["unchecked"] = unchecked
     return report
+
+
+def baseline_report(ctx: Ctx, m: dict[str, Any], site: dict[str, Any]) -> dict[str, Any] | None:
+    """RFC-0018, Explore mode: the design (made on ``binding_site``) measured against the
+    statutory code it was not held to. Every code rule it goes beyond is listed with the delta;
+    ``None`` when the site has no code pack. Never a compliance claim."""
+    from dataclasses import replace
+
+    from pingala_codepacks.baseline import baseline_fsi, baseline_text, pack_label
+
+    pack = (site.get("code_pack") or {}).get("id")
+    if not pack or pack == "generic":
+        return None
+    state = dict(ctx.state)
+    state.pop("codecheck", None)
+    full = replace(ctx, site=site, limits=Limits.from_site(site), state=state)
+    report = constraint_report(full, m)
+    base = baseline_fsi(site)
+    items: list[dict[str, Any]] = []
+    for v in report["violations"]:
+        if v.get("source") != "code":
+            continue  # safety floors and the user's limits are the design's own report
+        item = {
+            k: v[k]
+            for k in (
+                "constraint_id",
+                "message",
+                "actual",
+                "limit",
+                "element_ids",
+                "kind",
+                "outcome",
+                "unit",
+                "code_ref",
+                "review_status",
+            )
+            if k in v
+        }
+        if v.get("kind") == "fsi_max" and base is not None:
+            # the code's FSI only through the pack's evaluation (the RFC-0018 seam)
+            item["limit"] = r3(float(base["value"]))
+            item["message"] = (
+                f"FSI {r3(float(v['actual']))} · {baseline_text(base)} · "
+                f"{(float(v['actual']) / float(base['value']) - 1) * 100:+.0f}%."
+            )
+        delta = float(item["actual"]) - float(item["limit"])
+        item["delta"] = r3(delta)
+        if float(item["limit"]) != 0:
+            item["delta_share"] = r3(delta / float(item["limit"]))
+        items.append(item)
+    out: dict[str, Any] = {
+        "pack": pack,
+        "label": pack_label(pack),
+        "status": "exceeds" if items else "within",
+        "items": items,
+    }
+    unchecked = [
+        {k: u[k] for k in u if k != "source"}
+        for u in report.get("unchecked", [])
+        if u.get("source", "code") == "code"
+    ]
+    if unchecked:
+        out["unchecked"] = unchecked
+    if base is not None:
+        out["fsi_permissible"] = r3(float(base["value"]))
+    return out
 
 
 SETBACK_LIMITS = (

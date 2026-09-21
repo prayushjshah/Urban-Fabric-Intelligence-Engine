@@ -95,7 +95,7 @@
           "items": {
             "type": "object", "additionalProperties": false, "required": ["kind", "id"],
             "properties": {
-              "kind": { "type": "string", "enum": ["precedent", "library", "typology_profile", "layer_stats", "use_stats", "methods"] },
+              "kind": { "type": "string", "enum": ["precedent", "library", "typology_profile", "layer_stats", "use_stats", "methods", "case_study", "site_context"] },
               "id": { "type": "string", "pattern": "^[A-Za-z0-9_.:-]{1,128}$" },
               "weight": { "$ref": "#/$defs/UnitScore" }
             }
@@ -243,6 +243,10 @@
     "AutoOff": {
       "enum": ["auto", "off"],
       "description": "auto = the kernel decides where the code pack permits it (default when absent); off = never (RFC-0007)"
+    },
+    "DesignMode": {
+      "enum": ["explore", "comply"],
+      "description": "RFC-0018. explore (the default for new work) = statutory code packs are not binding: every result is reported against the code as a baseline delta and never labelled compliant when it is not; comply = the code binds and violations fail the design. Safety floors (spacing by height, workable streets, every building has a height) and the user's own limits bind in both modes. Absent on objects made before UPS 1.9.0 = comply"
     },
     "ViolationOutcome": {
       "enum": ["above_max", "below_min", "no_matching_case"],

@@ -148,7 +148,16 @@ def seeded_unit(seed: int, key: str) -> float:
 
 @dataclass(frozen=True)
 class DatasetRef:
-    kind: Literal["precedent", "library", "typology_profile", "layer_stats", "use_stats", "methods"]
+    kind: Literal[
+        "precedent",
+        "library",
+        "typology_profile",
+        "layer_stats",
+        "use_stats",
+        "methods",
+        "case_study",
+        "site_context",
+    ]
     id: str
     weight: float | None = None
 

@@ -19,6 +19,40 @@ message AnalysisNormalisation {
   google.protobuf.Struct params = 2;
 }
 
+message BaselineReport {
+  string pack = 1;
+  string label = 2;
+  string status = 3;
+  repeated BaselineReportItems items = 4;
+  repeated BaselineReportUnchecked unchecked = 5;
+  double fsi_permissible = 6;
+}
+
+message BaselineReportItems {
+  string constraint_id = 1;
+  string message = 2;
+  double actual = 3;
+  double limit = 4;
+  double delta = 5;
+  double delta_share = 6;
+  repeated string element_ids = 7;
+  string kind = 8;
+  string outcome = 9;
+  string unit = 10;
+  CodeRef code_ref = 11;
+  string review_status = 12;
+}
+
+message BaselineReportUnchecked {
+  string constraint_id = 1;
+  string message = 2;
+  repeated string needs = 3;
+  int64 rule_count = 4;
+  string kind = 5;
+  CodeRef code_ref = 6;
+  string review_status = 7;
+}
+
 message BlendFeel {
   FeelScores scores = 1;
 }
@@ -54,6 +88,12 @@ message Brief {
   BriefReading reading = 10;
 }
 
+message BriefQuantity {
+  string kind = 1;
+  double value = 2;
+  string currency = 3;
+}
+
 message BriefReading {
   string brief_id = 1;
   BriefSignals signals = 2;
@@ -84,6 +124,8 @@ message BriefSignals {
   bool courtyards = 18;
   string language = 19;
   repeated string notes = 20;
+  repeated BriefQuantity quantities = 21;
+  repeated FeelDimension feel = 22;
 }
 
 message BuildableMetrics {
@@ -218,6 +260,22 @@ message DatasetRecord {
   string source_version = 12;
 }
 
+message DensityBasis {
+  string tier = 1;
+  repeated DensityBasisChain chain = 2;
+}
+
+message DensityBasisChain {
+  string tier = 1;
+  string key = 2;
+  string status = 3;
+  double value = 4;
+  string unit = 5;
+  string note = 6;
+  string ask = 7;
+  DataRef data_ref = 8;
+}
+
 message DesignIntent {
   string id = 1;
   string project_id = 2;
@@ -246,6 +304,7 @@ message DesignIntent {
   VersionStamp version_stamp = 25;
   BriefReading brief_reading = 26;
   DesignIntentUses uses = 27;
+  string mode = 28;
 }
 
 message DesignIntentAttractors {
@@ -333,6 +392,7 @@ message DesignIntentMassing {
   ParamNumber building_depth = 9;
   ParamEnum plot_amalgamation = 10;
   ParamEnum podium = 11;
+  DensityBasis fsi_basis = 12;
 }
 
 message DesignIntentMassingStepbackRules {
@@ -466,6 +526,7 @@ message DesignVariant {
   DesignVariantReanalysis reanalysis = 19;
   string content_hash = 20;
   DesignOption option = 21;
+  string mode = 22;
 }
 
 message DesignVariantAttractors {
@@ -517,6 +578,7 @@ message DesignVariantConstraintReport {
   bool passed = 1;
   repeated DesignVariantConstraintReportViolations violations = 2;
   repeated DesignVariantConstraintReportUnchecked unchecked = 3;
+  BaselineReport baseline = 4;
 }
 
 message DesignVariantConstraintReportUnchecked {
@@ -628,6 +690,8 @@ message ExportBundle {
   string status = 9;
   string provisional_data = 10;
   string data_notice = 11;
+  string mode = 12;
+  string baseline_note = 13;
 }
 
 message ExportBundleFiles {
@@ -652,6 +716,12 @@ message FabricFingerprintHeadlineMetrics {
   double value = 3;
   string unit = 4;
   bool estimated = 5;
+}
+
+message FeelDimension {
+  string word = 1;
+  string dimension = 2;
+  string direction = 3;
 }
 
 message FeelScores {

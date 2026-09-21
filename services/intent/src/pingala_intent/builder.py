@@ -34,6 +34,7 @@ from pingala_knowledge.store import SampleRecord, VectorStore
 from pingala_schema import UPS_VERSION, new_id
 from pingala_schema.factories import fid
 
+from pingala_intent.density import Density, resolve_density
 from pingala_intent.estimate import (
     CUE_QUANTILE,
     UPPER_HEIGHT,
@@ -307,7 +308,10 @@ class Builder:
         )
         self.seed = seed
         self.brief_text = brief_text
+        self.site_context = site_context
         self.est = Estimator(self.data)
+        #: how the FSI target was found (RFC-0018), set by ``build``
+        self.density: Density | None = None
 
     # provenance ---------------------------------------------------------------------------
     def user_prov(self, note: str, data: Estimate | None = None) -> dict[str, Any]:
@@ -365,7 +369,13 @@ class Builder:
         model_id: str,
         filled_by_rules: list[str] | tuple[str, ...] = (),
         confidentiality: Confidentiality = "standard",
+        mode: str = "comply",
     ) -> dict[str, Any]:
+        """``mode`` (RFC-0018): ``explore`` reports the code as a baseline, ``comply`` makes it
+        binding (``conflicts.apply_limits`` reads it from the intent). The product default is
+        Explore and is set by the caller (``CreateIntentRequest.mode``, the gateway's project
+        mode); this library default stays ``comply`` so internal callers (R&D runs, benchmarks)
+        keep today's behaviour unless they opt in."""
         s, E = self.signals, self.est
         self.data.seed = (
             self.seed
@@ -373,6 +383,16 @@ class Builder:
             else int.from_bytes(hashlib.sha256(brief_id.encode()).digest()[:4], "big")
         )
         keywords = set(s.style_keywords)
+        # ---- how much is built: the density hierarchy (RFC-0018) -------------------------
+        dens = resolve_density(
+            E,
+            s,
+            self.site_context or {},
+            mode="comply" if mode == "comply" else "explore",
+            restricted=confidentiality == "restricted",
+        )
+        self.density = dens
+        feel = dens.overrides if dens.tier == "tertiary" else {}
 
         # ---- streets: right-of-way and carriageway per class (layer statistics) ------------
         row: dict[str, dict[str, Any]] = {}
@@ -418,6 +438,14 @@ class Builder:
             0.0,
             1.0,
         )
+        if "orientation_entropy" in feel:
+            organicness = self.feel_param(
+                feel["orientation_entropy"].mapped(_organicness, feel["orientation_entropy"].note),
+                "share",
+                0.0,
+                1.0,
+            )
+            org_v = organicness["value"]
         compact_e = E.metric("form.block.shape_compactness", "Block compactness")
         irregularity, _, _ = self.value(
             "shape_irregularity",
@@ -506,6 +534,10 @@ class Builder:
             )
         else:
             car = self.pe("full", no_data("How cars use the district is not measured."))
+        if "pedestrian_only_share" in feel:
+            q = feel["pedestrian_only_share"]
+            if q.value > ped["value"] or not (s.car_access == "none" or s.pedestrian_priority):
+                ped = self.feel_param(q, "share", 0.0, 1.0)
         one_way, _, _ = self.value(
             "one_way_ratio",
             E.layer_share(lambda st: st.share("oneway"), "One-way street share"),
@@ -531,7 +563,19 @@ class Builder:
                 cycle = self.pe(kind, cyc.provenance())
             else:
                 cycle = self.pe("shared", no_data("Cycle tracks are not measured here."))
-        if s.car_access == "none":
+        if s.car_access == "none" and mode == "explore":
+            # Explore (RFC-0018): the code's parking minimum is a baseline, not applied
+            prov = self.user_prov(
+                "The brief keeps cars out: no parking. Explore mode: the code's parking minimum "
+                "is reported against the design, not applied."
+            )
+            parking_ratio = self.pn(0.0, "spaces_per_100m2", prov)
+            parking_mix = {
+                "on_street": self.pn(0.0, "share", prov),
+                "podium": self.pn(0.35, "share", no_data("How parking splits is not measured.")),
+                "basement": self.pn(0.65, "share", no_data("How parking splits is not measured.")),
+            }
+        elif s.car_access == "none":
             # Only the parking the code still requires, underground and in podiums.
             prov = self.user_prov("The brief keeps cars out: only the parking the code requires.")
             # the code's minimum still applies (W2b): no data says how much parking a car-free
@@ -563,12 +607,14 @@ class Builder:
 
         # ---- massing ----------------------------------------------------------------------
         # typology heights are mostly modelled (no reliability): heights come from the library
-        mean_e = E.metric("form.height.mean", "Mean building height")
-        max_e = E.metric(
+        mean_e = dens.heights.get("mean") or E.metric("form.height.mean", "Mean building height")
+        max_e = dens.heights.get("upper") or E.metric(
             UPPER_HEIGHT,
             "Upper height (measured mean + 2 standard deviations, at most the tallest building)",
         )
-        std_e = E.metric("form.height.std", "Height spread (standard deviation)")
+        std_e = dens.heights.get("std") or E.metric(
+            "form.height.std", "Height spread (standard deviation)"
+        )
         h_mean, hmean, mean_d = self.value("height_mean", mean_e, "m", 3.0, 300.0, 1)
         h_max, hmax, _ = self.value("height_max", max_e, "m", 3.0, 300.0, 1)
         h_var, var, var_d = self.value("height_variance", std_e, "m", 0.0, 300.0, 1)
@@ -612,14 +658,9 @@ class Builder:
             h_min["value"] = round(hmean, 1)
         h_max["value"] = round(min(300.0, hmax), 1)
 
-        # typology FAR rests on modelled heights: FSI comes from the library's measured FSI
-        fsi_e = E.metric("form.fsi", "Floor space index (FSI)")
-        fsi_p, fsi, _ = self.value("fsi_target", fsi_e, "ratio", 0.1, 10.0)
-        if s.fsi_target:
-            fsi = float(s.fsi_target)
-            fsi_p = self.pn(
-                _clamp(fsi, 0.1, 10.0), "ratio", self.user_prov("The brief states the target FSI.")
-            )
+        # FSI: the density hierarchy (primary amounts -> named place / character -> feel words
+        # -> surroundings and local data -> the code last; RFC-0018, ``density.py``)
+        fsi_p, fsi = self._fsi(dens)
         coverage, _, _ = self.value(
             "ground_coverage",
             E.metric("form.building.coverage", "Ground coverage", typology_key="coverage"),
@@ -627,6 +668,8 @@ class Builder:
             0.0,
             1.0,
         )
+        if "ground_coverage" in feel:
+            coverage = self.feel_param(feel["ground_coverage"], "share", 0.02, 1.0)
         if self.data.typology is None:  # as the kernel will choose it (kernel typology.py)
             # the measured form the kernel also reads: street pattern and typical block size
             typical = E.metric("form.block.mean_area", "Typical block")
@@ -665,7 +708,7 @@ class Builder:
         field_type = self._height_field(mean_d, var_d)
 
         # ---- blocks and plots -------------------------------------------------------------
-        block_e = E.metric(
+        block_e = feel.get("block_area") or E.metric(
             "form.block.mean_area",
             "Typical block",
             typology_key="block_area_m2",
@@ -758,6 +801,10 @@ class Builder:
                 if g is not None and g.value > tree_p["value"]:
                     tree_p = self.pn(g.value, "share", self.user_prov(note, g))
                 break
+        if "open_space_ratio" in feel and feel["open_space_ratio"].value > 0:
+            os_p = self.feel_param(feel["open_space_ratio"], "share", 0.0, 0.9)
+        if "tree_cover_target" in feel:
+            tree_p = self.feel_param(feel["tree_cover_target"], "share", 0.0, 1.0)
         if s.open_space_share is not None:
             os_p = self.pn(
                 min(0.9, s.open_space_share),
@@ -881,6 +928,7 @@ class Builder:
                 # RFC-0007: the kernel decides per plot where the code pack permits more.
                 "plot_amalgamation": self.pe("auto", dict(KERNEL_CHOOSES)),
                 "podium": self.pe("auto", dict(KERNEL_CHOOSES)),
+                "fsi_basis": dens.basis(),
             },
             "attractors": attractors,
             "street_edge": {
@@ -924,10 +972,44 @@ class Builder:
                 filled_by_rules=filled_by_rules,
                 confidentiality=confidentiality,
             ),
+            "mode": "comply" if mode == "comply" else "explore",
         }
         return intent
 
     # helpers ------------------------------------------------------------------------------
+    def _fsi(self, dens: Density) -> tuple[dict[str, Any], float]:
+        """``massing.fsi_target`` from the density hierarchy (RFC-0018)."""
+        if dens.value is None:
+            fsi_p, fsi, _ = self.value("fsi_target", None, "ratio", 0.1, 10.0)
+            fsi_p["provenance"] = no_data(
+                "No stated amount, place, feel word, surroundings or library data sets it."
+            )
+            return fsi_p, fsi
+        if dens.source == "user":
+            v = _clamp(float(dens.value), 0.1, 10.0)
+            prov = self.user_prov(dens.note)
+            if dens.estimate is not None:  # the conversion factor's data (RFC-0014)
+                prov["data_ref"] = dens.estimate.data_ref()
+            return self.pn(v, "ratio", prov), v
+        if dens.source == "code":
+            prov = {"source": "code", "note": dens.note}
+            if dens.code_ref:
+                prov["code_ref"] = {
+                    k: dens.code_ref[k] for k in ("pack", "clause", "rule_id") if k in dens.code_ref
+                }
+            else:
+                prov = no_data(dens.note)
+            v = _clamp(float(dens.value), 0.1, 10.0)
+            return self.pn(v, "ratio", prov), v
+        fsi_p, fsi, _ = self.value("fsi_target", dens.estimate, "ratio", 0.1, 10.0)
+        return fsi_p, fsi
+
+    def feel_param(self, est: Estimate, unit: str, lo: float, hi: float) -> dict[str, Any]:
+        """A value the brief's feel words set (tertiary tier): the brief's reading, the number
+        from the measured places that match it."""
+        v = _clamp(est.value, lo, hi)
+        return self.pn(v, unit, self.user_prov("The brief's feel words ask for it.", est))
+
     def _catchment(self) -> dict[str, Any]:
         """Walking catchment of a park or square (m), from the methods dataset's open-space
         set-cover records (their catchment radii); a people-first brief takes the lower
