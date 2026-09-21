@@ -20,6 +20,7 @@ from urllib.parse import urlparse
 import httpx
 from pydantic import ValidationError
 
+from pingala_intent.edits import EDIT_SYSTEM_PROMPT, EditPrompt, EditReading
 from pingala_intent.signals import BriefSignals, normalise_signals
 
 log = logging.getLogger(__name__)
@@ -69,6 +70,36 @@ class LocalIntentModel:
     @property
     def model_id(self) -> str:
         return f"local:{self.config.model}"
+
+    async def read_edit(self, prompt: EditPrompt, *, cache: bool = True) -> EditReading | None:
+        """Read a chat edit on the local server (same data boundary as Gemini; not cached)."""
+        del cache
+        body = {
+            "model": self.config.model,
+            "temperature": self.config.temperature,
+            "messages": [
+                {"role": "system", "content": EDIT_SYSTEM_PROMPT},
+                {"role": "user", "content": prompt.user_text()},
+            ],
+            "response_format": {
+                "type": "json_schema",
+                "json_schema": {
+                    "name": "EditReading",
+                    "schema": EditReading.model_json_schema(),
+                },
+            },
+        }
+        try:
+            async with httpx.AsyncClient(
+                base_url=self.config.url, timeout=self.config.timeout_s
+            ) as client:
+                response = await client.post("/chat/completions", json=body)
+            response.raise_for_status()
+            content = response.json()["choices"][0]["message"]["content"]
+            return EditReading.model_validate(json.loads(content))
+        except (httpx.HTTPError, KeyError, IndexError, ValueError, ValidationError) as exc:
+            log.warning("Local model edit reading failed (%s); using rules", type(exc).__name__)
+            return None
 
     async def read_brief(self, brief: str) -> BriefSignals | None:
         body = {

@@ -1,0 +1,266 @@
+[
+ {
+  "name": "Bimanagar (Satellite), Ahmedabad",
+  "lat": 23.024,
+  "lon": 72.526,
+  "typology": "row_terrace",
+  "source_url": "https://portfolio.cept.ac.in/2025/M/fp/from-utopias-to-heterotopia-migrant-housing-values-of-time-density-and-culture-ur3014-monsoon-2025/pragati-awas-enhancing-live-work-monsoon-2025-uur22097",
+  "record_id": "cept.ahd-lic-bimanagar"
+ },
+ {
+  "name": "Aranya, Indore",
+  "lat": 22.772,
+  "lon": 75.851,
+  "typology": "row_terrace",
+  "source_url": "https://portfolio.cept.ac.in/2024/M/fp/generative-techniques-for-urban-place-making-ur2001-monsoon-2024",
+  "record_id": "cept.indore-aranya"
+ },
+ {
+  "name": "Eixample, Barcelona",
+  "lat": 41.391,
+  "lon": 2.164,
+  "typology": "perimeter_closed",
+  "source_url": "https://portfolio.cept.ac.in/2024/M/fp/generative-techniques-for-urban-place-making-ur2001-monsoon-2024",
+  "record_id": "cept.bcn-eixample-builtopen"
+ },
+ {
+  "name": "walled city (Khadia area patch), Ahmedabad",
+  "lat": 23.02,
+  "lon": 72.59,
+  "typology": "other",
+  "source_url": "https://portfolio.cept.ac.in/2024/S/fp/generative-techniques-for-urban-place-making-ur2001-spring-2024/balancing-urban-density-spring-2024-uar22274",
+  "record_id": "cept.ahd-oldcity-walkup-mid"
+ },
+ {
+  "name": "Khadia III, Ahmedabad",
+  "lat": 23.021,
+  "lon": 72.591,
+  "typology": "courtyard_house",
+  "source_url": "https://portfolio.cept.ac.in/2024/S/fp/generative-techniques-for-urban-place-making-ur2001-spring-2024/urban-oasis-spring-2024-uur22243",
+  "record_id": "cept.ahd-khadia3-pol-cluster"
+ },
+ {
+  "name": "Devji Sarayji ni Pol, Khadia III, Ahmedabad",
+  "lat": 23.02,
+  "lon": 72.59,
+  "typology": "courtyard_house",
+  "source_url": "https://portfolio.cept.ac.in/2024/S/fp/generative-techniques-for-urban-place-making-ur2001-spring-2024/urban-farm-communities-spring-2024-uur21029",
+  "record_id": "cept.ahd-devji-sarayji-pol"
+ },
+ {
+  "name": "Dhal ni Pol, Khadia, Ahmedabad",
+  "lat": 23.02,
+  "lon": 72.589,
+  "typology": "courtyard_house",
+  "source_url": "https://portfolio.cept.ac.in/2024/M/fp/deciphering-the-morphology-of-traditional-indian-towns-designing-blocks-using-form-based-guidelines-ur3011-monsoon-2024/revitalizing-jodhpur-s-gateway-monsoon-2024-uur20080",
+  "record_id": "cept.ahd-dhal-ni-pol"
+ },
+ {
+  "name": "walled city, Ahmedabad",
+  "lat": 23.022,
+  "lon": 72.588,
+  "typology": "courtyard_house",
+  "source_url": "https://portfolio.cept.ac.in/2024/S/fp/generative-techniques-for-urban-place-making-ur2001-spring-2024/living-workscapes-refining-live-work-typologies-spring-2024-uur22005",
+  "record_id": "cept.ahd-oldcity-livework"
+ },
+ {
+  "name": "CBD Belapur Artists' Village, Navi Mumbai",
+  "lat": 19.02,
+  "lon": 73.041,
+  "typology": "courtyard_house",
+  "source_url": "https://portfolio.cept.ac.in/2020/S/fp/generative-techniques-for-urban-place-making-ur2001-spring-2020/economy-based-neighbourhood-spring-2020-ud1117",
+  "record_id": "cept.navimumbai-belapur"
+ },
+ {
+  "name": "Superquadra (Asa Sul), Brasilia",
+  "lat": -15.813,
+  "lon": -47.899,
+  "typology": "slab",
+  "source_url": "https://portfolio.cept.ac.in/2025/M/fp/generative-techniques-for-urban-place-making-ur2001-monsoon-2025/watershaped-neighborhood-monsoon-2025-uur23249",
+  "record_id": "cept.brasilia-superquadra"
+ },
+ {
+  "name": "Eixample superblock, Barcelona",
+  "lat": 41.395,
+  "lon": 2.16,
+  "typology": "perimeter_closed",
+  "source_url": "https://portfolio.cept.ac.in/2025/M/fp/generative-techniques-for-urban-place-making-ur2001-monsoon-2025/linking-commons-monsoon-2025-uur23183",
+  "record_id": "cept.bcn-eixample-superblock"
+ },
+ {
+  "name": "Ghatlodiya (Karanshi Nagar), Ahmedabad",
+  "lat": 23.062,
+  "lon": 72.543,
+  "typology": "semi_detached",
+  "source_url": "https://portfolio.cept.ac.in/2025/M/fp/generative-techniques-for-urban-place-making-ur2001-monsoon-2025/winds-of-comfort-a-climate-responsive-neighbourhood-monsoon-2025-uur23259",
+  "record_id": "cept.ahd-ghatlodia-twin-bungalow"
+ },
+ {
+  "name": "Sector 23, Chandigarh",
+  "lat": 30.74,
+  "lon": 76.766,
+  "typology": "row_terrace",
+  "source_url": "https://portfolio.cept.ac.in/2025/M/fp/generative-techniques-for-urban-place-making-ur2001-monsoon-2025/a-hierarchy-of-everyday-public-life-monsoon-2025-uur23230",
+  "record_id": "cept.chd-sector23-housing"
+ },
+ {
+  "name": "Cite du Havre, Montreal",
+  "lat": 45.4997,
+  "lon": -73.5433,
+  "typology": "other",
+  "source_url": "https://portfolio.cept.ac.in/2023/M/fp/computation-design-emergence-cities-of-the-future-ur3008-monsoon-2023/uncongesting-a-high-dense-city-monsoon-2023-uur20150",
+  "record_id": "cept.montreal-habitat67"
+ },
+ {
+  "name": "Bohro ki Pol, Juni Mandi, Jodhpur",
+  "lat": 26.296,
+  "lon": 73.023,
+  "typology": "courtyard_house",
+  "source_url": "https://portfolio.cept.ac.in/2024/M/fp/deciphering-the-morphology-of-traditional-indian-towns-designing-blocks-using-form-based-guidelines-ur3011-monsoon-2024/juni-mandi-revitalizing-the-heart-of-jodhpur-monsoon-2024-uur21215",
+  "record_id": "cept.jodhpur-bohro-ki-pol"
+ },
+ {
+  "name": "Gulab Sagar / Toorji ka Jhalra, Jodhpur",
+  "lat": 26.295,
+  "lon": 73.023,
+  "typology": "courtyard_house",
+  "source_url": "https://portfolio.cept.ac.in/2024/M/fp/deciphering-the-morphology-of-traditional-indian-towns-designing-blocks-using-form-based-guidelines-ur3011-monsoon-2024",
+  "record_id": "cept.jodhpur-gulab-sagar-grain"
+ },
+ {
+  "name": "Brahmapuri (below Mehrangarh), Jodhpur",
+  "lat": 26.299,
+  "lon": 73.018,
+  "typology": "courtyard_house",
+  "source_url": "https://portfolio.cept.ac.in/2024/M/fp/deciphering-the-morphology-of-traditional-indian-towns-designing-blocks-using-form-based-guidelines-ur3011-monsoon-2024/redevelop-revitalize-the-commercial-edge-of-nayi-sadak-monsoon-2024-uur20021",
+  "record_id": "cept.jodhpur-brahmapuri"
+ },
+ {
+  "name": "old city around Meenakshi temple, Madurai",
+  "lat": 9.919,
+  "lon": 78.119,
+  "typology": "row_terrace",
+  "source_url": "https://portfolio.cept.ac.in/2024/M/fp/deciphering-the-morphology-of-traditional-indian-towns-designing-blocks-using-form-based-guidelines-ur3011-monsoon-2024/juni-mandi-revitalizing-the-heart-of-jodhpur-monsoon-2024-uur21215",
+  "record_id": "cept.madurai-agraharam"
+ },
+ {
+  "name": "old city, Madurai",
+  "lat": 9.919,
+  "lon": 78.119,
+  "typology": "courtyard_house",
+  "source_url": "https://portfolio.cept.ac.in/2024/M/fp/deciphering-the-morphology-of-traditional-indian-towns-designing-blocks-using-form-based-guidelines-ur3011-monsoon-2024/juni-mandi-revitalizing-the-heart-of-jodhpur-monsoon-2024-uur21215",
+  "record_id": "cept.madurai-nadukattu"
+ },
+ {
+  "name": "Durbar Square area, Lalitpur (Patan)",
+  "lat": 27.673,
+  "lon": 85.325,
+  "typology": "courtyard_house",
+  "source_url": "https://portfolio.cept.ac.in/2024/M/fp/deciphering-the-morphology-of-traditional-indian-towns-designing-blocks-using-form-based-guidelines-ur3011-monsoon-2024/envisioning-the-re-structurising-of-nai-sadak-in-jodhpur-monsoon-2024-uur20047",
+  "record_id": "cept.patan-bahal"
+ },
+ {
+  "name": "Jubareh (Joubareh) quarter, Isfahan",
+  "lat": 32.668,
+  "lon": 51.688,
+  "typology": "courtyard_house",
+  "source_url": "https://portfolio.cept.ac.in/2024/M/fp/deciphering-the-morphology-of-traditional-indian-towns-designing-blocks-using-form-based-guidelines-ur3011-monsoon-2024/haven-heritage-renaissance-monsoon-2024-uur21221",
+  "record_id": "cept.isfahan-jubareh"
+ },
+ {
+  "name": "Ramchandraji chowkri, Ramganj Bazaar, Jaipur",
+  "lat": 26.923,
+  "lon": 75.833,
+  "typology": "courtyard_house",
+  "source_url": "https://portfolio.cept.ac.in/2024/M/fp/deciphering-the-morphology-of-traditional-indian-towns-designing-blocks-using-form-based-guidelines-ur3011-monsoon-2024/heritage-confluence-monsoon-2024-uur21250",
+  "record_id": "cept.jaipur-mohalla-haveli"
+ },
+ {
+  "name": "old city mohallas (Kurkur gali), Varanasi",
+  "lat": 25.308,
+  "lon": 83.01,
+  "typology": "informal_fine_grain",
+  "source_url": "https://portfolio.cept.ac.in/2024/M/fp/deciphering-the-morphology-of-traditional-indian-towns-designing-blocks-using-form-based-guidelines-ur3011-monsoon-2024/revitalizing-the-bazaar-creating-a-resilient-urban-hub-monsoon-2024-uur21256",
+  "record_id": "cept.varanasi-mohalla"
+ },
+ {
+  "name": "walled old town, Gondal",
+  "lat": 21.961,
+  "lon": 70.794,
+  "typology": "perimeter_closed",
+  "source_url": "https://portfolio.cept.ac.in/2024/M/fp/deciphering-the-morphology-of-traditional-indian-towns-designing-blocks-using-form-based-guidelines-ur3011-monsoon-2024/harmony-balance-between-old-and-new-monsoon-2024-uur20119",
+  "record_id": "cept.gondal-closed-grid"
+ },
+ {
+  "name": "early 20th c. town extension, Gondal",
+  "lat": 21.957,
+  "lon": 70.8,
+  "typology": "detached",
+  "source_url": "https://portfolio.cept.ac.in/2024/M/fp/deciphering-the-morphology-of-traditional-indian-towns-designing-blocks-using-form-based-guidelines-ur3011-monsoon-2024/harmony-balance-between-old-and-new-monsoon-2024-uur20119",
+  "record_id": "cept.gondal-town-extension"
+ },
+ {
+  "name": "Maan Darwaja, Surat",
+  "lat": 21.193,
+  "lon": 72.842,
+  "typology": "slab",
+  "source_url": "https://portfolio.cept.ac.in/2024/S/fp/from-utopias-to-heterotopia-migrant-housing-values-of-time-density-and-culture-ur2005-spring-2024/khushithi-jeevanu-spring-2024-uur21087",
+  "record_id": "cept.surat-maan-darwaja-tenements"
+ },
+ {
+  "name": "Dharavi Koliwada, Mumbai",
+  "lat": 19.047,
+  "lon": 72.858,
+  "typology": "informal_fine_grain",
+  "source_url": "https://portfolio.cept.ac.in/2022/M/fp/from-utopias-to-heterotopia-migrant-housing-values-of-time-density-and-culture-ur2005-monsoon-2022/samavay-mass-housing-for-dharavi-koliwada-monsoon-2022-uur20022",
+  "record_id": "cept.mumbai-dharavi-koliwada"
+ },
+ {
+  "name": "Kumbharwada, Dharavi, Mumbai",
+  "lat": 19.041,
+  "lon": 72.856,
+  "typology": "informal_fine_grain",
+  "source_url": "https://portfolio.cept.ac.in/2023/S/fp/from-utopias-to-heterotopia-migrant-housing-values-of-time-density-and-culture-ur2005-spring-2023/kumbharwada-kutubh-spring-2023-uur20092",
+  "record_id": "cept.mumbai-kumbharwada"
+ },
+ {
+  "name": "Vashi Naka, Chembur, Mumbai",
+  "lat": 19.034,
+  "lon": 72.895,
+  "typology": "slab",
+  "source_url": "https://portfolio.cept.ac.in/2023/M/fp/from-utopias-to-heterotopia-migrant-housing-values-of-time-density-and-culture-ur2005-monsoon-2023/vashinaka-housing-society-mumbai-monsoon-2023-uar20199",
+  "record_id": "cept.mumbai-vashi-naka-rr"
+ },
+ {
+  "name": "Tara Apartments, Kalkaji, New Delhi",
+  "lat": 28.538,
+  "lon": 77.255,
+  "typology": "row_terrace",
+  "source_url": "https://portfolio.cept.ac.in/2022/M/fp/from-utopias-to-heterotopia-migrant-housing-values-of-time-density-and-culture-ur2005-monsoon-2022/mass-housing-in-dharavi-koliwada-monsoon-2022-uur20013",
+  "record_id": "cept.delhi-tara-apartments"
+ },
+ {
+  "name": "Alaknanda (Yamuna Apartments), New Delhi",
+  "lat": 28.531,
+  "lon": 77.252,
+  "typology": "slab",
+  "source_url": "https://portfolio.cept.ac.in/2025/M/fp/from-utopias-to-heterotopia-migrant-housing-values-of-time-density-and-culture-ur3014-monsoon-2025/bhalswa-housing-redevelopment-monsoon-2025-uur22065",
+  "record_id": "cept.delhi-yamuna-apartments"
+ },
+ {
+  "name": "Asian Games Village, Siri Fort, New Delhi",
+  "lat": 28.553,
+  "lon": 77.217,
+  "typology": "mixed",
+  "source_url": "https://portfolio.cept.ac.in/2023/M/fp/from-utopias-to-heterotopia-migrant-housing-values-of-time-density-and-culture-ur2005-monsoon-2023/aavas-aavas-sthan-nurturing-habitual-ambience-monsoon-2023-uur21230",
+  "record_id": "cept.delhi-asian-games-village"
+ },
+ {
+  "name": "Alexandra Road Estate, Camden, London",
+  "lat": 51.541,
+  "lon": -0.183,
+  "typology": "slab",
+  "source_url": "https://portfolio.cept.ac.in/2023/M/fp/from-utopias-to-heterotopia-migrant-housing-values-of-time-density-and-culture-ur2005-monsoon-2023/vashinaka-housing-society-mumbai-monsoon-2023-uar20199",
+  "record_id": "cept.london-alexandra-road"
+ }
+]

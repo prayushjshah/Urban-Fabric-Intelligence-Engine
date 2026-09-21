@@ -114,7 +114,7 @@ flowchart LR
 | Geo data & processing | PostGIS, GeoPandas, Shapely, momepy, OSMnx |
 | Perception | CLIP/SigLIP image embeddings, street-view imagery, trained perception heads |
 | Vector store | pgvector or Qdrant, with metadata filters |
-| Intent | Google Gemini API (gemini-flash-latest) with schema-constrained JSON; rule-based fallback. Local-only: Claude Code CLI (`LLM_PROVIDER=claude_code`, constitution 2.1.0). Gemma on hold |
+| Intent | Google Gemini API (gemini-flash-latest) with schema-constrained JSON; rule-based fallback. Local-only: Claude Code CLI (`LLM_PROVIDER=claude_code`, constitution 2.1.0). Chat edits are read by the same model from the editable-parameter catalogue and the edit text (constitution 2.1.1), asking a clarifying question when the request is ambiguous; rule-based edits as fallback. Gemma on hold |
 | Geometry | **Own kernel** (Python/C++: OCCT, CGAL) — Rhino.Compute is NOT used |
 | Services | Python FastAPI workers, job queue (Temporal or Celery), object storage |
 | Frontend | React + three.js / deck.gl viewer, MapLibre for site picking |

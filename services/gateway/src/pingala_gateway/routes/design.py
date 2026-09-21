@@ -288,12 +288,15 @@ async def get_intent(
 @router.post("/intents/{intent_id}/edits", status_code=201)
 async def edit_intent(
     intent_id: str, body: IntentEdit, actor: ActorDep, session: SessionDep, state: StateDep
-) -> dict[str, Any]:
+) -> Any:
     resource = await require_resource(session, actor, intent_id, ["intent"], "editor")
     child: dict[str, Any] = await state.modules["intent"].post(
         f"/intents/{intent_id}/edits",
         json={**body.model_dump(exclude_none=True), "actor_user_id": actor.user_id},
     )
+    if "id" not in child:
+        # a clarifying question, or nothing could change: no new intent (constitution 2.1.1)
+        return JSONResponse(child, status_code=200)
     await register_resource(
         session,
         actor,

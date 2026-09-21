@@ -15,7 +15,9 @@ Pipeline for ``POST /intents``:
    and record the reading on it (``brief_reading``, RFC-0003).
 4. Apply hard limits (site constraints incl. DCPR code packs, user limits) and report conflicts.
 
-Edits, confirmation and explanations share the contract-tested routes in ``mock.build_app``.
+Edits, confirmation and explanations share the contract-tested routes in ``mock.build_app``. Chat
+edits are read by the same configured model (``edits.py``: the editable-parameter catalogue and the
+edit text only, constitution 2.1.1), with the rule-based ``text_to_patch`` as the fallback.
 """
 
 from __future__ import annotations
@@ -156,6 +158,8 @@ def create_app() -> FastAPI:
         mock=False,
         interpret=interpret,
         names=names,
+        # chat edits: the same reader (constitution 2.1.1 VIII); rules when none is configured
+        edit_reader=model.read_edit if model is not None else None,
         description=(
             "Brief reading (Gemini API, local Claude Code CLI or rules) and deterministic "
             "intent building."
