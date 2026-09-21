@@ -33,6 +33,7 @@ from pingala_intent.claude_code_llm import ClaudeCodeIntentModel, edit_prompt_te
 from pingala_intent.edits import (
     CANT_DO_MARKER,
     EDIT_SYSTEM_PROMPT,
+    NOT_WIRED,
     SPECS,
     EditOption,
     EditPrompt,
@@ -611,8 +612,11 @@ async def test_catalogue_is_token_lean(world: World) -> None:
     )
     assert estimate_tokens(plain) <= 800
     assert estimate_tokens(everything) <= 1500
-    assert "/feel_targets/" not in catalogue_text(catalogue(parent, caps, "taller please"))
-    assert "/feel_targets/enclosure" in plain  # "feel" mentioned
+    # W2b: parameters no kernel stage reads are never offered as edits (audit B9)
+    for text in (plain, everything):
+        for hidden in NOT_WIRED:
+            assert f"{hidden}" not in text, hidden
+    assert "/street_edge/active_frontage_share" in plain  # wired: the uses allocation
 
 
 def test_catalogue_ranges_match_the_schema() -> None:

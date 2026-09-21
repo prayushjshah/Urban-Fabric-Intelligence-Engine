@@ -26,7 +26,7 @@ export interface TreeStreet {
 export interface TreeSpace {
   id: string;
   ring: Ring;
-  kind: 'plaza' | 'square' | 'pocket' | 'green';
+  kind: 'plaza' | 'square' | 'pocket' | 'green' | 'water';
 }
 
 export interface TreeInput {
@@ -215,6 +215,7 @@ export function placeTrees(input: TreeInput): Tree[] {
 
   // Open spaces: a ring of trees just inside the edge; greens also get a loose grove.
   for (const space of input.spaces) {
+    if (space.kind === 'water') continue; // no trees in a pond or a river
     const rand = rng(hashSeed(input.seed, space.id));
     const ring = signedArea(space.ring) >= 0 ? space.ring : [...space.ring].reverse();
     const inset = 3.5;

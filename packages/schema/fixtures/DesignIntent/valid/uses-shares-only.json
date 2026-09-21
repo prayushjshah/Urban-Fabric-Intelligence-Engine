@@ -1,0 +1,1276 @@
+{
+  "id": "0K8BCDMS95W58F353BEN209VB3",
+  "project_id": "1AFPPM38182SX2RS76QGAGZDPD",
+  "brief_id": "6VY8B70V2ER1TQWFRN8P45579D",
+  "site_context_id": "6WX12TK17M880TRYHM07FM5T11",
+  "status": "awaiting_review",
+  "summary": "A medieval-feeling core of narrow, winding lanes and small squares, stitched to a wider modern street that carries cars along the edge.",
+  "headline": {
+    "density": {
+      "value": "medium",
+      "provenance": {
+        "source": "precedent",
+        "precedent_refs": [
+          {
+            "sample_id": "5ADP5KHJM2XEDG2V7TFSBVKH5D",
+            "weight": 0.7
+          },
+          {
+            "sample_id": "11QEZKVPNEJJT5JW8XAQB0NCJW",
+            "weight": 0.3
+          }
+        ]
+      },
+      "locked": false
+    },
+    "height": {
+      "value": "mid",
+      "provenance": {
+        "source": "precedent",
+        "precedent_refs": [
+          {
+            "sample_id": "5ADP5KHJM2XEDG2V7TFSBVKH5D",
+            "weight": 0.7
+          },
+          {
+            "sample_id": "11QEZKVPNEJJT5JW8XAQB0NCJW",
+            "weight": 0.3
+          }
+        ]
+      },
+      "locked": false
+    },
+    "street_character": {
+      "value": "intimate",
+      "provenance": {
+        "source": "precedent",
+        "precedent_refs": [
+          {
+            "sample_id": "5ADP5KHJM2XEDG2V7TFSBVKH5D",
+            "weight": 0.7
+          },
+          {
+            "sample_id": "11QEZKVPNEJJT5JW8XAQB0NCJW",
+            "weight": 0.3
+          }
+        ]
+      },
+      "locked": false
+    }
+  },
+  "precedents": [
+    {
+      "sample_id": "5ADP5KHJM2XEDG2V7TFSBVKH5D",
+      "name": "Siena — Terzo di Città",
+      "similarity": 0.86,
+      "weight": 0.7
+    },
+    {
+      "sample_id": "11QEZKVPNEJJT5JW8XAQB0NCJW",
+      "name": "Barcelona — Eixample",
+      "similarity": 0.71,
+      "weight": 0.3
+    },
+    {
+      "sample_id": "02YQ8835KKA5BR2E4Y1EYV34BR",
+      "name": "Ahmedabad — Pol houses",
+      "similarity": 0.64,
+      "weight": 0.0
+    }
+  ],
+  "network": {
+    "hierarchy_levels": {
+      "value": 4,
+      "unit": "count",
+      "provenance": {
+        "source": "precedent",
+        "precedent_refs": [
+          {
+            "sample_id": "5ADP5KHJM2XEDG2V7TFSBVKH5D",
+            "weight": 0.7
+          },
+          {
+            "sample_id": "11QEZKVPNEJJT5JW8XAQB0NCJW",
+            "weight": 0.3
+          }
+        ]
+      },
+      "locked": false
+    },
+    "row_width_by_level": {
+      "arterial": {
+        "value": 24.0,
+        "unit": "m",
+        "provenance": {
+          "source": "precedent",
+          "precedent_refs": [
+            {
+              "sample_id": "5ADP5KHJM2XEDG2V7TFSBVKH5D",
+              "weight": 0.7
+            },
+            {
+              "sample_id": "11QEZKVPNEJJT5JW8XAQB0NCJW",
+              "weight": 0.3
+            }
+          ]
+        },
+        "locked": false
+      },
+      "collector": {
+        "value": 15.0,
+        "unit": "m",
+        "provenance": {
+          "source": "precedent",
+          "precedent_refs": [
+            {
+              "sample_id": "5ADP5KHJM2XEDG2V7TFSBVKH5D",
+              "weight": 0.7
+            },
+            {
+              "sample_id": "11QEZKVPNEJJT5JW8XAQB0NCJW",
+              "weight": 0.3
+            }
+          ]
+        },
+        "locked": false
+      },
+      "local": {
+        "value": 9.0,
+        "unit": "m",
+        "provenance": {
+          "source": "precedent",
+          "precedent_refs": [
+            {
+              "sample_id": "5ADP5KHJM2XEDG2V7TFSBVKH5D",
+              "weight": 0.7
+            },
+            {
+              "sample_id": "11QEZKVPNEJJT5JW8XAQB0NCJW",
+              "weight": 0.3
+            }
+          ]
+        },
+        "locked": false
+      },
+      "lane": {
+        "value": 5.0,
+        "unit": "m",
+        "provenance": {
+          "source": "precedent",
+          "precedent_refs": [
+            {
+              "sample_id": "5ADP5KHJM2XEDG2V7TFSBVKH5D",
+              "weight": 0.7
+            },
+            {
+              "sample_id": "11QEZKVPNEJJT5JW8XAQB0NCJW",
+              "weight": 0.3
+            }
+          ]
+        },
+        "locked": false
+      },
+      "pedestrian": {
+        "value": 4.0,
+        "unit": "m",
+        "provenance": {
+          "source": "precedent",
+          "precedent_refs": [
+            {
+              "sample_id": "5ADP5KHJM2XEDG2V7TFSBVKH5D",
+              "weight": 0.7
+            },
+            {
+              "sample_id": "11QEZKVPNEJJT5JW8XAQB0NCJW",
+              "weight": 0.3
+            }
+          ]
+        },
+        "locked": false
+      }
+    },
+    "carriageway_split": {
+      "arterial": {
+        "value": 0.65,
+        "unit": "share",
+        "provenance": {
+          "source": "precedent",
+          "precedent_refs": [
+            {
+              "sample_id": "5ADP5KHJM2XEDG2V7TFSBVKH5D",
+              "weight": 0.7
+            },
+            {
+              "sample_id": "11QEZKVPNEJJT5JW8XAQB0NCJW",
+              "weight": 0.3
+            }
+          ]
+        },
+        "locked": false
+      },
+      "local": {
+        "value": 0.5,
+        "unit": "share",
+        "provenance": {
+          "source": "precedent",
+          "precedent_refs": [
+            {
+              "sample_id": "5ADP5KHJM2XEDG2V7TFSBVKH5D",
+              "weight": 0.7
+            },
+            {
+              "sample_id": "11QEZKVPNEJJT5JW8XAQB0NCJW",
+              "weight": 0.3
+            }
+          ]
+        },
+        "locked": false
+      }
+    },
+    "intersection_spacing": {
+      "value": 70,
+      "unit": "m",
+      "provenance": {
+        "source": "precedent",
+        "precedent_refs": [
+          {
+            "sample_id": "5ADP5KHJM2XEDG2V7TFSBVKH5D",
+            "weight": 0.7
+          },
+          {
+            "sample_id": "11QEZKVPNEJJT5JW8XAQB0NCJW",
+            "weight": 0.3
+          }
+        ]
+      },
+      "locked": false
+    },
+    "block_perimeter_max": {
+      "value": 320,
+      "unit": "m",
+      "provenance": {
+        "source": "precedent",
+        "precedent_refs": [
+          {
+            "sample_id": "5ADP5KHJM2XEDG2V7TFSBVKH5D",
+            "weight": 0.7
+          },
+          {
+            "sample_id": "11QEZKVPNEJJT5JW8XAQB0NCJW",
+            "weight": 0.3
+          }
+        ]
+      },
+      "locked": false
+    },
+    "connectivity_index": {
+      "value": 0.72,
+      "unit": "share",
+      "provenance": {
+        "source": "precedent",
+        "precedent_refs": [
+          {
+            "sample_id": "5ADP5KHJM2XEDG2V7TFSBVKH5D",
+            "weight": 0.7
+          },
+          {
+            "sample_id": "11QEZKVPNEJJT5JW8XAQB0NCJW",
+            "weight": 0.3
+          }
+        ]
+      },
+      "locked": false
+    },
+    "organicness": {
+      "value": 0.6,
+      "unit": "share",
+      "provenance": {
+        "source": "precedent",
+        "precedent_refs": [
+          {
+            "sample_id": "5ADP5KHJM2XEDG2V7TFSBVKH5D",
+            "weight": 0.7
+          },
+          {
+            "sample_id": "11QEZKVPNEJJT5JW8XAQB0NCJW",
+            "weight": 0.3
+          }
+        ]
+      },
+      "locked": false
+    },
+    "dead_end_ratio": {
+      "value": 0.05,
+      "unit": "share",
+      "provenance": {
+        "source": "precedent",
+        "precedent_refs": [
+          {
+            "sample_id": "5ADP5KHJM2XEDG2V7TFSBVKH5D",
+            "weight": 0.7
+          },
+          {
+            "sample_id": "11QEZKVPNEJJT5JW8XAQB0NCJW",
+            "weight": 0.3
+          }
+        ]
+      },
+      "locked": false
+    }
+  },
+  "mobility": {
+    "car_access_level": {
+      "value": "limited",
+      "provenance": {
+        "source": "precedent",
+        "precedent_refs": [
+          {
+            "sample_id": "5ADP5KHJM2XEDG2V7TFSBVKH5D",
+            "weight": 0.7
+          },
+          {
+            "sample_id": "11QEZKVPNEJJT5JW8XAQB0NCJW",
+            "weight": 0.3
+          }
+        ]
+      },
+      "locked": false
+    },
+    "one_way_ratio": {
+      "value": 0.4,
+      "unit": "share",
+      "provenance": {
+        "source": "precedent",
+        "precedent_refs": [
+          {
+            "sample_id": "5ADP5KHJM2XEDG2V7TFSBVKH5D",
+            "weight": 0.7
+          },
+          {
+            "sample_id": "11QEZKVPNEJJT5JW8XAQB0NCJW",
+            "weight": 0.3
+          }
+        ]
+      },
+      "locked": false
+    },
+    "pedestrian_only_share": {
+      "value": 0.3,
+      "unit": "share",
+      "provenance": {
+        "source": "precedent",
+        "precedent_refs": [
+          {
+            "sample_id": "5ADP5KHJM2XEDG2V7TFSBVKH5D",
+            "weight": 0.7
+          },
+          {
+            "sample_id": "11QEZKVPNEJJT5JW8XAQB0NCJW",
+            "weight": 0.3
+          }
+        ]
+      },
+      "locked": false
+    },
+    "cycle_network": {
+      "value": "shared",
+      "provenance": {
+        "source": "precedent",
+        "precedent_refs": [
+          {
+            "sample_id": "5ADP5KHJM2XEDG2V7TFSBVKH5D",
+            "weight": 0.7
+          },
+          {
+            "sample_id": "11QEZKVPNEJJT5JW8XAQB0NCJW",
+            "weight": 0.3
+          }
+        ]
+      },
+      "locked": false
+    },
+    "transit_stops": {
+      "value": 2,
+      "unit": "count",
+      "provenance": {
+        "source": "precedent",
+        "precedent_refs": [
+          {
+            "sample_id": "5ADP5KHJM2XEDG2V7TFSBVKH5D",
+            "weight": 0.7
+          },
+          {
+            "sample_id": "11QEZKVPNEJJT5JW8XAQB0NCJW",
+            "weight": 0.3
+          }
+        ]
+      },
+      "locked": false
+    },
+    "parking": {
+      "ratio_per_100m2": {
+        "value": 1.0,
+        "unit": "spaces_per_100m2",
+        "provenance": {
+          "source": "code",
+          "code_ref": {
+            "pack": "udcpr",
+            "clause": "Table 8-A"
+          }
+        },
+        "locked": false
+      },
+      "type_mix": {
+        "on_street": {
+          "value": 0.1,
+          "unit": "share",
+          "provenance": {
+            "source": "precedent",
+            "precedent_refs": [
+              {
+                "sample_id": "5ADP5KHJM2XEDG2V7TFSBVKH5D",
+                "weight": 0.7
+              },
+              {
+                "sample_id": "11QEZKVPNEJJT5JW8XAQB0NCJW",
+                "weight": 0.3
+              }
+            ]
+          },
+          "locked": false
+        },
+        "podium": {
+          "value": 0.2,
+          "unit": "share",
+          "provenance": {
+            "source": "precedent",
+            "precedent_refs": [
+              {
+                "sample_id": "5ADP5KHJM2XEDG2V7TFSBVKH5D",
+                "weight": 0.7
+              },
+              {
+                "sample_id": "11QEZKVPNEJJT5JW8XAQB0NCJW",
+                "weight": 0.3
+              }
+            ]
+          },
+          "locked": false
+        },
+        "basement": {
+          "value": 0.7,
+          "unit": "share",
+          "provenance": {
+            "source": "precedent",
+            "precedent_refs": [
+              {
+                "sample_id": "5ADP5KHJM2XEDG2V7TFSBVKH5D",
+                "weight": 0.7
+              },
+              {
+                "sample_id": "11QEZKVPNEJJT5JW8XAQB0NCJW",
+                "weight": 0.3
+              }
+            ]
+          },
+          "locked": false
+        }
+      }
+    }
+  },
+  "blocks": {
+    "size_min": {
+      "value": 900,
+      "unit": "m2",
+      "provenance": {
+        "source": "precedent",
+        "precedent_refs": [
+          {
+            "sample_id": "5ADP5KHJM2XEDG2V7TFSBVKH5D",
+            "weight": 0.7
+          },
+          {
+            "sample_id": "11QEZKVPNEJJT5JW8XAQB0NCJW",
+            "weight": 0.3
+          }
+        ]
+      },
+      "locked": false
+    },
+    "size_max": {
+      "value": 4800,
+      "unit": "m2",
+      "provenance": {
+        "source": "precedent",
+        "precedent_refs": [
+          {
+            "sample_id": "5ADP5KHJM2XEDG2V7TFSBVKH5D",
+            "weight": 0.7
+          },
+          {
+            "sample_id": "11QEZKVPNEJJT5JW8XAQB0NCJW",
+            "weight": 0.3
+          }
+        ]
+      },
+      "locked": false
+    },
+    "shape_irregularity": {
+      "value": 0.55,
+      "unit": "share",
+      "provenance": {
+        "source": "precedent",
+        "precedent_refs": [
+          {
+            "sample_id": "5ADP5KHJM2XEDG2V7TFSBVKH5D",
+            "weight": 0.7
+          },
+          {
+            "sample_id": "11QEZKVPNEJJT5JW8XAQB0NCJW",
+            "weight": 0.3
+          }
+        ]
+      },
+      "locked": false
+    },
+    "parcel_frontage": {
+      "value": 9,
+      "unit": "m",
+      "provenance": {
+        "source": "precedent",
+        "precedent_refs": [
+          {
+            "sample_id": "5ADP5KHJM2XEDG2V7TFSBVKH5D",
+            "weight": 0.7
+          },
+          {
+            "sample_id": "11QEZKVPNEJJT5JW8XAQB0NCJW",
+            "weight": 0.3
+          }
+        ]
+      },
+      "locked": false
+    },
+    "parcel_depth": {
+      "value": 22,
+      "unit": "m",
+      "provenance": {
+        "source": "precedent",
+        "precedent_refs": [
+          {
+            "sample_id": "5ADP5KHJM2XEDG2V7TFSBVKH5D",
+            "weight": 0.7
+          },
+          {
+            "sample_id": "11QEZKVPNEJJT5JW8XAQB0NCJW",
+            "weight": 0.3
+          }
+        ]
+      },
+      "locked": false
+    },
+    "grain": {
+      "value": "fine",
+      "provenance": {
+        "source": "precedent",
+        "precedent_refs": [
+          {
+            "sample_id": "5ADP5KHJM2XEDG2V7TFSBVKH5D",
+            "weight": 0.7
+          },
+          {
+            "sample_id": "11QEZKVPNEJJT5JW8XAQB0NCJW",
+            "weight": 0.3
+          }
+        ]
+      },
+      "locked": false
+    },
+    "courtyard_presence": {
+      "value": 0.4,
+      "unit": "share",
+      "provenance": {
+        "source": "precedent",
+        "precedent_refs": [
+          {
+            "sample_id": "5ADP5KHJM2XEDG2V7TFSBVKH5D",
+            "weight": 0.7
+          },
+          {
+            "sample_id": "11QEZKVPNEJJT5JW8XAQB0NCJW",
+            "weight": 0.3
+          }
+        ]
+      },
+      "locked": false
+    }
+  },
+  "massing": {
+    "fsi_target": {
+      "value": 2.3,
+      "unit": "ratio",
+      "provenance": {
+        "source": "precedent",
+        "precedent_refs": [
+          {
+            "sample_id": "5ADP5KHJM2XEDG2V7TFSBVKH5D",
+            "weight": 0.7
+          },
+          {
+            "sample_id": "11QEZKVPNEJJT5JW8XAQB0NCJW",
+            "weight": 0.3
+          }
+        ]
+      },
+      "locked": false
+    },
+    "ground_coverage": {
+      "value": 0.55,
+      "unit": "share",
+      "provenance": {
+        "source": "precedent",
+        "precedent_refs": [
+          {
+            "sample_id": "5ADP5KHJM2XEDG2V7TFSBVKH5D",
+            "weight": 0.7
+          },
+          {
+            "sample_id": "11QEZKVPNEJJT5JW8XAQB0NCJW",
+            "weight": 0.3
+          }
+        ]
+      },
+      "locked": false
+    },
+    "height_min": {
+      "value": 9,
+      "unit": "m",
+      "provenance": {
+        "source": "precedent",
+        "precedent_refs": [
+          {
+            "sample_id": "5ADP5KHJM2XEDG2V7TFSBVKH5D",
+            "weight": 0.7
+          },
+          {
+            "sample_id": "11QEZKVPNEJJT5JW8XAQB0NCJW",
+            "weight": 0.3
+          }
+        ]
+      },
+      "locked": false
+    },
+    "height_max": {
+      "value": 24,
+      "unit": "m",
+      "provenance": {
+        "source": "precedent",
+        "precedent_refs": [
+          {
+            "sample_id": "5ADP5KHJM2XEDG2V7TFSBVKH5D",
+            "weight": 0.7
+          },
+          {
+            "sample_id": "11QEZKVPNEJJT5JW8XAQB0NCJW",
+            "weight": 0.3
+          }
+        ]
+      },
+      "locked": false
+    },
+    "height_mean": {
+      "value": 15,
+      "unit": "m",
+      "provenance": {
+        "source": "precedent",
+        "precedent_refs": [
+          {
+            "sample_id": "5ADP5KHJM2XEDG2V7TFSBVKH5D",
+            "weight": 0.7
+          },
+          {
+            "sample_id": "11QEZKVPNEJJT5JW8XAQB0NCJW",
+            "weight": 0.3
+          }
+        ]
+      },
+      "locked": false
+    },
+    "height_variance": {
+      "value": 4,
+      "unit": "m",
+      "provenance": {
+        "source": "precedent",
+        "precedent_refs": [
+          {
+            "sample_id": "5ADP5KHJM2XEDG2V7TFSBVKH5D",
+            "weight": 0.7
+          },
+          {
+            "sample_id": "11QEZKVPNEJJT5JW8XAQB0NCJW",
+            "weight": 0.3
+          }
+        ]
+      },
+      "locked": false
+    },
+    "height_field_type": {
+      "value": "attractor",
+      "provenance": {
+        "source": "precedent",
+        "precedent_refs": [
+          {
+            "sample_id": "5ADP5KHJM2XEDG2V7TFSBVKH5D",
+            "weight": 0.7
+          },
+          {
+            "sample_id": "11QEZKVPNEJJT5JW8XAQB0NCJW",
+            "weight": 0.3
+          }
+        ]
+      },
+      "locked": false
+    },
+    "stepback_rules": [
+      {
+        "above_m": 18,
+        "depth_m": 3
+      }
+    ],
+    "building_depth": {
+      "value": 14,
+      "unit": "m",
+      "provenance": {
+        "source": "precedent",
+        "precedent_refs": [
+          {
+            "sample_id": "5ADP5KHJM2XEDG2V7TFSBVKH5D",
+            "weight": 0.7
+          },
+          {
+            "sample_id": "11QEZKVPNEJJT5JW8XAQB0NCJW",
+            "weight": 0.3
+          }
+        ]
+      },
+      "locked": false
+    }
+  },
+  "attractors": [
+    {
+      "id": "40Z84SCN84B89H72DAD3SRMTSW",
+      "type": "plaza",
+      "location_rule": "centroid",
+      "influence_radius": {
+        "value": 120,
+        "unit": "m",
+        "provenance": {
+          "source": "precedent",
+          "precedent_refs": [
+            {
+              "sample_id": "5ADP5KHJM2XEDG2V7TFSBVKH5D",
+              "weight": 0.7
+            },
+            {
+              "sample_id": "11QEZKVPNEJJT5JW8XAQB0NCJW",
+              "weight": 0.3
+            }
+          ]
+        },
+        "locked": false
+      },
+      "falloff_curve": {
+        "shape": "gaussian",
+        "params": {
+          "sigma": 60
+        }
+      },
+      "provenance": {
+        "source": "precedent",
+        "precedent_refs": [
+          {
+            "sample_id": "5ADP5KHJM2XEDG2V7TFSBVKH5D",
+            "weight": 0.7
+          },
+          {
+            "sample_id": "11QEZKVPNEJJT5JW8XAQB0NCJW",
+            "weight": 0.3
+          }
+        ]
+      },
+      "locked": false
+    }
+  ],
+  "street_edge": {
+    "wall_continuity": {
+      "value": 0.85,
+      "unit": "share",
+      "provenance": {
+        "source": "precedent",
+        "precedent_refs": [
+          {
+            "sample_id": "5ADP5KHJM2XEDG2V7TFSBVKH5D",
+            "weight": 0.7
+          },
+          {
+            "sample_id": "11QEZKVPNEJJT5JW8XAQB0NCJW",
+            "weight": 0.3
+          }
+        ]
+      },
+      "locked": false
+    },
+    "build_to_line": {
+      "value": 0,
+      "unit": "m",
+      "provenance": {
+        "source": "precedent",
+        "precedent_refs": [
+          {
+            "sample_id": "5ADP5KHJM2XEDG2V7TFSBVKH5D",
+            "weight": 0.7
+          },
+          {
+            "sample_id": "11QEZKVPNEJJT5JW8XAQB0NCJW",
+            "weight": 0.3
+          }
+        ]
+      },
+      "locked": false
+    },
+    "setback": {
+      "value": 3,
+      "unit": "m",
+      "provenance": {
+        "source": "code",
+        "code_ref": {
+          "pack": "udcpr",
+          "clause": "Reg. 6.4.1"
+        }
+      },
+      "locked": false
+    },
+    "hw_ratio": {
+      "value": 1.6,
+      "unit": "ratio",
+      "provenance": {
+        "source": "precedent",
+        "precedent_refs": [
+          {
+            "sample_id": "5ADP5KHJM2XEDG2V7TFSBVKH5D",
+            "weight": 0.7
+          },
+          {
+            "sample_id": "11QEZKVPNEJJT5JW8XAQB0NCJW",
+            "weight": 0.3
+          }
+        ]
+      },
+      "locked": false
+    },
+    "arcade": {
+      "value": "partial",
+      "provenance": {
+        "source": "precedent",
+        "precedent_refs": [
+          {
+            "sample_id": "5ADP5KHJM2XEDG2V7TFSBVKH5D",
+            "weight": 0.7
+          },
+          {
+            "sample_id": "11QEZKVPNEJJT5JW8XAQB0NCJW",
+            "weight": 0.3
+          }
+        ]
+      },
+      "locked": false
+    },
+    "active_frontage_share": {
+      "value": 0.6,
+      "unit": "share",
+      "provenance": {
+        "source": "precedent",
+        "precedent_refs": [
+          {
+            "sample_id": "5ADP5KHJM2XEDG2V7TFSBVKH5D",
+            "weight": 0.7
+          },
+          {
+            "sample_id": "11QEZKVPNEJJT5JW8XAQB0NCJW",
+            "weight": 0.3
+          }
+        ]
+      },
+      "locked": false
+    }
+  },
+  "facade": {
+    "wwr_ground": {
+      "value": 0.55,
+      "unit": "share",
+      "provenance": {
+        "source": "precedent",
+        "precedent_refs": [
+          {
+            "sample_id": "5ADP5KHJM2XEDG2V7TFSBVKH5D",
+            "weight": 0.7
+          },
+          {
+            "sample_id": "11QEZKVPNEJJT5JW8XAQB0NCJW",
+            "weight": 0.3
+          }
+        ]
+      },
+      "locked": false
+    },
+    "wwr_middle": {
+      "value": 0.3,
+      "unit": "share",
+      "provenance": {
+        "source": "precedent",
+        "precedent_refs": [
+          {
+            "sample_id": "5ADP5KHJM2XEDG2V7TFSBVKH5D",
+            "weight": 0.7
+          },
+          {
+            "sample_id": "11QEZKVPNEJJT5JW8XAQB0NCJW",
+            "weight": 0.3
+          }
+        ]
+      },
+      "locked": false
+    },
+    "wwr_top": {
+      "value": 0.25,
+      "unit": "share",
+      "provenance": {
+        "source": "precedent",
+        "precedent_refs": [
+          {
+            "sample_id": "5ADP5KHJM2XEDG2V7TFSBVKH5D",
+            "weight": 0.7
+          },
+          {
+            "sample_id": "11QEZKVPNEJJT5JW8XAQB0NCJW",
+            "weight": 0.3
+          }
+        ]
+      },
+      "locked": false
+    },
+    "bay_width": {
+      "value": 4.5,
+      "unit": "m",
+      "provenance": {
+        "source": "precedent",
+        "precedent_refs": [
+          {
+            "sample_id": "5ADP5KHJM2XEDG2V7TFSBVKH5D",
+            "weight": 0.7
+          },
+          {
+            "sample_id": "11QEZKVPNEJJT5JW8XAQB0NCJW",
+            "weight": 0.3
+          }
+        ]
+      },
+      "locked": false
+    },
+    "vertical_rhythm": {
+      "value": "syncopated",
+      "provenance": {
+        "source": "precedent",
+        "precedent_refs": [
+          {
+            "sample_id": "5ADP5KHJM2XEDG2V7TFSBVKH5D",
+            "weight": 0.7
+          },
+          {
+            "sample_id": "11QEZKVPNEJJT5JW8XAQB0NCJW",
+            "weight": 0.3
+          }
+        ]
+      },
+      "locked": false
+    },
+    "base_floors": {
+      "value": 1,
+      "unit": "floors",
+      "provenance": {
+        "source": "precedent",
+        "precedent_refs": [
+          {
+            "sample_id": "5ADP5KHJM2XEDG2V7TFSBVKH5D",
+            "weight": 0.7
+          },
+          {
+            "sample_id": "11QEZKVPNEJJT5JW8XAQB0NCJW",
+            "weight": 0.3
+          }
+        ]
+      },
+      "locked": false
+    },
+    "top_floors": {
+      "value": 1,
+      "unit": "floors",
+      "provenance": {
+        "source": "precedent",
+        "precedent_refs": [
+          {
+            "sample_id": "5ADP5KHJM2XEDG2V7TFSBVKH5D",
+            "weight": 0.7
+          },
+          {
+            "sample_id": "11QEZKVPNEJJT5JW8XAQB0NCJW",
+            "weight": 0.3
+          }
+        ]
+      },
+      "locked": false
+    },
+    "roof_form": {
+      "value": "mixed",
+      "provenance": {
+        "source": "precedent",
+        "precedent_refs": [
+          {
+            "sample_id": "5ADP5KHJM2XEDG2V7TFSBVKH5D",
+            "weight": 0.7
+          },
+          {
+            "sample_id": "11QEZKVPNEJJT5JW8XAQB0NCJW",
+            "weight": 0.3
+          }
+        ]
+      },
+      "locked": false
+    },
+    "material_palette": [
+      "brick",
+      "lime plaster",
+      "stone"
+    ]
+  },
+  "open_space": {
+    "ratio": {
+      "value": 0.15,
+      "unit": "share",
+      "provenance": {
+        "source": "precedent",
+        "precedent_refs": [
+          {
+            "sample_id": "5ADP5KHJM2XEDG2V7TFSBVKH5D",
+            "weight": 0.7
+          },
+          {
+            "sample_id": "11QEZKVPNEJJT5JW8XAQB0NCJW",
+            "weight": 0.3
+          }
+        ]
+      },
+      "locked": false
+    },
+    "hierarchy": [
+      "plaza",
+      "pocket"
+    ],
+    "tree_cover_target": {
+      "value": 0.2,
+      "unit": "share",
+      "provenance": {
+        "source": "precedent",
+        "precedent_refs": [
+          {
+            "sample_id": "5ADP5KHJM2XEDG2V7TFSBVKH5D",
+            "weight": 0.7
+          },
+          {
+            "sample_id": "11QEZKVPNEJJT5JW8XAQB0NCJW",
+            "weight": 0.3
+          }
+        ]
+      },
+      "locked": false
+    },
+    "nmt_network": {
+      "value": "continuous",
+      "provenance": {
+        "source": "precedent",
+        "precedent_refs": [
+          {
+            "sample_id": "5ADP5KHJM2XEDG2V7TFSBVKH5D",
+            "weight": 0.7
+          },
+          {
+            "sample_id": "11QEZKVPNEJJT5JW8XAQB0NCJW",
+            "weight": 0.3
+          }
+        ]
+      },
+      "locked": false
+    }
+  },
+  "feel_targets": {
+    "enclosure": {
+      "value": 0.8,
+      "unit": "score",
+      "provenance": {
+        "source": "precedent",
+        "precedent_refs": [
+          {
+            "sample_id": "5ADP5KHJM2XEDG2V7TFSBVKH5D",
+            "weight": 0.7
+          },
+          {
+            "sample_id": "11QEZKVPNEJJT5JW8XAQB0NCJW",
+            "weight": 0.3
+          }
+        ]
+      },
+      "locked": false
+    },
+    "complexity": {
+      "value": 0.7,
+      "unit": "score",
+      "provenance": {
+        "source": "precedent",
+        "precedent_refs": [
+          {
+            "sample_id": "5ADP5KHJM2XEDG2V7TFSBVKH5D",
+            "weight": 0.7
+          },
+          {
+            "sample_id": "11QEZKVPNEJJT5JW8XAQB0NCJW",
+            "weight": 0.3
+          }
+        ]
+      },
+      "locked": false
+    },
+    "legibility": {
+      "value": 0.6,
+      "unit": "score",
+      "provenance": {
+        "source": "precedent",
+        "precedent_refs": [
+          {
+            "sample_id": "5ADP5KHJM2XEDG2V7TFSBVKH5D",
+            "weight": 0.7
+          },
+          {
+            "sample_id": "11QEZKVPNEJJT5JW8XAQB0NCJW",
+            "weight": 0.3
+          }
+        ]
+      },
+      "locked": false
+    },
+    "human_scale": {
+      "value": 0.85,
+      "unit": "score",
+      "provenance": {
+        "source": "precedent",
+        "precedent_refs": [
+          {
+            "sample_id": "5ADP5KHJM2XEDG2V7TFSBVKH5D",
+            "weight": 0.7
+          },
+          {
+            "sample_id": "11QEZKVPNEJJT5JW8XAQB0NCJW",
+            "weight": 0.3
+          }
+        ]
+      },
+      "locked": false
+    },
+    "transparency": {
+      "value": 0.5,
+      "unit": "score",
+      "provenance": {
+        "source": "precedent",
+        "precedent_refs": [
+          {
+            "sample_id": "5ADP5KHJM2XEDG2V7TFSBVKH5D",
+            "weight": 0.7
+          },
+          {
+            "sample_id": "11QEZKVPNEJJT5JW8XAQB0NCJW",
+            "weight": 0.3
+          }
+        ]
+      },
+      "locked": false
+    },
+    "liveliness": {
+      "value": 0.75,
+      "unit": "score",
+      "provenance": {
+        "source": "precedent",
+        "precedent_refs": [
+          {
+            "sample_id": "5ADP5KHJM2XEDG2V7TFSBVKH5D",
+            "weight": 0.7
+          },
+          {
+            "sample_id": "11QEZKVPNEJJT5JW8XAQB0NCJW",
+            "weight": 0.3
+          }
+        ]
+      },
+      "locked": false
+    }
+  },
+  "conflicts": [
+    {
+      "id": "0E43BK020MRMXJ1YPKZHW4XYFM",
+      "kind": "brief_vs_code",
+      "message": "Medieval lanes in the precedents are about 3 m wide, but local code needs at least 4.5 m for access. Lanes will be 5 m wide.",
+      "affected_params": [
+        "/network/row_width_by_level/lane"
+      ],
+      "resolution": "auto_resolved_by_constraint"
+    }
+  ],
+  "locks": [],
+  "assumptions": [
+    "Mostly residential with shops on the main streets.",
+    "Cars reach every block edge but not the inner lanes."
+  ],
+  "version_stamp": {
+    "schema": "1.0.0",
+    "kernel": "0.1.0",
+    "analysis_catalogue": "0.1.0",
+    "perception_model": "mock",
+    "intent_model": "mock",
+    "codepack": "udcpr-2020.1"
+  },
+  "uses": {
+    "shares": {
+      "residential": {
+        "value": 1.0,
+        "unit": "share",
+        "locked": false,
+        "provenance": {
+          "source": "data",
+          "note": "Active ground floors: share in the precedents (mapped shops and building uses).",
+          "data_ref": {
+            "level": "global",
+            "statistic": "share",
+            "n": 2,
+            "median": 1.0,
+            "q25": 1.0,
+            "q75": 1.0,
+            "datasets": [
+              {
+                "kind": "use_stats",
+                "id": "use_stats:global"
+              }
+            ]
+          }
+        }
+      }
+    }
+  }
+}

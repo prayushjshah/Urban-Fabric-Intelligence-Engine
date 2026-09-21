@@ -336,6 +336,43 @@ INVALID["SiteContext"] += [
     ("zone-basis-without-note", _set("/code_pack/zone_basis", {"source": "data"})),
 ]
 
+# UPS 1.8.0 (RFC-0016): uses per building, park catchment, water open space
+def _use_share(value: float, n: int = 1096) -> dict[str, Any]:
+    return {"value": value, "unit": "share", "locked": False, "provenance": {
+        "source": "data", "note": "Active ground floors: share in the precedents (mapped shops and building uses).",
+        "data_ref": {"level": "global", "statistic": "share", "n": n, "median": value, "q25": value, "q75": value,
+                     "datasets": [{"kind": "use_stats", "id": "use_stats:global"}]}}}
+
+
+_USES = {"shares": {"residential": _use_share(0.67, 3), "commercial": _use_share(0.05, 3), "civic": _use_share(0.28, 3)},
+         "active_frontage": {"collector": _use_share(0.52, 73), "pedestrian": _use_share(0.61, 846)},
+         "corner_active": _use_share(0.58)}
+_CATCHMENT = {"value": 300, "unit": "m", "locked": False, "provenance": {
+    "source": "data", "note": "Park catchment: median of the methods dataset's set-cover radii.",
+    "data_ref": {"level": "global", "statistic": "median", "n": 2, "median": 300, "q25": 250, "q75": 325,
+                 "datasets": [{"kind": "methods", "id": "methods:os.grid-setcover"}]}}}
+_GS10 = f.design_intent("GS-10")
+VALID["DesignIntent"] += [
+    ("with-uses-and-catchment", {**_GS10, "uses": _USES, "open_space": {**_GS10["open_space"], "catchment_m": _CATCHMENT}}),
+    ("uses-shares-only", {**_GS10, "uses": {"shares": {"residential": _use_share(1.0, 2)}}}),
+]
+_WATER_VARIANT = f.design_variant("GS-01", 1)
+VALID["DesignVariant"] += [
+    ("with-water-open-space", {**_WATER_VARIANT, "open_spaces": [*_WATER_VARIANT["open_spaces"], {
+        "id": "os-water-000", "kind": "water", "geometry": _WATER_VARIANT["open_spaces"][0]["geometry"]}]}),
+]
+INVALID["DesignIntent"] += [
+    ("uses-without-residential", _set("/uses", {"shares": {"commercial": _use_share(0.1)}})),
+    ("uses-share-over-1", _set("/uses", {"shares": {"residential": _use_share(1.2)}})),
+    ("uses-unknown-class", _set("/uses", {"shares": {"residential": _use_share(0.9)}, "active_frontage": {"highway": _use_share(0.5)}})),
+    ("catchment-too-small", _set("/open_space/catchment_m", {**_CATCHMENT, "value": 10})),
+    ("data-ref-unknown-kind-2", _set("/open_space/catchment_m", {**_CATCHMENT, "provenance": {**_CATCHMENT["provenance"], "data_ref": {
+        **_CATCHMENT["provenance"]["data_ref"], "datasets": [{"kind": "survey", "id": "x"}]}}})),
+]
+INVALID["DesignVariant"] += [
+    ("unknown-open-space-kind", _set("/open_spaces/0/kind", "lake")),
+]
+
 
 def main() -> None:
     for obj_type, valids in VALID.items():
