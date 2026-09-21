@@ -1,7 +1,51 @@
 # Pingala 1: Intermediate Status Update
 
-**Date:** 2026-09-17, updated 2026-09-18 · **Branch:** `002-city-data-validation` · **Last commit:** `e3665a6` (37 commits, local only)
-**Source of truth:** `docs/PRD.md`, `.specify/memory/constitution.md` (v2.0.0), `specs/001-urban-fabric-engine/` (spec, plan, contracts, `tasks.md`)
+**Date:** 2026-09-17, updated 2026-09-18 and 2026-09-22 · **Branch:** `003-policy-lab` (+ W4 commits) · local only
+**Source of truth:** `docs/PRD.md`, `.specify/memory/constitution.md` (v2.2.0, amendment pending sign-off), `specs/001-urban-fabric-engine/` and `specs/003-policy-lab/`
+
+Sections 1–10 below are the 2026-09-17/18 snapshot and are kept for history; where they conflict
+with §00, §00 is current.
+
+---
+
+## 00. Update: 2026-09-22 (data-driven integration package, W0–W4)
+
+**Owner directive:** integrate everything built so far, end to end, so the output is data-driven
+and can be shown to investors. Plan: `docs/integration/data-driven-plan.md`. Checklist:
+`docs/roadmap/investor-readiness.md`. Consolidated gaps and next-package priorities:
+`docs/roadmap/next-package.md`.
+
+| Wave | What it delivered | Where |
+|---|---|---|
+| W0 | Spacing between buildings scales with height (safety floors), workable streets, plots sized to height, several typologies | kernel, `validation.py`, `typology.py` |
+| W1 | Archetype presets removed as a numeric source; every intent value carries `data` / brief / `user` / `code` provenance, or a flagged "not considered: no data" | `services/intent/.../estimate.py`, `builder.py` |
+| W2a / W2b | Zone from data; use per building; parks by walking catchment; trees from the measured green share; parking in podiums; mapped water out of blocks (kernel 0.7.0, UPS 1.8.0, RFC-0016) | `docs/research/w2a`, `w2b` |
+| W3 | Option ranking positions each design among comparable real places; judge v2 checks brief fidelity on the measured form | `docs/research/w3` |
+| Density + modes | FSI target from the density hierarchy; Explore (default) vs Comply (UPS 1.9.0, RFC-0018, constitution 2.2.0) | `docs/research/density-hierarchy` |
+| Volume + height + previews | Built-up area conserved; height policy measured on 26,738 official heights; three previews (kernel 0.8.0, UPS 1.10.0, RFC-0019) | `docs/research/volume-height` |
+| W4 | 500 scenarios re-run on the data-driven engine against the archived preset-era baseline; audit v2; this update; the investor checklist; the final gap list | `docs/rnd/results-data-era.md`, `docs/audit/decision-provenance-v2.md` |
+
+**Audit v2** (`docs/audit/decision-provenance-v2.md`): of 28 decisions, DATA 21, BRIEF 1, CODE 2,
+SAFETY-FLOOR 1, NO-DATA 3, HARD-CODED 0 (v1: 16 hard-coded, 1 data-driven). Seven typed constants
+remain on data-backed paths and are listed as gaps (gap-to-height k, precedent search targets,
+headline labels, optimiser gene ranges, daylight proxy, grid aspect, height-noise damping).
+
+**500-scenario re-run:** see `docs/rnd/results-data-era.md` (summary in `docs/roadmap/next-package.md`, "From W4").
+
+**Fixes made in W4** (minimal, found by the run):
+- the R&D pipeline built intents without the library, brief text or site and in Comply, so it
+  was not exercising the data-driven engine (`services/rnd/.../pipeline.py`);
+- a deterministic kernel failure, GEOS "Overlay input is mixed-dimension" in stage 4, now falls
+  back to the areal parts (`libs/kernel/.../core.py`; only reached where it used to fail).
+
+**Tests (2026-09-22):** see the table in `docs/roadmap/investor-readiness.md` and the W4 commit
+message; all 18 Python packages pass (`uv run python scripts/test_all.py`), web tsc / Vitest /
+live Playwright (2/2) pass.
+
+**Waiting for you:** the DCPR engine repository; sign-off of RFC-0016, RFC-0018, RFC-0019 and the
+constitution 2.2.0 amendment; the owner decisions in `docs/roadmap/next-package.md`; the data
+resources (sale rates, population, zoning maps, a feel-word corpus, climate, South Asian building
+heights); Gemini billing and key rotation.
 
 ---
 
