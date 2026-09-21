@@ -1,0 +1,58 @@
+[
+ {
+  "layer": "land_use",
+  "source_id": "osm_overpass",
+  "licence": "ODbL-1.0",
+  "terms_url": "https://www.openstreetmap.org/copyright",
+  "attribution": "\u00a9 OpenStreetMap contributors",
+  "collected_at": "2026-09-21 05:28:08",
+  "cells": [
+   "g5:-1242:21368",
+   "g5:-1242:21369",
+   "g5:-1243:21368",
+   "g5:-1243:21369"
+  ]
+ },
+ {
+  "layer": "streets",
+  "source_id": "osm_overpass",
+  "licence": "ODbL-1.0",
+  "terms_url": "https://www.openstreetmap.org/copyright",
+  "attribution": "\u00a9 OpenStreetMap contributors",
+  "collected_at": "2026-09-21 05:28:07",
+  "cells": [
+   "g5:-1242:21368",
+   "g5:-1242:21369",
+   "g5:-1243:21368",
+   "g5:-1243:21369"
+  ]
+ },
+ {
+  "layer": "buildings",
+  "source_id": "osm_overpass",
+  "licence": "ODbL-1.0",
+  "terms_url": "https://www.openstreetmap.org/copyright",
+  "attribution": "\u00a9 OpenStreetMap contributors",
+  "collected_at": "2026-09-21 05:28:08",
+  "cells": [
+   "g5:-1242:21368",
+   "g5:-1242:21369",
+   "g5:-1243:21368",
+   "g5:-1243:21369"
+  ]
+ },
+ {
+  "layer": "buildings",
+  "source_id": "overture_buildings",
+  "licence": "ODbL-1.0",
+  "terms_url": "https://docs.overturemaps.org/attribution/",
+  "attribution": "\u00a9 OpenStreetMap contributors, Overture Maps Foundation",
+  "collected_at": "2026-09-21 05:34:50",
+  "cells": [
+   "g5:-1242:21368",
+   "g5:-1242:21369",
+   "g5:-1243:21368",
+   "g5:-1243:21369"
+  ]
+ }
+]

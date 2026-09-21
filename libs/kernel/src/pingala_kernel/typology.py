@@ -74,6 +74,8 @@ WEIGHTS: Final[dict[str, float]] = {
 TALL_M: Final = 30.0
 #: surrounding buildings needed before their typology counts as evidence
 MIN_NEIGHBOURS: Final = 8
+#: surrounding buildings are read within this band (the site service's neighbour radius)
+CONTEXT_BAND_M: Final = 120.0
 
 TYPOLOGIES: Final = (
     "closed_perimeter_block",
@@ -628,7 +630,7 @@ def context_features(
 ) -> dict[str, Any]:
     """Block-row features of the surrounding buildings (the ones ``classify_block`` reads that
     can be measured without their blocks; frontage continuity is left unknown). Coverage is over
-    the 60 m band around the site less its streets (``context.streets``, when known)."""
+    the 120 m band around the site less its streets (``context.streets``, when known)."""
     from shapely import STRtree, union_all
 
     polys: list[Polygon] = []
@@ -654,7 +656,10 @@ def context_features(
         free = [x for x in d if x > 0.3]
         if free:
             gaps.append(free[0])
-    band = boundary.buffer(60.0).difference(boundary)
+    # the site service lists the nearest buildings first (at most 300): the band reaches as far
+    # as the farthest one listed, so coverage isn't diluted by land whose buildings were cut off
+    reach = min(CONTEXT_BAND_M, max(max(boundary.distance(p) for p in polys), 10.0))
+    band = boundary.buffer(reach).difference(boundary)
     if streets:
         corridors = union_all(
             [shape(s["geometry"]).buffer(float(s.get("width_m", 8.0)) / 2) for s in streets]
