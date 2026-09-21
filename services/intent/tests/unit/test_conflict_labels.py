@@ -5,7 +5,8 @@ from __future__ import annotations
 from typing import Any
 
 from pingala_codepacks import evaluate
-from pingala_intent.app import knowledge_store, retrieve
+from pingala_intent import app
+from pingala_intent.app import retrieve
 from pingala_intent.builder import Builder
 from pingala_intent.conflicts import apply_limits, collect_limits
 from pingala_intent.signals import read_brief_rules
@@ -24,7 +25,7 @@ SITE_INPUTS = {
 
 def _intent(brief: str, site: dict[str, Any]) -> dict[str, Any]:
     signals = read_brief_rules(brief)
-    intent = Builder(retrieve(knowledge_store(), brief, signals), signals, None).build(
+    intent = Builder(retrieve(app.knowledge_store(), brief, signals), signals, None).build(
         project_id=fid("p"), brief_id=fid("b"), site_context_id=fid("s"), model_id="rules:test"
     )
     apply_limits(intent, collect_limits(site, None, fid("u")))

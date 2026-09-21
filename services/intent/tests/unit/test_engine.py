@@ -8,15 +8,17 @@ from typing import Any
 import httpx
 import pytest
 from pingala_codepacks import evaluate
-from pingala_intent import local_llm
-from pingala_intent.app import knowledge_store, read_brief, retrieve
-from pingala_intent.builder import ARCHETYPES, Builder, Precedent, archetype_for, normalise_weights
+from pingala_intent import app, builder, local_llm
+from pingala_intent.app import read_brief, retrieve
+from pingala_intent.builder import Builder, Precedent, archetype_for, normalise_weights
 from pingala_intent.conflicts import apply_limits, collect_limits
+from pingala_intent.estimate import ARCHETYPE_TYPOLOGY, CUE_QUANTILE
 from pingala_intent.local_llm import LocalIntentModel, LocalModelConfig, RemoteEndpointRefused
 from pingala_intent.signals import BriefSignals, SignalView, read_brief_rules
 from pingala_schema import iter_errors
 from pingala_schema.factories import fid
 from pingala_schema.invariants import check_provenance_weights
+from pingala_typology import TYPOLOGIES
 
 PRD_BRIEF = "A medieval European city with a modern twist that supports car traffic"
 
@@ -25,7 +27,7 @@ def build(
     brief: str, site: dict[str, Any] | None = None, limits: dict[str, Any] | None = None
 ) -> dict[str, Any]:
     signals = read_brief_rules(brief)
-    intent = Builder(retrieve(knowledge_store(), brief, signals), signals, None).build(
+    intent = Builder(retrieve(app.knowledge_store(), brief, signals), signals, None).build(
         project_id=fid("p"), brief_id=fid("b"), site_context_id=fid("s"), model_id="rules:test"
     )
     apply_limits(intent, collect_limits(site, limits, fid("u")))
@@ -73,13 +75,21 @@ def test_rule_reader_does_not_invent() -> None:
 
 def test_prd_example_builds_organic_fabric_with_traffic_streets() -> None:
     intent = build(PRD_BRIEF)
-    rows = {k: v["value"] for k, v in intent["network"]["row_width_by_level"].items()}
-    assert rows["collector"] >= 15 and rows["arterial"] >= 24  # carries traffic
-    assert rows["lane"] <= 6  # inner lanes stay narrow
-    assert intent["network"]["organicness"]["value"] >= 0.5
+    row = intent["network"]["row_width_by_level"]
+    rows = {k: v["value"] for k, v in row.items()}
+    # carrying streets wider than inner lanes; all measured widths (W1: no presets)
+    assert rows["arterial"] > rows["collector"] > rows["local"] > rows["pedestrian"]
+    assert rows["lane"] <= 7  # inner lanes stay narrow
+    assert all(p["provenance"]["source"] in ("data", "user") for p in row.values())
+    assert all(p["provenance"]["data_ref"]["n"] >= 8 for p in row.values())
+    organic = intent["network"]["organicness"]
+    assert organic["value"] >= 0.5  # measured street orientation of the medieval precedents
+    assert organic["provenance"]["source"] == "data"
+    assert organic["provenance"]["data_ref"]["statistic"] == "weighted_median"
     assert intent["precedents"][0]["name"].startswith("Siena")
-    assert intent["network"]["row_width_by_level"]["collector"]["provenance"]["source"] == "user"
-    assert intent["network"]["organicness"]["provenance"]["source"] == "precedent"
+    # "supports car traffic" keeps pedestrian streets to the library's median share
+    ped = intent["mobility"]["pedestrian_only_share"]["provenance"]
+    assert ped["source"] == "user" and ped["data_ref"]["quantile"] == 0.5
 
 
 def test_storeys_cap_sets_height_with_user_provenance() -> None:
@@ -92,8 +102,16 @@ def test_storeys_cap_sets_height_with_user_provenance() -> None:
 def test_car_free_brief_prioritises_pedestrians() -> None:
     intent = build("car-free courtyard neighbourhood with trees")
     assert intent["mobility"]["car_access_level"]["value"] == "none"
-    assert intent["mobility"]["pedestrian_only_share"]["value"] >= 0.6
-    assert intent["open_space"]["ratio"]["value"] >= 0.22
+    # car-free: the 90th percentile of the measured pedestrian-street share; green: the 75th
+    # percentile of measured open space (brief cue, value from data)
+    ped = intent["mobility"]["pedestrian_only_share"]
+    assert ped["provenance"]["source"] == "user"
+    assert ped["provenance"]["data_ref"]["quantile"] == CUE_QUANTILE["car-free"]
+    green = intent["open_space"]["ratio"]["provenance"]
+    assert green["source"] == "user" and green["data_ref"]["quantile"] == CUE_QUANTILE["green"]
+    plain = build("courtyard neighbourhood")
+    assert ped["value"] >= plain["mobility"]["pedestrian_only_share"]["value"]
+    assert intent["mobility"]["parking"]["ratio_per_100m2"]["value"] == 0  # only the code minimum
 
 
 def test_weights_sum_to_one_and_follow_similarity() -> None:
@@ -114,13 +132,12 @@ def test_archetype_mapping() -> None:
     assert archetype_for(("perimeter-block", "chamfered", "grid")) == "perimeter_grid"
     assert archetype_for(("modernist", "superblock")) == "garden_city"
     assert archetype_for(()) == "dense_mixed"
-    assert set(ARCHETYPES) == {
-        "organic",
-        "perimeter_grid",
-        "courtyard_cluster",
-        "garden_city",
-        "dense_mixed",
-    }
+    # archetype names survive only as labels for data-backed typologies (W1)
+    assert {"organic", "perimeter_grid", "courtyard_cluster", "garden_city", "dense_mixed"} <= set(
+        ARCHETYPE_TYPOLOGY
+    )
+    assert set(ARCHETYPE_TYPOLOGY.values()) <= set(TYPOLOGIES)
+    assert not hasattr(builder, "ARCHETYPES")  # no numeric presets any more
 
 
 # --------------------------------------------------------------------------- conflicts

@@ -54,7 +54,7 @@
     "Provenance": {
       "type": "object", "additionalProperties": false, "required": ["source"],
       "properties": {
-        "source": { "type": "string", "enum": ["precedent", "code", "user", "default"] },
+        "source": { "type": "string", "enum": ["precedent", "code", "user", "default", "data"] },
         "precedent_refs": { "type": "array", "items": { "$ref": "#/$defs/PrecedentRef" } },
         "code_ref": {
           "type": "object", "additionalProperties": false, "required": ["pack", "clause"],
@@ -68,13 +68,40 @@
           "type": "object", "additionalProperties": false, "required": ["user_id"],
           "properties": { "user_id": { "$ref": "#/$defs/Id" }, "edit_id": { "$ref": "#/$defs/Id" } }
         },
-        "note": { "type": "string" }
+        "note": { "type": "string" },
+        "data_ref": { "$ref": "#/$defs/DataRef" }
       },
       "allOf": [
         { "if": { "properties": { "source": { "const": "precedent" } } }, "then": { "required": ["precedent_refs"], "properties": { "precedent_refs": { "minItems": 1 } } } },
         { "if": { "properties": { "source": { "const": "code" } } }, "then": { "required": ["code_ref"] } },
-        { "if": { "properties": { "source": { "const": "user" } } }, "then": { "required": ["user_ref"] } }
+        { "if": { "properties": { "source": { "const": "user" } } }, "then": { "required": ["user_ref"] } },
+        { "if": { "properties": { "source": { "const": "data" } } }, "then": { "required": ["data_ref"] } }
       ]
+    },
+    "DataRef": {
+      "type": "object", "additionalProperties": false, "required": ["level", "statistic", "n", "datasets"],
+      "description": "Where a data-derived value comes from (RFC-0014): the level of the local -> region -> global hierarchy, the datasets, the statistic and how many observations it rests on",
+      "properties": {
+        "level": { "type": "string", "enum": ["local", "region", "global"] },
+        "statistic": { "type": "string", "enum": ["median", "weighted_median", "quantile", "share", "derived"] },
+        "quantile": { "type": "number", "minimum": 0, "maximum": 1 },
+        "n": { "type": "integer", "minimum": 0 },
+        "median": { "type": "number" },
+        "q25": { "type": "number" },
+        "q75": { "type": "number" },
+        "measured_share": { "$ref": "#/$defs/UnitScore" },
+        "datasets": {
+          "type": "array", "minItems": 1,
+          "items": {
+            "type": "object", "additionalProperties": false, "required": ["kind", "id"],
+            "properties": {
+              "kind": { "type": "string", "enum": ["precedent", "library", "typology_profile", "layer_stats"] },
+              "id": { "type": "string", "pattern": "^[A-Za-z0-9_.:-]{1,128}$" },
+              "weight": { "$ref": "#/$defs/UnitScore" }
+            }
+          }
+        }
+      }
     },
     "ParamNumber": {
       "type": "object", "additionalProperties": false, "required": ["value", "unit", "provenance"],

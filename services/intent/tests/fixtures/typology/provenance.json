@@ -1,0 +1,7 @@
+{
+  "dataset": "typology profiles (fixture subset)",
+  "source": "pingala typology build, local run 2026-09-21 (libs/typology: Data Hub areas, official lots, Urban OpenGen, CEPT case studies)",
+  "content": "every typology x (all, 5 regions, 5 climate groups); city lists, examples and cards dropped",
+  "licence": "derived statistics only (medians / IQR); per-profile licences in licence_refs",
+  "date": "2026-09-21"
+}

@@ -321,6 +321,7 @@ LIMIT_PATHS: dict[str, tuple[tuple[str, Literal["max", "min"]], ...]] = {
 SET_BY = {
     "brief": "from brief",
     "precedent": "from precedent",
+    "data": "from data",
     "default": "default",
     "user": "set by you",
 }

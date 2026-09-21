@@ -46,6 +46,11 @@ def source_label(provenance: dict[str, Any] | None) -> str:
     if source == "precedent":
         refs = provenance.get("precedent_refs") or []
         return f"Precedent ({len(refs)} reference{'s' if len(refs) != 1 else ''})"
+    if source == "data":  # RFC-0014: measured data and the level it came from
+        level = (provenance.get("data_ref") or {}).get("level", "global")
+        return {"local": "Measured data (local)", "region": "Measured data (region)"}.get(
+            level, "Measured data (all places)"
+        )
     return "Default"
 
 

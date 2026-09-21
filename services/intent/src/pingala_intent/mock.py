@@ -476,6 +476,25 @@ def affected_stages(patch: list[dict[str, Any]]) -> list[int]:
 # Explanations
 
 
+_LEVEL_TEXT = {
+    "local": "Data from the site's own city.",
+    "region": "Data from the site's region or climate.",
+    "global": "Data from all our places.",
+}
+
+
+def _data_scope(provenance: Mapping[str, Any]) -> str:
+    ref = provenance.get("data_ref") or {}
+    level = _LEVEL_TEXT.get(str(ref.get("level")), "")
+    q25, q75 = ref.get("q25"), ref.get("q75")
+    spread = (
+        f" Typical range {q25:g} to {q75:g}."
+        if isinstance(q25, int | float) and isinstance(q75, int | float) and q75 > q25
+        else ""
+    )
+    return f"{level}{spread}".strip()
+
+
 def explain(
     intent: dict[str, Any], path: str, names: Mapping[str, str] | None = None
 ) -> dict[str, Any]:
@@ -505,13 +524,26 @@ def explain(
             for ref in provenance["precedent_refs"]
         ]
         rationale = "Blended from the precedents you matched: " + ", ".join(parts) + "."
+    elif source == "data":  # RFC-0014: measured data, with where it came from
+        rationale = (
+            f"{provenance.get('note') or 'Measured from our data.'} {_data_scope(provenance)}"
+        )
     elif source == "code":
         ref = provenance["code_ref"]
         rationale = (
             f"Required by {ref['pack'].upper()} {ref['clause']}. Local code limits always win."
         )
+        if provenance.get("data_ref") and provenance.get("note"):
+            rationale += f" {provenance['note']}"
     elif source == "user":
-        rationale = "You set this value, so the generator keeps it."
+        note = str(provenance.get("note") or "")
+        rationale = (
+            note
+            if note.lower().startswith("the brief")
+            else "You set this value, so the generator keeps it."
+        )
+    elif provenance.get("note"):
+        rationale = str(provenance["note"])
     else:
         rationale = "A standard starting value. Change it if it doesn't fit your brief."
     return {

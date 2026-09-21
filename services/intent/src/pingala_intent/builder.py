@@ -1,13 +1,19 @@
-"""Deterministic DesignIntent builder: precedents + brief signals → UPS DesignIntent.
+"""Deterministic DesignIntent builder: brief + precedents + site data -> UPS DesignIntent (W1).
 
-1. Each matched precedent maps to a fabric archetype from its style tags.
-2. Archetype parameter presets are blended by precedent weight (numbers: weighted mean; enums:
-   heaviest vote). These values carry *precedent* provenance with the blend weights.
-3. Explicit brief signals override (``user`` provenance: the brief author said it). Design cues
-   the rule reader writes as style keywords move their parameters: ``central-park`` (more open
-   space, led by a central green), ``tree-lined`` / ``shaded`` (tree cover), ``grid`` (a straight
-   grid); ``car_access: none`` keeps parking off the streets.
-4. Hard limits from the site are applied later by ``conflicts.py``.
+1. Every number comes from data (``estimate.py``): the ranked precedents' measured metrics, the
+   typology profiles and the library's street / open-space layer statistics, with the hierarchy
+   precedents -> local -> region -> global. Each value carries ``source: "data"`` provenance with
+   a ``data_ref`` (level, datasets, statistic, n; RFC-0014) and a plain-language note that the
+   "Why?" explanation reads. There are no archetype presets any more: archetype names survive
+   only as labels for data-backed typologies (``estimate.ARCHETYPE_TYPOLOGY``).
+2. Explicit brief asks override data (``user`` provenance, the brief author; RFC-0003): storeys,
+   FSI, open-space %, car-free, cycling, arcades. Qualitative cues ("green", "big central park",
+   "tree-lined", "strict grid", "car-free", "supports car traffic") move a value to a stated
+   quantile of the measured library distribution (``estimate.CUE_QUANTILE``), so the number is
+   still data; the provenance keeps both the brief note and the ``data_ref``.
+3. Hard limits from the site are applied later by ``conflicts.py`` (code caps win).
+4. A value no dataset covers at any level (facade, feel, parking supply, ...) is a placeholder
+   with ``source: "default"`` and the note "Not considered: no data." (``NO_DATA``).
 5. The reading behind the intent is recorded as ``brief_reading`` (RFC-0003); its ``reader`` is
    the same string as ``version_stamp.intent_model``.
 6. The ``summary`` headline describes the brief's design intent (``summary.py``); a close lead
@@ -16,292 +22,98 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+import hashlib
+import math
+from collections.abc import Callable, Mapping
+from dataclasses import dataclass, replace
+from pathlib import Path
 from typing import Any
 
+from pingala_knowledge.store import SampleRecord, VectorStore
 from pingala_schema import UPS_VERSION, new_id
 from pingala_schema.factories import fid
 
+from pingala_intent.estimate import (
+    CUE_QUANTILE,
+    UPPER_HEIGHT,
+    DataContext,
+    Estimate,
+    Estimator,
+    choose_typology,
+    combined,
+    library_records,
+    load_profiles,
+    locate_site,
+    no_data,
+)
+from pingala_intent.layer_stats import LayerStats, load_layer_stats
 from pingala_intent.precedents import CLOSE_MATCH
-from pingala_intent.signals import BriefSignals, Confidentiality, SignalView, reading
+from pingala_intent.signals import (
+    BriefSignals,
+    Confidentiality,
+    SignalView,
+    reading,
+    signal_values,
+)
 from pingala_intent.summary import compose_summary
 
 FLOOR_M = 3.2
-#: brief cues -> parameter targets (the brief's own numbers always win)
-GREEN_OPEN_SPACE = 0.3  # "green", "parks", "garden"
-CENTRAL_PARK_OPEN_SPACE = 0.38  # "big central park": the kernel carves 60% of it at the centre
-TREE_RICH_COVER = 0.45  # "lots of trees", "tree-lined", "leafy"
-SHADED_COVER = 0.25  # "shaded lanes"
-GRID_ORGANICNESS = 0.05  # "strict grid"
-CAR_FREE_PEDESTRIAN_SHARE = 0.75  # "no cars", "pedestrian only"
 KERNEL_CHOOSES: dict[str, Any] = {
     "source": "default",
     "note": "Pingala chooses per plot where the local code permits more floor area.",
 }
-
-#: Archetype presets. Numbers are typical values for the fabric, not code limits.
-ARCHETYPES: dict[str, dict[str, Any]] = {
-    "organic": {
-        "hierarchy_levels": 4,
-        "row": {"arterial": 20, "collector": 12, "local": 7.5, "lane": 4.5, "pedestrian": 3.5},
-        "intersection_spacing": 55,
-        "block_perimeter_max": 260,
-        "connectivity_index": 0.7,
-        "organicness": 0.75,
-        "dead_end_ratio": 0.12,
-        "car_access_level": "limited",
-        "one_way_ratio": 0.5,
-        "pedestrian_only_share": 0.45,
-        "cycle_network": "shared",
-        "parking_ratio": 0.5,
-        "size_min": 600,
-        "size_max": 3200,
-        "shape_irregularity": 0.7,
-        "parcel_frontage": 7,
-        "parcel_depth": 18,
-        "grain": "fine",
-        "courtyard_presence": 0.5,
-        "fsi_target": 1.8,
-        "ground_coverage": 0.65,
-        "height_min": 6,
-        "height_max": 18,
-        "height_mean": 11,
-        "height_variance": 3,
-        "height_field_type": "attractor",
-        "building_depth": 13,
-        "wall_continuity": 0.9,
-        "setback": 0,
-        "hw_ratio": 1.8,
-        "arcade": "partial",
-        "active_frontage_share": 0.7,
-        "wwr_ground": 0.45,
-        "wwr_middle": 0.25,
-        "wwr_top": 0.2,
-        "bay_width": 4.0,
-        "vertical_rhythm": "varied",
-        "roof_form": "mixed",
-        "open_space_ratio": 0.1,
-        "tree_cover_target": 0.12,
-        "nmt_network": "continuous",
-        "feel": {
-            "enclosure": 0.85,
-            "complexity": 0.8,
-            "legibility": 0.5,
-            "human_scale": 0.9,
-            "transparency": 0.45,
-            "liveliness": 0.8,
-        },
-        "summary": "narrow, winding lanes and small squares with continuous street walls",
-    },
-    "perimeter_grid": {
-        "hierarchy_levels": 3,
-        "row": {"arterial": 30, "collector": 20, "local": 15, "lane": 8, "pedestrian": 6},
-        "intersection_spacing": 115,
-        "block_perimeter_max": 460,
-        "connectivity_index": 0.9,
-        "organicness": 0.05,
-        "dead_end_ratio": 0.0,
-        "car_access_level": "full",
-        "one_way_ratio": 0.3,
-        "pedestrian_only_share": 0.1,
-        "cycle_network": "segregated",
-        "parking_ratio": 1.0,
-        "size_min": 7000,
-        "size_max": 13000,
-        "shape_irregularity": 0.1,
-        "parcel_frontage": 14,
-        "parcel_depth": 24,
-        "grain": "medium",
-        "courtyard_presence": 0.9,
-        "fsi_target": 3.0,
-        "ground_coverage": 0.6,
-        "height_min": 15,
-        "height_max": 28,
-        "height_mean": 22,
-        "height_variance": 2,
-        "height_field_type": "uniform",
-        "building_depth": 15,
-        "wall_continuity": 0.95,
-        "setback": 0,
-        "hw_ratio": 1.2,
-        "arcade": "none",
-        "active_frontage_share": 0.6,
-        "wwr_ground": 0.55,
-        "wwr_middle": 0.4,
-        "wwr_top": 0.3,
-        "bay_width": 5.0,
-        "vertical_rhythm": "regular",
-        "roof_form": "flat",
-        "open_space_ratio": 0.12,
-        "tree_cover_target": 0.2,
-        "nmt_network": "continuous",
-        "feel": {
-            "enclosure": 0.75,
-            "complexity": 0.45,
-            "legibility": 0.9,
-            "human_scale": 0.65,
-            "transparency": 0.6,
-            "liveliness": 0.75,
-        },
-        "summary": "a regular grid of perimeter blocks with courtyards and consistent street walls",
-    },
-    "courtyard_cluster": {
-        "hierarchy_levels": 4,
-        "row": {"arterial": 20, "collector": 12, "local": 8, "lane": 4, "pedestrian": 3},
-        "intersection_spacing": 60,
-        "block_perimeter_max": 300,
-        "connectivity_index": 0.55,
-        "organicness": 0.6,
-        "dead_end_ratio": 0.25,
-        "car_access_level": "limited",
-        "one_way_ratio": 0.4,
-        "pedestrian_only_share": 0.5,
-        "cycle_network": "shared",
-        "parking_ratio": 0.5,
-        "size_min": 900,
-        "size_max": 4000,
-        "shape_irregularity": 0.6,
-        "parcel_frontage": 8,
-        "parcel_depth": 20,
-        "grain": "fine",
-        "courtyard_presence": 0.85,
-        "fsi_target": 1.6,
-        "ground_coverage": 0.6,
-        "height_min": 6,
-        "height_max": 15,
-        "height_mean": 10,
-        "height_variance": 2,
-        "height_field_type": "attractor",
-        "building_depth": 12,
-        "wall_continuity": 0.85,
-        "setback": 0,
-        "hw_ratio": 2.0,
-        "arcade": "none",
-        "active_frontage_share": 0.5,
-        "wwr_ground": 0.3,
-        "wwr_middle": 0.25,
-        "wwr_top": 0.2,
-        "bay_width": 3.5,
-        "vertical_rhythm": "varied",
-        "roof_form": "terrace",
-        "open_space_ratio": 0.12,
-        "tree_cover_target": 0.15,
-        "nmt_network": "continuous",
-        "feel": {
-            "enclosure": 0.9,
-            "complexity": 0.75,
-            "legibility": 0.4,
-            "human_scale": 0.9,
-            "transparency": 0.3,
-            "liveliness": 0.65,
-        },
-        "summary": "inward-looking courtyard houses along shaded lanes that open into small community squares",
-    },
-    "garden_city": {
-        "hierarchy_levels": 4,
-        "row": {"arterial": 45, "collector": 24, "local": 12, "lane": 7, "pedestrian": 5},
-        "intersection_spacing": 220,
-        "block_perimeter_max": 900,
-        "connectivity_index": 0.5,
-        "organicness": 0.1,
-        "dead_end_ratio": 0.2,
-        "car_access_level": "full",
-        "one_way_ratio": 0.1,
-        "pedestrian_only_share": 0.1,
-        "cycle_network": "segregated",
-        "parking_ratio": 1.5,
-        "size_min": 15000,
-        "size_max": 40000,
-        "shape_irregularity": 0.15,
-        "parcel_frontage": 20,
-        "parcel_depth": 35,
-        "grain": "coarse",
-        "courtyard_presence": 0.1,
-        "fsi_target": 1.2,
-        "ground_coverage": 0.35,
-        "height_min": 9,
-        "height_max": 24,
-        "height_mean": 14,
-        "height_variance": 4,
-        "height_field_type": "gradient",
-        "building_depth": 14,
-        "wall_continuity": 0.3,
-        "setback": 6,
-        "hw_ratio": 0.5,
-        "arcade": "partial",
-        "active_frontage_share": 0.25,
-        "wwr_ground": 0.4,
-        "wwr_middle": 0.35,
-        "wwr_top": 0.35,
-        "bay_width": 6.0,
-        "vertical_rhythm": "regular",
-        "roof_form": "flat",
-        "open_space_ratio": 0.3,
-        "tree_cover_target": 0.4,
-        "nmt_network": "partial",
-        "feel": {
-            "enclosure": 0.3,
-            "complexity": 0.35,
-            "legibility": 0.85,
-            "human_scale": 0.5,
-            "transparency": 0.5,
-            "liveliness": 0.4,
-        },
-        "summary": "generous green superblocks with setback buildings and a clear hierarchy of wide roads",
-    },
-    "dense_mixed": {
-        "hierarchy_levels": 4,
-        "row": {"arterial": 27, "collector": 18, "local": 12, "lane": 6, "pedestrian": 4},
-        "intersection_spacing": 90,
-        "block_perimeter_max": 380,
-        "connectivity_index": 0.75,
-        "organicness": 0.3,
-        "dead_end_ratio": 0.08,
-        "car_access_level": "full",
-        "one_way_ratio": 0.4,
-        "pedestrian_only_share": 0.2,
-        "cycle_network": "shared",
-        "parking_ratio": 1.0,
-        "size_min": 2500,
-        "size_max": 8000,
-        "shape_irregularity": 0.35,
-        "parcel_frontage": 10,
-        "parcel_depth": 22,
-        "grain": "medium",
-        "courtyard_presence": 0.3,
-        "fsi_target": 2.5,
-        "ground_coverage": 0.6,
-        "height_min": 12,
-        "height_max": 32,
-        "height_mean": 20,
-        "height_variance": 5,
-        "height_field_type": "attractor",
-        "building_depth": 15,
-        "wall_continuity": 0.8,
-        "setback": 3,
-        "hw_ratio": 1.5,
-        "arcade": "partial",
-        "active_frontage_share": 0.75,
-        "wwr_ground": 0.6,
-        "wwr_middle": 0.35,
-        "wwr_top": 0.3,
-        "bay_width": 4.5,
-        "vertical_rhythm": "syncopated",
-        "roof_form": "flat",
-        "open_space_ratio": 0.12,
-        "tree_cover_target": 0.15,
-        "nmt_network": "partial",
-        "feel": {
-            "enclosure": 0.75,
-            "complexity": 0.7,
-            "legibility": 0.65,
-            "human_scale": 0.6,
-            "transparency": 0.65,
-            "liveliness": 0.9,
-        },
-        "summary": "busy mixed-use streets with shopfronts and arcades under mid-rise buildings",
-    },
+LEVELS = ("arterial", "collector", "local", "lane", "pedestrian")
+LEVEL_LABEL = {
+    "arterial": "Arterial right-of-way",
+    "collector": "Collector right-of-way",
+    "local": "Local street right-of-way",
+    "lane": "Lane right-of-way",
+    "pedestrian": "Pedestrian street width",
 }
+
+#: Placeholders used ONLY where no dataset covers a value at any level. Each one is written with
+#: ``source: "default"`` and "Not considered: no data." plus why. They are the kernel's own
+#: fallbacks where it has one (``pval(..., default)``), otherwise a neutral middle value.
+NO_DATA: dict[str, Any] = {
+    "fsi_target": 1.5,
+    "ground_coverage": 0.5,
+    "height_mean": 12.0,
+    "height_max": 20.0,
+    "height_min": 6.0,
+    "height_variance": 3.0,
+    "building_depth": 14.0,
+    "row": {"arterial": 24.0, "collector": 15.0, "local": 9.0, "lane": 5.0, "pedestrian": 4.0},
+    "split": {"arterial": 0.65, "collector": 0.6, "local": 0.5},
+    "intersection_spacing": 100.0,
+    "block_perimeter_max": 400.0,
+    "organicness": 0.3,
+    "shape_irregularity": 0.3,
+    "size_min": 2500.0,
+    "size_max": 8000.0,
+    "parcel_frontage": 10.0,
+    "parcel_depth": 22.0,
+    "courtyard_presence": 0.3,
+    "open_space_ratio": 0.12,
+    "tree_cover_target": 0.15,
+    "wall_continuity": 0.8,
+    "setback": 0.0,
+    "hw_ratio": 1.0,
+    "hierarchy_levels": 4,
+    "pedestrian_only_share": 0.2,
+    "one_way_ratio": 0.3,
+    # never measured in our data (W2 wires or hides them)
+    "parking_ratio": 1.0,
+    "parking_mix": {"on_street": 0.1, "podium": 0.3, "basement": 0.6},
+    "connectivity_index": 0.75,
+    "dead_end_ratio": 0.1,
+    "active_frontage_share": 0.5,
+    "attractor_radius": 120.0,
+    "attractor_transit_radius": 150.0,
+    "wwr": {"wwr_ground": 0.5, "wwr_middle": 0.3, "wwr_top": 0.3},
+    "bay_width": 4.5,
+    "feel": 0.5,
+}
+FEEL_KEYS = ("enclosure", "complexity", "legibility", "human_scale", "transparency", "liveliness")
 
 ARCHETYPE_TAGS: list[tuple[str, set[str]]] = [
     (
@@ -347,6 +159,8 @@ ARCHETYPE_TAGS: list[tuple[str, set[str]]] = [
 
 
 def archetype_for(tags: list[str] | tuple[str, ...]) -> str:
+    """A fabric *label* from style tags (R&D library labelling; ``estimate.ARCHETYPE_TYPOLOGY``
+    maps labels to data-backed typologies). Never a source of numbers."""
     scores = {name: len(set(tags) & members) for name, members in ARCHETYPE_TAGS}
     best = max(ARCHETYPE_TAGS, key=lambda item: (scores[item[0]], -ARCHETYPE_TAGS.index(item)))
     return best[0] if scores[best[0]] else "dense_mixed"
@@ -359,70 +173,182 @@ class Precedent:
     similarity: float
     weight: float
     style_tags: tuple[str, ...]
+    #: the library record (with its measured metrics); looked up in the store when absent
+    record: SampleRecord | None = None
 
 
 def normalise_weights(matches: list[Precedent]) -> list[Precedent]:
     total = sum(max(m.similarity, 1e-6) for m in matches)
     raw = [round(max(m.similarity, 1e-6) / total, 4) for m in matches]
     raw[0] = round(raw[0] + (1.0 - sum(raw)), 4)  # exact sum to 1 for provenance invariant
-    return [
-        Precedent(m.sample_id, m.name, m.similarity, w, m.style_tags)
-        for m, w in zip(matches, raw, strict=True)
-    ]
+    return [replace(m, weight=w) for m, w in zip(matches, raw, strict=True)]
+
+
+# ------------------------------------------------------------------------------ data loading
+
+_CACHE: dict[tuple[str, str, float], Any] = {}
+
+
+def _cached(kind: str, path: Path, load: Callable[[], Any]) -> Any:
+    try:
+        stamp = path.stat().st_mtime
+    except OSError:
+        stamp = -1.0
+    key = (kind, str(path), stamp)
+    if key not in _CACHE:
+        for old in [k for k in _CACHE if k[:2] == key[:2]]:
+            del _CACHE[old]
+        _CACHE[key] = load()
+    return _CACHE[key]
+
+
+def default_layer_stats() -> LayerStats:
+    """``<LIBRARY_DIR>/layer_stats.json`` (built from the layers once when missing or stale,
+    unless ``PINGALA_LAYER_STATS_AUTOBUILD=0``)."""
+    import os
+
+    from pingala_knowledge.analysed import default_library_dir
+
+    lib = default_library_dir()
+    build = os.environ.get("PINGALA_LAYER_STATS_AUTOBUILD", "1") != "0"
+    stats: LayerStats = load_layer_stats(lib, build=build)
+    return stats
+
+
+def default_profiles() -> list[dict[str, Any]]:
+    from pingala_typology.store import default_root
+
+    root = default_root()
+    profiles: list[dict[str, Any]] = _cached(
+        "profiles", root / "profiles.jsonl", lambda: load_profiles(root)
+    )
+    return profiles
+
+
+def data_context(
+    precedents: list[Precedent],
+    signals: BriefSignals,
+    *,
+    store: VectorStore | None = None,
+    brief_text: str = "",
+    site_context: Mapping[str, Any] | None = None,
+    layers: LayerStats | None = None,
+    profiles: list[dict[str, Any]] | None = None,
+) -> DataContext:
+    """Everything the estimator reads: ranked precedent records, the library, layer statistics,
+    typology profiles, where the site is and the matched typology."""
+    if store is None:
+        from pingala_intent.app import knowledge_store
+
+        store = knowledge_store()
+    records: list[tuple[SampleRecord, float]] = []
+    for p in precedents:
+        record = p.record or store.get(p.sample_id)
+        if record is not None:
+            records.append((record, p.weight))
+    layers = default_layer_stats() if layers is None else layers
+    profiles = default_profiles() if profiles is None else profiles
+    # the typology is chosen in ``Builder.build`` once the data-derived massing is known
+    return DataContext(
+        precedents=records,
+        library=library_records(store),
+        layers=layers,
+        profiles=profiles,
+        site=locate_site(site_context, layers),
+    )
+
+
+def _clamp(value: float, lo: float, hi: float) -> float:
+    return max(lo, min(hi, value))
+
+
+def _organicness(entropy: float) -> float:
+    """Street orientation entropy -> organicness (the ranking's own mapping, ``sample_form``)."""
+    return _clamp((entropy - 0.35) / 0.6, 0.0, 1.0)
+
+
+def _spacing(density: float) -> float:
+    """Intersections per km² -> mean spacing (m) on an equivalent square grid."""
+    if density <= 0:
+        raise ValueError("no intersections")
+    return 1000.0 / math.sqrt(density)
+
+
+SQUARE_COMPACTNESS = math.pi / 4  # isoperimetric quotient of a square block
+
+
+def _irregularity(compactness: float) -> float:
+    return _clamp(1.0 - compactness / SQUARE_COMPACTNESS, 0.0, 1.0)
 
 
 class Builder:
     def __init__(
-        self, precedents: list[Precedent], signals: BriefSignals, user_id: str | None
+        self,
+        precedents: list[Precedent],
+        signals: BriefSignals,
+        user_id: str | None,
+        *,
+        data: DataContext | None = None,
+        store: VectorStore | None = None,
+        brief_text: str = "",
+        site_context: Mapping[str, Any] | None = None,
+        seed: int | None = None,
     ) -> None:
         self.precedents = precedents
         self.brief_signals = signals
         self.signals = SignalView(signals)
         self.user_id = user_id or fid("user:brief-author")
-        self.archetypes = [(ARCHETYPES[archetype_for(p.style_tags)], p.weight) for p in precedents]
+        self.data = data or data_context(
+            precedents, signals, store=store, brief_text=brief_text, site_context=site_context
+        )
+        self.seed = seed
+        self.est = Estimator(self.data)
 
     # provenance ---------------------------------------------------------------------------
-    def precedent_prov(self) -> dict[str, Any]:
-        if not self.precedents:
-            return {"source": "default", "note": "No precedent matched; Pingala defaults"}
-        return {
-            "source": "precedent",
-            "precedent_refs": [
-                {"sample_id": p.sample_id, "weight": p.weight} for p in self.precedents
-            ],
+    def user_prov(self, note: str, data: Estimate | None = None) -> dict[str, Any]:
+        prov: dict[str, Any] = {
+            "source": "user",
+            "user_ref": {"user_id": self.user_id},
+            "note": note,
         }
+        if data is not None:  # the brief's cue, measured by the data (RFC-0014)
+            prov["data_ref"] = data.data_ref()
+            prov["note"] = f"{note} {data.note}"
+        return prov
 
-    def user_prov(self, note: str) -> dict[str, Any]:
-        return {"source": "user", "user_ref": {"user_id": self.user_id}, "note": note}
-
-    # blending -----------------------------------------------------------------------------
-    def num(self, key: str, sub: str | None = None) -> float:
-        if not self.archetypes:
-            preset = ARCHETYPES["dense_mixed"]
-            return float(preset[key][sub] if sub else preset[key])
-        total = sum(w for _, w in self.archetypes)
-        return sum(float(a[key][sub] if sub else a[key]) * w for a, w in self.archetypes) / total
-
-    def enum(self, key: str) -> str:
-        if not self.archetypes:
-            return str(ARCHETYPES["dense_mixed"][key])
-        votes: dict[str, float] = {}
-        for a, w in self.archetypes:
-            votes[a[key]] = votes.get(a[key], 0.0) + w
-        return max(sorted(votes), key=lambda v: votes[v])
-
-    def pn(
-        self, value: float, unit: str, prov: dict[str, Any] | None = None, digits: int = 2
-    ) -> dict[str, Any]:
+    def pn(self, value: float, unit: str, prov: dict[str, Any], digits: int = 2) -> dict[str, Any]:
         return {
             "value": round(float(value), digits),
             "unit": unit,
-            "provenance": prov or self.precedent_prov(),
+            "provenance": prov,
             "locked": False,
         }
 
-    def pe(self, value: str, prov: dict[str, Any] | None = None) -> dict[str, Any]:
-        return {"value": value, "provenance": prov or self.precedent_prov(), "locked": False}
+    def pe(self, value: str, prov: dict[str, Any]) -> dict[str, Any]:
+        return {"value": value, "provenance": prov, "locked": False}
+
+    def value(
+        self,
+        key: str,
+        est: Estimate | None,
+        unit: str,
+        lo: float,
+        hi: float,
+        digits: int = 2,
+        *,
+        draw: bool = True,
+    ) -> tuple[dict[str, Any], float, Estimate | None]:
+        """A parameter from an estimate (seeded within its IQR, clamped to the schema range),
+        or its ``NO_DATA`` placeholder."""
+        if est is None:
+            fallback = (
+                NO_DATA[key] if "/" not in key else NO_DATA[key.split("/")[0]][key.split("/")[1]]
+            )
+            v = float(fallback)
+            return self.pn(v, unit, no_data(), digits), v, None
+        drawn = self.est.draw(est, key) if draw else est
+        v = _clamp(drawn.value, lo, hi)
+        return self.pn(v, unit, drawn.provenance(), digits), v, drawn
 
     # build --------------------------------------------------------------------------------
     def build(
@@ -435,143 +361,415 @@ class Builder:
         filled_by_rules: list[str] | tuple[str, ...] = (),
         confidentiality: Confidentiality = "standard",
     ) -> dict[str, Any]:
-        s = self.signals
-        levels = ["arterial", "collector", "local", "lane", "pedestrian"]
-        row = {lv: self.pn(self.num("row", lv), "m", digits=1) for lv in levels}
-        car = self.pe(self.enum("car_access_level"))
-        ped_share = self.pn(self.num("pedestrian_only_share"), "share")
+        s, E = self.signals, self.est
+        self.data.seed = (
+            self.seed
+            if self.seed is not None
+            else int.from_bytes(hashlib.sha256(brief_id.encode()).digest()[:4], "big")
+        )
+        keywords = set(s.style_keywords)
+
+        # ---- streets: right-of-way and carriageway per class (layer statistics) ------------
+        row: dict[str, dict[str, Any]] = {}
+        for lv in LEVELS:
+            row[lv], _, _ = self.value(
+                f"row/{lv}", E.streets(lv, LEVEL_LABEL[lv], "widths"), "m", 3.0, 60.0, 1
+            )
+        if s.through_traffic:
+            # "supports car traffic": carrying streets at least as wide as the local ones
+            for lv in ("arterial", "collector"):
+                local = E.streets(lv, LEVEL_LABEL[lv], "widths", skip_precedents=True)
+                if local is not None and local.median > row[lv]["value"]:
+                    row[lv] = self.pn(
+                        _clamp(local.median, 3.0, 60.0),
+                        "m",
+                        self.user_prov(
+                            "The brief asks the district to carry car traffic: as wide as the "
+                            "typical local carrying street.",
+                            local,
+                        ),
+                        1,
+                    )
+        split = {
+            lv: self.value(
+                f"split/{lv}",
+                E.streets(lv, f"{LEVEL_LABEL[lv].split(' right')[0]} carriageway share", "splits"),
+                "share",
+                0.2,
+                1.0,
+            )[0]
+            for lv in ("arterial", "collector", "local")
+        }
+
+        # ---- network form (precedent metrics) ---------------------------------------------
+        organicness, org_v, _ = self.value(
+            "organicness",
+            E.metric(
+                "form.network.orientation_entropy",
+                "Street pattern (0 grid .. 1 winding, from the measured orientation entropy)",
+                transform=_organicness,
+            ),
+            "share",
+            0.0,
+            1.0,
+        )
+        compact_e = E.metric("form.block.shape_compactness", "Block compactness")
+        irregularity, _, _ = self.value(
+            "shape_irregularity",
+            compact_e.mapped(
+                _irregularity,
+                "Block shape irregularity (1 - measured compactness / a square's): "
+                + compact_e.note.split(": ", 1)[1],
+            )
+            if compact_e
+            else None,
+            "share",
+            0.0,
+            1.0,
+        )
+        if "grid" in keywords:
+            grid_org = E.library_quantile(
+                "form.network.orientation_entropy",
+                "Street pattern",
+                CUE_QUANTILE["grid"],
+                transform=_organicness,
+            )
+            if grid_org is not None and grid_org.value < org_v:
+                organicness = self.pn(
+                    grid_org.value, "share", self.user_prov("The brief asks for a grid.", grid_org)
+                )
+            grid_irr = E.library_quantile(
+                "form.block.shape_compactness",
+                "Block shape irregularity",
+                CUE_QUANTILE["grid"],
+                transform=_irregularity,
+            )
+            if grid_irr is not None and grid_irr.value < irregularity["value"]:
+                irregularity = self.pn(
+                    grid_irr.value, "share", self.user_prov("The brief asks for a grid.", grid_irr)
+                )
+        spacing, _, _ = self.value(
+            "intersection_spacing",
+            E.metric(
+                "form.network.intersection_density",
+                "Junction spacing (1000 m / sqrt(measured junctions per km²))",
+                transform=_spacing,
+            ),
+            "m",
+            20.0,
+            400.0,
+            0,
+        )
+        hierarchy, _, _ = self.value(
+            "hierarchy_levels",
+            E.layer_share(lambda st: st.levels_present(), "Street classes in use"),
+            "count",
+            1.0,
+            5.0,
+            0,
+        )
+        hierarchy["value"] = round(hierarchy["value"])
+
+        # ---- mobility ---------------------------------------------------------------------
+        ped_e = E.layer_share(lambda st: st.share("pedestrian"), "Pedestrian-street share")
+        ped, ped_v, _ = self.value("pedestrian_only_share", ped_e, "share", 0.0, 1.0)
+        ped_q = lambda q: E.library_quantile(  # noqa: E731
+            None, "Pedestrian-street share", q, getter=lambda st: st.share("pedestrian")
+        )
+        if s.through_traffic:
+            median = ped_q(0.5)
+            if median is not None and median.value < ped_v:
+                ped = self.pn(
+                    median.value,
+                    "share",
+                    self.user_prov("The brief asks the district to carry car traffic.", median),
+                )
+        if s.car_access == "none" or s.pedestrian_priority:
+            cue = "car-free" if s.car_access == "none" else "pedestrian"
+            q = ped_q(CUE_QUANTILE[cue])
+            if q is not None and q.value > ped["value"]:
+                ped = self.pn(q.value, "share", self.user_prov("The brief puts people first.", q))
         if s.car_access:
             car = self.pe(s.car_access, self.user_prov("The brief sets how cars use the district."))
-        if s.through_traffic:
-            # "supports car traffic": widen the carrying streets, keep inner lanes narrow (PRD §1 example)
-            prov = self.user_prov("The brief asks the district to carry car traffic.")
-            row["collector"] = self.pn(max(row["collector"]["value"], 15.0), "m", prov, 1)
-            row["arterial"] = self.pn(max(row["arterial"]["value"], 24.0), "m", prov, 1)
-            ped_share = self.pn(min(ped_share["value"], 0.3), "share", prov)
-        if s.car_access == "none" or s.pedestrian_priority:
-            ped_share = self.pn(
-                max(
-                    ped_share["value"], CAR_FREE_PEDESTRIAN_SHARE if s.car_access == "none" else 0.6
+        elif ped_e is not None and (upper := ped_q(0.75)) is not None:
+            car = self.pe(
+                "limited" if ped_v >= upper.value else "full",
+                ped_e.provenance(
+                    "Car access follows the measured pedestrian-street share: "
+                    + ped_e.note.split(": ", 1)[1]
                 ),
-                "share",
-                self.user_prov("The brief puts people first."),
             )
-        keywords = set(s.style_keywords)
-        grid = "grid" in keywords
-        organicness = self.pn(self.num("organicness"), "share")
-        irregularity = self.pn(self.num("shape_irregularity"), "share")
-        if grid:
-            prov = self.user_prov("The brief asks for a grid.")
-            organicness = self.pn(min(organicness["value"], GRID_ORGANICNESS), "share", prov)
-            irregularity = self.pn(min(irregularity["value"], 0.1), "share", prov)
-        parking_mix = {
-            "on_street": self.pn(0.1, "share"),
-            "podium": self.pn(0.3, "share"),
-            "basement": self.pn(0.6, "share"),
-        }
+        else:
+            car = self.pe("full", no_data("How cars use the district is not measured."))
+        one_way, _, _ = self.value(
+            "one_way_ratio",
+            E.layer_share(lambda st: st.share("oneway"), "One-way street share"),
+            "share",
+            0.0,
+            1.0,
+        )
+        if s.cycling:
+            cycle = self.pe("segregated", self.user_prov("The brief mentions cycling."))
+        else:
+            cyc = E.layer_share(lambda st: st.share("cycleway"), "Cycle-track share")
+            upper = E.library_quantile(
+                None, "Cycle-track share", 0.75, getter=lambda st: st.share("cycleway")
+            )
+            if cyc is not None and upper is not None:
+                kind = (
+                    "segregated"
+                    if cyc.median >= upper.value and cyc.median > 0
+                    else "shared"
+                    if cyc.median > 0
+                    else "none"
+                )
+                cycle = self.pe(kind, cyc.provenance())
+            else:
+                cycle = self.pe("shared", no_data("Cycle tracks are not measured here."))
         if s.car_access == "none":
-            # Parking the code still requires goes underground and into podiums, off the streets.
-            prov = self.user_prov("The brief keeps cars off the streets.")
+            # Only the parking the code still requires, underground and in podiums.
+            prov = self.user_prov("The brief keeps cars out: only the parking the code requires.")
+            parking_ratio = self.pn(0.0, "spaces_per_100m2", prov)
             parking_mix = {
                 "on_street": self.pn(0.0, "share", prov),
-                "podium": self.pn(0.35, "share", prov),
-                "basement": self.pn(0.65, "share", prov),
+                "podium": self.pn(0.35, "share", no_data("How parking splits is not measured.")),
+                "basement": self.pn(0.65, "share", no_data("How parking splits is not measured.")),
+            }
+        else:
+            parking_ratio = self.pn(
+                NO_DATA["parking_ratio"],
+                "spaces_per_100m2",
+                no_data("Parking supply is not measured; the code minimum applies."),
+            )
+            parking_mix = {
+                k: self.pn(v, "share", no_data("How parking splits is not measured."))
+                for k, v in NO_DATA["parking_mix"].items()
             }
 
-        hmin, hmax, hmean = self.num("height_min"), self.num("height_max"), self.num("height_mean")
-        fsi = self.num("fsi_target")
-        height_prov = None
-        if s.modern_twist:
-            hmax, hmean, fsi = hmax * 1.25, hmean * 1.15, fsi * 1.15
-        if s.height == "high":
-            hmin, hmax, hmean = max(hmin, 18), max(hmax, 60), max(hmean, 36)
-            height_prov = self.user_prov("The brief asks for tall buildings.")
-        elif s.height == "low":
-            hmin, hmax, hmean = min(hmin, 6), min(hmax, 12), min(hmean, 9)
-            height_prov = self.user_prov("The brief asks for low buildings.")
+        # ---- massing ----------------------------------------------------------------------
+        # typology heights are mostly modelled (no reliability): heights come from the library
+        mean_e = E.metric("form.height.mean", "Mean building height")
+        max_e = E.metric(
+            UPPER_HEIGHT,
+            "Upper height (measured mean + 2 standard deviations, at most the tallest building)",
+        )
+        std_e = E.metric("form.height.std", "Height spread (standard deviation)")
+        h_mean, hmean, mean_d = self.value("height_mean", mean_e, "m", 3.0, 300.0, 1)
+        h_max, hmax, _ = self.value("height_max", max_e, "m", 3.0, 300.0, 1)
+        h_var, var, var_d = self.value("height_variance", std_e, "m", 0.0, 300.0, 1)
+        if mean_d is not None and var_d is not None:
+            hmin = max(3.0, hmean - var)
+            min_e = combined(
+                [mean_d, var_d],
+                hmin,
+                "Lowest typical height: the measured mean minus one standard deviation "
+                "(about the 16th percentile of heights).",
+            )
+            h_min = self.pn(hmin, "m", min_e.provenance(), 1)
+        else:
+            h_min, hmin, _ = self.value("height_min", None, "m", 3.0, 300.0, 1)
         if s.storeys_max:
-            hmax = s.storeys_max * FLOOR_M
-            hmean, hmin = min(hmean, hmax * 0.75), min(hmin, hmax * 0.5)
-            height_prov = self.user_prov(f"The brief caps buildings at {s.storeys_max} storeys.")
-        hmin, hmean = max(3.0, min(hmin, hmean)), max(hmin, min(hmean, hmax))
-        fsi_prov = None
-        if s.density == "high":
-            fsi, fsi_prov = fsi * 1.3, self.user_prov("The brief asks for a dense district.")
-        elif s.density == "low":
-            fsi, fsi_prov = fsi * 0.7, self.user_prov("The brief asks for a low-density district.")
+            cap = s.storeys_max * FLOOR_M
+            prov = self.user_prov(f"The brief caps buildings at {s.storeys_max} storeys.")
+            h_max, hmax = self.pn(cap, "m", prov, 1), cap
+            # the cap stands for the upper heights (mean + 1 std); the mean keeps the measured ratio
+            ratio = hmean / (hmean + var) if hmean + var > 0 else 1.0
+            if hmean > cap * ratio:
+                hmean = cap * ratio
+                h_mean = self.pn(
+                    hmean,
+                    "m",
+                    self.user_prov(
+                        f"The brief caps buildings at {s.storeys_max} storeys; the mean keeps the "
+                        "measured mean-to-upper-height ratio.",
+                        mean_d,
+                    ),
+                    1,
+                )
+            if hmin > hmean:
+                hmin = hmean
+                h_min = self.pn(hmin, "m", prov, 1)
+        if hmean > hmax:
+            hmean = hmax
+            h_mean["value"] = round(hmax, 1)
+        if hmin > hmean:
+            hmin = hmean
+            h_min["value"] = round(hmean, 1)
+        h_max["value"] = round(min(300.0, hmax), 1)
+
+        # typology FAR rests on modelled heights: FSI comes from the library's measured FSI
+        fsi_e = E.metric("form.fsi", "Floor space index (FSI)")
+        fsi_p, fsi, _ = self.value("fsi_target", fsi_e, "ratio", 0.1, 10.0)
         if s.fsi_target:
-            fsi, fsi_prov = s.fsi_target, self.user_prov("The brief states the target FSI.")
+            fsi = float(s.fsi_target)
+            fsi_p = self.pn(
+                _clamp(fsi, 0.1, 10.0), "ratio", self.user_prov("The brief states the target FSI.")
+            )
+        coverage, _, _ = self.value(
+            "ground_coverage",
+            E.metric("form.building.coverage", "Ground coverage", typology_key="coverage"),
+            "share",
+            0.0,
+            1.0,
+        )
+        if self.data.typology is None:  # as the kernel will choose it (kernel typology.py)
+            self.data.typology, self.data.typology_why = choose_typology(
+                self.data.profiles,
+                {
+                    "brief_reading": {"signals": signal_values(self.brief_signals)},
+                    "summary": self._summary(),
+                    "precedents": [{"name": p.name} for p in self.precedents],
+                    "massing": {
+                        "fsi_target": fsi_p,
+                        "ground_coverage": coverage,
+                        "height_mean": h_mean,
+                    },
+                },
+                self.data.site.climate_group if self.data.site else None,
+            )
+        depth, _, _ = self.value(
+            "building_depth",
+            E.typology_metric("building_depth_m", "Building depth"),
+            "m",
+            6.0,
+            40.0,
+            1,
+        )
+        field_type = self._height_field(mean_d, var_d)
 
-        os_ratio, tree = self.num("open_space_ratio"), self.num("tree_cover_target")
-        os_prov = tree_prov = None
-        central_park = "central-park" in keywords
-        if s.green:
-            prov = self.user_prov("The brief asks for green space.")
-            os_ratio, tree, os_prov, tree_prov = (
-                max(os_ratio, GREEN_OPEN_SPACE),
-                max(tree, 0.3),
-                prov,
-                prov,
+        # ---- blocks and plots -------------------------------------------------------------
+        block_e = E.metric(
+            "form.block.mean_area",
+            "Typical block",
+            typology_key="block_area_m2",
+            typology_block=True,
+        )
+        size_min, size_max, perimeter = self._blocks(block_e, compact_e)
+        frontage, _, _ = self.value(
+            "parcel_frontage", E.typology_metric("frontage_m", "Plot frontage"), "m", 4.0, 200.0, 1
+        )
+        plot_depth, _, _ = self.value(
+            "parcel_depth", E.typology_metric("plot_depth_m", "Plot depth"), "m", 4.0, 200.0, 1
+        )
+        court_e = E.typology_share("Courtyards")
+        courtyard, court_v, _ = self.value(
+            "courtyard_presence", court_e, "share", 0.0, 1.0, draw=False
+        )
+        if s.courtyards:
+            house = E.typology_share("Courtyards", "courtyard_house")
+            courtyard = self.pn(
+                max(court_v, house.value if house else court_v),
+                "share",
+                self.user_prov("The brief asks for courtyards.", house),
             )
-        if central_park:
-            prov = self.user_prov("The brief asks for a big central park.")
-            os_ratio, tree, os_prov = max(os_ratio, CENTRAL_PARK_OPEN_SPACE), max(tree, 0.35), prov
-            tree_prov = tree_prov or prov
-        if "tree-lined" in keywords:
-            tree, tree_prov = (
-                max(tree, TREE_RICH_COVER),
-                self.user_prov("The brief asks for lots of trees."),
-            )
-        elif "shaded" in keywords:
-            tree, tree_prov = max(tree, SHADED_COVER), self.user_prov("The brief asks for shade.")
-        if s.open_space_share is not None:
-            os_ratio, os_prov = (
-                s.open_space_share,
-                self.user_prov("The brief states the open-space share."),
-            )
-        hierarchy = ["plaza", "pocket"] + (["green"] if s.green else [])
-        if central_park:  # "green" first: the kernel carves a central park (stage 3)
-            hierarchy = ["green", "plaza", "pocket"]
+        grain = self._grain()
 
-        wwr_ground, wwr_mid = self.num("wwr_ground"), self.num("wwr_middle")
-        if s.modern_twist:
-            wwr_ground, wwr_mid = min(0.8, wwr_ground + 0.1), min(0.7, wwr_mid + 0.1)
+        # ---- street edge ------------------------------------------------------------------
+        wall, _, _ = self.value(
+            "wall_continuity",
+            E.typology_metric("frontage_continuity", "Street-wall continuity", block=True),
+            "share",
+            0.0,
+            1.0,
+        )
+        setback, _, _ = self.value(
+            "setback", E.typology_metric("setback_front_m", "Front setback"), "m", 0.0, 30.0, 1
+        )
+        hw, hw_v, _ = self.value(
+            "hw_ratio",
+            E.metric("form.street.hw_ratio", "Street height-to-width ratio"),
+            "ratio",
+            0.1,
+            5.0,
+        )
         arcade = (
             self.pe("partial", self.user_prov("The brief asks for arcades."))
             if s.arcades
-            else self.pe(self.enum("arcade"))
-        )
-        courtyard = (
-            self.pn(
-                max(self.num("courtyard_presence"), 0.7),
-                "share",
-                self.user_prov("The brief asks for courtyards."),
-            )
-            if s.courtyards
-            else self.pn(self.num("courtyard_presence"), "share")
+            else self.pe("none", no_data("Arcades are not mapped in our data."))
         )
 
+        # ---- open space -------------------------------------------------------------------
+        os_p, _, _ = self.value(
+            "open_space_ratio",
+            E.metric("form.open_space.ratio", "Open-space share"),
+            "share",
+            0.0,
+            0.9,
+        )
+        green_q = lambda q: E.library_quantile(  # noqa: E731
+            None, "Green ground share", q, getter=lambda st: st.green_share
+        )
+        tree_p, _, _ = self.value(
+            "tree_cover_target",
+            E.layer_share(
+                lambda st: st.green_share,
+                "Green ground share (parks, gardens, woods; tree crowns are not mapped)",
+            ),
+            "share",
+            0.0,
+            1.0,
+        )
+        central_park = "central-park" in keywords
+        for cue, asked, note in (
+            ("green", s.green, "The brief asks for green space."),
+            ("central-park", central_park, "The brief asks for a big central park."),
+        ):
+            if not asked:
+                continue
+            q = E.library_quantile("form.open_space.ratio", "Open-space share", CUE_QUANTILE[cue])
+            if q is not None and q.value > os_p["value"]:
+                os_p = self.pn(min(0.9, q.value), "share", self.user_prov(note, q))
+            g = green_q(CUE_QUANTILE["green"])
+            if g is not None and g.value > tree_p["value"]:
+                tree_p = self.pn(g.value, "share", self.user_prov(note, g))
+        for cue, note in (
+            ("tree-lined", "The brief asks for lots of trees."),
+            ("shaded", "The brief asks for shade."),
+        ):
+            if cue in keywords:
+                g = green_q(CUE_QUANTILE[cue])
+                if g is not None and g.value > tree_p["value"]:
+                    tree_p = self.pn(g.value, "share", self.user_prov(note, g))
+                break
+        if s.open_space_share is not None:
+            os_p = self.pn(
+                min(0.9, s.open_space_share),
+                "share",
+                self.user_prov("The brief states the open-space share."),
+            )
+        hierarchy_os = ["plaza", "pocket"] + (["green"] if s.green else [])
+        if central_park:  # "green" first: the kernel carves a central park (stage 3)
+            hierarchy_os = ["green", "plaza", "pocket"]
+
+        # ---- facade, attractors, feel: no data --------------------------------------------
+        facade_note = no_data("Facades are not measured in our data yet.")
+        wwr = {k: self.pn(v, "share", facade_note) for k, v in NO_DATA["wwr"].items()}
+        if s.modern_twist:
+            prov = self.user_prov("The brief asks for a modern twist: more glass.")
+            for k in ("wwr_ground", "wwr_middle"):
+                wwr[k] = self.pn(min(0.8, wwr[k]["value"] + 0.1), "share", prov)
         attractor_types = list(s.attractors) or ["plaza"]
         attractors = []
         for i, kind in enumerate(attractor_types[:4]):
-            rule = {"transit": "access", "water": "edge", "view_axis": "axis"}.get(
-                kind, "centroid" if i == 0 else "explicit"
-            )
-            if rule == "explicit":
-                rule = "centroid"
+            rule = {"transit": "access", "water": "edge", "view_axis": "axis"}.get(kind, "centroid")
+            radius = NO_DATA[
+                "attractor_transit_radius" if kind == "transit" else "attractor_radius"
+            ]
             attractors.append(
                 {
                     "id": fid(f"attractor:{brief_id}:{kind}:{i}"),
                     "type": kind,
                     "location_rule": rule,
-                    "influence_radius": self.pn(150 if kind == "transit" else 120, "m"),
+                    "influence_radius": self.pn(
+                        radius, "m", no_data("How far a centre's pull reaches is not measured.")
+                    ),
                     "falloff_curve": {
                         "shape": "gaussian",
                         "params": {"sigma": 75 if kind == "transit" else 60},
                     },
                     "provenance": self.user_prov("Named in the brief.")
                     if s.attractors
-                    else self.precedent_prov(),
+                    else no_data("The brief names no centre; a central plaza is assumed."),
                     "locked": False,
                 }
             )
@@ -580,29 +778,20 @@ class Builder:
         height = "high" if hmax >= 40 else "low" if hmax <= 12 else "mid"
         lane = row["lane"]["value"]
         street = (
-            "intimate"
-            if lane <= 5 and self.num("hw_ratio") >= 1.5
-            else "generous"
-            if lane >= 7
-            else "balanced"
+            "intimate" if lane <= 5 and hw_v >= 1.5 else "generous" if lane >= 7 else "balanced"
         )
-
-        summary = self._summary()
-        feel = {
-            k: self.pn(self.num("feel", k), "score", digits=3)
-            for k in ARCHETYPES["organic"]["feel"]
-        }
+        feel_note = no_data("Street-level feel has not been perceived from imagery yet.")
         intent: dict[str, Any] = {
             "id": new_id(),
             "project_id": project_id,
             "brief_id": brief_id,
             "site_context_id": site_context_id,
             "status": "awaiting_review",
-            "summary": summary,
+            "summary": self._summary(),
             "headline": {
-                "density": self.pe(density, fsi_prov),
-                "height": self.pe(height, height_prov),
-                "street_character": self.pe(street),
+                "density": self.pe(density, fsi_p["provenance"]),
+                "height": self.pe(height, h_max["provenance"]),
+                "street_character": self.pe(street, row["lane"]["provenance"]),
             },
             "precedents": [
                 {
@@ -614,96 +803,88 @@ class Builder:
                 for p in self.precedents
             ],
             "network": {
-                "hierarchy_levels": self.pn(round(self.num("hierarchy_levels")), "count", digits=0),
+                "hierarchy_levels": hierarchy,
                 "row_width_by_level": row,
-                "carriageway_split": {
-                    "arterial": self.pn(0.65, "share"),
-                    "collector": self.pn(0.6, "share"),
-                    "local": self.pn(0.5, "share"),
-                },
-                "intersection_spacing": self.pn(self.num("intersection_spacing"), "m", digits=0),
-                "block_perimeter_max": self.pn(self.num("block_perimeter_max"), "m", digits=0),
-                "connectivity_index": self.pn(self.num("connectivity_index"), "share"),
+                "carriageway_split": split,
+                "intersection_spacing": spacing,
+                "block_perimeter_max": perimeter,
+                "connectivity_index": self.pn(
+                    NO_DATA["connectivity_index"], "share", no_data("Not measured yet.")
+                ),
                 "organicness": organicness,
-                "dead_end_ratio": self.pn(self.num("dead_end_ratio"), "share"),
+                "dead_end_ratio": self.pn(
+                    NO_DATA["dead_end_ratio"], "share", no_data("Not measured yet.")
+                ),
             },
             "mobility": {
                 "car_access_level": car,
-                "one_way_ratio": self.pn(self.num("one_way_ratio"), "share"),
-                "pedestrian_only_share": ped_share,
-                "cycle_network": self.pe(
-                    "segregated", self.user_prov("The brief mentions cycling.")
-                )
-                if s.cycling
-                else self.pe(self.enum("cycle_network")),
+                "one_way_ratio": one_way,
+                "pedestrian_only_share": ped,
+                "cycle_network": cycle,
                 "transit_stops": self.pn(
-                    2 if s.transit else 0,
-                    "count",
-                    self.user_prov("The brief mentions transit.") if s.transit else None,
-                    0,
-                ),
-                "parking": {
-                    "ratio_per_100m2": self.pn(self.num("parking_ratio"), "spaces_per_100m2"),
-                    "type_mix": parking_mix,
-                },
+                    2, "count", self.user_prov("The brief mentions transit."), 0
+                )
+                if s.transit
+                else self.pn(0, "count", no_data("The brief names no transit."), 0),
+                "parking": {"ratio_per_100m2": parking_ratio, "type_mix": parking_mix},
             },
             "blocks": {
-                "size_min": self.pn(self.num("size_min"), "m2", digits=0),
-                "size_max": self.pn(self.num("size_max"), "m2", digits=0),
+                "size_min": size_min,
+                "size_max": size_max,
                 "shape_irregularity": irregularity,
-                "parcel_frontage": self.pn(self.num("parcel_frontage"), "m", digits=1),
-                "parcel_depth": self.pn(self.num("parcel_depth"), "m", digits=1),
-                "grain": self.pe(self.enum("grain")),
+                "parcel_frontage": frontage,
+                "parcel_depth": plot_depth,
+                "grain": grain,
                 "courtyard_presence": courtyard,
             },
             "massing": {
-                "fsi_target": self.pn(min(10.0, max(0.1, fsi)), "ratio", fsi_prov),
-                "ground_coverage": self.pn(self.num("ground_coverage"), "share"),
-                "height_min": self.pn(hmin, "m", height_prov, 1),
-                "height_max": self.pn(min(300.0, hmax), "m", height_prov, 1),
-                "height_mean": self.pn(hmean, "m", height_prov, 1),
-                "height_variance": self.pn(self.num("height_variance"), "m", digits=1),
-                "height_field_type": self.pe(self.enum("height_field_type")),
+                "fsi_target": fsi_p,
+                "ground_coverage": coverage,
+                "height_min": h_min,
+                "height_max": h_max,
+                "height_mean": h_mean,
+                "height_variance": h_var,
+                "height_field_type": field_type,
                 "stepback_rules": [{"above_m": 24, "depth_m": 3}] if hmax > 30 else [],
-                "building_depth": self.pn(self.num("building_depth"), "m", digits=1),
+                "building_depth": depth,
                 # RFC-0007: the kernel decides per plot where the code pack permits more.
                 "plot_amalgamation": self.pe("auto", dict(KERNEL_CHOOSES)),
                 "podium": self.pe("auto", dict(KERNEL_CHOOSES)),
             },
             "attractors": attractors,
             "street_edge": {
-                "wall_continuity": self.pn(self.num("wall_continuity"), "share"),
-                "build_to_line": self.pn(0, "m"),
-                "setback": self.pn(self.num("setback"), "m", digits=1),
-                "hw_ratio": self.pn(self.num("hw_ratio"), "ratio"),
+                "wall_continuity": wall,
+                "build_to_line": self.pn(0, "m", no_data("Not measured yet.")),
+                "setback": setback,
+                "hw_ratio": hw,
                 "arcade": arcade,
-                "active_frontage_share": self.pn(self.num("active_frontage_share"), "share"),
+                "active_frontage_share": self.pn(
+                    NO_DATA["active_frontage_share"], "share", no_data("Not measured yet.")
+                ),
             },
             "facade": {
-                "wwr_ground": self.pn(wwr_ground, "share"),
-                "wwr_middle": self.pn(wwr_mid, "share"),
-                "wwr_top": self.pn(self.num("wwr_top"), "share"),
-                "bay_width": self.pn(self.num("bay_width"), "m", digits=1),
-                "vertical_rhythm": self.pe(self.enum("vertical_rhythm")),
-                "base_floors": self.pn(1, "floors", digits=0),
-                "top_floors": self.pn(1, "floors", digits=0),
-                "roof_form": self.pe(self.enum("roof_form")),
+                **wwr,
+                "bay_width": self.pn(NO_DATA["bay_width"], "m", facade_note, 1),
+                "vertical_rhythm": self.pe("regular", facade_note),
+                "base_floors": self.pn(1, "floors", facade_note, 0),
+                "top_floors": self.pn(1, "floors", facade_note, 0),
+                "roof_form": self.pe("flat", facade_note),
                 "material_palette": ["brick", "lime plaster", "stone"]
                 if not s.modern_twist
                 else ["brick", "glass", "steel", "stone"],
             },
             "open_space": {
-                "ratio": self.pn(min(0.9, os_ratio), "share", os_prov),
-                "hierarchy": hierarchy,
-                "tree_cover_target": self.pn(min(1.0, tree), "share", tree_prov),
+                "ratio": os_p,
+                "hierarchy": hierarchy_os,
+                "tree_cover_target": tree_p,
                 "nmt_network": self.pe("continuous", self.user_prov("The brief puts people first."))
                 if s.pedestrian_priority
-                else self.pe(self.enum("nmt_network")),
+                else self.pe("partial", no_data("Walking networks are not measured yet.")),
             },
-            "feel_targets": feel,
+            "feel_targets": {k: self.pn(NO_DATA["feel"], "score", feel_note, 3) for k in FEEL_KEYS},
             "conflicts": [],
             "locks": [],
-            "assumptions": list(s.notes),
+            "assumptions": list(s.notes) + self._data_notes(),
             "version_stamp": {"schema": UPS_VERSION, "intent_model": model_id},
             "brief_reading": reading(
                 brief_id,
@@ -714,6 +895,109 @@ class Builder:
             ),
         }
         return intent
+
+    # helpers ------------------------------------------------------------------------------
+    def _blocks(
+        self, block_e: Estimate | None, compact_e: Estimate | None
+    ) -> tuple[dict[str, Any], dict[str, Any], dict[str, Any]]:
+        """Block size range around the measured typical block, its spread from the typology's
+        (else the library's) block-area IQR; perimeter from the area and measured compactness."""
+        if block_e is None:
+            lo = self.pn(NO_DATA["size_min"], "m2", no_data(), 0)
+            hi = self.pn(NO_DATA["size_max"], "m2", no_data(), 0)
+            per = self.pn(NO_DATA["block_perimeter_max"], "m", no_data(), 0)
+            return lo, hi, per
+        typical = self.est.draw(block_e, "size")
+        spread = self.est.typology_metric("block_area_m2", "Block area spread", block=True) or (
+            self.est.library_metric("form.block.mean_area", "Block area spread", "global")
+        )
+        r25, r75 = (
+            (spread.q25 / spread.median, spread.q75 / spread.median)
+            if spread and spread.median > 0
+            else (1.0, 1.0)
+        )
+        parts = [typical] + ([spread] if spread else [])
+        smin = _clamp(typical.value * r25, 200.0, 40000.0)
+        smax = _clamp(max(typical.value * r75, smin + 100.0), 200.0, 40000.0)
+        spread_note = (
+            f" Range: the {spread.datasets[0].id} block-area interquartile spread."
+            if spread
+            else ""
+        )
+        lo_e = combined(parts, smin, f"Smaller blocks: {typical.note}{spread_note}")
+        hi_e = combined(parts, smax, f"Larger blocks: {typical.note}{spread_note}")
+        lo = self.pn(smin, "m2", lo_e.provenance(), 0)
+        hi = self.pn(smax, "m2", hi_e.provenance(), 0)
+        if compact_e is None:
+            return lo, hi, self.pn(NO_DATA["block_perimeter_max"], "m", no_data(), 0)
+        c = max(0.05, compact_e.value)
+        perim = _clamp(math.sqrt(4 * math.pi * smax / c), 80.0, 1600.0)
+        per_e = combined(
+            [*parts, compact_e],
+            perim,
+            "Longest block perimeter: sqrt(4 pi x larger block area / measured compactness). "
+            + compact_e.note,
+        )
+        return lo, hi, self.pn(perim, "m", per_e.provenance(), 0)
+
+    def _height_field(self, mean_d: Estimate | None, var_d: Estimate | None) -> dict[str, Any]:
+        """Varied heights (``attractor``) unless the measured height variation (std / mean) is
+        below the library's 25th percentile, where heights are near uniform (``uniform``)."""
+        if mean_d is None or var_d is None or mean_d.value <= 0:
+            return self.pe("attractor", no_data("How heights vary is not measured here."))
+
+        def cv(r: SampleRecord) -> float | None:
+            from pingala_intent.estimate import metric_value
+
+            m, sd = metric_value(r, "form.height.mean"), metric_value(r, "form.height.std")
+            return sd[0] / m[0] if m and sd and m[0] > 0 else None
+
+        values = sorted(v for r in self.data.library if (v := cv(r)) is not None)
+        cv_here = var_d.value / mean_d.value
+        if len(values) < 3:
+            kind, note = "attractor", "Heights vary (measured spread / mean)."
+        else:
+            low = values[len(values) // 4]
+            kind = "uniform" if cv_here < low else "attractor"
+            note = (
+                f"Height variation {cv_here:.2f} (spread / mean) against the library's 25th "
+                f"percentile {low:.2f}: heights {'are near uniform' if kind == 'uniform' else 'vary'}."
+            )
+        return self.pe(kind, combined([mean_d, var_d], cv_here, note).provenance())
+
+    def _grain(self) -> dict[str, Any]:
+        """Plot grain from the matched typology's median plot area against the plot-area
+        tertiles of every typology (typology dataset)."""
+        est = self.est.typology_metric("plot_area_m2", "Plot size")
+        alls = [
+            (float(p["metrics"]["plot_area_m2"]["median"]), int(p["metrics"]["plot_area_m2"]["n"]))
+            for p in self.data.profiles
+            if p["group"]["kind"] == "all" and p.get("metrics", {}).get("plot_area_m2")
+        ]
+        if est is None or len(alls) < 3:
+            return self.pe("medium", no_data("Plot sizes are not measured here."))
+        from pingala_intent.estimate import weighted_quantiles
+
+        t1, t2 = weighted_quantiles([a for a, _ in alls], [n for _, n in alls], (1 / 3, 2 / 3))
+        kind = "fine" if est.median < t1 else "coarse" if est.median > t2 else "medium"
+        note = (
+            f"Grain: median plot {est.median:,.0f} m² against the plot-size tertiles of all "
+            f"typologies ({t1:,.0f} / {t2:,.0f} m²). {est.note}"
+        )
+        return self.pe(kind, est.provenance(note))
+
+    def _data_notes(self) -> list[str]:
+        d = self.data
+        notes = []
+        if d.typology:
+            label = d.typology.replace("_", " ")
+            notes.append(f"Plot-scale numbers follow the {label} typology ({d.typology_why}).")
+        if d.site is not None:
+            where = d.site.city or (d.site.region or "").replace("_", " ")
+            notes.append(f"Local data: the site is read as {where} ({d.site.how}).")
+        if not d.has_data:
+            notes.append("No measured data was available: values marked 'not considered'.")
+        return notes
 
     def _summary(self) -> str:
         """The design intent in the brief's own terms (``summary.compose_summary``); the lead

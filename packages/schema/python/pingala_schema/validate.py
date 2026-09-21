@@ -53,6 +53,8 @@ OBJECT_SCHEMAS: dict[str, tuple[str, str]] = {
     "ContextFeature": ("site-context.schema.json", "/$defs/ContextFeature"),
     # UPS 1.5.0 (RFC-0013)
     "BuildableMetrics": ("design-variant.schema.json", "/$defs/BuildableMetrics"),
+    # UPS 1.6.0 (RFC-0014)
+    "DataRef": ("common.schema.json", "/$defs/DataRef"),
 }
 
 

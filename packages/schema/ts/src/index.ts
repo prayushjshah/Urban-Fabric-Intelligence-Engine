@@ -96,7 +96,7 @@ export type Geometry = Point | LineString | Polygon | MultiPolygon;
 export type Provenance = {
   [k: string]: unknown;
 } & {
-  source: "precedent" | "code" | "user" | "default";
+  source: "precedent" | "code" | "user" | "default" | "data";
   precedent_refs?: PrecedentRef[];
   /**
    * Same shape as CodeRef (RFC-0006); becomes $ref CodeRef in UPS 2.0
@@ -111,6 +111,7 @@ export type Provenance = {
     edit_id?: Id;
   };
   note?: string;
+  data_ref?: DataRef;
 };
 /**
  * Code-pack rule id, e.g. dcpr.19.table6.min_road_width
@@ -295,6 +296,7 @@ export interface UPS {
   ContextStreet?: ContextStreet;
   ContextFeature?: ContextFeature;
   BuildableMetrics?: BuildableMetrics;
+  DataRef?: DataRef;
 }
 /**
  * This interface was referenced by `UPS`'s JSON-Schema
@@ -878,6 +880,37 @@ export interface HardConstraint {
 export interface PrecedentRef {
   sample_id: Id;
   weight: UnitScore;
+}
+/**
+ * Where a data-derived value comes from (RFC-0014): the level of the local -> region -> global hierarchy, the datasets, the statistic and how many observations it rests on
+ *
+ * This interface was referenced by `UPS`'s JSON-Schema
+ * via the `definition` "DataRef".
+ */
+export interface DataRef {
+  level: "local" | "region" | "global";
+  statistic: "median" | "weighted_median" | "quantile" | "share" | "derived";
+  quantile?: number;
+  n: number;
+  median?: number;
+  q25?: number;
+  q75?: number;
+  measured_share?: UnitScore;
+  /**
+   * @minItems 1
+   */
+  datasets: [
+    {
+      kind: "precedent" | "library" | "typology_profile" | "layer_stats";
+      id: string;
+      weight?: UnitScore;
+    },
+    ...{
+      kind: "precedent" | "library" | "typology_profile" | "layer_stats";
+      id: string;
+      weight?: UnitScore;
+    }[]
+  ];
 }
 /**
  * Local city data the site and its surroundings use (RFC-0002)

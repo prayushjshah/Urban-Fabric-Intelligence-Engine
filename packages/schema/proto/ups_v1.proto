@@ -179,6 +179,24 @@ message ContextStreet {
   string version_id = 7;
 }
 
+message DataRef {
+  string level = 1;
+  string statistic = 2;
+  double quantile = 3;
+  int64 n = 4;
+  double median = 5;
+  double q25 = 6;
+  double q75 = 7;
+  double measured_share = 8;
+  repeated DataRefDatasets datasets = 9;
+}
+
+message DataRefDatasets {
+  string kind = 1;
+  string id = 2;
+  double weight = 3;
+}
+
 message DataVersion {
   string cell_key = 1;
   string version_id = 2;
@@ -846,6 +864,7 @@ message Provenance {
   ProvenanceCodeRef code_ref = 3;
   ProvenanceUserRef user_ref = 4;
   string note = 5;
+  DataRef data_ref = 6;
 }
 
 message ProvenanceCodeRef {

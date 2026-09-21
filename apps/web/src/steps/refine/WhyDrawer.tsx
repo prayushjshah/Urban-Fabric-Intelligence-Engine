@@ -4,9 +4,16 @@ import { api, ApiError } from '@/api';
 import { Drawer, ErrorNotice } from '@/design-system/components';
 import { CODE_PACK_NAMES } from '../shared/labels';
 
+/** Where measured data came from (RFC-0014 ``data_ref.level``). */
+const DATA_LEVEL: Record<string, string> = {
+  local: 'Measured in the site’s own city.',
+  region: 'Measured in places of the same region or climate.',
+  global: 'Measured across all our places.',
+};
+
 /**
  * "Why?" drawer (one click): the rule applied, its rationale and where it comes from —
- * precedent places with blend weights, a code clause, or the designer's own limit.
+ * precedent places with their weights, measured data, a code clause, or the designer's own limit.
  */
 export function WhyDrawer({
   open,
@@ -67,7 +74,8 @@ export function WhyDrawer({
           </section>
           <section>
             <h3 className="why__heading">Based on</h3>
-            {provenance.source === 'precedent' && provenance.precedent_refs?.length ? (
+            {(provenance.source === 'precedent' || provenance.source === 'data') &&
+            provenance.precedent_refs?.length ? (
               <ul className="why__sources">
                 {provenance.precedent_refs.map((ref) => (
                   <li key={ref.sample_id} className="why__source">
@@ -84,6 +92,8 @@ export function WhyDrawer({
                 {CODE_PACK_NAMES[provenance.code_ref.pack] ?? 'Local code'},{' '}
                 {provenance.code_ref.clause}
               </p>
+            ) : provenance.source === 'data' ? (
+              <p>{DATA_LEVEL[provenance.data_ref?.level ?? 'global']}</p>
             ) : provenance.source === 'user' ? (
               <p>A limit or change you set.</p>
             ) : (

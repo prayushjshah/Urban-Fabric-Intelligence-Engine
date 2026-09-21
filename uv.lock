@@ -1394,8 +1394,10 @@ dependencies = [
     { name = "httpx" },
     { name = "pingala-codepacks" },
     { name = "pingala-common" },
+    { name = "pingala-kernel" },
     { name = "pingala-knowledge" },
     { name = "pingala-schema" },
+    { name = "pingala-typology" },
     { name = "uvicorn" },
 ]
 
@@ -1405,8 +1407,10 @@ requires-dist = [
     { name = "httpx", specifier = ">=0.27" },
     { name = "pingala-codepacks", editable = "libs/codepacks" },
     { name = "pingala-common", editable = "libs/common" },
+    { name = "pingala-kernel", editable = "libs/kernel" },
     { name = "pingala-knowledge", editable = "services/knowledge" },
     { name = "pingala-schema", editable = "packages/schema" },
+    { name = "pingala-typology", editable = "libs/typology" },
     { name = "uvicorn", specifier = ">=0.32" },
 ]
 

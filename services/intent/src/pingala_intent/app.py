@@ -11,8 +11,9 @@ Pipeline for ``POST /intents``:
 2. Rank the knowledge library (the live in-process index the knowledge service also serves)
    against the brief's explicit form (heights, density, grid vs winding, cues; measured metrics
    first, see ``precedents.py``) and weight the top matches by score.
-3. Build the DesignIntent from archetype presets blended by weight, overridden by brief signals,
-   and record the reading on it (``brief_reading``, RFC-0003).
+3. Build the DesignIntent from data (``estimate.py``: the ranked precedents' measured metrics,
+   typology profiles and the library's layer statistics, local -> region -> global), overridden by
+   brief signals, and record the reading on it (``brief_reading``, RFC-0003).
 4. Apply hard limits (site constraints incl. DCPR code packs, user limits) and report conflicts.
 
 Edits, confirmation and explanations share the contract-tested routes in ``mock.build_app``. Chat
@@ -64,7 +65,7 @@ def retrieve(store: VectorStore, brief: str, signals: BriefSignals) -> list[Prec
     """Top precedents for the brief, ranked on its explicit form (``precedents.rank_precedents``)
     and weighted by score."""
     precedents = [
-        Precedent(r.record.id, r.record.name, r.score, 0.0, tuple(r.record.style_tags))
+        Precedent(r.record.id, r.record.name, r.score, 0.0, tuple(r.record.style_tags), r.record)
         for r in rank_precedents(store, brief, signals, k=TOP_K)
     ]
     return normalise_weights(precedents) if precedents else []
@@ -136,7 +137,14 @@ def create_app() -> FastAPI:
         read = await read_brief(text, model, body.confidentiality)
         precedents = retrieve(store, text, read.signals)
         user_id = body.actor_user_id or fid("user:brief-author")
-        intent = Builder(precedents, read.signals, user_id).build(
+        intent = Builder(
+            precedents,
+            read.signals,
+            user_id,
+            store=store,
+            brief_text=text,
+            site_context=body.site_context,
+        ).build(
             project_id=body.project_id
             or (body.site_context or {}).get("project_id")
             or fid("project:demo"),

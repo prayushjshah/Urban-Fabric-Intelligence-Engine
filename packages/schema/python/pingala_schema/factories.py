@@ -875,3 +875,61 @@ def spacing_violation(label: str = "GS-01") -> dict[str, Any]:
         "actual": 1.0, "limit": 10.5, "element_ids": ["bl-0-0-0", "bl-0-0-1"],
         "kind": "setback_side", "outcome": "below_min", "unit": "m", "source": "default",
     }
+
+
+# UPS 1.6.0 (RFC-0014): data provenance (level, datasets, statistic, n)
+def prov_data(level: str = "global", statistic: str = "weighted_median", n: int = 3,
+              note: str = "Weighted median of the measured values of the ranked precedents.") -> dict[str, Any]:
+    """A value estimated from our data; precedent refs when the ranked precedents set it."""
+    datasets = [{"kind": "precedent", "id": fid(k), "weight": w} for k, w in BLEND.items()]
+    return {
+        "source": "data",
+        "data_ref": {"level": level, "statistic": statistic, "n": n, "datasets": datasets,
+                     "median": 22.0, "q25": 18.5, "q75": 27.0, "measured_share": 0.98},
+        "precedent_refs": [{"sample_id": fid(k), "weight": w} for k, w in BLEND.items()],
+        "note": note,
+    }
+
+
+def intent_with_data_provenance(
+    label: str = "GS-03", level: str | None = None, capped_only: bool = False
+) -> dict[str, Any]:
+    """RFC-0014: intent values estimated from data at each level of the hierarchy, a brief cue
+    measured against the library, and a code cap that keeps what the data suggested
+    (``level``: every data value at that level; ``capped_only``: only the code cap)."""
+    intent = design_intent(label)
+    m = intent["massing"]
+    if capped_only:
+        m["height_max"]["provenance"] = {**prov_code("udcpr", "Reg. 6.6"), "data_ref": prov_data()["data_ref"],
+                                         "note": "Data suggested 44 m. Weighted median of the measured values."}
+        return intent
+    if level is not None:
+        for key in ("fsi_target", "ground_coverage", "height_mean", "height_variance"):
+            m[key]["provenance"] = prov_data(level)
+        return intent
+    m["height_mean"]["provenance"] = prov_data()
+    m["ground_coverage"]["provenance"] = {
+        "source": "data",
+        "data_ref": {"level": "region", "statistic": "median", "n": 1834,
+                     "datasets": [{"kind": "typology_profile", "id": "typ:closed_perimeter_block:climate:mediterranean"}],
+                     "median": 0.845, "q25": 0.74, "q75": 0.91},
+        "note": "Ground coverage: median of 1,834 measured closed perimeter block plots in mediterranean.",
+    }
+    intent["network"]["row_width_by_level"]["local"]["provenance"] = {
+        "source": "data",
+        "data_ref": {"level": "local", "statistic": "median", "n": 212,
+                     "datasets": [{"kind": "layer_stats", "id": "layer_stats:local:pune"}],
+                     "median": 9.0, "q25": 7.5, "q75": 12.0},
+        "note": "Local street right-of-way: median of 212 measured local streets in Pune.",
+    }
+    intent["open_space"]["ratio"]["provenance"] = {
+        "source": "user", "user_ref": {"user_id": fid("user:brief-author")},
+        "note": "The brief asks for green space. Open-space share: the 75th percentile of 102 measured library places.",
+        "data_ref": {"level": "global", "statistic": "quantile", "quantile": 0.75, "n": 102,
+                     "datasets": [{"kind": "library", "id": "library:global"}]},
+    }
+    m["height_max"]["provenance"] = {**prov_code("udcpr", "Reg. 6.6"),
+                                     "data_ref": prov_data()["data_ref"],
+                                     "note": "Data suggested 34 m. Weighted median of the measured values."}
+    intent["facade"]["bay_width"]["provenance"] = prov_default("Not considered: no data. Facades are not measured.")
+    return intent

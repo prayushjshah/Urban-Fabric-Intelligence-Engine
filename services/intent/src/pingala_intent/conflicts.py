@@ -101,6 +101,24 @@ def _conflict(
     return conflict
 
 
+def capped(limit: Limit, param: dict[str, Any], unit: str = "") -> dict[str, Any]:
+    """The limit's provenance for a value it overrode. When data had set the value, its
+    ``data_ref`` and note stay on the record (RFC-0014), so "Why?" can say both what the data
+    suggested and which rule capped it."""
+    prov = copy.deepcopy(limit.provenance)
+    before = param.get("provenance") or {}
+    if before.get("data_ref"):
+        prov["data_ref"] = copy.deepcopy(before["data_ref"])
+        was = param.get("value")
+        suggested = f"{was:g}{(' ' + unit) if unit else ''}" if isinstance(was, int | float) else ""
+        note = str(before.get("note") or "").strip()
+        head = f"Data suggested {suggested}.".replace(" .", ".")
+        prov["note"] = " ".join(
+            x for x in (str(limit.provenance.get("note") or ""), head, note) if x
+        )
+    return prov
+
+
 def apply_limits(intent: dict[str, Any], limits: list[Limit]) -> None:
     m, net, os_ = intent["massing"], intent["network"], intent["open_space"]
     for lim in sorted(limits, key=lambda x: (x.kind, x.value, x.constraint_id or "")):
@@ -115,8 +133,12 @@ def apply_limits(intent: dict[str, Any], limits: list[Limit]) -> None:
                     ["/massing/height_max", "/massing/height_mean"],
                 )
             )
-            m["height_max"].update(value=lim.value, provenance=copy.deepcopy(lim.provenance))
-            m["height_mean"]["value"] = round(min(m["height_mean"]["value"], lim.value * 0.75), 1)
+            m["height_max"].update(value=lim.value, provenance=capped(lim, m["height_max"], "m"))
+            # the cap stands for the upper heights (mean + 1 std): the mean keeps the ratio the
+            # data measured (height_variance is the measured spread)
+            mean, spread = m["height_mean"]["value"], m["height_variance"]["value"]
+            ratio = mean / (mean + spread) if mean + spread > 0 else 1.0
+            m["height_mean"]["value"] = round(min(mean, lim.value * ratio), 1)
             m["height_min"]["value"] = round(
                 min(m["height_min"]["value"], m["height_mean"]["value"]), 1
             )
@@ -131,7 +153,7 @@ def apply_limits(intent: dict[str, Any], limits: list[Limit]) -> None:
                     ["/massing/fsi_target"],
                 )
             )
-            m["fsi_target"].update(value=lim.value, provenance=copy.deepcopy(lim.provenance))
+            m["fsi_target"].update(value=lim.value, provenance=capped(lim, m["fsi_target"]))
         elif lim.kind == "coverage_max" and m["ground_coverage"]["value"] > lim.value:
             intent["conflicts"].append(
                 _conflict(
@@ -142,7 +164,9 @@ def apply_limits(intent: dict[str, Any], limits: list[Limit]) -> None:
                     ["/massing/ground_coverage"],
                 )
             )
-            m["ground_coverage"].update(value=lim.value, provenance=copy.deepcopy(lim.provenance))
+            m["ground_coverage"].update(
+                value=lim.value, provenance=capped(lim, m["ground_coverage"])
+            )
         elif lim.kind == "road_width_min":
             narrow = [
                 lv for lv, p in sorted(net["row_width_by_level"].items()) if p["value"] < lim.value
@@ -160,7 +184,8 @@ def apply_limits(intent: dict[str, Any], limits: list[Limit]) -> None:
                 )
                 for lv in narrow:
                     net["row_width_by_level"][lv].update(
-                        value=lim.value, provenance=copy.deepcopy(lim.provenance)
+                        value=lim.value,
+                        provenance=capped(lim, net["row_width_by_level"][lv], "m"),
                     )
         elif lim.kind == "open_space_min" and os_["ratio"]["value"] < lim.value:
             intent["conflicts"].append(
@@ -172,7 +197,7 @@ def apply_limits(intent: dict[str, Any], limits: list[Limit]) -> None:
                     ["/open_space/ratio"],
                 )
             )
-            os_["ratio"].update(value=lim.value, provenance=copy.deepcopy(lim.provenance))
+            os_["ratio"].update(value=lim.value, provenance=capped(lim, os_["ratio"]))
         elif lim.kind == "setback_front" and intent["street_edge"]["setback"]["value"] < lim.value:
             edge = intent["street_edge"]
             intent["conflicts"].append(
@@ -184,7 +209,7 @@ def apply_limits(intent: dict[str, Any], limits: list[Limit]) -> None:
                     ["/street_edge/setback"],
                 )
             )
-            edge["setback"].update(value=lim.value, provenance=copy.deepcopy(lim.provenance))
+            edge["setback"].update(value=lim.value, provenance=capped(lim, edge["setback"], "m"))
 
 
 # ---------------------------------------------------------------------------------------------

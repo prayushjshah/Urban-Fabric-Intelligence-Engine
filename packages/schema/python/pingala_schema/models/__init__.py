@@ -265,6 +265,7 @@ class Source(StrEnum):
     code = 'code'
     user = 'user'
     default = 'default'
+    data = 'data'
 
 
 class Pack(StrEnum):
@@ -282,6 +283,51 @@ class UserRef(BaseModel):
     edit_id: str | None = Field(
         None, description='ULID', pattern='^[0-9A-HJKMNP-TV-Z]{26}$'
     )
+
+
+class Level(StrEnum):
+    local = 'local'
+    region = 'region'
+    global_ = 'global'
+
+
+class Statistic(StrEnum):
+    median = 'median'
+    weighted_median = 'weighted_median'
+    quantile = 'quantile'
+    share = 'share'
+    derived = 'derived'
+
+
+class Kind(StrEnum):
+    precedent = 'precedent'
+    library = 'library'
+    typology_profile = 'typology_profile'
+    layer_stats = 'layer_stats'
+
+
+class Dataset(BaseModel):
+    model_config = ConfigDict(
+        extra='forbid',
+    )
+    kind: Kind
+    id: str = Field(..., pattern='^[A-Za-z0-9_.:-]{1,128}$')
+    weight: float | None = Field(None, ge=0.0, le=1.0)
+
+
+class DataRef(BaseModel):
+    model_config = ConfigDict(
+        extra='forbid',
+    )
+    level: Level
+    statistic: Statistic
+    quantile: float | None = Field(None, ge=0.0, le=1.0)
+    n: int = Field(..., ge=0)
+    median: float | None = None
+    q25: float | None = None
+    q75: float | None = None
+    measured_share: float | None = Field(None, ge=0.0, le=1.0)
+    datasets: list[Dataset] = Field(..., min_length=1)
 
 
 class Unit(StrEnum):
@@ -312,7 +358,7 @@ class DataVersion(BaseModel):
     )
 
 
-class Kind(StrEnum):
+class Kind1(StrEnum):
     streets = 'streets'
     parcels = 'parcels'
     footprints = 'footprints'
@@ -458,7 +504,7 @@ class ViolationOutcome(Enum):
     no_matching_case = 'no_matching_case'
 
 
-class Kind1(Enum):
+class Kind2(Enum):
     brief_vs_code = 'brief_vs_code'
     brief_vs_user_limit = 'brief_vs_user_limit'
     brief_vs_site = 'brief_vs_site'
@@ -487,7 +533,7 @@ class Conflict(BaseModel):
         extra='forbid',
     )
     id: str = Field(..., description='ULID', pattern='^[0-9A-HJKMNP-TV-Z]{26}$')
-    kind: Kind1
+    kind: Kind2
     message: str = Field(..., min_length=1)
     affected_params: list[AffectedParam] = Field(..., min_length=1)
     constraint_ref: str | None = Field(
@@ -499,7 +545,7 @@ class Conflict(BaseModel):
     code_ref: CodeRef | None = None
 
 
-class Kind2(Enum):
+class Kind3(Enum):
     road = 'road'
     attractor = 'attractor'
     height_zone = 'height_zone'
@@ -511,7 +557,7 @@ class Lock(BaseModel):
         extra='forbid',
     )
     id: str = Field(..., description='ULID', pattern='^[0-9A-HJKMNP-TV-Z]{26}$')
-    kind: Kind2
+    kind: Kind3
     geometry: Point | LineString | Polygon | MultiPolygon
     values: dict[str, Any] | None = None
     created_by: str = Field(..., description='ULID', pattern='^[0-9A-HJKMNP-TV-Z]{26}$')
@@ -959,7 +1005,7 @@ class Building(BaseModel):
     )
 
 
-class Kind3(Enum):
+class Kind4(Enum):
     plaza = 'plaza'
     square = 'square'
     pocket = 'pocket'
@@ -972,7 +1018,7 @@ class OpenSpace1(BaseModel):
     )
     id: str
     geometry: Polygon
-    kind: Kind3
+    kind: Kind4
 
 
 class Attractor1(BaseModel):
@@ -1314,7 +1360,7 @@ class ContextStreet(BaseModel):
     )
 
 
-class Kind4(Enum):
+class Kind5(Enum):
     water = 'water'
     rail = 'rail'
     protected_tree = 'protected_tree'
@@ -1324,7 +1370,7 @@ class ContextFeature(BaseModel):
     model_config = ConfigDict(
         extra='forbid',
     )
-    kind: Kind4
+    kind: Kind5
     geometry: Point | LineString | Polygon | MultiPolygon
     name: str | None = Field(None, max_length=200)
     source: str = Field(..., pattern='^[a-z0-9_.:-]{1,64}$')
@@ -1401,7 +1447,7 @@ class UserLimits(BaseModel):
     program_mix: ProgramMix | None = None
 
 
-class Kind5(Enum):
+class Kind6(Enum):
     fsi_max = 'fsi_max'
     coverage_max = 'coverage_max'
     height_max = 'height_max'
@@ -1771,6 +1817,7 @@ class Provenance(BaseModel):
     )
     user_ref: UserRef | None = None
     note: str | None = None
+    data_ref: DataRef | None = None
 
 
 class ParamNumber(BaseModel):
@@ -1832,7 +1879,7 @@ class DatasetRecord(BaseModel):
     )
     id: str = Field(..., description='ULID', pattern='^[0-9A-HJKMNP-TV-Z]{26}$')
     source_id: str = Field(..., min_length=1)
-    kind: Kind
+    kind: Kind1
     access_mode: AccessMode
     licence: str = Field(..., min_length=1)
     terms_url: AnyUrl
@@ -2535,7 +2582,7 @@ class HardConstraint(BaseModel):
         extra='forbid',
     )
     id: str = Field(..., description='ULID', pattern='^[0-9A-HJKMNP-TV-Z]{26}$')
-    kind: Kind5
+    kind: Kind6
     value: float
     unit: Unit57 | None = None
     applies_to: AppliesTo
@@ -2648,3 +2695,4 @@ class UPS(BaseModel):
     ContextStreet_1: ContextStreet | None = Field(None, alias='ContextStreet')
     ContextFeature_1: ContextFeature | None = Field(None, alias='ContextFeature')
     BuildableMetrics_1: BuildableMetrics | None = Field(None, alias='BuildableMetrics')
+    DataRef_1: DataRef | None = Field(None, alias='DataRef')

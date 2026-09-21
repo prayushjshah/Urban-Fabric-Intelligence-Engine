@@ -64,6 +64,8 @@ APPENDED = {
     "KernelOptions": {"podium": 2, "typology": 3},
     # UPS 1.4.0 (RFC-0012)
     "SiteContextContext": {"streets": 6, "features": 7},
+    # UPS 1.6.0 (RFC-0014)
+    "Provenance": {"data_ref": 6},
     "DesignVariantConstraintReportViolations": {
         "element_ids": 5,
         "kind": 6,

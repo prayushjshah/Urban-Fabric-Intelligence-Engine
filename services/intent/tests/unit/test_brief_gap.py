@@ -11,15 +11,11 @@ import httpx
 import pytest
 import yaml
 from pingala_codepacks import evaluate
-from pingala_intent.app import knowledge_store, retrieve
-from pingala_intent.builder import (
-    CENTRAL_PARK_OPEN_SPACE,
-    GRID_ORGANICNESS,
-    SHADED_COVER,
-    TREE_RICH_COVER,
-    Builder,
-)
+from pingala_intent import app
+from pingala_intent.app import retrieve
+from pingala_intent.builder import Builder
 from pingala_intent.conflicts import add_code_conflicts, apply_limits, collect_limits, parking_rule
+from pingala_intent.estimate import CUE_QUANTILE
 from pingala_intent.gap import brief_gap
 from pingala_intent.mock import create_app
 from pingala_intent.signals import BriefSignals, SignalView, merge_signals, read_brief_rules
@@ -58,7 +54,7 @@ def _site() -> dict[str, Any]:
 
 def _intent(brief: str, site: dict[str, Any] | None = None) -> dict[str, Any]:
     signals = read_brief_rules(brief)
-    intent = Builder(retrieve(knowledge_store(), brief, signals), signals, None).build(
+    intent = Builder(retrieve(app.knowledge_store(), brief, signals), signals, None).build(
         project_id=fid("p"), brief_id=fid("b"), site_context_id=fid("s"), model_id="rules:test"
     )
     if site is not None:
@@ -91,25 +87,34 @@ def test_model_keywords_keep_the_rule_readers_design_cues() -> None:
     assert "style_keywords" not in filled
 
 
+def _cue(param: dict[str, Any], quantile: float) -> None:
+    """A brief cue: ``user`` (the brief author) provenance, the value a stated quantile of the
+    measured library distribution (RFC-0014 ``data_ref``)."""
+    prov = param["provenance"]
+    assert prov["source"] == "user" and prov["note"].startswith("The brief")
+    assert prov["data_ref"]["statistic"] == "quantile"
+    assert prov["data_ref"]["quantile"] == quantile and prov["data_ref"]["n"] >= 3
+
+
 def test_brief_moves_open_space_trees_grid_and_parking() -> None:
     a, b, c = _intent(BRIEF_A), _intent(BRIEF_B), _intent(BRIEF_C)
-    assert b["open_space"]["ratio"]["value"] >= CENTRAL_PARK_OPEN_SPACE
+    _cue(b["open_space"]["ratio"], CUE_QUANTILE["central-park"])
+    assert b["open_space"]["ratio"]["value"] > a["open_space"]["ratio"]["value"]
     assert b["open_space"]["hierarchy"][0] == "green"  # the kernel carves a central park
-    assert b["open_space"]["tree_cover_target"]["value"] >= TREE_RICH_COVER
-    assert b["open_space"]["tree_cover_target"]["provenance"]["source"] == "user"
-    assert b["network"]["organicness"]["value"] <= GRID_ORGANICNESS
+    tree_b = b["open_space"]["tree_cover_target"]
+    assert tree_b["provenance"]["source"] == "user" and tree_b["provenance"]["data_ref"]
+    _cue(b["network"]["organicness"], CUE_QUANTILE["grid"])
+    assert b["network"]["organicness"]["value"] < 0.2 < a["network"]["organicness"]["value"]
     mix = b["mobility"]["parking"]["type_mix"]
     assert mix["on_street"]["value"] == 0 and mix["basement"]["value"] > mix["podium"]["value"]
     assert b["mobility"]["car_access_level"]["value"] == "none"
-    assert c["open_space"]["tree_cover_target"]["value"] >= SHADED_COVER
     assert c["mobility"]["car_access_level"]["value"] == "none"
-    assert c["mobility"]["pedestrian_only_share"]["value"] >= 0.75
-    # the plain brief keeps its precedents' values
+    _cue(c["mobility"]["pedestrian_only_share"], CUE_QUANTILE["car-free"])
+    # the plain brief keeps its data: no cue, no brief provenance
     assert a["open_space"]["hierarchy"][0] != "green"
-    assert a["open_space"]["tree_cover_target"]["value"] < SHADED_COVER
+    for param in (a["open_space"]["tree_cover_target"], a["open_space"]["ratio"]):
+        assert param["provenance"]["source"] == "data"
     assert a["mobility"]["parking"]["type_mix"]["on_street"]["value"] > 0
-    targets = [i["open_space"]["tree_cover_target"]["value"] for i in (a, c, b)]
-    assert targets == sorted(targets) and len(set(targets)) == 3
 
 
 # ------------------------------------------------------------------------ conflicts at Review
@@ -138,7 +143,10 @@ def test_tall_car_free_brief_gets_street_and_parking_conflicts() -> None:
 
 def test_no_design_conflicts_for_modest_briefs_or_without_a_code_pack() -> None:
     a = _intent(BRIEF_A, _site())
-    assert not {"road_width_min", "parking_min"} & {c.get("rule_kind") for c in a["conflicts"]}
+    assert "parking_min" not in {c.get("rule_kind") for c in a["conflicts"]}
+    for conflict in a["conflicts"]:  # the data-driven heights may meet the code: always cited
+        if conflict.get("rule_kind") == "road_width_min":
+            assert conflict["code_ref"]["pack"] == "dcpr"
     c = _intent(BRIEF_C, _site())
     assert "road_width_min" not in {x.get("rule_kind") for x in c["conflicts"]}
     assert "parking_min" in {x.get("rule_kind") for x in c["conflicts"]}  # pedestrian only

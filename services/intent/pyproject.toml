@@ -8,6 +8,10 @@ dependencies = [
   "pingala-common",
   "pingala-knowledge",
   "pingala-codepacks",
+  # typology profiles back the plot-scale numbers of the intent (W1, estimate.py)
+  "pingala-typology",
+  # the kernel's typology evidence, so plot numbers follow the typology the kernel will choose
+  "pingala-kernel",
   "httpx>=0.27",
   "fastapi>=0.115",
   "uvicorn>=0.32",
@@ -18,6 +22,8 @@ pingala-schema = { workspace = true }
 pingala-common = { workspace = true }
 pingala-knowledge = { workspace = true }
 pingala-codepacks = { workspace = true }
+pingala-typology = { workspace = true }
+pingala-kernel = { workspace = true }
 
 [build-system]
 requires = ["hatchling"]

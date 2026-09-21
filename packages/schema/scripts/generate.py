@@ -40,6 +40,8 @@ TOP_LEVEL = [
     "ContextStreet", "ContextFeature",
     # UPS 1.5.0 (RFC-0013)
     "BuildableMetrics",
+    # UPS 1.6.0 (RFC-0014, data provenance)
+    "DataRef",
 ]
 
 

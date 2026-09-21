@@ -87,7 +87,11 @@ VALID["SiteContext"] += [
 ]
 VALID["DesignIntent"] += [("with-brief-reading-gemini", f.intent_with_brief_reading("GS-01")),
                           ("with-brief-reading-rules-only", f.intent_with_brief_reading("GS-02", f.RULES_READER)),
-                          ("typology-off-and-code-conflict", f.intent_with_rfc_1_3_fields())]
+                          ("typology-off-and-code-conflict", f.intent_with_rfc_1_3_fields()),
+                          # RFC-0014: data provenance
+                          ("with-data-provenance", f.intent_with_data_provenance()),
+                          ("data-provenance-global-only", f.intent_with_data_provenance("GS-01", level="global")),
+                          ("code-cap-keeps-data-ref", f.intent_with_data_provenance("GS-02", capped_only=True))]
 VALID["DesignVariant"] += [
     ("code-violation", f.failed_variant([f.violation()])),
     ("user-limit-violation", f.failed_variant([_USER_FSI])),
@@ -209,6 +213,18 @@ INVALID["DesignIntent"] += [
     ("conflict-code-ref-without-clause", _set("/conflicts/0/code_ref", {"pack": "dcpr"})),
     ("brief-reading-bad-reader", _set("/brief_reading", {**f.brief_reading(), "reader": "gpt-4"})),
     ("kernel-options-unknown", _set("/version_stamp/kernel_options", {"towers": True})),
+    # RFC-0014
+    ("data-without-data-ref", _set("/massing/height_mean/provenance", {"source": "data", "note": "measured"})),
+    ("data-ref-unknown-level", _set("/massing/height_mean/provenance",
+                                    {**f.prov_data(), "data_ref": {**f.prov_data()["data_ref"], "level": "city"}})),
+    ("data-ref-no-datasets", _set("/massing/height_mean/provenance",
+                                  {**f.prov_data(), "data_ref": {**f.prov_data()["data_ref"], "datasets": []}})),
+    ("data-ref-negative-n", _set("/massing/height_mean/provenance",
+                                 {**f.prov_data(), "data_ref": {**f.prov_data()["data_ref"], "n": -1}})),
+    ("data-ref-unknown-dataset-kind", _set("/massing/height_mean/provenance", {**f.prov_data(), "data_ref": {
+        **f.prov_data()["data_ref"], "datasets": [{"kind": "survey", "id": "x"}]}})),
+    ("data-ref-bad-dataset-id", _set("/massing/height_mean/provenance", {**f.prov_data(), "data_ref": {
+        **f.prov_data()["data_ref"], "datasets": [{"kind": "library", "id": "D:/pingala-data/x"}]}})),
 ]
 
 

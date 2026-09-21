@@ -444,10 +444,14 @@ async def test_code_set_setback_cannot_go_below_the_rule(world: World) -> None:
         changes=[{"path": "/street_edge/setback", "op": "set", "value": 0}],
     )
     response = await world.edit(parent, "build right up to the pavement")
-    assert response.status_code == 200
-    assert response.json()["notes"] == [
-        "The front setback stays at least 3 m: the building rules require it."
-    ]
+    if value(parent, "/street_edge/setback") <= 3:  # the data setback already sits at the rule
+        assert response.status_code == 200
+        assert response.json()["notes"] == [
+            "The front setback stays at least 3 m: the building rules require it."
+        ]
+    else:  # the data setback is deeper: it comes forward, but only to the rule's 3 m
+        assert response.status_code == 201
+        assert value(response.json(), "/street_edge/setback") == 3
 
 
 @pytest.mark.asyncio
