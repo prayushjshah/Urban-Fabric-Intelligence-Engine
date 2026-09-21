@@ -208,7 +208,7 @@ def _height(
             text = f"{lead} {cite} caps height here. {tail}"
             return _item("height", asked, got, False, text, reason)
 
-    fsi = _fsi_cap(site)
+    fsi = _fsi_cap(site, intent)
     achieved = float((variant.get("metrics") or {}).get("fsi_achieved", 0.0))
     if fsi is not None and achieved >= float(fsi["value"]) * 0.97:
         reason = _reason(fsi)
@@ -224,13 +224,28 @@ def _height(
     return _item("height", asked, got, False, text)
 
 
-def _fsi_cap(site: dict[str, Any] | None) -> dict[str, Any] | None:
+def _fsi_cap(site: dict[str, Any] | None, intent: dict[str, Any] | None = None) -> dict[str, Any] | None:
+    """The site-wide FSI cap that binds the design: in Explore mode (RFC-0018) only a user or
+    site cap, never the code's (the code is the baseline, reported apart)."""
+    explore = (intent or {}).get("mode") == "explore"
     caps = [
         hc
         for hc in (site or {}).get("hard_constraints", [])
-        if hc["kind"] == "fsi_max" and not hc.get("depends_on_design")
+        if hc["kind"] == "fsi_max"
+        and not hc.get("depends_on_design")
+        and not (explore and (hc.get("provenance") or {}).get("source") == "code")
     ]
     return min(caps, key=lambda hc: (float(hc["value"]), hc["id"]), default=None)
+
+
+def _baseline_phrase(intent: dict[str, Any], site: dict[str, Any] | None) -> str:
+    """Explore mode: " (DCPR 2034 allows FSI 2.4 here, base Table 12 only: ...; not applied)"."""
+    if intent.get("mode") != "explore":
+        return ""
+    from pingala_codepacks.baseline import baseline_fsi, baseline_text
+
+    base = baseline_fsi(site)
+    return f" ({baseline_text(base)}; Explore mode: not applied)" if base else ""
 
 
 def _density(
@@ -243,18 +258,32 @@ def _density(
     asked_fsi = s.get("fsi_target")
     short = ((variant.get("metrics") or {}).get("block_metrics") or {}).get("fsi_shortfall")
     implied = None
+    basis = (intent.get("massing") or {}).get("fsi_basis") or {}
+    target = (intent.get("massing") or {}).get("fsi_target") or {}
+    hierarchy = basis.get("tier") in ("primary", "secondary", "tertiary", "context")
     if asked_fsi is None and s.get("density") != "high":
-        # W2b: the built intensity the brief implies through its precedents (the intent's data
-        # target) is reported too when the design falls short of it, with the arithmetic
-        if not (isinstance(short, dict) and short.get("text") and short.get("goal_fsi")):
+        if hierarchy and isinstance(target.get("value"), int | float):
+            # RFC-0018: the target the density hierarchy found (a stated amount, a named place
+            # or character, feel words, or the surroundings)
+            implied = float(target["value"])
+        elif not (isinstance(short, dict) and short.get("text") and short.get("goal_fsi")):
+            # W2b: the built intensity the brief implies through its precedents (the intent's
+            # data target) is reported too when the design falls short of it
             return None
-        implied = float(short["goal_fsi"])
+        else:
+            implied = float(short["goal_fsi"])
     achieved = float((variant.get("metrics") or {}).get("fsi_achieved", 0.0))
-    cap = _fsi_cap(site)
+    cap = _fsi_cap(site, intent)
     allowed = float(cap["value"]) if cap else None
     asked = f"FSI {_fmt(float(asked_fsi))}" if asked_fsi is not None else "A dense district"
     if implied is not None:
-        asked = f"The precedents' built intensity (FSI {implied:.2f})"
+        where = {
+            "primary": "The brief's amount",
+            "secondary": "The named place's built intensity",
+            "tertiary": "The feel words' built intensity",
+            "context": "The surroundings' built intensity",
+        }.get(str(basis.get("tier")), "The precedents' built intensity")
+        asked = f"{where} (FSI {implied:.2f})"
         asked_fsi = implied
     got = f"FSI {_fmt(achieved)}"
     goal = float(asked_fsi) if asked_fsi is not None else (allowed or 2.5)
@@ -263,7 +292,7 @@ def _density(
     allows = (
         f" ({_cite(reason)} allows up to FSI {_fmt(allowed)} here)"
         if allowed is not None and reason
-        else ""
+        else _baseline_phrase(intent, site)
     )
     if achieved >= goal * 0.9:
         over = asked_fsi is not None and allowed is not None and float(asked_fsi) > allowed + 1e-6
