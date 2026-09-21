@@ -169,11 +169,11 @@ def variant_geojson(variant: dict[str, Any], model: ExportModel | None = None) -
     notice = data_notice(variant)
     if notice:
         properties["data_notice"] = notice
+        properties["data_versions"] = variant["version_stamp"]["data_versions"]
     labels = compliance_labels(variant)  # RFC-0018: the mode and the baseline, in the file
     for key in ("mode", "baseline_note"):
         if key in labels:
             properties[key] = labels[key]
-        properties["data_versions"] = variant["version_stamp"]["data_versions"]
     return {
         "type": "FeatureCollection",
         "name": f"pingala-variant-{variant['id']}",
