@@ -13,7 +13,8 @@ Result (not a UPS object; served by ``GET /v1/variants/{id}/brief-gap``)::
      "items": [{"topic", "asked", "delivered", "status": "met" | "limited", "text",
                 "reason"?: {"kind", "source", "code_ref"?, "review_status"?, "constraint_id"?}}]}
 
-``headline`` is the most important shortfall (height, then cars, then density, open space, trees),
+``headline`` is the most important shortfall (height, then a building type the code adapted, then
+cars, density, open space, trees),
 ``None`` when the design gives everything the brief asked for.
 """
 
@@ -26,7 +27,7 @@ from typing import Any
 
 from pingala_intent.conflicts import FLOOR_M, parking_rule, short_clause
 
-PRIORITY = ("height", "cars", "density", "open_space", "trees")
+PRIORITY = ("height", "typology", "cars", "density", "open_space", "trees")
 #: a tall ask is met when the design reaches this share of the asked floors
 TALL_MET_SHARE = 0.9
 #: an open-space or tree target is met at this share of the target
@@ -391,6 +392,31 @@ def _cars(
     return _item("cars", asked, got, False, text, reason)
 
 
+def _typology(
+    variant: dict[str, Any], site: dict[str, Any] | None
+) -> dict[str, Any] | None:
+    """A building type the brief named that the code let through only in its own form (W2a),
+    e.g. courtyard houses standing free with DCPR Table A open spaces around them."""
+    bm = (variant.get("metrics") or {}).get("block_metrics") or {}
+    adapted = bm.get("typology_adapted")
+    if not isinstance(adapted, dict) or not adapted:
+        return None
+    from pingala_kernel.typology import LABELS
+
+    # the typology the brief asked for most directly: courtyard houses before organic fabric
+    typ, note = min(adapted.items(), key=lambda kv: (kv[0] != "courtyard_house", kv[0]))
+    label = LABELS.get(typ, typ.replace("_", " "))
+    asked = label[0].upper() + label[1:]
+    hc = _code_hc(site, kind="setback_side")
+    reason = _reason(hc, kind="setback_side", source="code")
+    text = str(note)
+    if " (" in text:  # the kernel's note ends with the clause in brackets; keep it short here
+        text = text.split(" (", 1)[0]
+    cite = _cite(reason)
+    text = f"{text}." + (f" ({cite})" if cite else "")
+    return _item("typology", asked, f"{asked} in the code's form", False, text, reason)
+
+
 def brief_gap(
     intent: dict[str, Any], variant: dict[str, Any], site: dict[str, Any] | None = None
 ) -> dict[str, Any]:
@@ -403,6 +429,7 @@ def brief_gap(
         _density(intent, variant, site, signals, bool(height and height["status"] == "limited")),
         _open_space(intent, variant, signals),
         _trees(intent, variant, signals),
+        _typology(variant, site),
     ]
     found = sorted((i for i in items if i), key=lambda i: PRIORITY.index(i["topic"]))
     limited = [i for i in found if i["status"] == "limited"]

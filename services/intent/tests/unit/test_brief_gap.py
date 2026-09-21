@@ -338,6 +338,24 @@ def test_gap_names_a_site_wide_height_cap() -> None:
     assert height["reason"]["review_status"] == "extracted"
 
 
+def test_gap_explains_a_building_type_the_code_adapted() -> None:
+    """W2a: courtyard houses asked for under DCPR are built free-standing with Table A open
+    spaces and their court; the gap says so, citing the code, instead of dropping them."""
+    site = _site()
+    c = _intent(BRIEF_C, site)
+    note = (
+        "Courtyard houses adapted to DCPR open spaces: free-standing, with the code's marginal "
+        "open space on every side with the court kept inside each building (DCPR Reg. 41 ...)"
+    )
+    variant = _variant(c, floors=3, block={"typology_adapted": {"courtyard_house": note}})
+    items = {i["topic"]: i for i in brief_gap(c, variant, site)["items"]}
+    item = items["typology"]
+    assert item["asked"] == "Courtyard houses" and item["status"] == "limited"
+    assert item["text"].startswith("Courtyard houses adapted to DCPR open spaces")
+    assert "(DCPR Reg. 41 ...)" not in item["text"]
+    assert item["reason"]["source"] == "code" and item["reason"]["kind"] == "setback_side"
+
+
 def test_gap_is_deterministic_and_does_not_change_its_inputs() -> None:
     site = _site()
     intent = _intent(BRIEF_B, site)

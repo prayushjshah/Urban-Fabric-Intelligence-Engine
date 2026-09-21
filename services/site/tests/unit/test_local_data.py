@@ -174,6 +174,42 @@ async def test_constrained_site_is_not_changed_silently(
     assert ready["hard_constraints"] == constrained["hard_constraints"]
 
 
+async def test_zone_comes_from_the_mapped_land_use(
+    site_and_hub: tuple[ContractClient, Any],
+) -> None:
+    """W2a (RFC-0015): the DCPR zone is suggested from the land use mapped around the site and
+    applied when the designer gives none, with where it came from; every zone rule is checked."""
+    client, hub = site_and_hub
+    ready = await _until_ready(client, hub, (await _site(client))["id"])
+    # (the synthetic grid is in Pune, where DCPR is not suggested: the pack is chosen here)
+    check = await client.call("GET", f"/sites/{ready['id']}/code-check?code_pack=dcpr", expect=200)
+    assert "zone" not in {m["name"] for m in check["missing_inputs"]}
+    site = await client.call(
+        "POST",
+        f"/sites/{ready['id']}/constraints",
+        expect=200,
+        ups="SiteContext",
+        json={
+            "code_pack": "dcpr",
+            "inputs": {"area_type": "suburbs"},
+            "brief_uses": ["commercial"],
+        },
+    )
+    basis = site["code_pack"]["zone_basis"]
+    assert site["code_pack"]["zone"] == "residential" and basis["source"] == "data"
+    assert basis["shares"]["residential"] == 1.0 and "osm_overpass" in basis["datasets"]
+    assert "brief's uses point to commercial" in basis["note"]
+    # the designer's choice wins and says so
+    chosen = await client.call(
+        "POST",
+        f"/sites/{ready['id']}/constraints",
+        expect=200,
+        ups="SiteContext",
+        json={"code_pack": "dcpr", "zone": "commercial", "inputs": {"area_type": "suburbs"}},
+    )
+    assert chosen["code_pack"]["zone_basis"]["source"] == "user"
+
+
 async def test_existing_data_is_used_without_new_collection(
     site_and_hub: tuple[ContractClient, Any],
 ) -> None:

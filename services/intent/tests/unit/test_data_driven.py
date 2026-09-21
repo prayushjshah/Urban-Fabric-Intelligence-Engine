@@ -461,3 +461,32 @@ def test_code_cap_keeps_what_the_data_suggested() -> None:
     assert "DCPR" in why["rationale"] and "Data suggested" in why["rationale"]
     assert iter_errors("DesignIntent", intent) is not None
     assert math.isfinite(fsi["value"])
+
+
+# ------------------------------------------------------------------------------ W2a typology
+
+
+@pytest.mark.parametrize(
+    "key", ["dh-lalitpur-patan-durbar-and-bahals", "mumbai-fort"], ids=["patan", "fort"]
+)
+def test_organic_precedents_with_modelled_heights_are_not_slabs(key: str) -> None:
+    """W1 noted Patan and Mumbai Fort chose slabs: their heights are mostly modelled. The
+    measured form (street pattern, blocks, coverage) now decides, in the kernel's own evidence
+    (single source of truth: ``pingala_kernel.typology.evidence_scores``)."""
+    _, data = build(BRIEFS["A"], precedents=only(key))
+    assert data.typology not in ("slab", "tower_in_park", "point_block_on_podium")
+
+
+def test_intent_and_kernel_read_the_same_typology_evidence(monkeypatch: Any) -> None:
+    from pingala_kernel import typology as kt
+
+    calls: list[str] = []
+    real = kt.evidence_scores
+
+    def spy(*args: Any, **kwargs: Any) -> Any:
+        calls.append("called")
+        return real(*args, **kwargs)
+
+    monkeypatch.setattr(kt, "evidence_scores", spy)
+    _, data = build(BRIEFS["C"])
+    assert calls and data.typology in ("courtyard_house", "informal_organic")

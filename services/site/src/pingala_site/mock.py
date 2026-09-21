@@ -37,10 +37,13 @@ from pydantic import BaseModel, Field, ValidationError
 from shapely.geometry import MultiPolygon, Polygon, shape
 from shapely.validation import make_valid
 
+from pingala_site import zoning
+
 MIN_HA, MAX_HA = 0.5, 50.0
 PROJECTED_CRS = "EPSG:32643"
 M_PER_DEG = 111_320.0
 ULID = r"^[0-9A-HJKMNP-TV-Z]{26}$"
+BriefUse = Literal["residential", "commercial", "civic", "mixed", "industrial"]
 
 CAD_FORMATS = {".dxf": "dxf", ".dwg": "dwg", ".3dm": "3dm"}
 
@@ -133,6 +136,8 @@ class ConstraintsBody(BaseModel):
     user_limits: dict[str, Any] | None = None
     inputs: dict[str, Any] = Field(default_factory=dict)
     actor_user_id: str | None = Field(default=None, pattern=ULID)
+    #: W2a: the brief's uses, for the zone where no land use is known
+    brief_uses: list[BriefUse] | None = Field(default=None, max_length=5)
 
 
 # ---------------------------------------------------------------------------------------------
@@ -517,6 +522,12 @@ def create_app() -> FastAPI:
         }
         if body.zone:
             code_pack["zone"] = body.zone
+            code_pack["zone_basis"] = zoning.user_basis(body.zone)
+        elif "zone" in pack.get("required_inputs", []) and body.brief_uses:
+            # W2a (RFC-0015): the mock has no land-use data, so the brief's uses set the zone
+            suggested = zoning.suggest_zone(pack.get("zones", []), None, body.brief_uses)
+            if suggested is not None:
+                code_pack["zone"], code_pack["zone_basis"] = suggested.zone, suggested.basis
         site.update(
             hard_constraints=constraints,
             buildable_envelope=envelope,

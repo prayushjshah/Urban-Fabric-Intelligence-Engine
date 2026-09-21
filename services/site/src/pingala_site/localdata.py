@@ -37,7 +37,7 @@ from shapely.geometry import LineString, MultiLineString, Polygon, shape
 from shapely.geometry.base import BaseGeometry
 from shapely.ops import transform
 
-from pingala_site import georef
+from pingala_site import georef, zoning
 from pingala_site.context import RoadInput, default_class
 
 log = logging.getLogger("pingala.site.localdata")
@@ -126,6 +126,8 @@ class LocalDataState:
     #: RFC-0012: surrounding street centrelines and water/rail features (context band)
     streets: list[dict[str, Any]] = field(default_factory=list)
     features: list[dict[str, Any]] = field(default_factory=list)
+    #: W2a: zoning land use mapped in the context band (evidence for the code's zone)
+    land_use: zoning.LandUse | None = None
     #: False while the collection still runs after the core layers were shown (slower sources,
     #: e.g. extra building footprints, are picked up on a later read).
     final: bool = True
@@ -561,6 +563,7 @@ class LocalDataService:
         state.neighbours = neighbours_from_buildings(buildings, geometry, crs)
         state.streets = context_streets_from(context_streets, geometry, crs)
         state.features = context_features_from(land_use, geometry, crs)
+        state.land_use = zoning.land_use(land_use, geometry, crs, CONTEXT_BAND_M)
 
 
 def _weakest(statuses: list[str]) -> str:

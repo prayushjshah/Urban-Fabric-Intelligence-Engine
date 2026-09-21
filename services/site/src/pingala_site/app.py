@@ -57,7 +57,7 @@ from __future__ import annotations
 import json
 import re
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, Literal
 
 from fastapi import FastAPI, Query, Request
 from fastapi.responses import JSONResponse
@@ -70,7 +70,7 @@ from pingala_schema.factories import fid
 from pydantic import BaseModel, Field, ValidationError
 from shapely.geometry import shape
 
-from pingala_site import catalogue, constraints, jurisdiction
+from pingala_site import catalogue, constraints, jurisdiction, zoning
 from pingala_site.context import RoadInput, build_context, widest_road_m
 from pingala_site.georef import MapPin
 from pingala_site.localdata import LocalDataService, LocalDataState
@@ -112,12 +112,18 @@ class ConfirmBody(BaseModel):
     adjustments: Adjustments | None = None
 
 
+BriefUse = Literal["residential", "commercial", "civic", "mixed", "industrial"]
+
+
 class ConstraintsBody(BaseModel):
     code_pack: str = Field(max_length=40)
     zone: str | None = Field(default=None, max_length=40)
     inputs: dict[str, Any] = Field(default_factory=dict)
     user_limits: dict[str, Any] | None = None
     actor_user_id: str | None = Field(default=None, pattern=ULID)
+    #: W2a: the brief's uses (rule reading, from the gateway) for the zone where no land use is
+    #: mapped around the site
+    brief_uses: list[BriefUse] | None = Field(default=None, max_length=5)
 
 
 @dataclass
@@ -254,6 +260,18 @@ def _suggestions(record: SiteRecord) -> dict[str, Any]:
             "label": labels.get(suggestion.area_type, suggestion.area_type),
             "reason": suggestion.area_type_reason,
         }
+    suggested_zone = _zone_for(record, pack["id"])
+    if suggested_zone is not None:  # W2a: from the mapped land use (or nothing)
+        zone_labels: dict[str, str] = next(
+            (i.get("labels", {}) for i in pack["inputs"] if i["name"] == "zone"), {}
+        )
+        value = suggested_zone.zone
+        inputs["zone"] = {
+            "value": value,
+            "label": zone_labels.get(value, zoning.ZONE_LABELS.get(value, value)),
+            "reason": suggested_zone.reason(),
+            "source": suggested_zone.basis["source"],
+        }
     if prepared.basis == "assumed":
         message += " The location was read from the drawing's coordinates; check it on the map."
     return {
@@ -266,6 +284,22 @@ def _suggestions(record: SiteRecord) -> dict[str, Any]:
         "message": message,
         "jurisdiction": resolved.to_api(),
     }
+
+
+def _zone_for(
+    record: SiteRecord, pack_id: str, brief_uses: tuple[str, ...] = ()
+) -> zoning.ZoneSuggestion | None:
+    """The zone the pack needs, from the land use mapped around the site, else the brief's uses
+    (``zoning``, W2a); None when the pack has no zone input or there is no evidence."""
+    try:
+        summary = catalogue.require_pack(pack_id)
+    except PingalaError:
+        return None
+    spec = next((i for i in summary.get("inputs", []) if i.get("name") == "zone"), None)
+    if spec is None or not spec.get("enum"):
+        return None
+    evidence = record.local.land_use if record.local is not None else None
+    return zoning.suggest_zone(spec["enum"], evidence, brief_uses)
 
 
 def _code_check(record: SiteRecord, pack_id: str | None, zone: str | None) -> dict[str, Any]:
@@ -285,6 +319,9 @@ def _code_check(record: SiteRecord, pack_id: str | None, zone: str | None) -> di
     else:
         explicit = dict(record.inputs_used) if pack_id == applied_pack else {}
         explicit = {k: v for k, v in explicit.items() if k not in record.derived}
+        if zone is None and "zone" not in explicit:  # W2a: the zone the site would get
+            suggested = _zone_for(record, pack_id)
+            zone = suggested.zone if suggested is not None else None
         inputs, derived = constraints.resolve_inputs(
             explicit=explicit,
             zone=zone,
@@ -597,9 +634,20 @@ def create_app(local_data: LocalDataService | None = None) -> FastAPI:
                     "Some of your limits don't look right. Check the values and try again.",
                     detail="; ".join(e.message for e in errors[:5]),
                 )
+        # W2a: the zone the code needs, with where it came from (RFC-0015): the designer's
+        # choice, else the land use mapped around the site, else the brief's uses
+        zone, zone_basis = body.zone, None
+        if zone:
+            zone_basis = zoning.user_basis(zone)
+        elif body.inputs.get("zone"):
+            zone_basis = zoning.user_basis(str(body.inputs["zone"]))
+        else:
+            suggested = _zone_for(record, body.code_pack, tuple(body.brief_uses or ()))
+            if suggested is not None:
+                zone, zone_basis = suggested.zone, suggested.basis
         inputs, derived = constraints.resolve_inputs(
             explicit=body.inputs,
-            zone=body.zone,
+            zone=zone,
             area_ha=site["area_ha"],
             widest_road_m=widest_road_m(site["context"]),
             boundary=site["boundary"],
@@ -621,8 +669,10 @@ def create_app(local_data: LocalDataService | None = None) -> FastAPI:
             "version": summary["version"],
             "inputs": inputs,
         }
-        if body.zone:
-            code_pack["zone"] = body.zone
+        if zone:
+            code_pack["zone"] = zone
+        if zone_basis is not None:
+            code_pack["zone_basis"] = zone_basis
         site.update(
             hard_constraints=merged,
             buildable_envelope=envelope,
