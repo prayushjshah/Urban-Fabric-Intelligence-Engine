@@ -138,7 +138,7 @@ def test_snapshot_has_provenance() -> None:
 
 def _with_water(site: dict[str, Any], width: float = 30.0) -> dict[str, Any]:
     s = copy.deepcopy(site)
-    minx, miny, maxx, maxy = shape(s["boundary"]).bounds
+    minx, miny, maxx, _ = shape(s["boundary"]).bounds
     strip = box(minx - 60, miny - width - 5, maxx + 60, miny - 5)
     s["context"]["features"] = [
         *(s["context"].get("features") or []),

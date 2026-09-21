@@ -11,7 +11,9 @@ The three live-journey briefs (``w2a_briefs.BRIEFS``: towers, medieval, courtyar
   canals and parks in ``context.features`` (the height policy's water and park context).
 
 plus ``demo``: the confirmed Mumbai demo intent (``libs/kernel/tests/fixtures``, as in the
-typology-massing study), whose FSI target (1.17) is within reach, so the previews differ. The
+typology-massing study; FSI target 2.34), and ``demo-fsi1``: the same intent after a user edit
+"FSI 1.0". Every brief's own target is beyond what its height caps allow, so its plots end at
+capacity and the three previews nearly coincide; ``demo-fsi1`` is within reach, so they differ. The
 rule reader reads each brief (no model); the intent comes from the analysed library in
 ``LIBRARY_DIR``. Every number is measured from the variant itself:
 
@@ -28,6 +30,7 @@ rule reader reads each brief (no model); the intent comes from the analysed libr
 from __future__ import annotations
 
 import argparse
+import itertools
 import json
 import math
 import os
@@ -44,9 +47,15 @@ from benchmarks.runner.w2a_briefs import BRIEFS, DB, SITES, constrain, data_zone
 
 SITE_NAMES = ("mumbai-demo", "amsterdam-canals", "amsterdam-de-pijp")
 MODES = ("as_designed", "max_height", "max_footprint")
-LABELS = {"as_designed": "As designed", "max_height": "Max height", "max_footprint": "Max footprint"}
+LABELS = {
+    "as_designed": "As designed",
+    "max_height": "Max height",
+    "max_footprint": "Max footprint",
+}
 FLOOR_M = 3.2
-DEMO_INTENT = Path(__file__).resolve().parents[2] / "libs/kernel/tests/fixtures/mumbai_demo_intent.json"
+DEMO_INTENT = (
+    Path(__file__).resolve().parents[2] / "libs/kernel/tests/fixtures/mumbai_demo_intent.json"
+)
 
 
 def _sites(db: str) -> dict[str, dict[str, Any]]:
@@ -104,7 +113,9 @@ def measure(v: dict[str, Any], site: dict[str, Any], lost: float | None) -> dict
         "gap_median_m": b.get("gap_median_m"),
         "violations": len(v["constraint_report"]["violations"]),
         "types": dict(
-            Counter(x.get("typology", "?") for x in v["buildings"] if x.get("structure") != "podium")
+            Counter(
+                x.get("typology", "?") for x in v["buildings"] if x.get("structure") != "podium"
+            )
         ),
     }
     vol = bm.get("volume")
@@ -218,19 +229,25 @@ def axon(
         colour = (175, 175, 175) if b.get("structure") == "podium" else _roof(typ.get(b["id"]))
         ring = rings[0]
         walls = []
-        for (x0, y0), (x1, y1) in zip(ring, ring[1:], strict=False):
+        for (x0, y0), (x1, y1) in itertools.pairwise(ring):
             nx, ny = y1 - y0, -(x1 - x0)  # outward normal for a counter-clockwise ring
             if -nx - ny <= 0:
                 continue
             k = 0.62 if abs(nx) > abs(ny) else 0.78
-            walls.append((-(x0 + x1 + y0 + y1), [p(x0, y0, z0), p(x1, y1, z0), p(x1, y1, z1),
-                                                   p(x0, y0, z1)], k))
+            walls.append(
+                (
+                    -(x0 + x1 + y0 + y1),
+                    [p(x0, y0, z0), p(x1, y1, z0), p(x1, y1, z1), p(x0, y0, z1)],
+                    k,
+                )
+            )
         for _, quad, k in sorted(walls, key=lambda t: t[0]):
             d.polygon(quad, fill=_shade(colour, k), outline=_shade(colour, 0.5))
         d.polygon([p(x, y, z1) for x, y in ring], fill=colour, outline=_shade(colour, 0.55))
         for hole in rings[1:]:
-            d.polygon([p(x, y, z1) for x, y in hole], fill=(205, 225, 195),
-                      outline=_shade(colour, 0.55))
+            d.polygon(
+                [p(x, y, z1) for x, y in hole], fill=(205, 225, 195), outline=_shade(colour, 0.55)
+            )
     d.text((8, h - 34), title, fill=(30, 30, 30))
     return img
 
@@ -256,14 +273,18 @@ def plan_heights(site: dict[str, Any], v: dict[str, Any], size: int, title: str)
                 d.polygon([xy(x, y) for x, y in part.exterior.coords], fill=fill)
     for n in (site.get("context") or {}).get("neighbours", []):
         d.polygon([xy(x, y) for x, y in n["footprint"]["coordinates"][0]], fill=(222, 219, 212))
-    d.polygon([xy(x, y) for x, y in boundary.exterior.coords], outline=(60, 60, 60),
-              fill=(238, 236, 229))
+    d.polygon(
+        [xy(x, y) for x, y in boundary.exterior.coords], outline=(60, 60, 60), fill=(238, 236, 229)
+    )
     for o in v["open_spaces"]:
         fill = (170, 200, 228) if o["kind"] == "water" else (205, 225, 195)
         d.polygon([xy(x, y) for x, y in o["geometry"]["coordinates"][0]], fill=fill)
     for e in v["network"]["edges"]:
-        d.line([xy(x, y) for x, y in e["geometry"]["coordinates"]], fill=(255, 255, 255),
-               width=max(2, int(e["row_width_m"] * scale)))
+        d.line(
+            [xy(x, y) for x, y in e["geometry"]["coordinates"]],
+            fill=(255, 255, 255),
+            width=max(2, int(e["row_width_m"] * scale)),
+        )
     fl = [b["floors"] for b in v["buildings"] if b.get("structure") != "podium"]
     lo, hi = (min(fl), max(fl)) if fl else (1, 1)
     for b in sorted(v["buildings"], key=lambda b: b.get("structure") != "podium"):
@@ -276,8 +297,11 @@ def plan_heights(site: dict[str, Any], v: dict[str, Any], size: int, title: str)
         for hole in rings[1:]:
             d.polygon([xy(x, y) for x, y in hole], fill=(205, 225, 195), outline=(70, 60, 50))
     d.text((8, size + 4), title, fill=(30, 30, 30))
-    d.text((8, size + 20), f"shade: {lo} (light) to {hi} floors (dark); blue water, green parks",
-           fill=(90, 90, 90))
+    d.text(
+        (8, size + 20),
+        f"shade: {lo} (light) to {hi} floors (dark); blue water, green parks",
+        fill=(90, 90, 90),
+    )
     return img
 
 
@@ -290,11 +314,10 @@ def sheet(site: dict[str, Any], v: dict[str, Any], path: Path, title: str) -> No
     plan = plan_heights(site, v, 420, "Plan, as designed")
     shots = []
     previews = v.get("previews") or {}
-    top = max(
-        [float(b["height_m"]) for b in v["buildings"]]
-        + [float(b["height_m"]) for m in previews.values() for b in m.get("buildings", [])]
-        if isinstance(previews, dict) else [10.0]
-    )
+    heights = [float(b["height_m"]) for b in v["buildings"]]
+    for k in MODES[1:]:
+        heights += [float(b["height_m"]) for b in (previews.get(k) or {}).get("buildings", [])]
+    top = max(heights, default=10.0)
     for mode in MODES:
         if mode == "as_designed":
             bs = v["buildings"]
@@ -350,6 +373,58 @@ def _instrument() -> dict[str, float]:
     return box
 
 
+def _mean(rows: list[dict[str, Any]], get: Any) -> float:
+    vals = [float(get(r)) for r in rows if get(r) is not None]
+    return statistics.fmean(vals) if vals else 0.0
+
+
+def _rng(rows: list[dict[str, Any]], key: str) -> str:
+    lo = min(r[key]["floors"][0] for r in rows)
+    hi = max(r[key]["floors"][1] for r in rows)
+    return f"{lo}-{hi}"
+
+
+def table(before: dict[str, Any], after: dict[str, Any]) -> str:
+    """The README table: means over the seeds (floors: the range over the seeds)."""
+    head = (
+        "| Site / brief | FSI target | 0.7.0 FSI | 0.7.0 lost to spacing m2 | 0.8.0 FSI | "
+        "BUA as designed / max height / max footprint m2 | floors (des. / max H / max FP) | "
+        "spacing violations | gap/H ok 0.7.0 -> 0.8.0 | shortfall m2 (caps) | max plot dev. |\n"
+        "|---|---|---|---|---|---|---|---|---|---|---|\n"
+    )
+    out = head
+    for key, rows in after["runs"].items():
+        old = before["runs"].get(key, [])
+        pv = [r["previews"] for r in rows]
+        caps: Counter[str] = Counter()
+        for r in rows:
+            caps.update(r.get("at_cap") or {})
+        cap_txt = ", ".join(f"{k.replace('_', ' ')} {n}" for k, n in caps.most_common(2))
+        viol = sum(
+            r["designed"]["spacing_violations"]
+            + sum(p["spacing_violations"] for p in r["previews"].values())
+            for r in rows
+        )
+        out += (
+            f"| {key} | {rows[0]['fsi_target']:.2f} | "
+            f"{_mean(old, lambda r: r['designed']['fsi']):.2f} | "
+            f"{_mean(old, lambda r: r['lost_to_spacing']):,.0f} | "
+            f"{_mean(rows, lambda r: r['designed']['fsi']):.2f} | "
+            f"{_mean(rows, lambda r: r['designed']['bua']):,.0f} / "
+            f"{statistics.fmean(p['max_height']['bua'] for p in pv):,.0f} / "
+            f"{statistics.fmean(p['max_footprint']['bua'] for p in pv):,.0f} | "
+            f"{_rng(rows, 'designed')} / "
+            f"{min(p['max_height']['floors'][0] for p in pv)}-"
+            f"{max(p['max_height']['floors'][1] for p in pv)} / "
+            f"{min(p['max_footprint']['floors'][0] for p in pv)}-"
+            f"{max(p['max_footprint']['floors'][1] for p in pv)} | {viol} | "
+            f"{_mean(old, lambda r: r['gh_ok']):.2f} -> {_mean(rows, lambda r: r['gh_ok']):.2f} | "
+            f"{_mean(rows, lambda r: r.get('shortfall')):,.0f} ({cap_txt or 'none'}) | "
+            f"{max(r.get('plot_deviation') or 0 for r in rows):.3f} |\n"
+        )
+    return out
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--seeds", default="1,7,42")
@@ -358,8 +433,19 @@ def main(argv: Sequence[str] | None = None) -> int:
     ap.add_argument("--tag", default="after")
     ap.add_argument("--out", type=Path)
     ap.add_argument("--sites", default=",".join(SITE_NAMES))
-    ap.add_argument("--briefs", default=",".join(["demo", *BRIEFS]))
+    ap.add_argument("--briefs", default=",".join(["demo", "demo-fsi1", *BRIEFS]))
+    ap.add_argument(
+        "--table",
+        nargs=2,
+        type=Path,
+        metavar=("BEFORE", "AFTER"),
+        help="print the README table from two result files and exit",
+    )
     args = ap.parse_args(argv)
+    if args.table:
+        before, after = (json.loads(x.read_text("utf-8")) for x in args.table)
+        print(table(before, after))
+        return 0
     os.environ["LLM_PROVIDER"] = "rules"
     from pingala_kernel import KERNEL_VERSION, generate
 
@@ -371,8 +457,17 @@ def main(argv: Sequence[str] | None = None) -> int:
     for sname in args.sites.split(","):
         site = sites[sname]
         for bname in args.briefs.split(","):
-            if bname == "demo":
+            if bname.startswith("demo"):
                 intent = json.loads(DEMO_INTENT.read_text("utf-8"))
+                if bname == "demo-fsi1":  # a user edit: "FSI 1.0"
+                    intent["massing"]["fsi_target"] = {
+                        "value": 1.0,
+                        "unit": "ratio",
+                        "provenance": {
+                            "source": "user",
+                            "user_ref": {"user_id": "01J00000000000000000000000"},
+                        },
+                    }
             else:
                 intent = intent_for(BRIEFS[bname], site)
             fsi_goal = float(intent["massing"]["fsi_target"]["value"])
@@ -386,11 +481,20 @@ def main(argv: Sequence[str] | None = None) -> int:
                 rows[-1]["fsi_target"] = fsi_goal
                 if args.images and seed == seeds[0]:
                     if v.get("previews"):
-                        sheet(site, v, args.images / f"{sname}--{bname}.png",
-                              f"{sname} / {bname} (seed {seed}, kernel {KERNEL_VERSION})")
+                        sheet(
+                            site,
+                            v,
+                            args.images / f"{sname}--{bname}.png",
+                            f"{sname} / {bname} (seed {seed}, kernel {KERNEL_VERSION})",
+                        )
                     else:
-                        img = axon(site, v, v["buildings"], (620, 480),
-                                   f"{sname} / {bname}, kernel {KERNEL_VERSION} (seed {seed})")
+                        img = axon(
+                            site,
+                            v,
+                            v["buildings"],
+                            (620, 480),
+                            f"{sname} / {bname}, kernel {KERNEL_VERSION} (seed {seed})",
+                        )
                         args.images.mkdir(parents=True, exist_ok=True)
                         img.save(args.images / f"{sname}--{bname}-{args.tag}.png", optimize=True)
             out["runs"][f"{sname}/{bname}"] = rows

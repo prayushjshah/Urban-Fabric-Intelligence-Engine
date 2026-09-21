@@ -335,6 +335,8 @@ class PlotPlan:
         self.party = party
         self.geo: Plot | None = None
         self.cap_floors = params.cap_floors
+        #: the cap was lowered to the party-wall height (kernel 0.8.0)
+        self.party_capped = False
         self.min_floors = params.min_floors
         self.depth = params.depth
         self.coverage = params.coverage
@@ -356,6 +358,7 @@ class PlotPlan:
         self._fits: dict[int, Polygon | None] = {}
         self._insets: dict[tuple[float, ...], Polygon | None] = {}
         self._regions: dict[tuple[float, ...], Polygon | None] = {}
+        self._shaped: dict[tuple[int, float, bool], Polygon | None] = {}
         self._bound: float | None = None
 
     @classmethod
@@ -410,6 +413,7 @@ class PlotPlan:
         self._fits.clear()
         self._insets.clear()
         self._regions.clear()
+        self._shaped.clear()
         self._bound = None
 
     def footprint(self, floors: int) -> Polygon | None:
@@ -728,7 +732,18 @@ class PlotPlan:
         region minus ``exclude`` (the spacing other buildings need), shaped by the typology
         (rows keep their frontage, plates stay compact, courts are carved). ``target`` = inf
         gives the fullest footprint. Court carving takes area, so the ask is grown until the
-        built footprint reaches ``target`` or the coverage allows no more."""
+        built footprint reaches ``target`` or the coverage allows no more. Without ``exclude``
+        the result is cached (the same plot is shaped again by each mode)."""
+        if exclude is None or exclude.is_empty:
+            key = (floors, round(target, 1) if math.isfinite(target) else -1.0, free)
+            if key not in self._shaped:
+                self._shaped[key] = self._shape(floors, target, None, free)
+            return self._shaped[key]
+        return self._shape(floors, target, exclude, free)
+
+    def _shape(
+        self, floors: int, target: float, exclude: BaseGeometry | None, free: bool
+    ) -> Polygon | None:
         part: BaseGeometry | None = self.region(floors)
         if part is None:
             return None
@@ -785,6 +800,7 @@ class PlotPlan:
         self.anchor = anchor
         self._fits.clear()
         self._insets.clear()
+        self._shaped.clear()
 
     def plate_region(self, floors: int, side: float) -> BaseGeometry | None:
         """Where a plate of ``side`` metres can stand at ``floors`` (its centre's area)."""
@@ -1434,7 +1450,9 @@ def fsi_shortfall(ctx: Ctx, buildings: list[Building], p: Params) -> dict[str, A
         {
             b.typology
             for b in buildings
-            if b.typology in designs and designs[b.typology].floors_cap(10**6) < 10**6
+            if b.typology is not None
+            and b.typology in designs
+            and designs[b.typology].floors_cap(10**6) < 10**6
         }
     ) if at_cap.get("typology_character") else []
     reasons = ", ".join(
@@ -1824,6 +1842,22 @@ def _desired_floors(
     return out
 
 
+#: floors a party wall may rise to (the spacing floor's fire-separation limit, 24 m)
+PARTY_WALL_FLOORS = math.floor(validation.PARTY_WALL_MAX_M / FLOOR_HEIGHT_M + 1e-9)
+
+
+def party_wall_caps(plans: list[PlotPlan]) -> None:
+    """Buildings joined by party walls stay within the height a party wall may have (a safety
+    floor, :data:`validation.PARTY_WALL_MAX_M`): above it the row would have to break apart."""
+    for plan in plans:
+        d = plan.design
+        if d is None or d.spec.party_walls == 0 or plan.party is None:
+            continue
+        if plan.min_floors <= PARTY_WALL_FLOORS < plan.cap_floors:
+            plan.cap_floors = PARTY_WALL_FLOORS
+            plan.party_capped = True
+
+
 def _fit_area(plan: PlotPlan, floors: int, area: float) -> Polygon | None:
     """A plate of about ``area`` at ``floors`` where the plan now anchors it (stagger)."""
     return plan.shaped(floors, area)
@@ -1912,6 +1946,8 @@ def _cap_reason(ctx: Ctx, p: Params, plan: PlotPlan, slot: vol.Slot, pol: Any) -
         ) + 1e-6:
             return "street_envelope"
         return "plate_shrinks_with_height"
+    if plan.party_capped:
+        return "party_wall"
     pp = pol.plot(plan.parcel.id) if pol is not None else None
     if pp is not None and math.isfinite(pp.cap_m) and math.floor(
         pp.cap_m / FLOOR_HEIGHT_M + 1e-9
@@ -1937,6 +1973,7 @@ CAP_LABELS = {
     "context_gradient": "the measured step near water or parks",
     "street_envelope": "the street envelope (daylight to the street)",
     "plate_shrinks_with_height": "open spaces that grow with height",
+    "party_wall": "the party-wall height (24 m, fire separation)",
     "plot_size": "the plot's size (the gaps a taller building needs leave no floor plate)",
 }
 
@@ -1954,6 +1991,7 @@ def conserving_massing(
     spacing is resolved by reshaping; the two previews consume the same allocation."""
     pol = heightpolicy.build(ctx, plans)
     ctx.state["height_policy_capped"] = heightpolicy.apply_caps(ctx, plans, pol)
+    party_wall_caps(plans)
     desired = _desired_floors(ctx, plans, p, rng, pol)
     goal = min(p.fsi_target, ctx.limits.fsi_max) * ctx.site_area
     plan_by = {plan.parcel.id: plan for plan in plans}

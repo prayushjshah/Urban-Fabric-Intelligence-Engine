@@ -166,13 +166,19 @@ class Volume:
         d = slot.plan.design
         return MIN_TOWER_PLATE_M2 if d is not None and d.plate_m is not None else MIN_PLATE_M2
 
-    def full(self, slot: Slot, floors: int, free: bool, exclude: BaseGeometry | None = None,
-             base: float = 0.0) -> Polygon | None:
+    def full(
+        self,
+        slot: Slot,
+        floors: int,
+        free: bool,
+        exclude: BaseGeometry | None = None,
+        base: float = 0.0,
+    ) -> Polygon | None:
         """The fullest footprint at ``floors`` (None when the height is not allowed there)."""
         fp = slot.plan.shaped(floors, math.inf, exclude, free)
         if fp is None or not self._envelope_ok(slot, fp, base + floors * FLOOR_HEIGHT_M):
             return None
-        return fp  # type: ignore[no-any-return]
+        return fp
 
     # -------------------------------------------------------------------------- allocation
 
@@ -207,6 +213,7 @@ class Volume:
             for s in live:
                 s.alloc = s.capacity
         else:
+
             def fill(lam: float) -> float:
                 return sum(min(s.capacity, max(s.least, lam * s.weight)) for s in live)
 
@@ -309,7 +316,7 @@ class Volume:
             if not bad:
                 if self._spacing_ok(res, slot.pid, fp, h, strict):
                     return None
-                return fp  # type: ignore[no-any-return]
+                return fp
             extra = []
             for q in bad:
                 for g, hq in self._ground(res, q):
@@ -407,6 +414,14 @@ class Volume:
         got = run()
         if got is not None:
             return got
+        if mode != "as_designed":
+            # a preview keeps the plot's floor area before its own extreme: taller or fuller
+            # neighbours placed first can leave no room for this mode's shape
+            alt = self.solve_plot(res, slot, target, "as_designed", base)
+            if alt is not None and alt.gross >= target * (1 - TOL):
+                return alt
+            if alt is not None and (best is None or alt.gross > best.gross):
+                best = alt
         if (
             fallback is not None
             and fallback.gross >= target * (1 - TOL)
@@ -420,8 +435,8 @@ class Volume:
         """The design's building is already what ``mode`` makes of the plot: at its height cap
         for ``max_height``, at its typology's least floors for ``max_footprint``."""
         if mode == "max_height":
-            return got.floors >= slot.plan.cap_floors
-        return got.floors <= slot.plan.min_floors  # max_footprint: already as low as it goes
+            return bool(got.floors >= slot.plan.cap_floors)
+        return bool(got.floors <= slot.plan.min_floors)  # max_footprint: as low as it goes
 
     def solve(
         self,
@@ -438,14 +453,14 @@ class Volume:
             if target <= 0:
                 continue
             fb = fallbacks.get(pid)
-            if fb is not None and self._settled(self.slots[pid], fb, mode) and not (
-                self._spacing_ok(res, pid, fb.footprint, fb.height)
+            if (
+                fb is not None
+                and self._settled(self.slots[pid], fb, mode)
+                and not (self._spacing_ok(res, pid, fb.footprint, fb.height))
             ):
                 res.placed[pid] = fb  # the design's building is already this mode's answer
                 continue
-            got = self.solve_plot(
-                res, self.slots[pid], target, mode, bases.get(pid, 0.0), fb
-            )
+            got = self.solve_plot(res, self.slots[pid], target, mode, bases.get(pid, 0.0), fb)
             if got is not None:
                 res.placed[pid] = got
         self.top_up(res, bases, goal)
@@ -565,8 +580,9 @@ def podium_ring(podium: Polygon, tower_before: Polygon, tower_after: Polygon) ->
     """A podium kept as designed around a preview's tower plate (parking, not FSI)."""
     slab = snap(overlay("union", podium, tower_before))
     ring = overlay("difference", slab, tower_after)
-    part = max(polygons(snap(ring)), key=lambda g: (g.area, g.centroid.x, g.centroid.y),
-               default=None)
+    part = max(
+        polygons(snap(ring)), key=lambda g: (g.area, g.centroid.x, g.centroid.y), default=None
+    )
     return part if part is not None and part.area >= MIN_PLATE_M2 else None
 
 

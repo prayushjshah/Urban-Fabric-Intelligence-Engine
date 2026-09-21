@@ -6,6 +6,7 @@ Usage: uv run python packages/schema/scripts/make_fixtures.py
 from __future__ import annotations
 
 import copy
+import itertools
 import json
 from collections.abc import Callable
 from pathlib import Path
@@ -382,7 +383,7 @@ def _scaled(ring: list[list[float]], k: float) -> list[list[float]]:
 
 
 def _area(ring: list[list[float]]) -> float:
-    return abs(sum(x0 * y1 - x1 * y0 for (x0, y0), (x1, y1) in zip(ring, ring[1:]))) / 2
+    return abs(sum(x0 * y1 - x1 * y0 for (x0, y0), (x1, y1) in itertools.pairwise(ring))) / 2
 
 
 def _preview(v: dict, mode: str) -> dict:

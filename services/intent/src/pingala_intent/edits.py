@@ -216,6 +216,9 @@ NOT_WIRED: tuple[str, ...] = (
     "/mobility/cycle_network",
     "/mobility/transit_stops",
     "/blocks/grain",
+    # kernel 0.8.0: heights come from the data-backed height policy; the field type is read only
+    # by the legacy massing (blocks.typology: off)
+    "/massing/height_field_type",
     "/street_edge/build_to_line",
     "/open_space/nmt_network",
     "/facade/vertical_rhythm",

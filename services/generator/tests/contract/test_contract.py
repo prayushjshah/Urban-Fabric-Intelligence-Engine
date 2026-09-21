@@ -22,7 +22,9 @@ class GeneratorContract(ContractSuite):
             "POST", "/generations", expect=202, json={"intent_id": INTENT, **body}
         )
         assert job["kind"] == "generation" and job["progress"]["of"] == 8
-        done = await client.wait_for_job(f"/jobs/{job['id']}")
+        # kernel 0.8.0 makes three massings of each design (the RFC-0018 previews): about 4 s
+        # per 12 ha variant, so three variants need more than the harness's 10 s default
+        done = await client.wait_for_job(f"/jobs/{job['id']}", timeout_s=30.0)
         assert done["status"] == "succeeded", done
         assert done["progress"]["stage"] == 8 and done["progress"]["label"]
         return [

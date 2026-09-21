@@ -32,6 +32,7 @@ at its actual distance from the street (so a tower plate set further back may be
 
 from __future__ import annotations
 
+import itertools
 import json
 import math
 from dataclasses import dataclass, field
@@ -94,7 +95,9 @@ def provenance_note() -> str:
     s = snapshot()
     if not s:
         return "No measured height-context snapshot in this kernel."
-    srcs = sorted({str(x.get("source_id")) for x in s.get("sources", []) if x.get("layer") == "heights"})
+    srcs = sorted(
+        {str(x.get("source_id")) for x in s.get("sources", []) if x.get("layer") == "heights"}
+    )
     return (
         f"Height context: {s.get('dataset')} {s.get('extraction_version')} built "
         f"{str(s.get('built_at') or '')[:10]} from official measured heights ({', '.join(srcs)}) "
@@ -156,7 +159,7 @@ class Gradient:
         pts.append((self.ref_mid, 1.0))
         if d <= pts[0][0]:
             return float(pts[0][1])
-        for (m0, r0), (m1, r1) in zip(pts, pts[1:], strict=False):
+        for (m0, r0), (m1, r1) in itertools.pairwise(pts):
             if d <= m1:
                 t = (d - m0) / max(m1 - m0, 1e-9)
                 return float(r0 + (r1 - r0) * t)
@@ -190,9 +193,7 @@ class Gradient:
     def text(self) -> str:
         near = next((r for r in self.ratios if r is not None), None)
         n = f"{self.n_places} place{'s' if self.n_places != 1 else ''}"
-        basis = (
-            f"median of {n} {self.where()}, {self.n_buildings:,} official measured buildings"
-        )
+        basis = f"median of {n} {self.where()}, {self.n_buildings:,} official measured buildings"
         if near is None:
             return f"Near {KIND_LABEL[self.kind]}: no measured band ({basis})."
         if self.flat:
@@ -280,7 +281,7 @@ class Envelope:
 
 def _street_group(
     typology: str | None, place: Place, cls: str, generic: bool = True
-) -> tuple[str, str, dict] | None:
+) -> tuple[str, str, dict[str, Any]] | None:
     """The measured H/W group for a plot: its typology in its region, its typology, then (only
     when ``generic``: typologies whose buildings line the street) its city, region, all."""
     groups = ((snapshot().get("street") or {}).get("groups")) or {}
@@ -317,8 +318,15 @@ def envelope(ctx: Ctx, typology: str | None, cls: str, place: Place) -> Envelope
     value = pval(node, None)
     src = str(prov.get("source") or "")
     if value is not None and (src in ("user", "brief") or (node or {}).get("locked")):
-        return Envelope(float(value), "user", "intent", cls, 0, None,
-                        f"the brief's street height-to-width ratio {float(value):.2f}")
+        return Envelope(
+            float(value),
+            "user",
+            "intent",
+            cls,
+            0,
+            None,
+            f"the brief's street height-to-width ratio {float(value):.2f}",
+        )
     found = _street_group(typology, place, cls, generic=typology not in LARGE_LOTS)
     if found is None:
         return None
@@ -495,19 +503,23 @@ def summary(ctx: Ctx, pol: Policy) -> dict[str, Any]:
     applied = pol.applied()
     factors = [p.factor for p in pol.plots.values()]
     envs = sorted(
-        {(e.group, e.cls, e.ratio, e.source) for p in pol.plots.values() for _, _, e, _ in p.envelopes}
+        {
+            (e.group, e.cls, e.ratio, e.source)
+            for p in pol.plots.values()
+            for _, _, e, _ in p.envelopes
+        }
     )
     out: dict[str, Any] = {
         "basis": "model-suggested (not statutory)",
         "explicit_height": pol.explicit,
         "place": {"city": pol.place.city, "region": pol.place.region, "km": pol.place.km},
-        "gradients": [g.to_json() for _, g in sorted(pol.gradients.items()) if g.kind in pol.features],
+        "gradients": [
+            g.to_json() for _, g in sorted(pol.gradients.items()) if g.kind in pol.features
+        ],
         "features_without_data": pol.missing,
         "unmeasured_attractors": unmeasured_attractors(ctx),
         "factor_range": [round(min(factors), 3), round(max(factors), 3)] if factors else None,
-        "envelopes": [
-            {"group": g, "class": c, "ratio": r, "source": s} for g, c, r, s in envs
-        ],
+        "envelopes": [{"group": g, "class": c, "ratio": r, "source": s} for g, c, r, s in envs],
         "envelope_binding_plots": pol.envelope_binding,
         "terrain": TERRAIN_NOTE,
         "data": provenance_note(),
@@ -532,9 +544,9 @@ def statement(ctx: Ctx, pol: Policy) -> tuple[str, str]:
     for g in applied:
         parts.append(g.text())
     for kind in sorted(pol.features):
-        g = pol.gradients.get(kind)
-        if g is not None and not g.active:
-            parts.append(g.text())
+        other = pol.gradients.get(kind)
+        if other is not None and not other.active:
+            parts.append(other.text())
     for kind in pol.missing:
         parts.append(f"Near {KIND_LABEL[kind]}: not considered, no measured profile.")
     envs = sorted(
@@ -547,8 +559,10 @@ def statement(ctx: Ctx, pol: Policy) -> tuple[str, str]:
         first = next(iter(sorted(by_cls.items())))
         parts.append(
             "Daylight to the street: buildings stay under "
-            + ", ".join(f"{r:.2f} x the street's face-to-face width on {c} streets"
-                        for c, (r, _) in sorted(by_cls.items()))
+            + ", ".join(
+                f"{r:.2f} x the street's face-to-face width on {c} streets"
+                for c, (r, _) in sorted(by_cls.items())
+            )
             + f" ({first[1][1]})."
         )
     else:
