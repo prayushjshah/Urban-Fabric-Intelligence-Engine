@@ -36,6 +36,7 @@ from pingala_intent.edits import (
     estimate_tokens,
     plan_edit,
     summary_text,
+    validate_options,
 )
 from pingala_intent.gemini_llm import IntentModelSettings
 from pingala_schema.factories import fid, site_context
@@ -110,6 +111,15 @@ async def main() -> int:
         if reading is None:
             ok = False
             print(f"fallback: {model.last_fallback_reason} (the rule reader would be used)")
+            continue
+        if reading.options:
+            # follow-up options: pre-validated exactly as the service shows them
+            print(f"question:   {reading.question or '(none)'}")
+            for option in validate_options(entries, reading.options):
+                state = f"  DISABLED: {option.reason}" if option.disabled else ""
+                print(f"  [{option.id}] {option.label}: {option.description}{state}")
+                for change in option.changes:
+                    print(f"        set {change['path']} = {json.dumps(change['value'])}")
             continue
         plan = plan_edit(entries, reading)
         if reading.question and not plan.changed:
