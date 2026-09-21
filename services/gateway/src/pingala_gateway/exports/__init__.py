@@ -105,6 +105,35 @@ def violation_message(variant: dict[str, Any]) -> str:
     )
 
 
+def compliance_labels(variant: dict[str, Any]) -> dict[str, Any]:
+    """``compliant``, ``violation_label``, ``mode`` and ``baseline_note`` of an export (RFC-0018):
+    a design that breaks the safety floors or the designer's limits is NOT COMPLIANT; an
+    Explore-mode design beyond its statutory baseline is never compliant either, and says so."""
+    from pingala_gateway.exports.report import baseline_note, baseline_of, design_mode
+
+    report = variant["constraint_report"]
+    passed = bool(report["passed"])
+    base = baseline_of(variant)
+    beyond = base is not None and base.get("status") == "exceeds"
+    out: dict[str, Any] = {"compliant": passed and not beyond}
+    if not passed:
+        out["violation_label"] = (
+            f"NOT COMPLIANT: breaks {len(report['violations'])} hard constraint(s)"
+        )
+    elif beyond:
+        n = len(base.get("items") or []) if base else 0
+        out["violation_label"] = (
+            f"EXPLORE MODE, NOT COMPLIANT with {(base or {}).get('label', 'the code')}: exceeds it "
+            f"on {n} rule(s)"
+        )
+    if "mode" in variant:
+        out["mode"] = design_mode(variant)
+    note = baseline_note(variant)
+    if note:
+        out["baseline_note"] = note
+    return out
+
+
 def check_exportable(variant: dict[str, Any], allow_violations: bool) -> None:
     if not variant["constraint_report"]["passed"] and not allow_violations:
         raise PingalaError("CONSTRAINT_VIOLATION", violation_message(variant))
@@ -140,6 +169,10 @@ def variant_geojson(variant: dict[str, Any], model: ExportModel | None = None) -
     notice = data_notice(variant)
     if notice:
         properties["data_notice"] = notice
+    labels = compliance_labels(variant)  # RFC-0018: the mode and the baseline, in the file
+    for key in ("mode", "baseline_note"):
+        if key in labels:
+            properties[key] = labels[key]
         properties["data_versions"] = variant["version_stamp"]["data_versions"]
     return {
         "type": "FeatureCollection",
@@ -204,7 +237,6 @@ def build_bundle(
     code_check: dict[str, Any] | None = None,
 ) -> tuple[dict[str, Any], dict[str, str]]:
     """Write files (and ``bundle.json``) to storage; return ``(ExportBundle, {format: key})``."""
-    passed = variant["constraint_report"]["passed"]
     rendered, simplifications = render_files(variant, formats, site, code_check)
     files, keys = [], {}
     for fmt in formats:
@@ -227,12 +259,9 @@ def build_bundle(
         "files": files,
         "attributions": [ATTRIBUTION],
         "simplifications": simplifications,
-        "compliant": passed,
         "status": "ready",
+        **compliance_labels(variant),
     }
-    if not passed:
-        count = len(variant["constraint_report"]["violations"])
-        bundle["violation_label"] = f"NOT COMPLIANT: breaks {count} hard constraint(s)"
     _with_notice(bundle, data_notice(variant))
     errors = [e.message for e in iter_errors("ExportBundle", bundle)]
     if errors:
@@ -266,10 +295,7 @@ def pending_bundle(export_id: str, variant: dict[str, Any], formats: list[str]) 
         "files": [],
         "attributions": [ATTRIBUTION],
         "simplifications": [],
-        "compliant": variant["constraint_report"]["passed"],
         "status": "queued",
+        **compliance_labels(variant),
     }
-    if not bundle["compliant"]:
-        count = len(variant["constraint_report"]["violations"])
-        bundle["violation_label"] = f"NOT COMPLIANT: breaks {count} hard constraint(s)"
     return _with_notice(bundle, data_notice(variant))

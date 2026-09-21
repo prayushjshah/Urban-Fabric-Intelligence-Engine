@@ -84,6 +84,56 @@ def unchecked_summary(variant: dict[str, Any]) -> str | None:
     return f"{count} rule{'s' if count != 1 else ''} not checked{what}"
 
 
+def design_mode(variant: dict[str, Any]) -> str:
+    """RFC-0018: the mode the variant was made in (absent = comply, UPS < 1.9.0)."""
+    return "explore" if variant.get("mode") == "explore" else "comply"
+
+
+def baseline_of(variant: dict[str, Any]) -> dict[str, Any] | None:
+    """The Explore-mode baseline report (the code the design was not held to), or None."""
+    if design_mode(variant) != "explore":
+        return None
+    base = (variant.get("constraint_report") or {}).get("baseline")
+    return base if isinstance(base, dict) else None
+
+
+def _delta(item: dict[str, Any]) -> str:
+    share = item.get("delta_share")
+    return f"{share * 100:+.0f}%" if isinstance(share, int | float) else f"{item['delta']:+g}"
+
+
+def baseline_note(variant: dict[str, Any]) -> str | None:
+    """Plain words for every export of an Explore-mode design, e.g. "Explore mode: not held to
+    DCPR 2034; exceeds it on 3 rules (FSI 3.1 · DCPR 2034 allows FSI 2.4 here · +29%; ...)".
+    ``None`` in Comply mode."""
+    if design_mode(variant) != "explore":
+        return None
+    base = baseline_of(variant)
+    if base is None:
+        return "Explore mode: no statutory baseline for this site; only the designer's limits and "\
+            "Pingala's safety floors applied."
+    label = base.get("label") or PACK_LABELS.get(base.get("pack", ""), base.get("pack", "code"))
+    items = base.get("items") or []
+    if not items:
+        extra = " on the rules checked" if base.get("unchecked") else ""
+        return (
+            f"Explore mode: not held to {label}; the design is within it{extra}. Not a statutory "
+            "submission."
+        )
+    kinds = []
+    for item in items[:4]:
+        what = KIND_LABELS.get(item.get("kind", ""), item.get("kind", "rule"))
+        kinds.append(
+            item["message"] if item.get("kind") == "fsi_max" else f"{what} {_delta(item)}"
+        )
+    more = f"; and {len(items) - 4} more" if len(items) > 4 else ""
+    return (
+        f"Explore mode: not held to {label}; exceeds it on {len(items)} rule"
+        f"{'s' if len(items) != 1 else ''} ({'; '.join(kinds)}{more}). Not a statutory "
+        "submission: switch the project to Comply mode to design within the code."
+    )
+
+
 def violation_groups(violations: list[dict[str, Any]]) -> list[tuple[str, list[dict[str, Any]]]]:
     """Violations grouped by clause, in first-seen order ('' = not recorded)."""
     groups: dict[str, list[dict[str, Any]]] = {}
@@ -101,8 +151,21 @@ class ExportReport:
     simplifications: list[str] = field(default_factory=list)
 
     @property
-    def compliant(self) -> bool:
+    def passed(self) -> bool:
+        """The design's own report: safety floors and the designer's limits (and, in Comply
+        mode, the code)."""
         return bool(self.variant["constraint_report"]["passed"])
+
+    @property
+    def compliant(self) -> bool:
+        """Never true for an Explore-mode design that goes beyond its statutory baseline
+        (RFC-0018, FR-003)."""
+        base = baseline_of(self.variant)
+        return self.passed and not (base is not None and base.get("status") == "exceeds")
+
+    @property
+    def mode(self) -> str:
+        return design_mode(self.variant)
 
     @property
     def statutory_check(self) -> bool:
@@ -158,12 +221,37 @@ class ExportReport:
             ["Score: daylight (proxy)", s["daylight_proxy"], "0-1"],
             [
                 "Hard constraints",
-                ("all met" if self.statutory_check else "designer's limits met; no statutory check")
-                if self.compliant
-                else f"NOT COMPLIANT: {len(v['constraint_report']['violations'])} broken",
+                self._verdict(),
                 "",
             ],
         ]
+        if self.mode == "explore" or "mode" in v:
+            label = PACK_LABELS.get(pack.get("id", ""), pack.get("id", "")) or "the code"
+            rows.insert(
+                3,
+                [
+                    "Design mode",
+                    f"Explore: {label} not applied; reported as a baseline"
+                    if self.mode == "explore"
+                    else f"Comply: {label} binds",
+                    "",
+                ],
+            )
+        base = baseline_of(v)
+        if base is not None and base.get("fsi_permissible") is not None:
+            allowed = float(base["fsi_permissible"])
+            got = float(m["fsi_achieved"])
+            at = next(i for i, r in enumerate(rows) if r[0] == "Built-up area")
+            rows.insert(
+                at + 1,
+                [
+                    f"FSI against {base.get('label', 'the code')}",
+                    f"{got:g} · allows {allowed:g} here · {(got / allowed - 1) * 100:+.0f}%"
+                    if allowed
+                    else f"{got:g}",
+                    "ratio",
+                ],
+            )
         not_checked = unchecked_summary(v)
         if not_checked:  # RFC-0015: said next to the verdict, never counted as broken
             rows.append(["Rules not checked", not_checked, ""])
@@ -172,6 +260,24 @@ class ExportReport:
             at = next(i for i, r in enumerate(rows) if r[0] == "Open space ratio")
             rows.insert(at + 1, ["Ground coverage", coverage, "share"])
         return rows
+
+    def _verdict(self) -> str:
+        v = self.variant
+        if not self.passed:
+            return f"NOT COMPLIANT: {len(v['constraint_report']['violations'])} broken"
+        base = baseline_of(v)
+        if self.mode == "explore":
+            if base is None:
+                return "designer's limits and safety floors met; no statutory baseline"
+            label = base.get("label", "the code")
+            if base.get("status") == "exceeds":
+                n = len(base.get("items") or [])
+                return (
+                    f"designer's limits and safety floors met; Explore: exceeds {label} on {n} "
+                    f"rule{'s' if n != 1 else ''} (not compliant with {label})"
+                )
+            return f"designer's limits and safety floors met; Explore: within {label}"
+        return "all met" if self.statutory_check else "designer's limits met; no statutory check"
 
     def use_rows(self) -> list[list[Any]]:
         by_use = self.variant["metrics"]["built_area_by_use"]
@@ -217,6 +323,10 @@ class ExportReport:
         rows: list[list[Any]] = []
         violations = self.variant["constraint_report"]["violations"]
         broken = {v["constraint_id"] for v in violations}
+        base = baseline_of(self.variant)
+        # RFC-0018 Explore mode: the code was reported against, not applied
+        exceeded = {i["constraint_id"] for i in (base or {}).get("items") or []}
+        explore = self.mode == "explore"
         per_building: set[str] = set()
         for hc in (self.site or {}).get("hard_constraints", []):
             applies = hc.get("applies_to") or {}
@@ -230,8 +340,15 @@ class ExportReport:
                 if ref.get("rule_id"):
                     per_building.add(ref["rule_id"])
             status = "checked, met"
+            code = (hc.get("provenance") or {}).get("source") == "code"
             if hc["id"] in broken:
                 status = "BROKEN"
+            elif explore and code:
+                status = (
+                    "EXCEEDED (Explore: not applied)"
+                    if hc["id"] in exceeded
+                    else "baseline, within (Explore: not applied)"
+                )
             elif design:
                 status = "checked per building, met"
             rows.append(
@@ -259,8 +376,22 @@ class ExportReport:
                         source,
                     ]
                 )
+        for item in (base or {}).get("items") or []:  # RFC-0018: beyond the baseline, by how much
+            source = violation_clause(item) or item["constraint_id"]
+            if unverified(item):
+                source = f"{source}; {UNVERIFIED}"
+            rows.append(
+                [
+                    "EXCEEDS BASELINE",
+                    f"{item['message']} ({_delta(item)})",
+                    item["limit"],
+                    UNIT_LABELS.get(item.get("unit", ""), ""),
+                    item["actual"],
+                    source,
+                ]
+            )
         listed: set[str] = set()
-        for u in unchecked_rules(self.variant):  # RFC-0015: the design's own unchecked rules
+        for u in [*unchecked_rules(self.variant), *((base or {}).get("unchecked") or [])]:
             needs = ", ".join(u.get("needs", []))
             listed.update(u.get("needs", []))
             source = violation_clause(u) or u["constraint_id"]
