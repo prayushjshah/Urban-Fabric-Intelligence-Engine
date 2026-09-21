@@ -2,7 +2,10 @@ import { currentUser } from '@/app/identity';
 import type { PingalaApi } from './client';
 import {
   ApiError,
+  isEditReply,
   isReadingFallback,
+  type EditedIntent,
+  type EditReply,
   type Capability,
   type GeocodeResult,
   type Job,
@@ -294,7 +297,18 @@ export function createLiveApi(baseUrl: string): PingalaApi {
       const fallback = response.headers.get('X-Pingala-Reading-Fallback');
       return isReadingFallback(fallback) ? { ...intent, reading_fallback: fallback } : intent;
     },
-    editIntent: (intentId, edit) => post(`/intents/${intentId}/edits`, edit),
+    editIntent: async (intentId, edit) => {
+      const response = await send(`/intents/${enc(intentId)}/edits`, {
+        method: 'POST',
+        body: JSON.stringify(edit),
+      });
+      const body = (await response.json()) as EditedIntent | EditReply;
+      const turn = response.headers.get('X-Pingala-Edit-Turn');
+      if (isEditReply(body) || !turn) return body;
+      const interpreted = response.headers.get('X-Pingala-Edit-Interpreted') === 'true';
+      return { ...body, edit_turn: { id: turn, interpreted } };
+    },
+    editFeedback: (turnId, input) => post(`/edit-turns/${enc(turnId)}/feedback`, input),
     confirmIntent: (intentId) => post(`/intents/${intentId}/confirm`),
     startGeneration: async (projectId, input) => {
       const job = await post<Job>('/generations', input);

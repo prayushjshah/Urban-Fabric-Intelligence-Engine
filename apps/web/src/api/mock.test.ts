@@ -125,6 +125,43 @@ describe('mock API', () => {
     );
   });
 
+  it('offers options for "less dense" and applies the one picked, once', async () => {
+    const api = createMockApi();
+    const seeded = api.seedJourney('p', { confirmed: true, withVariant: true });
+    const reply = await settle(api.editIntent(seeded.intent.id, { text: 'make it less dense' }));
+    if (!isEditReply(reply)) throw new Error('expected a question');
+    expect(reply.options?.map((o) => o.label)).toEqual([
+      'Fewer, taller buildings',
+      'Lower and spread out',
+      'Simply less built',
+    ]);
+    expect(reply.allow_custom).toBe(true);
+    expect(reply.options?.[0]).not.toHaveProperty('headline');
+    const turnId = reply.turn_id!;
+    const child = (await settle(
+      api.editIntent(seeded.intent.id, { choice: { turn_id: turnId, option_id: 'c' } }),
+    )) as DesignIntent & { edit_turn?: { id: string } };
+    expect(child.headline.density.value).toBe('low');
+    expect(child.change_summary).toMatch(/^Simply less built:/);
+    expect(child.edit_turn?.id).toBe(turnId);
+    // the same pick again returns the same intent; another option is stale
+    const again = (await settle(
+      api.editIntent(seeded.intent.id, { choice: { turn_id: turnId, option_id: 'c' } }),
+    )) as DesignIntent;
+    expect(again.id).toBe(child.id);
+    const stale = api.editIntent(seeded.intent.id, {
+      choice: { turn_id: turnId, option_id: 'a' },
+    });
+    const assertion = expect(stale).rejects.toMatchObject({ problem: { code: 'CONFLICT' } });
+    await vi.runAllTimersAsync();
+    await assertion;
+    // a clear request applies directly
+    const direct = await settle(api.editIntent(seeded.intent.id, { text: 'taller' }));
+    expect(isEditReply(direct)).toBe(false);
+    const feedback = await settle(api.editFeedback(turnId, { outcome: 'undone' }));
+    expect(feedback.follow_up).toBe('Not what you meant? Tell me more.');
+  });
+
   it("says what can't be done yet", async () => {
     const api = createMockApi();
     const seeded = api.seedJourney('p', { confirmed: true, withVariant: true });

@@ -7,8 +7,10 @@ import {
   stageLabel,
   type DesignIntent,
   type EditFollowUp,
+  type EditOption,
   type OptionSummary,
 } from '@/api';
+import { EditChoices } from './refine/EditChoices';
 import type { StepProps } from '@/app/JourneyPage';
 import { Button, ErrorNotice, PrimaryButton } from '@/design-system/components';
 import { runJob } from '@/journey/generation';
@@ -29,6 +31,9 @@ import { ViolationsDrawer } from '@/features/violations/ViolationsDrawer';
 import { BriefGapDrawer, BriefGapLine, BriefGapList } from '@/features/briefGap/BriefGap';
 import { useBriefGap } from '@/features/briefGap/queries';
 
+/** The quiet follow-up after undoing an edit the language model read. */
+const UNDO_FOLLOW_UP = 'Not what you meant? Tell me more.';
+
 const errorText = (error: unknown, fallback: string) =>
   error instanceof ApiError ? error.problem.message : fallback;
 
@@ -41,6 +46,12 @@ const errorText = (error: unknown, fallback: string) =>
  * (inside the broken-rules drawer when that control is shown). "Options" (one click) is the variant
  * gallery and, before any options exist, the place to make them (US4); from it, 2–3 options open
  * side by side in Compare.
+ *
+ * Chat edits with several valid meanings ("less dense") come back as a question with 2–4
+ * options: a transient choice list appears above the chat box (arrow keys, Enter, Escape) with
+ * "Something else…" to answer in your own words; picking applies the option's pre-validated
+ * values. Undoing an edit the language model read adds one quiet "Tell me more" to the status
+ * line; typing continues with that context. With no question pending the view is unchanged.
  */
 export function RefineStep({ projectId }: StepProps) {
   const journey = useJourney(projectId);
@@ -62,6 +73,18 @@ export function RefineStep({ projectId }: StepProps) {
   const [cantDo, setCantDo] = useState('');
   /** The clarifying question the last chat edit asked, with the request it asked about. */
   const [question, setQuestion] = useState<EditFollowUp | null>(null);
+  /** The options offered with the question (a transient choice list above the chat box). */
+  const [choices, setChoices] = useState<EditOption[]>([]);
+  /** The last applied chat edit (Undo reports it and may ask for more). */
+  const [lastEdit, setLastEdit] = useState<{
+    turnId: string;
+    request: string;
+    interpreted: boolean;
+    intentId: string;
+  } | null>(null);
+  /** After undoing a language-model edit: "Not what you meant? Tell me more." */
+  const [followUpLine, setFollowUpLine] = useState('');
+  const chatRef = useRef<HTMLInputElement>(null);
   const [error, setError] = useState<string | null>(null);
   const [pillOpen, setPillOpen] = useDisclosure('refine.headline');
   const dataStatus = useDataStatus(projectId);
@@ -89,10 +112,11 @@ export function RefineStep({ projectId }: StepProps) {
    * clarifying question (shown in the status line; the next message answers it) or as "nothing
    * could change" (the reason, and what can't be done yet, as quiet lines).
    */
-  const change = async (edit: Parameters<typeof api.editIntent>[1]) => {
+  const change = async (edit: Parameters<typeof api.editIntent>[1], request?: string) => {
     setError(null);
     setCantDo('');
-    setBusyLabel('Understanding your change…');
+    setFollowUpLine('');
+    setBusyLabel('choice' in edit ? 'Applying your choice…' : 'Understanding your change…');
     try {
       const result = await api.editIntent(intent.id, edit);
       if (isEditReply(result)) {
@@ -100,11 +124,14 @@ export function RefineStep({ projectId }: StepProps) {
           setQuestion({
             request: edit.follow_up?.request ?? edit.text,
             question: result.question,
+            ...(result.turn_id ? { turn_id: result.turn_id } : {}),
           });
+          setChoices(result.options ?? []);
           setStatus('');
           return true; // the box is cleared for the answer
         }
         setQuestion(null);
+        setChoices([]);
         setStatus(
           result.notes?.join(' ') ?? (result.understood ? `Understood: ${result.understood}` : ''),
         );
@@ -113,8 +140,19 @@ export function RefineStep({ projectId }: StepProps) {
       }
       const child = result;
       setQuestion(null);
+      setChoices([]);
+      setLastEdit(
+        child.edit_turn && request
+          ? {
+              turnId: child.edit_turn.id,
+              request,
+              interpreted: child.edit_turn.interpreted,
+              intentId: intent.id,
+            }
+          : null,
+      );
       const { understood, cantDo: notYet } = splitChangeSummary(child.change_summary);
-      const said = 'text' in edit && understood ? `Understood: ${understood}` : understood;
+      const said = 'patch' in edit ? understood : understood ? `Understood: ${understood}` : '';
       setCantDo(notYet);
       if (!child.affected_stages?.length) {
         setStatus(said || 'Nothing changed.');
@@ -148,7 +186,46 @@ export function RefineStep({ projectId }: StepProps) {
     event.preventDefault();
     const text = chat.trim();
     if (!text || busy) return;
-    if (await change(question ? { text, follow_up: question } : { text })) setChat('');
+    const request = question?.request ?? text;
+    if (await change(question ? { text, follow_up: question } : { text }, request)) setChat('');
+  };
+
+  /** Pick one of the offered options: its pre-validated values apply (no second reading). */
+  const choose = (option: EditOption) => {
+    if (!question?.turn_id || busy) return;
+    void change({ choice: { turn_id: question.turn_id, option_id: option.id } }, question.request);
+  };
+
+  /** Set the pending question aside: the next message is a fresh request. */
+  const dismissQuestion = () => {
+    setQuestion(null);
+    setChoices([]);
+    setFollowUpLine('');
+    chatRef.current?.focus();
+  };
+
+  const undo = () => {
+    sendJourney(projectId, { type: 'UNDO' });
+    setChoices([]);
+    setCantDo('');
+    const undone = lastEdit;
+    setLastEdit(null);
+    if (undone) {
+      // the version before the edit is current again; a language-model edit asks for more
+      void api.editFeedback(undone.turnId, { outcome: 'undone' }).catch(() => undefined);
+    }
+    if (undone?.interpreted) {
+      setQuestion({
+        request: undone.request,
+        question: UNDO_FOLLOW_UP,
+        turn_id: undone.turnId,
+      });
+      setFollowUpLine(UNDO_FOLLOW_UP);
+      setStatus('Undone.');
+    } else {
+      setQuestion(null);
+      setStatus('Undone.');
+    }
   };
 
   /** Make an option the working design (Undo returns to the previous one). */
@@ -304,26 +381,54 @@ export function RefineStep({ projectId }: StepProps) {
         <form className="chat" onSubmit={onChat}>
           {error ? <ErrorNotice title="Change not applied." message={error} /> : null}
           <p id={statusId} className="chat__status" role="status" aria-live="polite">
-            {busyLabel ?? question?.question ?? status}
+            {busyLabel ??
+              (followUpLine ? (
+                <>
+                  {status} Not what you meant?{' '}
+                  <button
+                    type="button"
+                    className="chat__link"
+                    onClick={() => chatRef.current?.focus()}
+                  >
+                    Tell me more
+                  </button>
+                </>
+              ) : (
+                (question?.question ?? status)
+              ))}
           </p>
           {cantDo && !busy ? (
             <p className="chat__status chat__status--note">Can&apos;t do yet: {cantDo}</p>
+          ) : null}
+          {choices.length && question && !followUpLine ? (
+            <EditChoices
+              key={question.turn_id ?? question.question}
+              labelledBy={statusId}
+              options={choices}
+              disabled={busy}
+              onChoose={choose}
+              onSomethingElse={() => chatRef.current?.focus()}
+              onDismiss={dismissQuestion}
+            />
           ) : null}
           <div className="chat__row">
             <label htmlFor="chat-input" className="visually-hidden">
               Tell me what to change
             </label>
             <input
+              ref={chatRef}
               id="chat-input"
               className="chat__input"
-              placeholder={question ? 'Your answer' : 'Tell me what to change'}
+              placeholder={
+                followUpLine ? 'Tell me more' : question ? 'Your answer' : 'Tell me what to change'
+              }
               aria-describedby={question ? statusId : undefined}
               data-slash-focus=""
               value={chat}
               onChange={(e) => setChat(e.target.value)}
               onKeyDown={(e) => {
                 // Escape sets the question aside: the next message is a fresh request
-                if (e.key === 'Escape' && question) setQuestion(null);
+                if (e.key === 'Escape' && question) dismissQuestion();
               }}
               autoComplete="off"
               enterKeyHint="send"
@@ -371,16 +476,7 @@ export function RefineStep({ projectId }: StepProps) {
               </span>
             ) : null}
           </Button>
-          <Button
-            variant="secondary"
-            disabled={ctx.history.length === 0 || busy}
-            onClick={() => {
-              sendJourney(projectId, { type: 'UNDO' });
-              setQuestion(null);
-              setCantDo('');
-              setStatus('Undone.');
-            }}
-          >
+          <Button variant="secondary" disabled={ctx.history.length === 0 || busy} onClick={undo}>
             Undo
           </Button>
           <PrimaryButton disabled={busy} onClick={() => sendJourney(projectId, { type: 'EXPORT' })}>

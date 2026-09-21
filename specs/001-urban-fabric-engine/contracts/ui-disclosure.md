@@ -85,6 +85,20 @@ The app is a single guided journey. Only the current step's surface exists.
   "Can't do yet: …". An ambiguous request gets one calm clarifying question in the same status line;
   the designer answers in the same box (placeholder "Your answer"; Escape sets the question aside).
   No new default-view controls; Undo stays.
+- Follow-up options (transient choice surface): when a request has several materially different
+  valid meanings ("less dense": fewer, taller buildings / lower and spread out / simply less built),
+  the question comes with 2–4 options shown as a compact choice list directly above the chat box:
+  each a label and one line with the concrete effect (a disabled option says why it isn't
+  possible here), plus "Something else…" (focuses the chat box to answer in your own words).
+  Keyboard: focus lands on the first option; arrow keys / Home / End move, Enter chooses, Escape
+  sets the question aside. **Budget counting**: the list is a composite widget with a roving
+  tabindex, so it counts as **one** control while it is shown (like an open menu, it exists only
+  while the question is pending); the default view is unchanged when no question is pending, and
+  the list disappears as soon as an option is chosen, the designer answers, or Escape is pressed.
+- Undo follow-up: undoing an edit the language model read adds one quiet control to the status line,
+  "Undone. Not what you meant? **Tell me more**" (focuses the chat box, placeholder "Tell me more");
+  typing continues with the undone request as context. It replaces no control and disappears with
+  the next edit or Escape.
 - Only when the design falls short of the brief: one quiet line under the summary strip naming the
   most important gap and the rule that holds it back (e.g. "You asked for 40-storey towers. Here the
   rules allow about 10 floors: …"), with "What you asked for" (1 control) opening every ask, met or

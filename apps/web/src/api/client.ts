@@ -20,6 +20,9 @@ import type {
   GuidelineRequest,
   IntentEdit,
   EditReply,
+  EditedIntent,
+  EditFeedbackInput,
+  EditFeedbackResult,
   OptionsListing,
   Promotion,
   Job,
@@ -92,7 +95,9 @@ export interface PingalaApi {
   /** Read the brief into an intent; `reading_fallback` says when the language model wasn't used. */
   interpretIntent(input: { brief_id: string; site_id: string }): Promise<ReadIntent>;
   /** A child intent, or (chat edits) a clarifying question / "nothing could change" reply. */
-  editIntent(intentId: string, edit: IntentEdit): Promise<DesignIntent | EditReply>;
+  editIntent(intentId: string, edit: IntentEdit): Promise<EditedIntent | EditReply>;
+  /** What happened to a chat edit: undone (Undo reopens the version before it) or thumbs. */
+  editFeedback(turnId: string, input: EditFeedbackInput): Promise<EditFeedbackResult>;
   confirmIntent(intentId: string): Promise<DesignIntent>;
 
   startGeneration(projectId: string, input: GenerationRequest): Promise<Job>;

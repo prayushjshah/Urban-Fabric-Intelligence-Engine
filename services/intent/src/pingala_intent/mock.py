@@ -598,6 +598,8 @@ def build_app(
     app = create_service_app("intent", mock=mock, description=description)
     intents: dict[str, dict[str, Any]] = {}
     fallbacks: dict[str, str] = {}
+    #: status of a version before an edit replaced it (restored by ``reopen``: Undo)
+    prior_status: dict[str, str] = {}
     #: hard limits per intent (from its site and brief limits), so chat edits respect the caps
     caps_by_intent: dict[str, Caps] = {}
 
@@ -789,10 +791,24 @@ def build_app(
             status="awaiting_review",
         )
         _require_valid(child)
+        prior_status[parent["id"]] = parent["status"]
         parent["status"] = "superseded"
         intents[child["id"]] = child
         caps_by_intent[child["id"]] = caps_by_intent.get(intent_id, {})
         return with_edit_meta(respond(request, "DesignIntent", child, status_code=201), meta)
+
+    @app.post("/intents/{intent_id}/reopen")
+    async def reopen_intent(intent_id: str, request: Request) -> JSONResponse:
+        """Undo: the replaced version becomes the working one again (its status before it was
+        replaced) and the versions made from it are replaced instead. Idempotent."""
+        intent = get(intent_id)
+        if intent["status"] == "superseded":
+            intent["status"] = prior_status.pop(intent_id, "confirmed")
+            for other in intents.values():
+                if other.get("parent_intent_id") == intent_id and other["status"] != "superseded":
+                    prior_status[other["id"]] = other["status"]
+                    other["status"] = "superseded"
+        return respond(request, "DesignIntent", intent)
 
     @app.post("/intents/{intent_id}/confirm")
     async def confirm_intent(intent_id: str, request: Request) -> JSONResponse:

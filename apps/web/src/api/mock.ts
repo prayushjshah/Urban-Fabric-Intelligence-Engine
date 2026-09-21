@@ -33,6 +33,8 @@ import {
   type Confidentiality,
   type DesignIntent,
   type DesignVariant,
+  type EditedIntent,
+  type EditOption,
   type ExportBundle,
   type ExportFormat,
   type GeocodeResult,
@@ -216,10 +218,76 @@ const setHeadline = <K extends keyof Headline>(intent: DesignIntent, key: K, val
 /** A request too vague to act on: the mock asks, like the language-model reader. */
 const VAGUE_EDIT = /\b(better|nicer|improve|fix it|good)\b/i;
 const VAGUE_QUESTION = 'What should feel better: greener, lower buildings or quieter streets?';
+const STALE_OPTIONS =
+  "Those choices were for an earlier version of the design. Describe the change again and I'll suggest new ones.";
+const UNDO_FOLLOW_UP = 'Not what you meant? Tell me more.';
 /** Moving one particular place is not possible yet. */
 const MOVE_PLACE = /\bmove\b.*\b(park|square|plaza|street|road|building|tower)s?\b/i;
 const CANT_MOVE_PLACE =
   "One particular place can't be moved yet; the generator decides where open space goes.";
+
+/**
+ * Requests with several valid spatial meanings: the mock offers options like the language-model
+ * reader does (the server pre-validates them; here each applies headline values).
+ */
+interface MockOption extends EditOption {
+  headline: Partial<Record<keyof Headline, string>>;
+}
+const AMBIGUOUS_EDITS: { test: RegExp; question: string; options: MockOption[] }[] = [
+  {
+    test: /^\s*(make it |a bit |much )?less dense\s*$/i,
+    question: 'Less dense in which way?',
+    options: [
+      {
+        id: 'a',
+        label: 'Fewer, taller buildings',
+        description: 'Same built area on less ground: coverage 45% → 30%, tallest 36 m → 60 m.',
+        changes: [
+          { path: '/massing/ground_coverage', op: 'set', value: 0.3 },
+          { path: '/massing/height_max', op: 'set', value: 60 },
+        ],
+        headline: { density: 'low', height: 'high' },
+      },
+      {
+        id: 'b',
+        label: 'Lower and spread out',
+        description: 'Less load per building: tallest 36 m → 18 m, coverage 45% → 55%.',
+        changes: [
+          { path: '/massing/height_max', op: 'set', value: 18 },
+          { path: '/massing/ground_coverage', op: 'set', value: 0.55 },
+        ],
+        headline: { height: 'low' },
+      },
+      {
+        id: 'c',
+        label: 'Simply less built',
+        description: 'Same form, less floor area: FSI 2.5 → 2.0.',
+        changes: [{ path: '/massing/fsi_target', op: 'set', value: 2 }],
+        headline: { density: 'low' },
+      },
+    ],
+  },
+  {
+    test: /^\s*(make it )?more open\s*$|^\s*open it up\s*$/i,
+    question: 'More open in which way?',
+    options: [
+      {
+        id: 'a',
+        label: 'More parks and open space',
+        description: 'Open space 12% → 25% of the site.',
+        changes: [{ path: '/open_space/ratio', op: 'set', value: 0.25 }],
+        headline: { density: 'low' },
+      },
+      {
+        id: 'b',
+        label: 'Wider streets',
+        description: 'Local streets 12 m → 15 m wide.',
+        changes: [{ path: '/network/row_width_by_level/local', op: 'set', value: 15 }],
+        headline: { street_character: 'generous' },
+      },
+    ],
+  },
+];
 
 const EDIT_RULES: EditRule[] = [
   {
@@ -373,6 +441,17 @@ export function createMockApi(): MockApi {
   /** Where sites drawn on the map are (lon, lat of the centroid), for coverage suggestions. */
   const siteLocations = new Map<string, LngLat>();
   const intents = new Map<string, DesignIntent>();
+  /** Chat-edit turns that offered options (a pick is applied from here, for that version only). */
+  const editTurns = new Map<
+    string,
+    {
+      id: string;
+      intentId: string;
+      options: MockOption[];
+      childId: string | null;
+      chosen: string | null;
+    }
+  >();
   const variants = new Map<string, DesignVariant>();
   const exports = new Map<string, ExportBundle>();
   const jobs = new Map<
@@ -889,11 +968,55 @@ export function createMockApi(): MockApi {
     async editIntent(intentId, edit) {
       await wait(LATENCY_MS * 2);
       const parent = requireIntent(intentId);
-      const child: DesignIntent = structuredClone(parent);
+      const child: EditedIntent = structuredClone(parent);
       child.id = ulid();
       child.parent_intent_id = parent.id;
       child.status = 'awaiting_review';
+      const turnId = ulid();
+      if ('choice' in edit) {
+        // a picked option: applied from the turn that offered it (no second reading)
+        const turn = editTurns.get(edit.choice.turn_id);
+        if (
+          !turn ||
+          turn.intentId !== intentId ||
+          (turn.childId && turn.chosen !== edit.choice.option_id)
+        ) {
+          throw new ApiError(problem('CONFLICT', STALE_OPTIONS), 409);
+        }
+        if (turn.childId) return structuredClone(requireIntent(turn.childId));
+        const option = turn.options.find((o) => o.id === edit.choice.option_id);
+        if (!option || option.disabled) throw new ApiError(problem('CONFLICT', STALE_OPTIONS), 409);
+        for (const [key, value] of Object.entries(option.headline)) {
+          setHeadline(child, key as keyof Headline, value);
+        }
+        child.change_summary = `${option.label}: ${option.description}`;
+        child.affected_stages = [3, 4, 5, 6, 7, 8];
+        child.edit_turn = { id: turn.id, interpreted: true };
+        turn.childId = child.id;
+        turn.chosen = option.id;
+        intents.set(child.id, child);
+        return child;
+      }
       if ('text' in edit) {
+        const ambiguous = edit.follow_up
+          ? undefined
+          : AMBIGUOUS_EDITS.find((a) => a.test.test(edit.text));
+        if (ambiguous) {
+          const options = structuredClone(ambiguous.options);
+          editTurns.set(turnId, { id: turnId, intentId, options, childId: null, chosen: null });
+          return {
+            question: ambiguous.question,
+            options: options.map((o): EditOption => ({
+              id: o.id,
+              label: o.label,
+              description: o.description,
+              changes: o.changes,
+            })),
+            allow_custom: true,
+            turn_id: turnId,
+          };
+        }
+        child.edit_turn = { id: turnId, interpreted: true };
         // Like the language-model reader (constitution 2.1.1): ask instead of guessing, say what
         // can't be done yet, and read an answer together with the question it answers.
         const text = edit.follow_up ? `${edit.follow_up.request} ${edit.text}` : edit.text;
@@ -904,7 +1027,7 @@ export function createMockApi(): MockApi {
         const applied = matched.slice(0, 2);
         const unsupported = MOVE_PLACE.test(text) ? CANT_MOVE_PLACE : '';
         if (!applied.length && !edit.follow_up && VAGUE_EDIT.test(text)) {
-          return { question: VAGUE_QUESTION };
+          return { question: VAGUE_QUESTION, allow_custom: true, turn_id: turnId };
         }
         if (!applied.length && unsupported) return { unsupported };
         applied.forEach((rule) => rule.apply(child));
@@ -933,6 +1056,17 @@ export function createMockApi(): MockApi {
       }
       intents.set(child.id, child);
       return child;
+    },
+
+    async editFeedback(turnId, input) {
+      await latency();
+      const undone = input.outcome === 'undone';
+      return {
+        turn_id: turnId,
+        recorded: false,
+        intent_id: null,
+        follow_up: undone ? UNDO_FOLLOW_UP : null,
+      };
     },
 
     async confirmIntent(intentId) {
