@@ -1,0 +1,18 @@
+{
+ "osm_overpass": {"register": "services/datahub/sources.yaml", "licence": "ODbL-1.0", "attribution": "© OpenStreetMap contributors"},
+ "overture_buildings": {"register": "services/datahub/sources.yaml"},
+ "nyc_building_footprints": {"register": "services/datahub/sources.yaml"},
+ "nyc_pluto": {"register": "services/datahub/sources.yaml"},
+ "nl_3dbag": {"register": "services/datahub/sources.yaml"},
+ "berlin_building_heights": {"register": "services/datahub/sources.yaml"},
+ "fr_ign_bdtopo": {"register": "services/datahub/sources.yaml"},
+ "sg_ura_mp19": {"register": "services/datahub/sources.yaml"},
+ "urban_opengen_dataset_v2": {"register": "services/datahub/sources.yaml", "licence": "ODbL-1.0", "attribution": "© OpenStreetMap contributors; rendered by Differential for Urban OpenGen"},
+ "cept_portfolio": {
+  "register": "libs/typology/data/sources.json (no services/datahub/sources.yaml row yet)",
+  "name": "CEPT University student portfolio case studies (portfolio.cept.ac.in)",
+  "licence": "All rights reserved by the authors / CEPT University; only measured facts (numeric ranges) and our own paraphrased notes are stored, each with its source URL",
+  "terms_url": "https://portfolio.cept.ac.in/",
+  "attribution": "CEPT University portfolio (per-record source_url)"
+ }
+}
