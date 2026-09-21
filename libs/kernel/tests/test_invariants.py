@@ -158,3 +158,25 @@ def test_regression_topology_exceptions_on_real_site(seed: int) -> None:
     assert _errors(variant) == []
     inv.check_variant_geometry(variant, site)
     assert variant["constraint_report"]["passed"] is True
+
+
+def test_overlay_survives_mixed_dimension_repair(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A repaired input that keeps a dangling line ("Overlay input is mixed-dimension", R&D
+    scenarios S0033 / S0195 in stage 4 ``_trim_rear``) falls back to its areal parts."""
+    import shapely
+    from pingala_kernel import core
+    from shapely.geometry import GeometryCollection, LineString, box
+
+    mixed = GeometryCollection([box(0, 0, 10, 10), LineString([(10, 5), (20, 5)])])
+    with pytest.raises(shapely.errors.GEOSException):  # the precision overlay refuses it
+        shapely.intersection(mixed, box(5, 0, 15, 10), grid_size=core.PRECISION_M)
+    real = shapely.intersection
+
+    def first_try_fails(a, b, **kw):
+        if "grid_size" not in kw:
+            raise shapely.errors.GEOSException("TopologyException: side location conflict")
+        return real(a, b, **kw)
+
+    monkeypatch.setattr(core.shapely, "intersection", first_try_fails)
+    out = core.overlay("intersection", mixed, box(5, 0, 15, 10))
+    assert out.area == pytest.approx(50.0)

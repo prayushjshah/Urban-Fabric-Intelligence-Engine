@@ -59,7 +59,24 @@ def overlay(op: str, a: BaseGeometry, b: BaseGeometry) -> BaseGeometry:
     try:
         return fn(a, b)
     except shapely.errors.GEOSException:
-        return fn(make_valid(snap(a)), make_valid(snap(b)), grid_size=PRECISION_M)
+        pass
+    va, vb = make_valid(snap(a)), make_valid(snap(b))
+    try:
+        return fn(va, vb, grid_size=PRECISION_M)
+    except shapely.errors.GEOSException:
+        # "Overlay input is mixed-dimension": a repair left a polygon with a dangling line or
+        # point; keep the areal parts (only reached where the overlay would otherwise fail)
+        return fn(_areal(va), _areal(vb), grid_size=PRECISION_M)
+
+
+def _areal(geom: BaseGeometry) -> BaseGeometry:
+    """The polygonal parts of a mixed collection (the geometry itself when it has none)."""
+    parts = [
+        p
+        for p in getattr(geom, "geoms", [geom])
+        if p.geom_type in ("Polygon", "MultiPolygon") and not p.is_empty
+    ]
+    return shapely.union_all(parts) if parts else geom
 
 
 def polygon_json(poly: Polygon) -> dict[str, Any]:
