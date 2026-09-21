@@ -13,7 +13,8 @@ import { canReadAgain } from './review/reading';
 import { ReadingNotice } from './review/ReadingNotice';
 import { RulesDrawer } from './review/RulesDrawer';
 import { CODE_PACK_SHORT, uncheckedSummary } from '@/journey/siteRules';
-import { codeCheckQuery } from './describe/siteRulesQueries';
+import { codeCheckQuery, suggestionsQuery } from './describe/siteRulesQueries';
+import { NoStatutoryRules, notCovered } from './shared/NoStatutoryRules';
 import { provisionalOf, useDataStatus } from '@/features/localData/queries';
 
 const errorText = (error: unknown, fallback: string) =>
@@ -39,9 +40,25 @@ function RulesBanner({
     ...codeCheckQuery(site?.id ?? '', {}, site?.status ?? ''),
     enabled: !!site && !!pack && pack.id !== 'generic',
   });
-  if (count === 0 && !pack && !provisional) return null;
+  const coverage = useQuery({ ...suggestionsQuery(site?.id ?? ''), enabled: !!site });
   const choices = intent.conflicts.filter((c) => c.resolution === 'needs_user_choice').length;
-  const code = CODE_PACK_SHORT[pack?.id ?? ''] ?? 'your own limits';
+  // No statutory rules where the site is (and none chosen): say so plainly, never "checked".
+  // The request button takes the place of "Rules that apply" (same budget).
+  if (site && (!pack || pack.id === 'generic') && notCovered(coverage.data?.jurisdiction)) {
+    if (choices === 0) {
+      return (
+        <div className="rules-banner rules-banner--attention" data-testid="rules-banner">
+          <NoStatutoryRules siteId={site.id} className="rules-banner__no-rules" />
+          {provisional ? (
+            <p className="rules-banner__text">Based on provisional local data.</p>
+          ) : null}
+        </div>
+      );
+    }
+  }
+  if (count === 0 && !pack && !provisional) return null;
+  const code =
+    pack && pack.id !== 'generic' ? (CODE_PACK_SHORT[pack.id] ?? pack.id) : 'your own limits';
   // Constitution V: a limit that could not be checked is never reported as "checked".
   const unchecked = uncheckedSummary(check.data);
   const label =

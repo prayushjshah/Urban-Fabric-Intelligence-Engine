@@ -11,6 +11,15 @@ import {
   type SiteOrigin,
 } from './localData';
 import { mockBriefGap } from './mockBriefGap';
+import {
+  areaM2,
+  centroid,
+  isLngLatPolygon,
+  MAX_SITE_HA,
+  MIN_SITE_HA,
+  toMetres,
+  type LngLat,
+} from '@/features/sitePicker/geo';
 import { loadMockRecords, saveMockRecords } from './mockPersist';
 import { DEFAULT_PROJECT_NAME, nameFromBrief } from './projectName';
 import { deriveOption, listing, scaleBuilding } from './mockOptions';
@@ -25,6 +34,7 @@ import {
   type DesignVariant,
   type ExportBundle,
   type ExportFormat,
+  type GeocodeResult,
   type Job,
   type JourneyStepName,
   type Polygon,
@@ -259,6 +269,42 @@ const problem = (code: Problem['code'], message: string, retryable = false): Pro
   retryable,
 });
 
+/** Mock place search (the live app asks the gateway's `GET /geocode`). */
+const MOCK_PLACES: (GeocodeResult & { keys: string[] })[] = [
+  {
+    keys: ['andheri', 'mumbai', 'bombay'],
+    name: 'Andheri West, Mumbai, Maharashtra, India',
+    lon: 72.8347,
+    lat: 19.1197,
+    bbox: [72.82, 19.105, 72.85, 19.135],
+    kind: 'suburb',
+  },
+  {
+    keys: ['kasba peth', 'pune'],
+    name: 'Kasba Peth, Pune, Maharashtra, India',
+    lon: 73.8554,
+    lat: 18.5196,
+    bbox: [73.845, 18.51, 73.865, 18.53],
+    kind: 'suburb',
+  },
+  {
+    keys: ['ahmedabad', 'navrangpura'],
+    name: 'Navrangpura, Ahmedabad, Gujarat, India',
+    lon: 72.5596,
+    lat: 23.0365,
+    bbox: [72.545, 23.025, 72.575, 23.05],
+    kind: 'suburb',
+  },
+  {
+    keys: ['london', "king's cross", 'kings cross'],
+    name: "King's Cross, London, England, United Kingdom",
+    lon: -0.1236,
+    lat: 51.5308,
+    bbox: [-0.135, 51.525, -0.113, 51.537],
+    kind: 'neighbourhood',
+  },
+];
+
 const ACCEPTED = ['dxf', 'dwg', '3dm', 'kml', 'geojson'] as const;
 type AcceptedFormat = (typeof ACCEPTED)[number];
 type SiteFormat = NonNullable<SiteContext['source_file']>['format'];
@@ -315,6 +361,8 @@ export function createMockApi(): MockApi {
   const projects = new Map<string, Project>();
   const briefs = new Map<string, Brief>();
   const sites = new Map<string, SiteContext>();
+  /** Where sites drawn on the map are (lon, lat of the centroid), for coverage suggestions. */
+  const siteLocations = new Map<string, LngLat>();
   const intents = new Map<string, DesignIntent>();
   const variants = new Map<string, DesignVariant>();
   const exports = new Map<string, ExportBundle>();
@@ -465,7 +513,12 @@ export function createMockApi(): MockApi {
     const template = fixtures.site.constrained();
     const inputs = { ...given, ...(zone ? { zone } : {}) };
     // The sample limits come from a fixture; label code limits with the pack being applied.
-    site.hard_constraints = template.hard_constraints.map((c) =>
+    // Generic limits (no statutory rules for the site): no code-sourced constraints at all.
+    const templates =
+      codePack === 'generic'
+        ? template.hard_constraints.filter((c) => c.provenance.source !== 'code')
+        : template.hard_constraints;
+    site.hard_constraints = templates.map((c) =>
       c.provenance.code_ref
         ? {
             ...c,
@@ -695,8 +748,42 @@ export function createMockApi(): MockApi {
 
     async drawSite(projectId, geometry: Polygon, options) {
       await latency();
+      if (!isLngLatPolygon(geometry)) {
+        // Old projected drawings (metres) are kept as they are.
+        const site = registerSite(projectId, 'map_pick', options?.adjacent_roads);
+        site.boundary = geometry;
+        return site;
+      }
+      // A site drawn on the real map (WGS84), like the site service: measure it, check the size,
+      // and store it in metres (placed at the fixture origin so the mock pipeline still fits).
+      const ring = (geometry.coordinates[0] ?? []).slice(0, -1) as LngLat[];
+      const areaHa = Math.round((areaM2(ring) / 10_000) * 1000) / 1000;
+      if (areaHa < MIN_SITE_HA || areaHa > MAX_SITE_HA) {
+        throw new ApiError(
+          problem(
+            'SITE_OUT_OF_RANGE',
+            `This site is ${areaHa.toFixed(2)} ha. Pingala works with sites between ${MIN_SITE_HA} and ${MAX_SITE_HA} ha.`,
+          ),
+          422,
+        );
+      }
       const site = registerSite(projectId, 'map_pick', options?.adjacent_roads);
-      site.boundary = geometry;
+      const metres = toMetres(ring);
+      const minX = Math.min(...metres.map((p) => p[0]));
+      const minY = Math.min(...metres.map((p) => p[1]));
+      const local = metres.map(
+        ([x, y]) =>
+          [
+            Math.round((373_000 + x - minX) * 100) / 100,
+            Math.round((2_046_000 + y - minY) * 100) / 100,
+          ] as [number, number],
+      );
+      site.boundary = {
+        type: 'Polygon',
+        coordinates: [[...local, local[0]] as unknown as Polygon['coordinates'][0]],
+      };
+      site.area_ha = areaHa;
+      siteLocations.set(site.id, centroid(ring));
       return site;
     },
 
@@ -711,7 +798,18 @@ export function createMockApi(): MockApi {
     async siteSuggestions(siteId) {
       await latency();
       requireSite(siteId);
-      return mockSuggestions(siteId);
+      return mockSuggestions(siteId, siteLocations.get(siteId));
+    },
+
+    async geocode(query) {
+      await latency();
+      const q = query.trim().toLowerCase();
+      if (q.length < 2) {
+        throw new ApiError(problem('VALIDATION_FAILED', 'Type a place, area or address to search for.'), 422);
+      }
+      return MOCK_PLACES.filter((p) => p.keys.some((k) => k.includes(q) || q.includes(k)))
+        .slice(0, 5)
+        .map(({ keys: _keys, ...place }) => structuredClone(place));
     },
 
     async codeCheck(siteId, query = {}) {

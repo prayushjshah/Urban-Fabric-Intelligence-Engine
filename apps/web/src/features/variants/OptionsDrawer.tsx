@@ -122,7 +122,7 @@ export function OptionsDrawer({
       open={open}
       onOpenChange={onOpenChange}
       title="Design options"
-      description="Scored options for this design. Every option is checked against the local code."
+      description="Scored options for this design. Every option is checked against the site's limits."
       className="ds-drawer--wide"
     >
       {error ? <ErrorNotice title="That option wasn't applied." message={error} /> : null}

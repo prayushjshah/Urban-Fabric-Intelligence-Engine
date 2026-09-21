@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { api, ApiError, type UserLimits } from '@/api';
 import { fixtures } from '@/api/fixtures';
 import { localDataKeys } from '@/features/localData/queries';
@@ -17,13 +17,15 @@ import {
 import { referencesStore, useReferences } from '@/journey/references';
 import { sendJourney, useJourney } from '@/journey/store';
 import { LocalDataStatus } from './describe/LocalDataStatus';
-import { MapDraw } from './describe/MapDraw';
 import { EXAMPLE_BRIEFS, isAcceptedFile, roadsFromFile } from './describe/boundary';
 import { SiteDropZone, SitePreview } from './describe/SiteInput';
 import { SiteRules } from './describe/SiteRules';
 import { suggestionsQuery } from './describe/siteRulesQueries';
 import { usePrefersReducedMotion } from '@/viewer/useSceneColors';
 import { StepSurface } from './shared/StepSurface';
+
+// The map (MapLibre + basemap) loads only when the designer opens it.
+const MapSitePicker = lazy(() => import('@/features/sitePicker/MapSitePicker'));
 
 const errorText = (error: unknown, fallback: string) =>
   error instanceof ApiError ? error.problem.message : fallback;
@@ -61,6 +63,7 @@ export function DescribeStep({ projectId }: StepProps) {
   const [drawing, setDrawing] = useState(false);
   const [siteBusy, setSiteBusy] = useState(false);
   const [siteError, setSiteError] = useState<string | null>(null);
+  const [drawError, setDrawError] = useState<string | null>(null);
   const [acknowledged, setAcknowledged] = useState(false);
   const [reading, setReading] = useState(false);
   const [readError, setReadError] = useState<string | null>(null);
@@ -118,6 +121,7 @@ export function DescribeStep({ projectId }: StepProps) {
   const handleDrawn = async (polygon: Parameters<typeof api.drawSite>[1]) => {
     setSiteBusy(true);
     setSiteError(null);
+    setDrawError(null);
     try {
       const site = await api.drawSite(projectId, polygon);
       siteRulesStore.getState().reset(projectId, site.id);
@@ -126,7 +130,7 @@ export function DescribeStep({ projectId }: StepProps) {
       setDrawing(false);
       sendJourney(projectId, { type: 'SITE_SET', site });
     } catch (error) {
-      setSiteError(errorText(error, "We couldn't use that boundary. Try drawing it again."));
+      setDrawError(errorText(error, "We couldn't use that boundary. Try drawing it again."));
     } finally {
       setSiteBusy(false);
     }
@@ -215,7 +219,7 @@ export function DescribeStep({ projectId }: StepProps) {
 
         {siteError ? <ErrorNotice title="That site file didn't work." message={siteError} /> : null}
 
-        {ctx.site && !drawing ? (
+        {ctx.site ? (
           <SitePreview
             site={ctx.site}
             acknowledged={acknowledged}
@@ -224,11 +228,34 @@ export function DescribeStep({ projectId }: StepProps) {
             rules={<SiteRules projectId={projectId} site={ctx.site} />}
             status={<LocalDataStatus key={ctx.site.id} projectId={projectId} />}
           />
-        ) : drawing ? (
-          <MapDraw busy={siteBusy} onDone={handleDrawn} onCancel={() => setDrawing(false)} />
         ) : (
-          <SiteDropZone busy={siteBusy} onFile={handleFile} onDraw={() => setDrawing(true)} />
+          <SiteDropZone
+            busy={siteBusy}
+            onFile={handleFile}
+            onDraw={() => {
+              setDrawError(null);
+              setDrawing(true);
+            }}
+          />
         )}
+
+        {drawing ? (
+          <Suspense
+            fallback={
+              <p className="map-picker-loading" role="status">
+                Opening the map…
+              </p>
+            }
+          >
+            <MapSitePicker
+              projectId={projectId}
+              busy={siteBusy}
+              error={drawError}
+              onUse={handleDrawn}
+              onCancel={() => setDrawing(false)}
+            />
+          </Suspense>
+        ) : null}
 
         {readError ? <ErrorNotice title="Your brief wasn't read." message={readError} /> : null}
 

@@ -1,3 +1,4 @@
+import { resolveCoverage } from './mockCoverage';
 import type { CodeCheck, CodeInputSpec, CodePack, SiteSuggestions } from './types';
 
 /**
@@ -103,7 +104,48 @@ export const MOCK_CODE_PACKS: CodePack[] = [
   },
 ];
 
-export function mockSuggestions(siteId: string): SiteSuggestions {
+/**
+ * Suggestions for a mock site. Fixture sites are in Mumbai (DCPR); a site drawn on the map
+ * (`location`, lon/lat) gets the statutory coverage the site service would resolve there.
+ */
+export function mockSuggestions(siteId: string, location?: [number, number]): SiteSuggestions {
+  const jurisdiction = resolveCoverage(...(location ?? [72.840102, 19.119874]));
+  if (!jurisdiction.covered && location) {
+    return {
+      site_id: siteId,
+      location: {
+        lon: Math.round(location[0] * 1e6) / 1e6,
+        lat: Math.round(location[1] * 1e6) / 1e6,
+        basis: 'geographic',
+      },
+      needs_map_pin: false,
+      code_pack: {
+        id: 'generic',
+        title: GENERIC_TITLE,
+        available: true,
+        reason: jurisdiction.message,
+      },
+      inputs: {},
+      reading_notes: [],
+      message: jurisdiction.message,
+      jurisdiction,
+    };
+  }
+  const base = dcprSuggestions(siteId);
+  return location
+    ? {
+        ...base,
+        location: {
+          lon: Math.round(location[0] * 1e6) / 1e6,
+          lat: Math.round(location[1] * 1e6) / 1e6,
+          basis: 'geographic',
+        },
+        jurisdiction,
+      }
+    : { ...base, jurisdiction };
+}
+
+function dcprSuggestions(siteId: string): SiteSuggestions {
   return {
     site_id: siteId,
     location: { lon: 72.840102, lat: 19.119874, basis: 'geographic' },

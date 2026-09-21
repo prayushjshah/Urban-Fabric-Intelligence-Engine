@@ -16,6 +16,8 @@ import type {
   ExportBundle,
   ExportRequest,
   GenerationRequest,
+  GeocodeResult,
+  GuidelineRequest,
   IntentEdit,
   OptionsListing,
   Promotion,
@@ -70,6 +72,17 @@ export interface PingalaApi {
 
   /** Location-based code pack suggestion for a site. */
   siteSuggestions(siteId: string): Promise<SiteSuggestions>;
+  /**
+   * Find a place (map site picker). One call per submitted search — never per keystroke: the
+   * server-side geocoder's usage policy forbids autocomplete. At most 5 results.
+   */
+  geocode(query: string): Promise<GeocodeResult[]>;
+  /**
+   * "Request guidelines for this area". NOT CONNECTED (owner decision): the button is a dummy
+   * that only thanks the designer, and this stub is never called. TODO(guideline-requests):
+   * implement `POST /v1/guideline-requests` and wire the button to it.
+   */
+  requestGuidelines?: (input: GuidelineRequest) => Promise<void>;
   /** What a code pack still needs for a site, and its advisories. */
   codeCheck(siteId: string, query?: { code_pack?: string; zone?: string }): Promise<CodeCheck>;
   applyConstraints(siteId: string, input: ConstraintsInput): Promise<ConstraintsResult>;

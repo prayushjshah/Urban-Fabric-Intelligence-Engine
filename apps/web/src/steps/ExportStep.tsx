@@ -62,6 +62,7 @@ async function saveFiles(bundle: ExportBundle) {
 export function ExportStep({ projectId }: StepProps) {
   const journey = useJourney(projectId);
   const variant = journey?.context.variant;
+  const site = journey?.context.site ?? null;
   const [preset, setPreset] = useState<PresetId>('rhino');
   const [custom, setCustom] = useState<ExportFormat[]>([]);
   const [customOpen] = useDisclosure('export.formats');
@@ -168,6 +169,13 @@ export function ExportStep({ projectId }: StepProps) {
 
         {provisionalOf(dataStatus.data) ? (
           <p className="provisional-note">Includes a provisional-data notice</p>
+        ) : null}
+
+        {site && site.code_pack?.id === 'generic' ? (
+          // Constitution V: a design without a statutory check never reads as code-checked.
+          <p className="provisional-note" data-testid="no-statutory-check">
+            No statutory check: the files say this design wasn't checked against local rules.
+          </p>
         ) : null}
 
         <RadioGroup.Root

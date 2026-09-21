@@ -4,6 +4,7 @@ import {
   ApiError,
   isReadingFallback,
   type Capability,
+  type GeocodeResult,
   type Job,
   type Problem,
   type ProjectEvent,
@@ -262,6 +263,12 @@ export function createLiveApi(baseUrl: string): PingalaApi {
       post(`/projects/${projectId}/sites`, { geometry, ...options }),
     confirmSite: (siteId) => post(`/sites/${siteId}/confirm`),
     siteSuggestions: (siteId) => request(`/sites/${siteId}/suggestions`),
+    geocode: async (query) => {
+      const params = new URLSearchParams({ q: query });
+      const body = await request<{ results: GeocodeResult[] }>(`/geocode?${params.toString()}`);
+      return body.results;
+    },
+    // requestGuidelines: intentionally absent (dummy button; see PingalaApi.requestGuidelines).
     codeCheck: (siteId, query = {}) => {
       const params = new URLSearchParams();
       if (query.code_pack) params.set('code_pack', query.code_pack);

@@ -347,6 +347,40 @@ export interface SiteSuggestions {
   inputs: { area_type?: { value: string; label: string; reason: string } };
   reading_notes: string[];
   message: string;
+  /** Statutory coverage resolved from the site's location (absent while it is unknown). */
+  jurisdiction?: SiteJurisdiction;
+}
+
+/**
+ * Which statutory rules apply where the site is. `code_pack: 'none'` = Pingala has no statutory
+ * rules there yet (designs use generic limits and are never labelled as code-checked).
+ */
+export interface SiteJurisdiction {
+  code_pack: string;
+  covered: boolean;
+  region: string | null;
+  message: string;
+  planned: { code_pack: string; title: string; region: string; status: 'planned' } | null;
+}
+
+/** One place from `GET /geocode?q=` (at most 5 per search). */
+export interface GeocodeResult {
+  name: string;
+  lon: number;
+  lat: number;
+  /** [west, south, east, north] when the place has an extent. */
+  bbox: [number, number, number, number] | null;
+  kind: string;
+}
+
+/**
+ * "Request guidelines for this area" (not built yet: owner decision, the button is a dummy).
+ * TODO(guideline-requests): send to `POST /v1/guideline-requests` once the backend exists.
+ */
+export interface GuidelineRequest {
+  site_id: string;
+  region: string | null;
+  planned_code_pack: string | null;
 }
 
 export interface CodeAdvisory {

@@ -17,6 +17,7 @@ import {
   useSiteRules,
   valueLabel,
 } from '@/journey/siteRules';
+import { NoStatutoryRules, notCovered } from '../shared/NoStatutoryRules';
 import { codeCheckQuery, codePacksQuery, suggestionsQuery } from './siteRulesQueries';
 
 function InputControl({
@@ -126,6 +127,12 @@ export function SiteRules({ projectId, site }: { projectId: string; site: SiteCo
         We couldn't look up local building rules. Your own limits still apply.
       </p>
     );
+  }
+
+  // No statutory rules for this location: say so plainly. Generic limits still apply, and no other
+  // code can be picked for a place it doesn't govern.
+  if (notCovered(suggestions.data.jurisdiction) && choice.codePack === null) {
+    return <NoStatutoryRules siteId={site.id} className="site-rules" />;
   }
 
   const areaType = typeof inputs.area_type === 'string' ? inputs.area_type : undefined;
