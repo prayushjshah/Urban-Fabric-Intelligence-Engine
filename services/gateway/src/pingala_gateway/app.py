@@ -25,7 +25,15 @@ from sqlalchemy.engine import make_url
 from pingala_gateway.auth.tokens import issue_dev_token, verifier_from_settings
 from pingala_gateway.db.session import Database
 from pingala_gateway.modules import ModuleRegistry
-from pingala_gateway.routes import design, library, local_data, projects, validate, variants
+from pingala_gateway.routes import (
+    design,
+    library,
+    local_data,
+    projects,
+    resume,
+    validate,
+    variants,
+)
 from pingala_gateway.schemas import DevTokenRequest
 from pingala_gateway.state import GatewayState, StateDep
 
@@ -127,6 +135,7 @@ def create_app(settings: Settings | None = None, database: Database | None = Non
 
     for router in (
         projects.router,
+        resume.router,
         design.router,
         variants.router,
         library.router,

@@ -1352,3 +1352,8 @@
     justify-content: flex-end;
   }
 }
+
+/* Opening a project from the server (T043): quiet, and shown only if it takes a moment. */
+.opening-note {
+  animation: ds-fade 200ms ease-out 300ms both;
+}

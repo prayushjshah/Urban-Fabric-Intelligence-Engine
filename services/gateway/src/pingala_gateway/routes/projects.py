@@ -7,6 +7,7 @@ import copy
 import hashlib
 import json
 import logging
+import re
 import secrets
 from collections.abc import AsyncIterator
 from datetime import UTC, datetime, timedelta
@@ -21,6 +22,7 @@ from sse_starlette.sse import EventSourceResponse
 from pingala_gateway.auth.rbac import require_role
 from pingala_gateway.db.models import Brief, Project, ProjectResource, ShareLink, Version
 from pingala_gateway.db.session import iso, set_tenant_context
+from pingala_gateway.documents import forget
 from pingala_gateway.jobs import fetch_job, register_results
 from pingala_gateway.routes.local_data import LOCAL_DATA_POLL_S, LocalDataWatch, poll_local_data
 from pingala_gateway.schemas import BriefCreate, ProjectCreate, ProjectUpdate, ShareLinkCreate
@@ -33,6 +35,47 @@ log = logging.getLogger(__name__)
 #: briefs (RFC-0003 section 2b); keep in step with the intent service's ``FREE_TEXT_FIELDS``.
 FREE_TEXT_SIGNALS = ("notes",)
 
+#: The name a new project gets from the web; its first brief names it instead.
+DEFAULT_PROJECT_NAME = "Untitled project"
+NAME_WORDS = 6
+NAME_CHARS = 60
+_ARTICLES = frozenset({"a", "an", "the"})
+#: Words that start a qualifying phrase: the name stops before them ("... town | with a ...").
+_CUT_WORDS = frozenset(
+    {"with", "that", "which", "where", "for", "and", "near", "around", "on", "in", "along"}
+    | {"of", "to", "but", "while", "so", "by", "at"}
+)
+_PUNCT = ",.;:!?\"'()"
+_DASHES = "-\N{EM DASH}\N{EN DASH}"
+
+#: One-line project status for the projects home, by the step the designer left it at.
+STATUS_LABELS = {
+    "describe": "Describing the brief",
+    "review": "Reviewing the brief",
+    "generate": "Generating the design",
+    "refine": "Refining the design",
+    "export": "Exporting the design",
+}
+
+
+def name_from_brief(text: str) -> str | None:
+    """A short project name from the brief's opening phrase, e.g. "Medieval European town"."""
+    first = re.split(rf"(?<=[.!?])\s|\s[{_DASHES}]\s|[;:\n]", text.strip(), maxsplit=1)[0]
+    words = first.split()
+    while words and words[0].lower() in _ARTICLES:
+        words.pop(0)
+    kept: list[str] = []
+    for word in words[:NAME_WORDS]:
+        if len(kept) >= 2 and word.strip(_PUNCT).lower() in _CUT_WORDS:
+            break
+        kept.append(word)
+    while kept and kept[-1].strip(_PUNCT).lower() in _CUT_WORDS | _ARTICLES:
+        kept.pop()
+    name = " ".join(kept).strip(_PUNCT + " " + _DASHES)
+    if not name:
+        return None
+    return (name[0].upper() + name[1:])[:NAME_CHARS].rstrip()
+
 
 def project_out(project: Project, role: str | None = None) -> dict[str, Any]:
     body = {
@@ -43,6 +86,10 @@ def project_out(project: Project, role: str | None = None) -> dict[str, Any]:
         "org_id": project.org_id,
         "confidentiality": project.confidentiality,
     }
+    if project.state_updated_at is not None:
+        body["updated_at"] = iso(project.state_updated_at)
+    if project.current_step in STATUS_LABELS:
+        body["status_label"] = STATUS_LABELS[project.current_step]
     if role:
         body["role"] = role
     return body
@@ -137,7 +184,7 @@ async def get_project(project_id: str, actor: ActorDep, session: SessionDep) -> 
 
 @router.patch("/projects/{project_id}")
 async def update_project(
-    project_id: str, body: ProjectUpdate, actor: ActorDep, session: SessionDep
+    project_id: str, body: ProjectUpdate, actor: ActorDep, session: SessionDep, state: StateDep
 ) -> dict[str, Any]:
     """Project settings (editor). Confidentiality applies to the project and all its briefs;
     restricting drops free text from their stored readings for good."""
@@ -147,6 +194,16 @@ async def update_project(
     for brief in rows.scalars():
         brief.confidentiality = body.confidentiality
         brief.reading = stored_reading(brief.reading, brief)
+    if body.confidentiality == "restricted":
+        # restricted projects keep no copies of their documents in the gateway (T043)
+        resources = await session.execute(
+            select(ProjectResource).where(
+                ProjectResource.project_id == project.id,
+                ProjectResource.kind.in_(("site", "intent", "variant")),
+            )
+        )
+        for resource in resources.scalars():
+            forget(state.storage, resource.kind, resource.id)
     await session.commit()
     return project_out(project, actor.role_in(project.org_id))
 
@@ -173,6 +230,9 @@ async def create_brief(
         created_by=actor.user_id,
     )
     session.add(brief)
+    if project.name == DEFAULT_PROJECT_NAME and brief.confidentiality == "standard":
+        # an unnamed project takes its name from the brief (never from a restricted one)
+        project.name = name_from_brief(body.text) or project.name
     await session.commit()
     return brief_out(brief)
 

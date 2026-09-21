@@ -11,6 +11,8 @@ import {
   type SiteOrigin,
 } from './localData';
 import { mockBriefGap } from './mockBriefGap';
+import { loadMockRecords, saveMockRecords } from './mockPersist';
+import { DEFAULT_PROJECT_NAME, nameFromBrief } from './projectName';
 import { deriveOption, listing, scaleBuilding } from './mockOptions';
 import { STAGE_COUNT, stageLabel } from './stages';
 import { variantOptionFacts } from './variantOption';
@@ -24,10 +26,12 @@ import {
   type ExportBundle,
   type ExportFormat,
   type Job,
+  type JourneyStepName,
   type Polygon,
   type Problem,
   type Project,
   type ProjectEvent,
+  type ProjectState,
   type ReadingFallback,
   type RoadInput,
   type SiteContext,
@@ -326,6 +330,8 @@ export function createMockApi(): MockApi {
   let seedCounter = 0;
   /** Local data record of each project's latest site (feature 002). */
   const siteData = new Map<string, SiteDataRecord>();
+  /** Where the designer left each project (T043), as `PUT /projects/{id}/state` records it. */
+  const positions = new Map<string, MockPosition>();
   const seenNotices = readSeen();
   const validation = createValidationBackend();
   const reviewer: ValidationUser = {
@@ -490,6 +496,57 @@ export function createMockApi(): MockApi {
       null,
     );
 
+  /** `GET /projects/{id}/state` (T043), derived from the records like the gateway does. */
+  const projectState = (projectId: string): ProjectState => {
+    const own = <T extends { project_id?: string | null }>(records: Map<string, T>) =>
+      [...records.values()].filter((r) => r.project_id === projectId);
+    const position = positions.get(projectId);
+    const projectIntents = own(intents);
+    const intent =
+      (position?.intent_id ? intents.get(position.intent_id) : undefined) ??
+      projectIntents.at(-1) ??
+      null;
+    const site =
+      (intent ? sites.get(intent.site_context_id) : undefined) ?? own(sites).at(-1) ?? null;
+    let variantId: string | null = null;
+    if (position && position.variant_id !== undefined) {
+      variantId =
+        position.variant_id && variants.has(position.variant_id) ? position.variant_id : null;
+    } else if (intent) {
+      variantId =
+        [...variants.values()].filter((v) => v.intent_id === intent.id).at(-1)?.id ?? null;
+    }
+    if (!intent) variantId = null;
+    const derived: JourneyStepName = variantId
+      ? 'refine'
+      : !intent
+        ? 'describe'
+        : intent.status === 'confirmed'
+          ? 'generate'
+          : 'review';
+    let step = position?.step ?? derived;
+    if (step === 'generate' && variantId) step = 'refine';
+    const project = projects.get(projectId) ?? {
+      id: projectId,
+      name: DEFAULT_PROJECT_NAME,
+      units: 'metric' as const,
+      created_at: nowIso(),
+      confidentiality: 'standard' as const,
+    };
+    return structuredClone({
+      project,
+      step,
+      brief: own(briefs).at(-1) ?? null,
+      site,
+      intent,
+      intent_ids: projectIntents.map((i) => i.id).reverse(),
+      generation: null,
+      current_variant_id: variantId,
+      exports: [],
+      updated_at: project.updated_at ?? null,
+    });
+  };
+
   const api: MockApi = {
     mode: 'mock',
 
@@ -583,8 +640,34 @@ export function createMockApi(): MockApi {
         ...(input.user_limits ? { user_limits: input.user_limits } : {}),
       };
       briefs.set(brief.id, brief);
+      const project = projects.get(projectId);
+      if (project?.name === DEFAULT_PROJECT_NAME && brief.confidentiality === 'standard') {
+        // an unnamed project takes its name from the brief, as on the server
+        project.name = nameFromBrief(brief.text) ?? project.name;
+      }
       touch(projectId);
       return brief;
+    },
+
+    async getProjectState(projectId) {
+      trackCall('getProjectState');
+      await wait(LATENCY_MS / 3);
+      return projectState(projectId);
+    },
+
+    async saveProjectState(projectId, input) {
+      trackCall('saveProjectState');
+      await wait(LATENCY_MS / 3);
+      const position = { ...positions.get(projectId) };
+      if (input.step) position.step = input.step;
+      if ('intent_id' in input) position.intent_id = input.intent_id ?? null;
+      if ('variant_id' in input) position.variant_id = input.variant_id ?? null;
+      positions.set(projectId, position);
+      const project = projects.get(projectId);
+      if (project && position.step) {
+        project.status_label = STATUS_LABELS[position.step];
+        project.updated_at = nowIso();
+      }
     },
 
     async uploadSite(projectId, file, options) {
@@ -1187,5 +1270,89 @@ export function createMockApi(): MockApi {
     },
   };
 
-  return api;
+  return keepServerRecords(api, {
+    projects,
+    briefs,
+    sites,
+    intents,
+    variants,
+    siteData,
+    positions,
+  });
+}
+
+/** Where the designer left a project in the mock server (T043). */
+interface MockPosition {
+  step?: JourneyStepName;
+  intent_id?: string | null;
+  variant_id?: string | null;
+}
+
+const STATUS_LABELS: Record<JourneyStepName, string> = {
+  describe: 'Describing the brief',
+  review: 'Reviewing the brief',
+  generate: 'Generating the design',
+  refine: 'Refining the design',
+  export: 'Exporting the design',
+};
+
+interface ServerMaps {
+  projects: Map<string, Project>;
+  briefs: Map<string, Brief>;
+  sites: Map<string, SiteContext>;
+  intents: Map<string, DesignIntent>;
+  variants: Map<string, DesignVariant>;
+  siteData: Map<string, SiteDataRecord>;
+  positions: Map<string, MockPosition>;
+}
+
+type ServerRecords = { [K in keyof ServerMaps]: [string, unknown][] };
+
+/**
+ * The mock stands in for the server, so its journey records outlive a reload (mockPersist.ts):
+ * saved after every call, loaded before the first one answers.
+ */
+function keepServerRecords(api: MockApi, maps: ServerMaps): MockApi {
+  const ready = loadMockRecords<ServerRecords>().then((saved) => {
+    if (!saved) return;
+    for (const key of Object.keys(maps) as (keyof ServerMaps)[]) {
+      const target = maps[key] as Map<string, unknown>;
+      for (const [id, value] of saved[key] ?? []) if (!target.has(id)) target.set(id, value);
+    }
+  });
+  let scheduled = false;
+  const save = () => {
+    if (scheduled) return;
+    scheduled = true;
+    setTimeout(() => {
+      scheduled = false;
+      const records = Object.fromEntries(
+        Object.entries(maps).map(([key, map]) => [
+          key,
+          [...(map as Map<string, unknown>).entries()],
+        ]),
+      );
+      void saveMockRecords(records);
+    }, 0);
+  };
+  const wrapped = { ...api } as Record<string, unknown>;
+  for (const [name, value] of Object.entries(api)) {
+    if (typeof value !== 'function' || name === 'seedJourney' || name === 'subscribe') continue;
+    const call = value as (...args: unknown[]) => Promise<unknown>;
+    wrapped[name] = async (...args: unknown[]) => {
+      await ready;
+      try {
+        return await call(...args);
+      } finally {
+        save();
+      }
+    };
+  }
+  const seed = api.seedJourney;
+  wrapped.seedJourney = (...args: Parameters<MockApi['seedJourney']>) => {
+    const seeded = seed(...args);
+    save();
+    return seeded;
+  };
+  return wrapped as unknown as MockApi;
 }

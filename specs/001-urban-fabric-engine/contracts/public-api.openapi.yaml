@@ -282,6 +282,26 @@ paths:
       responses:
         '200': { description: Event stream, content: { text/event-stream: { schema: { type: string } } } }
 
+  /projects/{projectId}/state:
+    parameters: [ { $ref: '#/components/parameters/projectId' } ]
+    get:
+      summary: Where the designer left the project, to reopen it there (T043)
+      description: >
+        The latest brief (with its reading), the site, the working intent and the project's
+        intent edits, the latest generation job (seeds or options set), the working design's
+        variant, the export bundles and the step to open. Viewers may read it.
+      responses:
+        '200': { description: Project state, content: { application/json: { schema: { $ref: '#/components/schemas/ProjectState' } } } }
+    put:
+      summary: Record the journey step and the working design (editors)
+      description: >
+        Sent by the web as the designer moves, undoes, promotes or exports. The gateway records
+        new readings, edits, seeds generations and promotions itself.
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/ProjectStateUpdate' } } } }
+      responses:
+        '200': { description: Recorded position, content: { application/json: { schema: { $ref: '#/components/schemas/ProjectPosition' } } } }
+        '422': { $ref: '#/components/responses/Problem' }
+
   /projects/{projectId}/versions:
     parameters: [ { $ref: '#/components/parameters/projectId' } ]
     get:
@@ -461,6 +481,47 @@ components:
                   code_ref: { $ref: 'ups:CodeRef' }
                   review_status: { type: string, enum: [extracted, needs_expert_review, verified] }
                   constraint_id: { type: string }
+    JourneyStep: { type: string, enum: [describe, review, generate, refine, export] }
+    ProjectState:
+      type: object
+      description: >
+        Where the designer left the project (T043), with the records the web journey rebuilds
+        itself from. Missing module objects (e.g. a module that restarted without its copy) are null.
+      required: [project, step, brief, site, intent, intent_ids, generation, current_variant_id, exports]
+      properties:
+        project: { $ref: '#/components/schemas/Project' }
+        step: { $ref: '#/components/schemas/JourneyStep' }
+        brief: { anyOf: [ { type: 'null' }, { $ref: 'ups:Brief' } ], description: Latest brief with its stored reading }
+        site: { anyOf: [ { type: 'null' }, { $ref: 'ups:SiteContext' } ] }
+        intent: { anyOf: [ { type: 'null' }, { $ref: 'ups:DesignIntent' } ], description: The working intent }
+        intent_ids: { type: array, items: { type: string }, description: "The project's intents and their edits, newest first" }
+        generation:
+          anyOf:
+            - { type: 'null' }
+            - type: object
+              required: [job, strategy]
+              properties:
+                job: { $ref: '#/components/schemas/Job' }
+                strategy: { type: string, enum: [seeds, options] }
+                intent_id: { type: [string, 'null'] }
+        current_variant_id: { type: [string, 'null'], description: The working design's variant }
+        exports: { type: array, items: { $ref: 'ups:ExportBundle' } }
+        updated_at: { type: [string, 'null'], format: date-time }
+    ProjectStateUpdate:
+      type: object
+      description: Only the fields sent change; null clears the working intent or variant.
+      properties:
+        step: { $ref: '#/components/schemas/JourneyStep' }
+        intent_id: { type: [string, 'null'] }
+        variant_id: { type: [string, 'null'] }
+    ProjectPosition:
+      type: object
+      required: [step, intent_id, variant_id]
+      properties:
+        step: { anyOf: [ { type: 'null' }, { $ref: '#/components/schemas/JourneyStep' } ] }
+        intent_id: { type: [string, 'null'] }
+        variant_id: { type: [string, 'null'] }
+        updated_at: { type: [string, 'null'], format: date-time }
     Problem:
       type: object
       properties: { code: { type: string }, message: { type: string }, detail: { type: string }, retryable: { type: boolean } }

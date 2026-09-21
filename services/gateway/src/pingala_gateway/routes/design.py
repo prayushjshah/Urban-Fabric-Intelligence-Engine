@@ -18,6 +18,7 @@ from pingala_gateway.auth.context import Actor
 from pingala_gateway.auth.rbac import register_resource, require_resource, require_role
 from pingala_gateway.db.models import Brief, ProjectResource, Version
 from pingala_gateway.db.session import set_tenant_context
+from pingala_gateway.documents import module_document
 from pingala_gateway.exports import (
     FILE_NAMES,
     build_bundle,
@@ -28,6 +29,7 @@ from pingala_gateway.exports import (
 )
 from pingala_gateway.jobs import fetch_job, register_results
 from pingala_gateway.routes.projects import stored_reading
+from pingala_gateway.routes.resume import record_for, record_position
 from pingala_gateway.schemas import (
     ConstraintsRequest,
     ExportCreate,
@@ -128,8 +130,7 @@ async def get_site(
     site_id: str, actor: ActorDep, session: SessionDep, state: StateDep
 ) -> dict[str, Any]:
     await require_resource(session, actor, site_id, ["site"], "viewer")
-    site: dict[str, Any] = await state.modules["site"].get(f"/sites/{site_id}")
-    return site
+    return await module_document(state, "site", site_id)
 
 
 @router.post("/sites/{site_id}/confirm")
@@ -253,6 +254,8 @@ async def create_intent(
         source="intent",
         project_id=project.id,
     )
+    # a fresh reading replaces the working design (T043: resume on Review)
+    record_position(project, step="review", intent_id=intent["id"], variant_id=None)
     await session.commit()
     return _with_reading(JSONResponse(intent, status_code=201), headers)
 
@@ -270,9 +273,15 @@ async def get_intent(
     intent_id: str, actor: ActorDep, session: SessionDep, state: StateDep
 ) -> JSONResponse:
     await require_resource(session, actor, intent_id, ["intent"], "viewer")
-    intent, headers = await state.modules["intent"].request_with_headers(
-        "GET", f"/intents/{intent_id}"
-    )
+    try:
+        intent, headers = await state.modules["intent"].request_with_headers(
+            "GET", f"/intents/{intent_id}"
+        )
+    except PingalaError as exc:
+        if exc.code != "NOT_FOUND":
+            raise
+        # the modules restarted: the working design's kept copy (T043)
+        return JSONResponse(await module_document(state, "intent", intent_id))
     return _with_reading(JSONResponse(intent), headers)
 
 
@@ -294,6 +303,8 @@ async def edit_intent(
         source="intent",
         project_id=resource.project_id,
     )
+    # the edit is the working intent; the design on screen stays until it is regenerated
+    await record_for(session, resource.project_id, intent_id=child["id"], fields={"intent_id"})
     await session.commit()
     return child
 
@@ -316,14 +327,14 @@ async def create_generation(
     body: GenerationCreate, actor: ActorDep, session: SessionDep, state: StateDep
 ) -> dict[str, Any]:
     resource = await require_resource(session, actor, body.intent_id, ["intent"], "editor")
-    intent = await state.modules["intent"].get(f"/intents/{body.intent_id}")
+    intent = await module_document(state, "intent", body.intent_id)
     if intent["status"] != "confirmed":
         raise PingalaError(
             "INTENT_NOT_CONFIRMED",
             "Review and confirm the design intent before generating. Open the intent card and "
             "choose Confirm.",
         )
-    site = await state.modules["site"].get(f"/sites/{intent['site_context_id']}")
+    site = await module_document(state, "site", intent["site_context_id"])
     request_body: dict[str, Any] = {
         "intent_id": body.intent_id,
         "site_context_id": site["id"],
@@ -366,6 +377,15 @@ async def create_generation(
                 created_by=actor.user_id,
             )
         )
+        if body.strategy == "seeds":
+            # the new design replaces the working one once it is ready (an options set doesn't)
+            await record_for(
+                session,
+                resource.project_id,
+                step="generate",
+                intent_id=body.intent_id,
+                variant_id=None,
+            )
     await session.commit()
     return job
 
@@ -374,7 +394,7 @@ async def _variant(
     state: GatewayState, session: AsyncSession, actor: Actor, variant_id: str, role: str
 ) -> tuple[ProjectResource, dict[str, Any]]:
     resource = await require_resource(session, actor, variant_id, ["variant"], role)
-    variant: dict[str, Any] = await state.modules[resource.source].get(f"/variants/{variant_id}")
+    variant = await module_document(state, "variant", variant_id, resource.source)
     return resource, variant
 
 

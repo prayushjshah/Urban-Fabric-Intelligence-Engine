@@ -248,6 +248,13 @@ export function createLiveApi(baseUrl: string): PingalaApi {
     listProjects: () => request('/projects'),
     createProject: (input) => post('/projects', input),
     updateProject: (projectId, input) => patch(`/projects/${enc(projectId)}`, input),
+    getProjectState: (projectId) => request(`/projects/${enc(projectId)}/state`),
+    saveProjectState: async (projectId, input) => {
+      await request(`/projects/${enc(projectId)}/state`, {
+        method: 'PUT',
+        body: JSON.stringify(input),
+      });
+    },
     submitBrief: (projectId, input) => post(`/projects/${projectId}/briefs`, input),
     uploadSite: (projectId, file, options) =>
       request(`/projects/${projectId}/sites`, { method: 'POST', body: siteForm(file, options) }),

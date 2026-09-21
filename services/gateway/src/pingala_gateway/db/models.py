@@ -33,6 +33,8 @@ ROLES = ("owner", "editor", "viewer")
 #: project role: a designer may also be a validator.
 CAPABILITIES = ("validator", "senior_validator", "data_admin")
 RESOURCE_KINDS = ("site", "intent", "variant", "job", "export", "fingerprint")
+#: Journey steps a project can be resumed at (web journey machine, T043).
+JOURNEY_STEPS = ("describe", "review", "generate", "refine", "export")
 SHARE_PERMISSIONS = ("view", "view_comment", "view_export")
 
 #: Tables protected by the org_id row-level security policy (migration 0003).
@@ -125,6 +127,11 @@ class Project(Base):
     __table_args__ = (
         CheckConstraint("units IN ('metric', 'imperial')", name="units"),
         CheckConstraint("confidentiality IN ('standard', 'restricted')", name="confidentiality"),
+        CheckConstraint(
+            "current_step IS NULL OR current_step IN "
+            "('describe', 'review', 'generate', 'refine', 'export')",
+            name="current_step",
+        ),
     )
 
     id: Mapped[str] = _id()
@@ -138,6 +145,14 @@ class Project(Base):
     #: project inherit it; changing it re-marks the project's briefs (migration 0005).
     confidentiality: Mapped[str] = mapped_column(
         String(16), default="standard", server_default="standard", nullable=False
+    )
+    #: Where the designer left the journey (T043, migration 0006): the step and the working
+    #: design (intent + variant ids of ``project_resources``). ``None`` until first recorded.
+    current_step: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    current_intent_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    current_variant_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    state_updated_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
     )
     created_by: Mapped[str] = mapped_column(ForeignKey("users.id"), nullable=False)
     created_at: Mapped[datetime] = _created()
