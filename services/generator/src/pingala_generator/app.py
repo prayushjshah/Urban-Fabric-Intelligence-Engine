@@ -26,6 +26,7 @@ from pingala_common.workflows import LocalJobRunner, Progress
 from pingala_kernel import STAGES, generate
 from pingala_schema import factories
 
+from pingala_generator.memory_hook import design_memory_priors
 from pingala_generator.mock import (
     MAX_SEED,
     GenerationRequest,
@@ -141,6 +142,7 @@ def create_app() -> FastAPI:
         """US4: a seeded NSGA-II options study; options stream as they finish, best first at the
         end. One kernel run per candidate, off the event loop (in-process batch)."""
         optimiser = Optimiser(intent, site, n, base_seed)
+        optimiser.priors = design_memory_priors(intent, site, n)  # [] unless the setting is on
 
         async def work(progress: Progress) -> None:
             done = 0

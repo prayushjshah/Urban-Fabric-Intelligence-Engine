@@ -521,6 +521,9 @@ class Optimiser:
     evaluated: list[Candidate] = field(default_factory=list)
     #: the options study (generation job) these options belong to, recorded as ``option.set_id``
     set_id: str | None = None
+    #: optional prior genomes (design memory, ``memory_hook``) explored right after the intent
+    #: as briefed, in place of the last Latin-hypercube points; empty = unchanged behaviour
+    priors: list[dict[str, float]] = field(default_factory=list)
 
     def __post_init__(self) -> None:
         if not 1 <= self.n <= 50:
@@ -557,7 +560,10 @@ class Optimiser:
         """The first ``n`` candidates: the intent as briefed, then a Latin hypercube."""
         points = latin_hypercube(self._rng(0), max(1, self.n - 1), len(self.genes))
         out = [self._candidate({g: CENTRE for g in self.genes}, "explore")]
-        for row in points[: self.n - 1]:
+        for prior in self.priors[: self.n - 1]:
+            genome = {g: min(1.0, max(0.0, float(prior.get(g, CENTRE)))) for g in self.genes}
+            out.append(self._candidate(genome, "explore"))
+        for row in points[: self.n - len(out)]:
             out.append(self._candidate(dict(zip(self.genes, row, strict=True)), "explore"))
         return out
 

@@ -167,6 +167,19 @@ class Settings(BaseSettings):
     rate_stac_per_min: float = 30.0
     rate_default_per_min: float = 10.0
 
+    #: Internal R&D working mode (owner direction 2026-09-21): the R&D pipeline and its library /
+    #: dataset builders use provisional Data Hub data as if validated. Review and audit records are
+    #: never changed, and the product UI keeps its truthful status labels.
+    pingala_rnd_treat_provisional_as_validated: bool = False
+    #: R&D working directory (scenarios, checkpoints, models, design memory); empty =
+    #: ``<data_root>/rnd``.
+    pingala_rnd_root: Path | None = None
+    #: Design memory priors for the options study (``on`` | ``off``): the generator seeds part of
+    #: its first population with parameters of the best past designs for a similar brief + site.
+    pingala_design_memory: Literal["on", "off"] = "off"
+    #: Design memory directory; empty = ``<rnd root>/memory``.
+    pingala_design_memory_dir: Path | None = None
+
     #: Seconds each mock generation stage takes; 0 in tests.
     mock_stage_delay_s: float = 0.4
 
@@ -189,6 +202,12 @@ class Settings(BaseSettings):
                 f"use 'all', 'none' or a comma list of: {', '.join(MODULES)}"
             )
         return ",".join(n for n in MODULES if n in names)
+
+    @field_validator("pingala_design_memory", mode="before")
+    @classmethod
+    def _on_off(cls, value: object) -> str:
+        text = str(value or "").strip().lower()
+        return "on" if text in ("on", "true", "1", "yes") else "off"
 
     @field_validator("ingest_user_agent")
     @classmethod
@@ -229,6 +248,16 @@ class Settings(BaseSettings):
         if self.datahub_database_url:
             return self.datahub_database_url
         return f"sqlite:///{(self.data_root / 'datahub.db').as_posix()}"
+
+    @property
+    def rnd_root(self) -> Path:
+        """R&D working directory (``PINGALA_RND_ROOT``, else ``<data_root>/rnd``)."""
+        return self.pingala_rnd_root or self.data_root / "rnd"
+
+    @property
+    def design_memory_dir(self) -> Path:
+        """Design memory (``PINGALA_DESIGN_MEMORY_DIR``, else ``<rnd root>/memory``)."""
+        return self.pingala_design_memory_dir or self.rnd_root / "memory"
 
     def service_secret(self) -> str:
         secret = self.datahub_service_secret

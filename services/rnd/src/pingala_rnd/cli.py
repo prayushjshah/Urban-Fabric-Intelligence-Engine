@@ -1,0 +1,180 @@
+"""``pingala rnd ...``: the internal R&D loop from the command line (imports stay lazy).
+
+    pingala rnd prepare            # DB copy (read-only) -> R&D library + area bundles
+    pingala rnd scenarios --n 500  # generate the scenarios (deterministic)
+    pingala rnd run                # eval 0, then 4 x (train r, eval r); resumable
+    pingala rnd memory             # vector dataset + index (D:/pingala-data/rnd/memory)
+    pingala rnd report             # held-out scores per round, learned changes, worst cases
+    pingala rnd query S0042 --k 5  # best past designs for a scenario's brief + site
+    pingala rnd status
+
+Working mode: set ``PINGALA_RND_TREAT_PROVISIONAL_AS_VALIDATED=true`` to use provisional Data Hub
+areas as if validated (owner direction 2026-09-21). Review records are never changed.
+"""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from typing import Annotated, Any
+
+import typer
+
+app = typer.Typer(help="Internal R&D: scenarios, judge, reinforcement, design memory.",
+                  no_args_is_help=True)
+
+
+def _workspace(root: Path | None, source: Path | None = None) -> Any:
+    from pingala_common.config import get_settings
+
+    from pingala_rnd.runner import Workspace
+
+    return Workspace(root or get_settings().rnd_root, source)
+
+
+RootOpt = Annotated[Path | None, typer.Option(help="R&D directory (default <data_root>/rnd)")]
+
+
+@app.command()
+def prepare(
+    root: RootOpt = None,
+    live_db: Annotated[Path | None, typer.Option(help="Live Data Hub SQLite (read-only)")] = None,
+    refresh: Annotated[bool, typer.Option(help="Take a fresh copy of the database")] = False,
+) -> None:
+    """Copy the Data Hub database (read-only), build the R&D library and the area bundles."""
+    from pingala_common.config import get_settings
+
+    from pingala_rnd.areas import build_bundles, snapshot_database
+    from pingala_rnd.library import build_library
+
+    settings = get_settings()
+    ws = _workspace(root)
+    treat = settings.pingala_rnd_treat_provisional_as_validated
+    if not treat:
+        typer.secho(
+            "PINGALA_RND_TREAT_PROVISIONAL_AS_VALIDATED is off: only validated areas are used.",
+            fg=typer.colors.YELLOW,
+        )
+    live = live_db or settings.data_root / "datahub.db"
+    if refresh or not ws.database.is_file():
+        snapshot_database(live, ws.database)
+        typer.echo(f"Copied {live} -> {ws.database} (read-only source)")
+    url = f"sqlite:///{ws.database.as_posix()}"
+    outcomes = build_library(url, ws.library, settings.data_root,
+                             treat_provisional_as_validated=treat)
+    built = sum(1 for o in outcomes if o.action in ("built", "unchanged"))
+    typer.echo(f"Library: {built} samples in {ws.library}")
+    paths = build_bundles(url, ws.areas, settings.data_root, treat_provisional_as_validated=treat)
+    typer.echo(f"Area bundles: {len(paths)} in {ws.areas}")
+    if not paths:
+        raise typer.Exit(2)
+
+
+@app.command()
+def scenarios(
+    root: RootOpt = None,
+    n: Annotated[int, typer.Option(help="Number of scenarios")] = 500,
+    seed: Annotated[int | None, typer.Option(help="Master seed")] = None,
+) -> None:
+    """Generate the development scenarios (deterministic by master seed)."""
+    from collections import Counter
+
+    from pingala_rnd import scenarios as sc
+    from pingala_rnd.areas import area_paths, load_area
+
+    ws = _workspace(root)
+    areas = [load_area(p) for p in area_paths(ws.areas)]
+    items = sc.generate(areas, n, master_seed=seed or sc.MASTER_SEED)
+    sc.save(items, ws.scenarios)
+    typer.echo(f"{len(items)} scenarios -> {ws.scenarios}")
+    typer.echo(f"  splits: {dict(Counter((s['split'], s['round']) for s in items))}")
+    typer.echo(f"  cities: {len({s['city'] for s in items})}, code: "
+               f"{dict(Counter(s['code']['pack'] for s in items))}, languages: "
+               f"{dict(Counter(s['brief']['language'] for s in items))}")
+
+
+@app.command()
+def run(
+    root: RootOpt = None,
+    rounds: Annotated[int, typer.Option(help="Training rounds")] = 4,
+    batch: Annotated[int, typer.Option(help="Scenarios per worker process")] = 25,
+    only: Annotated[int | None, typer.Option(help="At most N scenarios per phase (smoke)")] = None,
+    source: Annotated[Path | None, typer.Option(help="Inputs directory if not the root")] = None,
+) -> None:
+    """Run the schedule (eval 0, then train r / eval r); resumes from the checkpoint store."""
+    from pingala_rnd.runner import run_all
+
+    run_all(_workspace(root, source), rounds=rounds, batch=batch, only=only)
+
+
+@app.command()
+def memory(root: RootOpt = None) -> None:
+    """Write the vector dataset (parquet) and its cosine index."""
+    from pingala_rnd import dataset
+    from pingala_rnd import scenarios as sc
+    from pingala_rnd.store import Store
+
+    ws = _workspace(root)
+    store = Store(ws.store)
+    rows = dataset.option_rows(store, {s["id"]: s for s in sc.load(ws.scenarios)})
+    store.close()
+    meta = dataset.write(rows, ws.memory)
+    typer.echo(f"{meta['rows']} option rows, {meta['training_scenarios']} training scenarios "
+               f"-> {ws.memory}")
+
+
+@app.command()
+def report(
+    root: RootOpt = None,
+    examples: Annotated[Path | None, typer.Option(help="Write example PNGs here")] = None,
+    source: Annotated[Path | None, typer.Option(help="Inputs directory if not the root")] = None,
+) -> None:
+    """Held-out scores per round, learned changes, worst cases (JSON + example renders)."""
+    from pingala_rnd.report import build_report
+
+    ws = _workspace(root, source)
+    out = build_report(ws, examples_dir=examples)
+    typer.echo(json.dumps(out["summary"], indent=2))
+
+
+@app.command()
+def query(
+    scenario_id: Annotated[str, typer.Argument(help="Scenario whose brief + site to query")],
+    root: RootOpt = None,
+    k: Annotated[int, typer.Option(help="Past designs to return")] = 5,
+) -> None:
+    """The k best past designs (and their parameters) for a scenario's brief + site."""
+    from pingala_rnd import scenarios as sc
+    from pingala_rnd.areas import load_area
+    from pingala_rnd.library import open_store
+    from pingala_rnd.memory import DesignMemory, brief_vector, context_vector
+    from pingala_rnd.pipeline import build_intent, build_site
+
+    ws = _workspace(root)
+    scenario = next(s for s in sc.load(ws.scenarios) if s["id"] == scenario_id)
+    site = build_site(scenario, load_area(ws.areas / f"{scenario['area']['key']}.json"))
+    intent = build_intent(scenario, site, open_store(ws.library))
+    mem = DesignMemory.load(ws.memory)
+    signals = intent["brief_reading"]["signals"]
+    for hit in mem.best(brief_vector(signals), context_vector(site), k=k):
+        typer.echo(json.dumps({"scenario": hit.scenario_id, "similarity": round(hit.similarity, 3),
+                               "gated_total": hit.option["gated_total"],
+                               "params": hit.option["params"]}))
+
+
+@app.command()
+def status(root: RootOpt = None) -> None:
+    """Run counts per phase, round and status."""
+    from collections import Counter
+
+    from pingala_rnd.store import Store
+
+    ws = _workspace(root)
+    store = Store(ws.store)
+    counts = Counter((r["phase"], r["round"], r["status"]) for r in store.runs())
+    store.close()
+    for (phase, rnd, st), c in sorted(counts.items()):
+        typer.echo(f"{phase:5} round {rnd}: {st:14} {c}")
+
+
+__all__ = ["app"]
