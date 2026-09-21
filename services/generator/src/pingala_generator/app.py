@@ -26,6 +26,7 @@ from pingala_common.workflows import LocalJobRunner, Progress
 from pingala_kernel import STAGES, generate
 from pingala_schema import factories
 
+from pingala_generator.memory_hook import design_memory_priors
 from pingala_generator.mock import (
     MAX_SEED,
     GenerationRequest,
@@ -33,7 +34,6 @@ from pingala_generator.mock import (
     default_seed,
     options_label,
 )
-from pingala_generator.memory_hook import design_memory_priors
 from pingala_generator.optimiser import Optimiser, finalise
 
 

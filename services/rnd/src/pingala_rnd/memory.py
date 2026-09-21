@@ -337,17 +337,16 @@ class DesignMemory:
             raise ValueError("one brief and one context vector per scenario")
         self.scenario_ids = list(scenario_ids)
         self.options = [list(o) for o in options]
-        raw = np.hstack([brief, context]) if len(scenario_ids) else np.zeros((0, 0))
-        self.mean = raw.mean(axis=0) if len(raw) else np.zeros(raw.shape[1:])
-        self.std = np.maximum(raw.std(axis=0), STD_FLOOR) if len(raw) else np.ones(raw.shape[1:])
-        nb = brief.shape[1] if brief.ndim == 2 else 0
+        nb, nc = len(BRIEF_FEATURES), len(CONTEXT_FEATURES)
+        brief = np.asarray(brief, dtype=np.float64).reshape(len(self.scenario_ids), nb)
+        context = np.asarray(context, dtype=np.float64).reshape(len(self.scenario_ids), nc)
+        raw = np.hstack([brief, context])
+        self.mean = raw.mean(axis=0) if len(raw) else np.zeros(nb + nc)
+        self.std = np.maximum(raw.std(axis=0), STD_FLOOR) if len(raw) else np.ones(nb + nc)
         self.weights = np.concatenate(
             [
-                np.full(nb, BLOCK_WEIGHTS["brief"] / math.sqrt(max(nb, 1))),
-                np.full(
-                    raw.shape[1] - nb if raw.ndim == 2 else 0,
-                    BLOCK_WEIGHTS["context"] / math.sqrt(max(raw.shape[1] - nb, 1)),
-                ),
+                np.full(nb, BLOCK_WEIGHTS["brief"] / math.sqrt(nb)),
+                np.full(nc, BLOCK_WEIGHTS["context"] / math.sqrt(nc)),
             ]
         )
         self.matrix = self._embed(raw) if len(raw) else raw
