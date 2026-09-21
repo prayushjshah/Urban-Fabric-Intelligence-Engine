@@ -115,9 +115,58 @@ Categories: **data**, **interface** (schema / API contracts), **system behaviour
 | "Explore mode" collides with the existing "Explore cities" route | The same word means two different things | density report |
 | The mode switch lives only on Describe | Users can't switch mode from later steps | density report |
 
-## From the volume / height policy / previews wave
+## From the volume / height policy / previews wave (`0b596e7`, kernel 0.8.0, RFC-0019)
 
-Pending.
+Result: in Explore, the share of the FSI target reached rose from 25–89% to 42–100% across the 8 test briefs. Floor area lost to spacing is now 0 on every run (Amsterdam previously lost 17–23k m² per run).
+
+### Owner decisions pending
+
+| Decision | Current behaviour | Evidence |
+|---|---|---|
+| Should the 0.5 × H tower gap be a hard cap? | It is a preference. The 0.3 × H safety floor always holds, but on Mumbai the share of tower floor area with the full gap fell from 0.98 to 0.28 | volume-height README |
+| Should character height be a suggestion or a cap? | A suggestion. Buildings rise only to reach the FSI target; Mumbai medieval reaches 14 floors (faithful to the FSI, less so to the medieval look) | volume-height README |
+| Should official estimated heights (Paris IGN) count? | Measured heights only, so Paris drops out of most groups | volume-height README |
+
+### Data
+
+| Gap | Why it matters | Evidence |
+|---|---|---|
+| No measured place steps down toward water or parks; the water data is Amsterdam only (6 places, 1.11×) | Your riverfront step-up is not backed by data yet; parks across all places disagree (1.05×) | height_context.json |
+| No measured building heights in South Asia; none officially for Singapore | Mumbai uses global height profiles | volume-height README |
+| No measured street height/width for towers or slabs | Towers get no street daylight envelope | volume-height README |
+| The precedents' height/width ratios are 2–3× the measured ones | The envelope is loose (2.5–3.1) | volume-height README |
+| Upper-floor setbacks can't be measured (one roof height per building) | NYC-style stepped setbacks can't be learned | volume-height README |
+| No terrain data | Terrain is "not considered: no terrain data" | plan NO DATA table |
+
+### Interface
+
+| Gap | Why it matters | Evidence |
+|---|---|---|
+| The site service doesn't emit park features from the surroundings | Live sites only see parks inside the site | volume-height README |
+| `height_field_type` is dead in the default mode | Removed from chat edits; the parameter should be retired via RFC | volume-height README |
+
+### System behaviour
+
+| Gap | Why it matters | Evidence |
+|---|---|---|
+| Generation is about 2× slower (12 ha takes 4.2 s instead of 2.2 s), because each design is massed three times | The generator contract wait was raised from 10 s to 30 s | volume-height README |
+| Every demo brief's FSI target is beyond its caps, so the three previews nearly coincide ("Same in all three") | The previews differ only when the target is within reach | volume-height README |
+
+### Architecture
+
+| Gap | Why it matters | Evidence |
+|---|---|---|
+| Plots are sized before the floor area is shared out | This is the main limit on tower FSI (towers reach 42% of target in Explore) | volume-height README |
+| No "second tower on one lot" split | Floor area only moves to other plots | volume-height README |
+
+### UI
+
+| Gap | Why it matters | Evidence |
+|---|---|---|
+| Open space % doesn't change between previews | The previews compare only part of the picture | volume-height README |
+| The selected preview option is faint in dark mode | Hard to see | volume-height README |
+| Mock max-footprint plates overlap | Visual artefact | volume-height README |
+| Undo plus "Breaks N rules" reaches 10 controls in Refine | Over the 9-control limit (this predates the wave) | ui-disclosure contract |
 
 ## From W4 (500 scenarios, audit v2, end-to-end)
 
