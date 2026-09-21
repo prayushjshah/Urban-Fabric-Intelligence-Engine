@@ -106,6 +106,28 @@ async def test_full_journey_on_real_modules(real_gateway: GatewayHarness) -> Non
     assert constrained["hard_constraints"], "DCPR rules produced hard constraints"
     missing_header = response.headers["x-pingala-missing-inputs"].split(",")
     assert "area_type" not in missing_header and "zone" not in missing_header
+    assert constrained["code_pack"]["zone_basis"]["source"] == "user"
+
+    # W2a (RFC-0015): without a zone and without land-use data (none in tests), the brief's uses
+    # set it, read by the rule reader, and the site says where it came from
+    offices = await client.call(
+        "POST", f"/v1/projects/{pid}/briefs", expect=201, json={"text": "Offices and retail"}
+    )
+    by_brief = await client.call(
+        "POST",
+        f"/v1/sites/{site['id']}/constraints",
+        expect=200,
+        ups="SiteContext",
+        json={"code_pack": "dcpr", "inputs": {"area_type": "suburbs"}, "brief_id": offices["id"]},
+    )
+    assert by_brief["code_pack"]["zone"] == "commercial"
+    assert by_brief["code_pack"]["zone_basis"]["source"] == "brief"
+    response = await client.request(
+        "POST",
+        f"/v1/sites/{site['id']}/constraints",
+        json={"code_pack": "dcpr", "zone": "residential", "inputs": {"area_type": "suburbs"}},
+    )
+    assert response.status_code == 200, response.text
 
     check = await client.call("GET", f"/v1/sites/{site['id']}/code-check", expect=200)
     assert check["pack"] == "dcpr" and check["applied"] is True

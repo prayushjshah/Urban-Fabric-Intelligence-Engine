@@ -68,6 +68,22 @@ def violation_clause(violation: dict[str, Any]) -> str:
     return {"user": "Designer's limit", "site": "Site limit"}.get(violation.get("source", ""), "")
 
 
+def unchecked_rules(variant: dict[str, Any]) -> list[dict[str, Any]]:
+    """Rules the design could not be checked against (RFC-0015): not broken, not met."""
+    return list((variant.get("constraint_report") or {}).get("unchecked") or [])
+
+
+def unchecked_summary(variant: dict[str, Any]) -> str | None:
+    """"5 rules not checked (needs the site's zone)", or None when every rule was checked."""
+    rules = unchecked_rules(variant)
+    if not rules:
+        return None
+    count = sum(int(u.get("rule_count", 1)) for u in rules)
+    needs = sorted({n.replace("_", " ") for u in rules for n in u.get("needs", [])})
+    what = f" (needs the site's {', '.join(needs)})" if needs else ""
+    return f"{count} rule{'s' if count != 1 else ''} not checked{what}"
+
+
 def violation_groups(violations: list[dict[str, Any]]) -> list[tuple[str, list[dict[str, Any]]]]:
     """Violations grouped by clause, in first-seen order ('' = not recorded)."""
     groups: dict[str, list[dict[str, Any]]] = {}
@@ -148,6 +164,9 @@ class ExportReport:
                 "",
             ],
         ]
+        not_checked = unchecked_summary(v)
+        if not_checked:  # RFC-0015: said next to the verdict, never counted as broken
+            rows.append(["Rules not checked", not_checked, ""])
         coverage = (m.get("block_metrics") or {}).get("ground_coverage")
         if coverage is not None:
             at = next(i for i, r in enumerate(rows) if r[0] == "Open space ratio")
@@ -240,9 +259,28 @@ class ExportReport:
                         source,
                     ]
                 )
+        listed: set[str] = set()
+        for u in unchecked_rules(self.variant):  # RFC-0015: the design's own unchecked rules
+            needs = ", ".join(u.get("needs", []))
+            listed.update(u.get("needs", []))
+            source = violation_clause(u) or u["constraint_id"]
+            if unverified(u):
+                source = f"{source}; {UNVERIFIED}"
+            rows.append(
+                [
+                    "NOT CHECKED",
+                    u["message"],
+                    "",
+                    "",
+                    f"needs: {needs}" if needs else "missing details",
+                    source,
+                ]
+            )
         for u in (self.code_check or {}).get("unchecked_limits", []):
             if u.get("waiting_for") == "design" and u.get("rule_id") in per_building:
                 continue  # already listed above as a per-building constraint
+            if u.get("waiting_for", "site") == "site" and set(u.get("needs", [])) & listed:
+                continue  # the design's own unchecked rules above already say so
             needs = ", ".join(u.get("needs", []))
             pack = PACK_LABELS.get((self.code_check or {}).get("pack", ""), "")
             rows.append(

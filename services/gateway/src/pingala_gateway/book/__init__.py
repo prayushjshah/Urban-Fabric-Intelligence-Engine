@@ -24,6 +24,7 @@ from pingala_gateway.exports.report import (
     UNVERIFIED,
     ExportReport,
     source_label,
+    unchecked_summary,
     unverified,
     violation_groups,
 )
@@ -129,6 +130,16 @@ def write_book(model: ExportModel, report: ExportReport) -> bytes:
             bold=True,
             colour=ALERT_TEXT,
             background=ALERT_BG,
+        )
+        doc.space(6)
+    not_checked = unchecked_summary(variant)
+    if not_checked:  # RFC-0015: not broken and not met; said plainly, never as a violation
+        doc.paragraph(
+            f"NOT CHECKED: {not_checked}. These rules were neither met nor broken; set the "
+            "missing site details and generate again before relying on this design.",
+            10,
+            colour=NOTICE_TEXT,
+            background=NOTICE_BG,
         )
         doc.space(6)
 

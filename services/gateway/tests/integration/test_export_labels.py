@@ -106,6 +106,42 @@ def test_xlsx_and_book_group_violations_by_clause() -> None:
     assert "Table A" in text and "not yet verified by a planner" in text
 
 
+def test_unchecked_rules_are_not_broken_rules() -> None:
+    """RFC-0015: rules a missing site input kept from running are listed as NOT CHECKED, next
+    to a passing verdict, and never counted as broken."""
+    site = f.site_context("GS-01")
+    variant = f.design_variant("GS-01", 42)
+    variant["constraint_report"] = {
+        "passed": True,
+        "violations": [],
+        "unchecked": [
+            {
+                "constraint_id": f.fid("constraint:unchecked:zone"),
+                "message": "5 DCPR rules could not be checked: the site's 'zone' is not set.",
+                "needs": ["zone"],
+                "rule_count": 5,
+                "source": "code",
+                "code_ref": {"pack": "dcpr", "clause": CLAUSE, "rule_id": "dcpr.41.side"},
+                "review_status": "needs_expert_review",
+            }
+        ],
+    }
+    assert list(iter_errors("DesignVariant", variant)) == []
+    check_exportable(variant, allow_violations=False)  # passes: nothing is broken
+    files, _ = render_files(variant, ["xlsx", "pdf_book"], site, None)
+    wb = openpyxl.load_workbook(io.BytesIO(files["xlsx"]))
+    summary = {r[0]: r[1] for r in wb["Summary"].iter_rows(min_row=2, values_only=True)}
+    assert "NOT COMPLIANT" not in str(summary["Hard constraints"])
+    assert summary["Rules not checked"] == "5 rules not checked (needs the site's zone)"
+    rows = list(wb["Constraints"].iter_rows(min_row=2, values_only=True))
+    row = next(r for r in rows if r[0] == "NOT CHECKED" and "zone" in str(r[1]))
+    assert row[4] == "needs: zone" and CLAUSE in row[5]
+    assert not any(r[0] in ("VIOLATION", "BROKEN") for r in rows)
+    text = _pdf_text(files["pdf_book"])
+    assert "NOT CHECKED: 5 rules not checked" in text
+    assert "NOT COMPLIANT" not in text and "Rules this design breaks" not in text
+
+
 def test_generic_site_exports_say_no_statutory_check() -> None:
     """A site outside every available code pack (generic limits) never reads as code-checked."""
     site = copy.deepcopy(f.site_context("GS-01"))

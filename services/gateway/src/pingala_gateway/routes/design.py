@@ -174,10 +174,23 @@ async def apply_constraints(
     site_id: str, body: ConstraintsRequest, actor: ActorDep, session: SessionDep, state: StateDep
 ) -> JSONResponse:
     await require_resource(session, actor, site_id, ["site"], "editor")
+    payload = body.model_dump(exclude_none=True, exclude={"brief_id"})
+    if body.brief_id:
+        # W2a: the brief's uses, read by the deterministic rule reader (no model, nothing sent
+        # anywhere), for the zone where no land use is mapped around the site
+        from pingala_intent.signals import read_brief_rules
+
+        await set_tenant_context(session, actor.org_ids)
+        brief = await session.get(Brief, body.brief_id)
+        if brief is None or actor.role_in(brief.org_id) is None:
+            raise not_found("brief")
+        uses = [str(getattr(u, "value", u)) for u in (read_brief_rules(brief.text).uses or [])]
+        if uses:
+            payload["brief_uses"] = uses
     site, headers = await state.modules["site"].request_with_headers(
         "POST",
         f"/sites/{site_id}/constraints",
-        json={**body.model_dump(exclude_none=True), "actor_user_id": actor.user_id},
+        json={**payload, "actor_user_id": actor.user_id},
     )
     response = JSONResponse(site)
     missing = headers.get(MISSING_INPUTS_HEADER)

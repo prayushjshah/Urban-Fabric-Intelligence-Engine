@@ -65,6 +65,9 @@ class ConstraintsRequest(BaseModel):
     #: Code-pack inputs (e.g. DCPR ``area_type``, ``road_width_m``); see ``GET /v1/codepacks``.
     inputs: dict[str, str | float | int | bool | None] = Field(default_factory=dict, max_length=40)
     user_limits: dict[str, Any] | None = None
+    #: W2a: the project's brief; its uses (deterministic rule reading, no model) set the code's
+    #: zone where no land use is mapped around the site
+    brief_id: str | None = Field(default=None, max_length=64)
 
     @field_validator("user_limits")
     @classmethod
