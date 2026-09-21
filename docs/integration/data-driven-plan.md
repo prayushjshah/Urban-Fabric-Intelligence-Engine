@@ -41,6 +41,24 @@
 | W2a | Done (`53b3c61`, `docs/research/w2a/README.md`): unchecked is not broken, zone from data, no empty plots, brief-faithful typologies |
 | W2b | Done (kernel 0.7.0, UPS 1.8.0 / RFC-0016, `docs/research/w2b/README.md`): use per building from brief + use statistics (#17, #24); parks by walking catchment from the methods dataset, block courts instead of bare land (#18); tree density from the measured green share, canopy said to be unmapped (#19); parking in the podiums built, the rest underground, car-free = none on the street (#20); mapped water out of the blocks (#26); unwired parameters hidden (B9); FSI recovered within DCPR by courtyard blocks and data-backed character heights. Still partial: #16 height field (attractor Gaussian), civic uses under DCPR (Table A has no civic row up to 32 m: reported, not placed), DCPR Table 21 parking (flat sizes not designed: a no-data stand-in) |
 
+## Added to this package (owner, 2026-09-22)
+
+1. **DCPR interpreted fully.** Encode Reg. 30 Table 12, Reg. 31(3) fungible compensatory FSI, TDR, and every Reg. 33 scheme (incl. 33(13) IT/ITES) from `docs/codes/DCPR-2034-clean.md`, with citations. The achievable FSI per scheme becomes:
+   - the Explore-mode baseline;
+   - the Comply-mode cap, using the selected or best applicable scheme.
+
+   Status: running.
+2. **Volume conservation (closed loop).** Built-up area = FSI × plot area is always consumed:
+   - smaller footprint → taller building;
+   - lower height → larger footprint, or more buildings.
+
+   FSI is lost only when a height cap binds, and that loss is reported. This replaces W0's "remove floors" fix for spacing.
+3. **Model-suggested height policy from data.** A maximum-height field per block or plot responds to context: water and parks (step up away from them), daylight to the street (a height-to-width envelope measured from real places), terrain (once there is data). Gradients are measured from our library, not assumed. It can be uniform or vary within a block.
+4. **Three previews of the same built-up area:**
+   - **As designed**;
+   - **Max height** (smallest footprints, tallest within the caps);
+   - **Max footprint** (full buildable area, lowest heights).
+
 ## Package model (owner, 2026-09-22)
 
 Development runs in packages.
