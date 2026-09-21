@@ -241,12 +241,21 @@ def _density(
     height_limited: bool,
 ) -> dict[str, Any] | None:
     asked_fsi = s.get("fsi_target")
+    short = ((variant.get("metrics") or {}).get("block_metrics") or {}).get("fsi_shortfall")
+    implied = None
     if asked_fsi is None and s.get("density") != "high":
-        return None
+        # W2b: the built intensity the brief implies through its precedents (the intent's data
+        # target) is reported too when the design falls short of it, with the arithmetic
+        if not (isinstance(short, dict) and short.get("text") and short.get("goal_fsi")):
+            return None
+        implied = float(short["goal_fsi"])
     achieved = float((variant.get("metrics") or {}).get("fsi_achieved", 0.0))
     cap = _fsi_cap(site)
     allowed = float(cap["value"]) if cap else None
     asked = f"FSI {_fmt(float(asked_fsi))}" if asked_fsi is not None else "A dense district"
+    if implied is not None:
+        asked = f"The precedents' built intensity (FSI {implied:.2f})"
+        asked_fsi = implied
     got = f"FSI {_fmt(achieved)}"
     goal = float(asked_fsi) if asked_fsi is not None else (allowed or 2.5)
     goal = min(goal, allowed) if allowed is not None else goal
@@ -261,8 +270,7 @@ def _density(
         text = f"{asked}: the design reaches {got}{allows}."
         return _item("density", asked, got, not over, text, reason if over else None)
     because = " It stays lower because heights are held back." if height_limited else ""
-    short = ((variant.get("metrics") or {}).get("block_metrics") or {}).get("fsi_shortfall")
-    if isinstance(short, dict) and short.get("text") and not height_limited:
+    if isinstance(short, dict) and short.get("text") and (not height_limited or implied):
         # RFC-0013: the block typologies' light-and-air open space holds the floor area back
         because = f" {short['text']}"
         reason = reason or {"kind": "typology", "source": "design"}
