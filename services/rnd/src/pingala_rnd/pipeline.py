@@ -368,7 +368,7 @@ def run_scenario(
         variant = variants[cand.variant_id or ""]
         form = _form_vector(variant, site)
         gap = brief_gap(intent, variant, site)
-        result = judge.judge(variant, form, gap, site)
+        result = judge.judge(variant, form, gap, site, intent=as_briefed)
         option = variant.get("option") or {}
         params = effective_params(intent, option.get("params") or {})
         results.append(

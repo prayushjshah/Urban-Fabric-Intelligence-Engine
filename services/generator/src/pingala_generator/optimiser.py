@@ -20,9 +20,12 @@ Constraint handling follows Deb's rule and Constitution V: a compliant option do
 non-compliant one; among non-compliant options fewer/smaller violations win. Hard limits are also
 feasibility filters inside the kernel, so violations are rare, and never hidden when they happen.
 
-Objectives (maximised): yield (achieved vs permissible FSI), character match (to the original
-intent), walkability and open space, plus context fit (street continuity, RFC-0012) when the site
-carries surrounding streets — see ``pingala_generator.scoring``.
+Objectives (maximised, W3): the design's position among comparable real places (the precedent
+library) for yield (FSI), walkability (junction density, small blocks), open space and realism
+(typicality), brief fidelity on the measured form as character match, light and air
+(breathability), plus context fit (street continuity, RFC-0012) when the site carries surrounding
+streets; the overall score weighs them by what the brief asked — see
+``pingala_generator.scoring.ranking``. Without a library the pre-W3 formulas apply.
 
 Genes never move a parameter that is locked, set by the designer (``provenance.source == "user"``)
 or required by code; they stay within the UPS valid ranges and the intent's own min/max bounds.
@@ -273,6 +276,8 @@ def realise(
     variant["scores"] = scored["scores"]
     bm = variant["metrics"].setdefault("block_metrics", {})
     bm["character_match_method"] = scored["character_method"]
+    # W3: objectives measured against real places, weights from the brief, with provenance
+    bm["ranking"] = scored["ranking"]
     option: dict[str, Any] = {
         "method": "nsga2",
         "label": label,
@@ -578,6 +583,8 @@ class Optimiser:
             "violations": len(variant["constraint_report"]["violations"]),
             "context_fit": context_fit(variant),  # RFC-0012; None without context streets
             "breathability": breathability(variant),  # RFC-0013; None if not measured
+            # W3: the data-positioned objectives (absent on variants scored before W3)
+            "ranking": (variant["metrics"].get("block_metrics") or {}).get("ranking"),
         }
         candidate.objectives = objectives(candidate.scored)
         candidate.violation = violation_amount(variant)

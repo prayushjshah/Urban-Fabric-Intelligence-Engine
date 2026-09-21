@@ -51,7 +51,9 @@ def open_store(library_dir: Path) -> Any:
 
 
 def realism_reference(library_dir: Path) -> RealismReference:
-    """Real samples (12 scalar form features) with city and archetype, for the realism criterion."""
+    """Real samples (12 scalar form features) with city and archetype, for the realism criterion,
+    and (judge v2) every place's measured form metrics for fidelity and typicality."""
+    from pingala_generator.scoring.reference import places_from_library
     from pingala_intent.builder import archetype_for
 
     samples: list[RealSample] = []
@@ -74,7 +76,10 @@ def realism_reference(library_dir: Path) -> RealismReference:
                 vector=np.asarray(fv["features"][:12], dtype=np.float64),
             )
         )
-    return RealismReference.build(samples)
+    ref = RealismReference.build(samples)
+    if (library_dir / "index.json").is_file():  # judge v2: measured form metrics per place
+        ref.places = places_from_library(library_dir)
+    return ref
 
 
 __all__ = ["build_library", "open_store", "realism_reference"]
