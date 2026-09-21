@@ -28,7 +28,9 @@ workable length. Whatever still falls short (a locked road, a width the designer
 floors gets one floor and is counted as estimated.
 
 Massing repairs spacing (typology mode): the taller building of a pair loses floors until the pair
-meets the floor; a pair too close for any height has the smaller footprint cut back; what cannot
+meets the floor; two party-wall buildings (rows, perimeter blocks, courtyard houses, informal
+fabric) a sliver apart are joined across the gap; any other pair too close has the smaller
+footprint cut back; what cannot
 be repaired is a hard warning in ``constraint_report`` (``source: default``), never silent.
 """
 
@@ -122,6 +124,7 @@ class Report:
     repaired_pairs: int = 0
     floors_removed: int = 0
     footprints_cut: int = 0
+    footprints_merged: int = 0
     buildings_removed: int = 0
     pairs_checked: int = 0
 
@@ -212,6 +215,8 @@ def repair(ctx: Ctx, buildings: list[Any], least: dict[str, int], report: Report
                 continue
             fixed = _lower(ga, gb, least, report, p)
             if not fixed:
+                fixed = _merge(ga, gb, report)
+            if not fixed:
                 fixed = _cut(ga, gb, buildings, by_parcel, report)
             if fixed:
                 report.repaired_pairs += 1
@@ -240,6 +245,49 @@ def _lower(ga: list[Any], gb: list[Any], least: dict[str, int], report: Report, 
             return False
         top.floors -= 1
         report.floors_removed += 1
+
+
+#: gaps narrower than this between party-wall buildings are closed (joined) rather than widened
+MERGE_BELOW_M = 3.0
+
+
+def _joinable(group: list[Any]) -> bool:
+    from pingala_kernel.typology import SPECS
+
+    return all(
+        b.structure == "building"
+        and b.typology in SPECS
+        and SPECS[b.typology].party_walls > 0
+        and b.height <= PARTY_WALL_MAX_M + 1e-9
+        for b in group
+    )
+
+
+def _merge(ga: list[Any], gb: list[Any], r: Report) -> bool:
+    """Close a sliver gap between two row / perimeter / courtyard buildings (typologies built on
+    party walls, both at most :data:`PARTY_WALL_MAX_M` high): the smaller one is extended across
+    the gap to share a wall, instead of losing floor area to widen it."""
+    if len(ga) != 1 or len(gb) != 1 or not (_joinable(ga) and _joinable(gb)):
+        return False
+    a, b = ga[0], gb[0]
+    d = float(a.footprint.distance(b.footprint))
+    if d <= ATTACHED_M or d >= MERGE_BELOW_M:
+        return False
+    small, big = (a, b) if (a.footprint.area, a.id) <= (b.footprint.area, b.id) else (b, a)
+    reach = d + 0.02
+    bridge = overlay(
+        "intersection",
+        small.footprint.buffer(reach, join_style="mitre"),
+        big.footprint.buffer(reach, join_style="mitre"),
+    )
+    bridge = overlay("difference", bridge, big.footprint.buffer(0.05, join_style="mitre"))
+    joined = snap(overlay("union", small.footprint, bridge))
+    part = max(polygons(joined), key=lambda q: (q.area, q.centroid.x, q.centroid.y), default=None)
+    if part is None or not part.is_valid or part.distance(big.footprint) > ATTACHED_M:
+        return False
+    small.footprint = part
+    r.footprints_merged += 1
+    return True
 
 
 def _cut(
