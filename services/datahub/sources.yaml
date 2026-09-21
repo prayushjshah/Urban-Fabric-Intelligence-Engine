@@ -298,3 +298,54 @@ sources:
     rate_limit_setting: rate_default_per_min
     verify: true
     retrieved: 2026-09-18
+  # --- Urban OpenGen (Differential) artefacts, used internally by services/opengen as baselines
+  # and benchmark distributions (owner, 2026-09-18). Not Data Hub stages; nothing is shown in the
+  # product. Licence pages read 2026-09-18; sha256 in services/opengen/checksums.json.
+  urban_opengen_dataset_v2:
+    name: "Urban OpenGen dataset v2 (Differential), 60-city OSM raster tiles"
+    layers: [fabric_tiles]
+    access_mode: bulk_download
+    licence: "ODbL-1.0"
+    terms_url: "https://github.com/differential-studio/urban-opengen/blob/main/LICENSE-DATA.md"
+    attribution: "© OpenStreetMap contributors; rendered by Differential for Urban OpenGen"
+    register_row: "Urban OpenGen dataset v2 (Differential)"
+    status: enabled
+    rate_limit_setting: rate_default_per_min
+    verify: false
+    retrieved: 2026-09-18
+  urban_opengen_dataset_v1:
+    name: "Urban OpenGen dataset v1 (Differential), GAN training tiles"
+    layers: [fabric_tiles]
+    access_mode: bulk_download
+    licence: "ODbL-1.0"
+    terms_url: "https://github.com/differential-studio/urban-opengen/blob/main/LICENSE-DATA.md"
+    attribution: "© OpenStreetMap contributors; rendered by Differential for Urban OpenGen"
+    register_row: "Urban OpenGen dataset v1 (Differential)"
+    status: enabled
+    rate_limit_setting: rate_default_per_min
+    verify: false
+    retrieved: 2026-09-18
+  urban_opengen_inpainter:
+    name: "Urban OpenGen diffusion inpainter weights (Differential)"
+    layers: [model_weights]
+    access_mode: bulk_download
+    licence: "CC BY 4.0"
+    terms_url: "https://github.com/differential-studio/urban-opengen/blob/main/LICENSE-MODELS.md"
+    attribution: "Urban OpenGen inpainter, Differential (differential.studio), CC BY 4.0, github.com/differential-studio/urban-opengen"
+    register_row: "Urban OpenGen diffusion inpainter weights (Differential)"
+    status: enabled
+    rate_limit_setting: rate_default_per_min
+    verify: false
+    retrieved: 2026-09-18
+  urban_opengen_gan:
+    name: "Urban OpenGen GAN generator weights (Differential, StyleGAN2-ADA)"
+    layers: [model_weights]
+    access_mode: bulk_download
+    licence: "Non-commercial research and educational use only (NVIDIA Source Code License for StyleGAN3, derived work)"
+    terms_url: "https://github.com/differential-studio/urban-opengen/blob/main/LICENSE-MODELS.md"
+    attribution: "Urban OpenGen generator, Differential (differential.studio), trained with NVIDIA StyleGAN2-ADA (github.com/NVlabs/stylegan3)"
+    register_row: "Urban OpenGen GAN generator weights (Differential)"
+    status: enabled
+    rate_limit_setting: rate_default_per_min
+    verify: false
+    retrieved: 2026-09-18

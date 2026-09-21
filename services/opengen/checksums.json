@@ -1,0 +1,18 @@
+{
+ "note": "Pinned artefacts for the internal opengen runtime. Files live on D: (never in git). Full per-file manifest (2,531 files): D:/pingala-data/external/urban-opengen/MANIFEST.sha256.json",
+ "urban_opengen_repo": {"url": "https://github.com/differential-studio/urban-opengen", "commit": "db6b9d6dba19206bd029ad171abe6a9763f285f3"},
+ "nvidia_stylegan3_clone": {"url": "https://github.com/NVlabs/stylegan3", "commit": "c233a919a6faee6e36a316ddd4eddababad1adf9", "use": "network class for the GAN baseline only; not redistributed"},
+ "downloads": {
+  "weights/inpainter/latest.pt": {"bytes": 371564611, "sha256": "11473aae20780697d5c171fd29e68407788905bbc4cbcaace43274f1d483f1b6"},
+  "weights/gan/network-snapshot-003000.pkl": {"bytes": 113463481, "sha256": "b9fe73f3654665566a52742a5703d06a5ae54e502f5055a32bfd8ef83e7daa83"},
+  "data/v2": {"files": 22, "bytes": 12300000, "content": "10 city rasters + grid georeferences (Abidjan..Berlin; the Drive upload stops there), conventions.json, render_report.json"},
+  "data/v1": {"files": 2507, "bytes": 5200000, "content": "625 tiles each for Addis_Ababa, Barcelona, Beijing, Berlin + conventions.json"}
+ },
+ "converted": {
+  "inpainter_ema.safetensors": {"sha256": "351599802521a6dde412213eef99bacc1f9999da889ac87427aff568676e3c2f", "params": 23190148, "from": "latest.pt via torch.load(weights_only=True)"},
+  "gan_g_ema.safetensors": {"sha256": "e5b5ab5a057770e6d48bf65906e116872489f814d8f56fd5ab7aea33b0ca278a", "params": 10258979, "from": "network-snapshot-003000.pkl via restricted unpickler (no embedded code executed)"}
+ },
+ "pingala_fabric": {
+  "smoke_tiny": {"sha256": "d85e8003209e1cba1e923fec3bc471067aefdf3c6891009a485e401c543f4834", "dataset_meta_sha256": "cd00a87f3222207d6a92fd28859fc3637b3a521f2331d7e19019f9218538bc07", "path": "D:/pingala-data/fabric/runs/smoke_tiny"}
+ }
+}
