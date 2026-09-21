@@ -170,4 +170,21 @@ Result: in Explore, the share of the FSI target reached rose from 25–89% to 42
 
 ## From W4 (500 scenarios, audit v2, end-to-end)
 
-Pending.
+### Live end-to-end (2026-09-22, after both waves merged at `144a635`)
+
+The live Playwright suite (`playwright.live.config.ts`) passes 2/2: brief → site → review → generate → refine → export GeoJSON, and 10 options compared with one used.
+
+The Refine screen shows:
+- the Explore mode badge;
+- the baseline "DCPR 2034: Beyond it on 4 rules";
+- the three-preview control with the note "Same in all three: every plot is at its height cap";
+- a "Why?" text that names the binding caps.
+
+| Gap | Category | Why it matters | Evidence |
+|---|---|---|---|
+| The medieval brief reaches FSI 1.26 of 2.15, because the 24 m party-wall cap binds on 171 plots | Logical flow / owner decision | 24 m is a fire-separation assumption (the high-rise threshold), not a measured value. It drives most of the medieval shortfall | live Refine, "Why?" text |
+| The summary chip says "High-rise" for a design averaging 7.7 floors | UI | The label contradicts the form | live Refine |
+| The FSI explanation is one long paragraph | UI (Principle I) | It should be a short line with details on demand | live Refine |
+| The 3D view stayed blank on opening an existing project until the first interaction | UI (to confirm) | No console errors; the WebGL context was valid | live Refine |
+
+Pending: the 500 scenarios on the data-driven engine, and audit v2.
