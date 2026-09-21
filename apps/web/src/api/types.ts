@@ -301,26 +301,71 @@ export interface ShareLink {
   permission: 'view' | 'view_comment' | 'view_export';
 }
 
-/** The earlier chat request and the clarifying question it got (the designer is answering). */
+/**
+ * The earlier chat request and the clarifying question it got (the designer is answering in
+ * their own words). `turn_id` names the edit that asked (its options go along as context) or the
+ * undone edit the designer is saying more about.
+ */
 export interface EditFollowUp {
   request: string;
   question: string;
+  turn_id?: string;
 }
 
 export type IntentEdit =
   | { text: string; follow_up?: EditFollowUp }
+  | { choice: { turn_id: string; option_id: string } }
   | { patch: { op: string; path: string; value?: unknown }[] };
 
 /**
+ * One way to do an ambiguous request (e.g. "less dense": fewer, taller buildings / lower and
+ * spread out / simply less built), pre-validated by the server: `disabled` with the `reason` when
+ * the locks or limits leave nothing to change.
+ */
+export interface EditOption {
+  id: string;
+  label: string;
+  description: string;
+  changes: { path: string; op: 'set'; value: unknown }[];
+  disabled?: boolean;
+  reason?: string;
+}
+
+/**
  * A chat edit that made no new intent (`200`, constitution 2.1.1): a clarifying question (answer
- * it with `follow_up`), or nothing could change (locked, held by the building rules, not possible
- * yet). The working intent is unchanged.
+ * it with `follow_up`) with 2–4 `options` when the request has several valid meanings (pick one
+ * with `choice`), or nothing could change (locked, held by the building rules, not possible yet).
+ * The working intent is unchanged.
  */
 export interface EditReply {
   question?: string;
+  options?: EditOption[];
+  allow_custom?: boolean;
+  /** The edit turn (answer or pick with it). */
+  turn_id?: string;
   understood?: string;
   unsupported?: string;
   notes?: string[];
+}
+
+/** A chat edit's new intent, with the turn it belongs to (for Undo and feedback). */
+export type EditedIntent = DesignIntent & {
+  edit_turn?: { id: string; interpreted: boolean };
+};
+
+/** What happened to a chat edit: undone (Undo) and/or a thumbs up/down. */
+export interface EditFeedbackInput {
+  outcome?: 'undone';
+  rating?: 'up' | 'down';
+}
+
+export interface EditFeedbackResult {
+  turn_id: string;
+  recorded: boolean;
+  /** The version made current again by Undo. */
+  intent_id: string | null;
+  /** The quiet follow-up after undoing a language-model edit ("Not what you meant? …"). */
+  follow_up: string | null;
 }
 
 export const isEditReply = (value: DesignIntent | EditReply): value is EditReply =>

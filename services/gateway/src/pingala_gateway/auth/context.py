@@ -130,7 +130,7 @@ async def resolve_actor(
             raise unauthenticated()
         org_id = fid(f"dev-org:{org_name}")
         if await session.get(Organisation, org_id) is None:
-            session.add(Organisation(id=org_id, name=org_name, training_opt_in=False))
+            session.add(Organisation(id=org_id, name=org_name))
             await session.flush()
         membership = (
             await session.execute(

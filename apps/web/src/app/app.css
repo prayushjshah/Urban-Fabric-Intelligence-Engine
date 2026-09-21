@@ -1066,6 +1066,79 @@
   color: var(--color-text-muted);
 }
 
+/* "Not what you meant? Tell me more" after Undo: one quiet link-like control in the status pill */
+.chat__link {
+  border: 0;
+  padding: 0;
+  background: none;
+  color: var(--color-accent);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+/* The transient choice list of an ambiguous edit (2–4 options + "Something else…") */
+.edit-choices {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-2);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-lg);
+}
+
+.edit-choices__option {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-height: 44px;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-text);
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+}
+
+.edit-choices__option:hover,
+.edit-choices__option:focus-visible {
+  background: var(--color-accent-soft);
+  border-color: var(--color-focus);
+}
+
+.edit-choices__option[aria-disabled='true'] {
+  cursor: default;
+  background: transparent;
+}
+
+.edit-choices__option[aria-disabled='true'] .edit-choices__label {
+  color: var(--color-text-muted);
+}
+
+.edit-choices__label {
+  font-weight: var(--weight-medium);
+}
+
+.edit-choices__description {
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+.edit-choices__option--other {
+  min-height: 36px;
+}
+
+.edit-choices__option--other .edit-choices__label {
+  font-weight: var(--weight-regular);
+  color: var(--color-accent);
+}
+
 .chat__row {
   display: flex;
   align-items: center;

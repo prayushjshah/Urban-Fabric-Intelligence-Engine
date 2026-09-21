@@ -16,9 +16,21 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from pingala_gateway.auth.context import Actor
 from pingala_gateway.auth.rbac import register_resource, require_resource, require_role
-from pingala_gateway.db.models import Brief, ProjectResource, Version
+from pingala_gateway.db.models import Brief, EditTurn, Project, ProjectResource, Version
 from pingala_gateway.db.session import set_tenant_context
 from pingala_gateway.documents import module_document
+from pingala_gateway.edit_feedback import (
+    STALE_OPTIONS,
+    UNDO_FOLLOW_UP,
+    EditMeta,
+    find_option,
+    load_turn,
+    mark_kept,
+    record_outcome,
+    record_turn,
+    resolve_choice,
+    resolve_custom,
+)
 from pingala_gateway.exports import (
     FILE_NAMES,
     build_bundle,
@@ -32,6 +44,7 @@ from pingala_gateway.routes.projects import stored_reading
 from pingala_gateway.routes.resume import record_for, record_position
 from pingala_gateway.schemas import (
     ConstraintsRequest,
+    EditFeedbackRequest,
     ExportCreate,
     GenerationCreate,
     IntentCreate,
@@ -48,6 +61,13 @@ MISSING_INPUTS_HEADER = "X-Pingala-Missing-Inputs"
 #: Why a brief was read by the rule reader alone (from the intent module; UPS has no field yet).
 READING_FALLBACK_HEADER = "X-Pingala-Reading-Fallback"
 READING_FALLBACKS = frozenset({"quota", "unavailable", "not_configured"})
+#: How the intent module read a chat edit (feedback loop; from ``pingala_intent.mock``).
+EDIT_READER_HEADER = "X-Pingala-Edit-Reader"
+EDIT_CATALOGUE_HEADER = "X-Pingala-Edit-Catalogue"
+EDIT_CLASS_HEADER = "X-Pingala-Edit-Class"
+#: The chat edit's turn (for Undo / thumbs feedback) and whether a language model read it.
+EDIT_TURN_HEADER = "X-Pingala-Edit-Turn"
+EDIT_INTERPRETED_HEADER = "X-Pingala-Edit-Interpreted"
 #: Optional multipart form fields relayed to the site processor with an uploaded boundary.
 SITE_FORM_FIELDS = ("crs", "units", "adjacent_roads")
 
@@ -285,31 +305,152 @@ async def get_intent(
     return _with_reading(JSONResponse(intent), headers)
 
 
+def _edit_meta(headers: Any) -> EditMeta:
+    return EditMeta(
+        reader=str(headers.get(EDIT_READER_HEADER) or "rules:unknown"),
+        catalogue=headers.get(EDIT_CATALOGUE_HEADER),
+        ambiguity_class=str(headers.get(EDIT_CLASS_HEADER) or "other"),
+    )
+
+
+def _edit_response(body: dict[str, Any], turn: EditTurn | None, status_code: int) -> JSONResponse:
+    """The child intent (201) or the reply (200). The turn id travels in a header (a
+    ``DesignIntent`` has no field for it) and, on a reply, in the body."""
+    if turn is not None and status_code == 200:
+        body = {**body, "turn_id": turn.id}
+    response = JSONResponse(body, status_code=status_code)
+    if turn is not None:
+        response.headers[EDIT_TURN_HEADER] = turn.id
+        response.headers[EDIT_INTERPRETED_HEADER] = "true" if turn.interpreted else "false"
+    return response
+
+
 @router.post("/intents/{intent_id}/edits", status_code=201)
 async def edit_intent(
     intent_id: str, body: IntentEdit, actor: ActorDep, session: SessionDep, state: StateDep
 ) -> Any:
+    """A chat edit (``text``), a picked option (``choice``: applied from the turn that offered it,
+    no model call; only on the intent version it was offered for) or a JSON Patch. A chat edit
+    may answer ``200`` with a question and 2-4 options instead of a new intent."""
     resource = await require_resource(session, actor, intent_id, ["intent"], "editor")
-    child: dict[str, Any] = await state.modules["intent"].post(
-        f"/intents/{intent_id}/edits",
-        json={**body.model_dump(exclude_none=True), "actor_user_id": actor.user_id},
+    project = await session.get(Project, resource.project_id) if resource.project_id else None
+    intents = state.modules["intent"]
+    salt = state.settings.pool_salt()
+    upstream: dict[str, Any] = {"actor_user_id": actor.user_id}
+    previous: EditTurn | None = None
+    choice_turn: EditTurn | None = None
+    option: dict[str, Any] | None = None
+    if body.choice is not None:
+        choice_turn = await load_turn(
+            session, body.choice.turn_id, actor.org_ids, resource.project_id
+        )
+        if choice_turn.intent_id != intent_id or not choice_turn.options:
+            raise PingalaError("CONFLICT", STALE_OPTIONS, detail="options of another version")
+        if choice_turn.child_intent_id is not None:
+            if choice_turn.chosen_option_id == body.choice.option_id:
+                # the same choice again (a retried request): the intent it already made
+                child_doc = await module_document(state, "intent", choice_turn.child_intent_id)
+                return _edit_response(child_doc, choice_turn, 201)
+            raise PingalaError("CONFLICT", STALE_OPTIONS, detail="the question was answered")
+        option = find_option(choice_turn, body.choice.option_id)
+        upstream |= {
+            "text": choice_turn.request or option["label"],
+            "choice": {
+                "option_id": option["id"],
+                "label": option["label"],
+                "description": option.get("description", ""),
+                "changes": option["changes"],
+            },
+        }
+    elif body.text is not None:
+        upstream["text"] = body.text
+        if body.follow_up is not None:
+            follow = body.follow_up.model_dump(exclude_none=True, exclude={"turn_id"})
+            if body.follow_up.turn_id:
+                previous = await load_turn(
+                    session, body.follow_up.turn_id, actor.org_ids, resource.project_id
+                )
+                follow["options"] = [
+                    {"label": o["label"], "description": o.get("description", "")}
+                    for o in (previous.options or [])
+                ]
+            upstream["follow_up"] = follow
+    else:
+        upstream["patch"] = body.patch
+    if resource.project_id is not None:
+        # another edit: the edits before it were kept
+        await mark_kept(session, resource.project_id)
+    reply, headers = await intents.request_with_headers(
+        "POST", f"/intents/{intent_id}/edits", json=upstream
     )
-    if "id" not in child:
-        # a clarifying question, or nothing could change: no new intent (constitution 2.1.1)
-        return JSONResponse(child, status_code=200)
+    turn: EditTurn | None = None
+    if project is not None and body.patch is None:
+        meta = _edit_meta(headers)
+        if choice_turn is not None and option is not None and "id" in reply:
+            await resolve_choice(session, choice_turn, option["id"], reply)
+            turn = choice_turn
+        else:
+            if previous is not None:
+                await resolve_custom(session, previous, body.text or "")
+            turn = await record_turn(
+                session,
+                salt=salt,
+                project=project,
+                user_id=actor.user_id,
+                intent_id=intent_id,
+                text=body.text or "",
+                reply=reply,
+                meta=meta,
+                follow_up_of=previous,
+            )
+    if "id" not in reply:
+        # a question (with options), or nothing could change: no new intent (constitution 2.1.1)
+        await session.commit()
+        return _edit_response(reply, turn, 200)
     await register_resource(
         session,
         actor,
-        resource_id=child["id"],
+        resource_id=reply["id"],
         kind="intent",
         org_id=resource.org_id,
         source="intent",
         project_id=resource.project_id,
     )
     # the edit is the working intent; the design on screen stays until it is regenerated
-    await record_for(session, resource.project_id, intent_id=child["id"], fields={"intent_id"})
+    await record_for(session, resource.project_id, intent_id=reply["id"], fields={"intent_id"})
     await session.commit()
-    return child
+    return _edit_response(reply, turn, 201)
+
+
+@router.post("/edit-turns/{turn_id}/feedback")
+async def edit_feedback(
+    turn_id: str,
+    body: EditFeedbackRequest,
+    actor: ActorDep,
+    session: SessionDep,
+    state: StateDep,
+) -> dict[str, Any]:
+    """What happened to a chat edit: ``undone`` (Undo: the version it replaced is the working
+    one again) and/or an explicit thumbs up/down. Recorded in the feedback pool when the
+    organisation opted in; the reply carries the quiet follow-up after undoing a language-model
+    edit."""
+    turn = await session.get(EditTurn, turn_id)
+    if turn is None or turn.org_id not in actor.org_ids:
+        raise not_found("chat edit")
+    await require_role(session, actor, turn.project_id, "editor")
+    reopened: str | None = None
+    if body.outcome == "undone" and turn.child_intent_id is not None:
+        await state.modules["intent"].post(f"/intents/{turn.intent_id}/reopen")
+        await record_for(session, turn.project_id, intent_id=turn.intent_id, fields={"intent_id"})
+        reopened = turn.intent_id
+    feedback = await record_outcome(session, turn, outcome=body.outcome, rating=body.rating)
+    await session.commit()
+    return {
+        "turn_id": turn.id,
+        "recorded": feedback is not None,
+        "intent_id": reopened,
+        "follow_up": UNDO_FOLLOW_UP if reopened and turn.interpreted else None,
+    }
 
 
 @router.post("/intents/{intent_id}/confirm")
@@ -337,6 +478,9 @@ async def create_generation(
             "Review and confirm the design intent before generating. Open the intent card and "
             "choose Confirm.",
         )
+    if resource.project_id is not None:
+        # a new generation: earlier edits were kept (the edit's own regeneration doesn't count)
+        await mark_kept(session, resource.project_id, except_intent=body.intent_id)
     site = await module_document(state, "site", intent["site_context_id"])
     request_body: dict[str, Any] = {
         "intent_id": body.intent_id,
@@ -519,6 +663,8 @@ async def create_export(
             source="gateway",
             project_id=resource.project_id,
         )
+    if resource.project_id is not None:
+        await mark_kept(session, resource.project_id)  # exported: the edits were kept
     await session.commit()
     return job.to_api()
 

@@ -19,21 +19,21 @@ async def test_question_is_relayed_and_the_answer_carries_follow_up(
     world = await run_journey(ana)
     intent_id = world["intent"]["id"]
     module = gateway.app.state.gateway.modules["intent"]
-    real_post = module.post
+    real = module.request_with_headers
     sent: list[dict[str, Any]] = []
 
-    async def post(path: str, **kwargs: Any) -> Any:
+    async def request_with_headers(method: str, path: str, **kwargs: Any) -> Any:
         if path.endswith("/edits"):
             sent.append(kwargs["json"])
             if "follow_up" not in kwargs["json"]:
-                return {"question": "Greener, lower or quieter?"}
-        return await real_post(path, **kwargs)
+                return {"question": "Greener, lower or quieter?"}, {}
+        return await real(method, path, **kwargs)
 
-    monkeypatch.setattr(module, "post", post)
+    monkeypatch.setattr(module, "request_with_headers", request_with_headers)
     reply = await ana.call(
         "POST", f"/v1/intents/{intent_id}/edits", expect=200, json={"text": "make it better"}
     )
-    assert reply == {"question": "Greener, lower or quieter?"}
+    assert reply["question"] == "Greener, lower or quieter?" and reply["turn_id"]
     project_id = world["project"]["id"]
     state = await ana.call("GET", f"/v1/projects/{project_id}/state", expect=200)
     assert state["intent"]["id"] == intent_id  # no child intent was made

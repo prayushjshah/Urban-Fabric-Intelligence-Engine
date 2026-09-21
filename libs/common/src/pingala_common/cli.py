@@ -424,8 +424,10 @@ def library_list() -> None:
         f"  Seed, synthetic placeholders          {c['seed_synthetic']:>4}"
         f"  ({c['seed_superseded']} replaced by analysed samples)"
     )
-    typer.echo("  Form vectors of analysed samples are measured; every feel vector is still a "
-               "synthetic-seed placeholder (M3 perception not run).")
+    typer.echo(
+        "  Form vectors of analysed samples are measured; every feel vector is still a "
+        "synthetic-seed placeholder (M3 perception not run)."
+    )
     for row in summary["samples"]:
         typer.echo(
             f"{row['key']:44} {row['sample_id']}  {row['origin']:8} {row['data_status']:11} "
@@ -471,8 +473,10 @@ def library_build(
     def show(o: object) -> None:
         r = o.to_json()  # type: ignore[attr-defined]
         status = r["data_status"] or "-"
-        typer.echo(f"  {r['action']:>9}  {status:<11} {r['seconds']:>6.1f} s  {r['name']}"
-                   + (f"  ({r['message']})" if r["action"] in ("skipped", "failed") else ""))
+        typer.echo(
+            f"  {r['action']:>9}  {status:<11} {r['seconds']:>6.1f} s  {r['name']}"
+            + (f"  ({r['message']})" if r["action"] in ("skipped", "failed") else "")
+        )
 
     try:
         with db.session() as s:
@@ -851,6 +855,99 @@ def _rnd_app() -> typer.Typer:
 
 
 app.add_typer(_rnd_app(), name="rnd")
+
+
+# ---------------------------------------------------------------------------------------------
+# edits: the anonymised chat-edit feedback pool (constitution VIII 2.1.2)
+
+edits_app = typer.Typer(
+    help="Chat-edit feedback pool (anonymised, all organisations that did not opt out).",
+    no_args_is_help=True,
+)
+app.add_typer(edits_app, name="edits")
+
+
+@edits_app.command("export")
+def edits_export(
+    out: Annotated[Path, typer.Option(help="Output folder (edits.jsonl + README.md)")],
+    since: Annotated[
+        str | None, typer.Option(help="Only records made on or after this date (YYYY-MM-DD)")
+    ] = None,
+    database_url: Annotated[str | None, typer.Option(help="Override DATABASE_URL")] = None,
+) -> None:
+    """Write the pool as anonymised JSONL for fine-tuning and preference learning: hashed
+    references only, no text from restricted projects."""
+    import asyncio
+    from datetime import UTC, datetime
+
+    from pingala_gateway.db.session import Database
+    from pingala_gateway.edit_feedback import export_pool
+
+    start = None
+    if since:
+        try:
+            start = datetime.fromisoformat(since).replace(tzinfo=UTC)
+        except ValueError:
+            _fail(f"'{since}' is not a date. Use YYYY-MM-DD.")
+
+    async def run() -> int:
+        db = Database(database_url or get_settings().database_url)
+        try:
+            async with db.session() as session:
+                return await export_pool(session, out, start)
+        finally:
+            await db.dispose()
+
+    count = asyncio.run(run())
+    typer.secho(f"Wrote {count} record(s) to {out / 'edits.jsonl'}.", fg=typer.colors.GREEN)
+
+
+@edits_app.command("stats")
+def edits_stats(
+    as_json: Annotated[bool, typer.Option("--json", help="Print JSON")] = False,
+    database_url: Annotated[str | None, typer.Option(help="Override DATABASE_URL")] = None,
+) -> None:
+    """Counts, option pick rates per ambiguity class and undo rate by reader."""
+    import asyncio
+    import json
+
+    from pingala_gateway.db.session import Database
+    from pingala_gateway.edit_feedback import pool_stats
+
+    async def run() -> dict[str, object]:
+        db = Database(database_url or get_settings().database_url)
+        try:
+            async with db.session() as session:
+                return await pool_stats(session)
+        finally:
+            await db.dispose()
+
+    stats = asyncio.run(run())
+    if as_json:
+        typer.echo(json.dumps(stats, indent=2))
+        return
+    typer.echo(
+        f"Edit feedback pool: {stats['records']} record(s) from {stats['organisations']} "
+        f"organisation(s), {stats['projects']} project(s); {stats['restricted']} without text "
+        "(restricted)."
+    )
+
+    def pct(value: object) -> str:
+        return "-" if value is None else f"{float(value) * 100:.0f}%"  # type: ignore[arg-type]
+
+    typer.echo("By ambiguity class: edits, asked with options, picked an option, own words")
+    for name, c in stats["classes"].items():  # type: ignore[attr-defined]
+        picks = ", ".join(f"{k}: {v}" for k, v in c["picks"].items()) or "-"
+        typer.echo(
+            f"  {name:12} {c['edits']:>5} {c['asked']:>5}  pick {pct(c['pick_rate']):>4}  "
+            f"own words {pct(c['own_words_rate']):>4}  ({picks})"
+        )
+    typer.echo("By reader: edits, kept, undone, undo rate, thumbs up/down")
+    for name, r in stats["readers"].items():  # type: ignore[attr-defined]
+        typer.echo(
+            f"  {name:28} {r['edits']:>5} {r['kept']:>5} {r['undone']:>5}  "
+            f"undo {pct(r['undo_rate']):>4}  {r['thumbs_up']}/{r['thumbs_down']}"
+        )
 
 
 # ---------------------------------------------------------------------------------------------

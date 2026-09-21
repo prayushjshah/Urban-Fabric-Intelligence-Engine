@@ -1,5 +1,21 @@
 <!--
-Sync Impact Report (2026-09-21, amendment 4)
+Sync Impact Report (2026-09-21, amendment 5)
+- Version change: 2.1.1 → 2.1.2 (PATCH: clarification of VIII; nothing new is sent to any model)
+- Modified: VIII. Responsible Data. Owner decision, confirmed by the owner (verbatim): "Pool
+  anonymised edit feedback (edit text, options, choices, outcomes) from all organisations into one
+  training dataset, on by default, with a per-organisation opt-out. Restricted projects contribute
+  choices and outcomes only, never text." Salted hashes replace ids; the pool is disclosed in the
+  terms; deleting a project keeps its anonymised records and strips any remaining free text.
+  Unchanged: client uploads (site files, documents) are never used for training without explicit
+  opt-in.
+- Follow-ups: gateway migration 0007 (`edit_turns`, `edit_feedback`; `organisations.
+  training_opt_in` default true and set true for existing organisations: the per-organisation
+  opt-out); `services/gateway/src/pingala_gateway/edit_feedback.py`; `pingala edits export|stats`;
+  public API `POST /edit-turns/{turnId}/feedback`; CLAUDE.md "Responsible data"; the terms of
+  service must disclose the pool (owner action).
+- Templates: no changes required (plan Constitution Check reads this file at runtime)
+
+Previous report (amendment 4, 2026-09-21)
 - Version change: 2.1.0 → 2.1.1 (PATCH: clarification of VIII, no new permission)
 - Modified: VIII. Responsible Data. Reading a chat edit needs to know what can be edited, so the
   edit reader may also receive the editable-parameter catalogue: design parameter names (JSON
@@ -164,6 +180,14 @@ product's value is speed from intent to defensible massing; clutter destroys tha
   bound). Nothing else: no ids, geometry, site data, client documents, brief text, provenance notes
   or code clause text. Every proposed change is clamped to locks and hard limits deterministically
   afterwards; the model never decides a limit.
+- Edit feedback pool (2.1.2 clarification, owner decision 2026-09-21): "Pool anonymised edit
+  feedback (edit text, options, choices, outcomes) from all organisations into one training
+  dataset, on by default, with a per-organisation opt-out. Restricted projects contribute choices
+  and outcomes only, never text." The pool keeps salted hashes instead of ids (organisation,
+  project, user), is disclosed in the terms, and keeps its anonymised records when a project is
+  deleted, with any remaining free text stripped. The opt-out is `Organisation.training_opt_in`
+  (default on). Client uploads (site files, documents) are still never used for training without
+  explicit opt-in. Nothing new is sent to any model.
 - All other models (perception, embeddings, estimators) stay self-hosted. Adding any other external AI
   service requires a constitution amendment.
 
@@ -209,4 +233,4 @@ product's value is speed from intent to defensible massing; clutter destroys tha
 - Compliance is reviewed at every Gate (0, 1, 2) and at each release.
 - Source requirements: `docs/PRD.md`.
 
-**Version**: 2.1.1 | **Ratified**: 2026-09-17 | **Last Amended**: 2026-09-21
+**Version**: 2.1.2 | **Ratified**: 2026-09-17 | **Last Amended**: 2026-09-21

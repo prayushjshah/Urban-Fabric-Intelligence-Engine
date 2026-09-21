@@ -23,6 +23,12 @@ Spec-driven project (GitHub Spec Kit). Read before working:
   only in `.env` (`GEMINI_API_KEY`), never in the repo; Pingala never handles Claude credentials. Self-hosted
   Gemma is on hold.
 - **Responsible data**: every dataset records source, licence, terms and date.
+- **Edit feedback pool** (constitution 2.1.2): anonymised chat-edit feedback (edit text, options, choices,
+  outcomes) from all organisations goes into one training dataset, on by default, with a per-organisation
+  opt-out (`Organisation.training_opt_in`). Restricted projects contribute choices and outcomes only, never
+  text; salted hashes replace ids; deleting a project strips its pooled text. Client uploads are never used
+  for training without explicit opt-in. `pingala edits export|stats`; code in
+  `services/gateway/src/pingala_gateway/edit_feedback.py`.
 
 ## Workflow
 

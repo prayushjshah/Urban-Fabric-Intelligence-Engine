@@ -41,7 +41,8 @@ test('refine: an ambiguous edit asks first, the answer applies, Undo restores', 
   await expect(undo).toBeEnabled();
   await undo.click();
   await expect(page.getByRole('button', { name: /Mid-rise/ })).toBeVisible();
-  await expect(statusLine(page)).toHaveText('Undone.');
+  // the undone edit was read by the model: one quiet follow-up joins the status line
+  await expect(statusLine(page)).toHaveText(/^Undone\./);
 });
 
 test("refine: what can't be done yet is said on its own quiet line", async ({ page }) => {
