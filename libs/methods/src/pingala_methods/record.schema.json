@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://pingala.urbanlm/schemas/method-record.json",
+  "title": "Pingala method record",
+  "description": "One use of a computational urban-design method, summarised in our own words. Kept small (about 250 tokens) so several fit in a prompt.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "family", "stage", "card", "io", "params", "applies_when", "steps", "metrics",
+               "pitfalls", "hook", "sources", "source", "fit", "complexity"],
+  "properties": {
+    "id": {"type": "string", "pattern": "^(net|plots|blocks|use|mass|os|eval|opt|gen)\\.[a-z0-9-]+$"},
+    "family": {"type": "string", "pattern": "^[a-z0-9-]+$"},
+    "stage": {"enum": ["network", "blocks", "plots", "use_density", "massing", "open_space",
+                       "evaluation", "optimisation"]},
+    "card": {"type": "string", "minLength": 40, "maxLength": 240},
+    "io": {"type": "string", "pattern": " -> "},
+    "params": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "array", "minItems": 1, "maxItems": 2,
+        "items": {"type": ["number", "string"]}
+      }
+    },
+    "applies_when": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["tags"],
+      "properties": {
+        "tags": {"type": "array", "minItems": 1, "items": {"type": "string", "pattern": "^[a-z_]+$"}},
+        "site_ha": {"type": "array", "minItems": 2, "maxItems": 2, "items": {"type": "number"}}
+      }
+    },
+    "steps": {"type": "array", "minItems": 3, "maxItems": 8, "items": {"type": "string", "maxLength": 90}},
+    "metrics": {"type": "array", "minItems": 1, "maxItems": 3, "items": {"type": "string"}},
+    "pitfalls": {"type": "array", "minItems": 1, "maxItems": 2, "items": {"type": "string"}},
+    "hook": {"type": "string", "pattern": "^[a-z0-9_:/.]+::[A-Za-z_.]+ \\((new|extend|exists)\\)$"},
+    "sources": {"type": "array", "minItems": 1, "items": {"type": "string", "pattern": "^(cept|general):[a-z0-9-]+$"}},
+    "source": {"enum": ["cept", "general"]},
+    "fit": {"type": "integer", "minimum": 1, "maximum": 5},
+    "complexity": {"type": "string"}
+  }
+}
