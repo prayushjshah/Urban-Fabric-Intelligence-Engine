@@ -53,9 +53,30 @@ def permissible_fsi(site: dict[str, Any] | None) -> float | None:
     return site_limit(site, "fsi_max", min)
 
 
+def explore(intent: dict[str, Any] | None) -> bool:
+    """RFC-0018: Explore mode (the code is a baseline, never a cap)."""
+    return (intent or {}).get("mode") == "explore"
+
+
+def binding_fsi_cap(site: dict[str, Any] | None, intent: dict[str, Any] | None) -> float | None:
+    """The site-wide FSI cap that binds the design: every ``fsi_max`` in Comply mode; in Explore
+    mode only the user's own or a site cap (the code's is reported as a baseline)."""
+    if not explore(intent):
+        return permissible_fsi(site)
+    values = [
+        float(c["value"])
+        for c in (site or {}).get("hard_constraints", [])
+        if c["kind"] == "fsi_max"
+        and not c.get("depends_on_design")
+        and (c.get("provenance") or {}).get("source") != "code"
+    ]
+    return min(values) if values else None
+
+
 def fsi_goal(intent: dict[str, Any], site: dict[str, Any] | None) -> float:
-    """The FSI yield is measured against: the code's permissible FSI, else the intent's target."""
-    permissible = permissible_fsi(site)
+    """The FSI yield is measured against: the binding permissible FSI (Comply: the code's), else
+    the intent's target (always in Explore mode, where the code does not cap it)."""
+    permissible = binding_fsi_cap(site, intent)
     if permissible is not None and permissible > 0:
         return permissible
     return pvalue(intent, "massing", "fsi_target", 1.5)

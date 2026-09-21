@@ -161,7 +161,14 @@ def test_objectives_are_positions_among_comparable_places(
     form = measure_form(variant)
     fsi = ref.distribution("fsi")
     assert fsi is not None
-    assert scored["scores"]["yield"] == pytest.approx(fsi.position(form["fsi"]), abs=1e-3)
+    # RFC-0018: yield is closeness to the intent's FSI target; the position is kept as a fact
+    goal = float(intent["massing"]["fsi_target"]["value"])
+    assert scored["scores"]["yield"] == pytest.approx(
+        max(0.0, 1 - abs(form["fsi"] - goal) / goal), abs=1e-3
+    )
+    assert ranking["detail"]["yield"]["position"] == pytest.approx(
+        fsi.position(form["fsi"]), abs=1e-3
+    )
     assert ranking["detail"]["yield"]["data"]["level"] == "local"
     assert ranking["detail"]["yield"]["data"]["n"] == 6
     walk = ranking["detail"]["walkability"]["position"]
@@ -173,13 +180,14 @@ def test_objectives_are_positions_among_comparable_places(
         sum(ranking["weights"][k]["weight"] * ranking["scores"][k] for k in ranking["objectives"]),
         abs=1e-3,
     )
-    # a denser design sits higher among the same places
-    denser = copy.deepcopy(variant)
-    denser["metrics"]["fsi_achieved"] = form["fsi"] + 1.0
-    assert (
-        score_option(denser, intent, site, reference=ref)["scores"]["yield"]
-        > scored["scores"]["yield"]
-    )
+    # a design closer to the FSI target scores higher (RFC-0018)
+    closer = copy.deepcopy(variant)
+    closer["metrics"]["fsi_achieved"] = (form["fsi"] + goal) / 2
+    if abs(form["fsi"] - goal) > 1e-3:
+        assert (
+            score_option(closer, intent, site, reference=ref)["scores"]["yield"]
+            > scored["scores"]["yield"]
+        )
 
 
 def test_weights_come_from_the_brief_with_provenance(gs01: Any) -> None:
