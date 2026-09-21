@@ -306,6 +306,8 @@ def read_quantities(t: str) -> list[dict[str, Any]]:
     for m in re.finditer(rf"{_NUM}\s*pph\b", t):
         put("persons_per_ha", _amount(m.group(1), m.group(2)))
     text_wo_rates = re.sub(rf"{_NUM}\s*(?:{_HOMES}|{_PEOPLE}|du|pph){_PER_HA}", " ", t)
+    # "FSI 2 homes": the number belongs to the FSI, not to an amount of homes
+    text_wo_rates = re.sub(r"\b(?:fsi|far)\s*(?:of\s*)?\d+(?:\.\d+)?", " ", text_wo_rates)
     for m in re.finditer(rf"\b(?:for|house|housing|homes for|home to|population of)\s+{_NUM}\s*{_PEOPLE}", text_wo_rates):
         put("population", _amount(m.group(1), m.group(2)))
     for m in re.finditer(rf"\bpopulation\s+(?:of\s+)?{_NUM}\b", text_wo_rates):
@@ -355,10 +357,8 @@ FEEL_LEXICON: dict[str, tuple[str, tuple[tuple[str, str], ...]]] = {
         r"\bco[sz]y\b|\bintimate\b|\bsnug\b|\bquaint\b|\bcharming\b|\bhomely\b",
         (("height", "down"), ("grain", "down"), ("street_width", "down")),
     ),
-    "walkable": (
-        r"\bwalkable\b|\bstrollable\b|\bwalking\b",
-        (("pedestrian_share", "up"), ("grain", "down")),
-    ),
+    # "walkable" is not a feel word here: it is read as pedestrian priority (a functional ask
+    # that moves the pedestrian-street share by its measured quantile), not as density
     "lively": (
         r"\blively\b|\bvibrant\b|\bbustling\b|\bbuzzing\b|\banimated\b",
         (("intensity", "up"), ("grain", "down"), ("pedestrian_share", "up")),
@@ -527,7 +527,7 @@ def read_brief_rules(text: str) -> BriefSignals:
         )
     if not text.strip():
         notes.append("The brief was empty, so balanced defaults were used.")
-    elif not (found or places or feel or s["quantities"] or s.get("fsi_target")):
+    elif not (found or places or feel):
         notes.append(
             "The brief doesn't name a character or place, so the closest library matches set the feel."
         )

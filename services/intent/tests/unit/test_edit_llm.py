@@ -140,6 +140,8 @@ class World:
                 "user_limits": LIMITS,
                 "site_context": SITE,
                 "confidentiality": confidentiality,
+                # these tests check the code caps: Comply mode (RFC-0018; Explore reports them)
+                "mode": "comply",
             },
         )
         assert response.status_code == 201, response.text

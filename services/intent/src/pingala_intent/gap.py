@@ -260,18 +260,18 @@ def _density(
     implied = None
     basis = (intent.get("massing") or {}).get("fsi_basis") or {}
     target = (intent.get("massing") or {}).get("fsi_target") or {}
-    hierarchy = basis.get("tier") in ("primary", "secondary", "tertiary", "context")
+    used = next((st for st in basis.get("chain", []) if st.get("status") == "used"), {})
+    # RFC-0018: a target the brief itself set (an amount, a named place, feel words)
+    asked_by_brief = basis.get("tier") in ("primary", "tertiary") or used.get("key") == "named_place"
     if asked_fsi is None and s.get("density") != "high":
-        if hierarchy and isinstance(target.get("value"), int | float):
-            # RFC-0018: the target the density hierarchy found (a stated amount, a named place
-            # or character, feel words, or the surroundings)
-            implied = float(target["value"])
-        elif not (isinstance(short, dict) and short.get("text") and short.get("goal_fsi")):
-            # W2b: the built intensity the brief implies through its precedents (the intent's
-            # data target) is reported too when the design falls short of it
-            return None
-        else:
+        if isinstance(short, dict) and short.get("text") and short.get("goal_fsi"):
+            # W2b: the built intensity the brief implies (the intent's data target) is reported
+            # when the design falls short of it, with the kernel's arithmetic
             implied = float(short["goal_fsi"])
+        elif asked_by_brief and isinstance(target.get("value"), int | float):
+            implied = float(target["value"])
+        else:
+            return None
     achieved = float((variant.get("metrics") or {}).get("fsi_achieved", 0.0))
     cap = _fsi_cap(site, intent)
     allowed = float(cap["value"]) if cap else None
@@ -279,10 +279,11 @@ def _density(
     if implied is not None:
         where = {
             "primary": "The brief's amount",
-            "secondary": "The named place's built intensity",
             "tertiary": "The feel words' built intensity",
             "context": "The surroundings' built intensity",
         }.get(str(basis.get("tier")), "The precedents' built intensity")
+        if used.get("key") == "named_place":
+            where = "The named place's built intensity"
         asked = f"{where} (FSI {implied:.2f})"
         asked_fsi = implied
     got = f"FSI {_fmt(achieved)}"
