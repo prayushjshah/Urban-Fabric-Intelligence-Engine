@@ -138,15 +138,18 @@ class Store:
         return [str(r[0]) for r in rows]
 
     def runs(self, phase: str | None = None) -> list[dict[str, Any]]:
-        query = "SELECT run_key, phase, round, scenario_id, prior_round, status, attempts, error, " \
-                "seconds FROM runs"
+        query = (
+            "SELECT run_key, phase, round, scenario_id, prior_round, status, attempts, error, "
+            "seconds FROM runs"
+        )
         args: tuple[Any, ...] = ()
         if phase:
             query += " WHERE phase=?"
             args = (phase,)
         cols = ("run_key", "phase", "round", "scenario_id", "prior_round", "status", "attempts",
                 "error", "seconds")
-        return [dict(zip(cols, r, strict=True)) for r in self.conn.execute(query + " ORDER BY run_key", args)]
+        rows = self.conn.execute(query + " ORDER BY run_key", args)
+        return [dict(zip(cols, r, strict=True)) for r in rows]
 
     def results(
         self, phase: str, rounds: Iterable[int]

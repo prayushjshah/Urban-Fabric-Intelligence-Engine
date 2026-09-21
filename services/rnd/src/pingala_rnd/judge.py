@@ -10,7 +10,9 @@ b. ``fidelity``: each ground-truth ask of the brief (height, density, open space
    (``pingala_intent.gap.brief_gap``) explains with a rule keeps its score (floor 0.5: holding
    back for the code is correct and surfaced); a shortfall it does not report is a *silent gap*
    and loses half its score.
-c. ``context``: street continuity with the surrounding stubs (vector version of OpenGen's) and
+c. ``context``: street continuity with the surrounding stubs (the kernel's RFC-0012
+   ``street_continuity`` when the site carries context streets, else a vector version of
+   OpenGen's) and
    the fit of the design's six OpenGen metrics to the 60 m surroundings ring
    (``exp(-mean |d - c| / corpus SD)``).
 d. ``realism``: distance of the design's form vector (the library's 12 scalar form features,
@@ -154,7 +156,9 @@ def delivered(variant: Mapping[str, Any], form_vec: Sequence[float]) -> dict[str
     }
 
 
-def ask_scores(asks: Mapping[str, Any], got: Mapping[str, float], site_ha: float) -> dict[str, float]:
+def ask_scores(
+    asks: Mapping[str, Any], got: Mapping[str, float], site_ha: float
+) -> dict[str, float]:
     """Delivered score (0-1) per ground-truth ask topic."""
     out: dict[str, float] = {}
     h = asks.get("height")
@@ -285,14 +289,30 @@ class ScenarioJudge:
         # context: continuity + metric fit to the ring
         edges = [g for e in variant["network"]["edges"] for g in lines(shape(e["geometry"]))]
         cont = street_continuity(self.stubs, edges)
+        cont_source = "rnd-vector"
+        bm = variant["metrics"].get("block_metrics") or {}
+        if isinstance(bm.get("street_continuity"), int | float):
+            # the kernel's own measure (RFC-0012) when the site carries context streets
+            cont = {
+                "stubs": int(bm.get("context_stubs", 0)),
+                "continued": int(bm.get("context_stubs_continued", 0)),
+                "continuity": float(bm["street_continuity"]),
+            }
+            cont_source = "kernel"
         design_metrics = region_metrics(variant_massing(dict(variant)), shape(site["boundary"]))
-        fit = math.exp(-fit_error(design_metrics, self.ring_metrics)) if self.ring_metrics else float("nan")
+        fit = (
+            math.exp(-fit_error(design_metrics, self.ring_metrics))
+            if self.ring_metrics
+            else float("nan")
+        )
         parts = [x for x in (cont["continuity"], fit) if not math.isnan(x)]
         context = statistics.fmean(parts) if parts else float("nan")
         realism, nearest = self.reference.score(form_vec, self.archetype, self.city)
         s = variant["scores"]
         live = clamp(
-            0.4 * s["walkability"] + 0.3 * float(s.get("open_space", 0.0)) + 0.3 * s["daylight_proxy"]
+            0.4 * s["walkability"]
+            + 0.3 * float(s.get("open_space", 0.0))
+            + 0.3 * s["daylight_proxy"]
         )
         return {
             "judge_version": JUDGE_VERSION,
@@ -305,6 +325,7 @@ class ScenarioJudge:
             "silent_gaps": silent,
             "context": r3(context) if not math.isnan(context) else None,
             "continuity": None if math.isnan(cont["continuity"]) else r3(cont["continuity"]),
+            "continuity_source": cont_source,
             "stubs": int(cont["stubs"]),
             "stubs_continued": int(cont["continued"]),
             "metric_fit": None if math.isnan(fit) else r3(fit),

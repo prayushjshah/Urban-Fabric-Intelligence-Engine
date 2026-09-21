@@ -190,7 +190,8 @@ def draw_asks(
     # cars
     r = rng.random()
     if r < 0.6:
-        asks["cars"] = prof["car"] if rng.random() < 0.7 else _pick(rng, ("none", "limited", "full"))
+        other = _pick(rng, ("none", "limited", "full"))
+        asks["cars"] = prof["car"] if rng.random() < 0.7 else other
     # green / open space
     r = rng.random()
     if typology == "garden_city" or r < 0.25:
@@ -268,7 +269,9 @@ def _en_cars(rng: np.random.Generator, value: str) -> str:
                 "Keep vehicles out of the neighbourhood entirely.",  # rule reader misses this
             ),
         ),
-        "limited": _pick(rng, ("Fewer cars and calmed traffic.", "Limited cars, walkable streets.")),
+        "limited": _pick(
+            rng, ("Fewer cars and calmed traffic.", "Limited cars, walkable streets.")
+        ),
         "full": _pick(
             rng,
             ("The streets must support car traffic.", "Cars should be able to reach every block."),

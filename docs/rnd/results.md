@@ -76,6 +76,25 @@ the precedents, not the brief, and the asked-vs-delivered report cannot surface 
 read. "Keep vehicles out of the neighbourhood entirely" is also missed in English. These are the
 biggest lever (a model reader, or rule-reader vocabulary), not the priors.
 
+## After merging `003-policy-lab` (kernel 0.5.0, context-connected streets, UPS 1.4.0)
+
+The held-out set was run twice more on the merged code, with the site's surrounding streets passed
+as `context.streets` (checkpoints in `D:/pingala-data/rnd-kernel050/runs.db`, rounds 10 and 14):
+
+| Held-out run | best option | all options | fidelity | context | continuity | ring metric fit | realism | liveability | diversity |
+|---|---|---|---|---|---|---|---|---|---|
+| kernel 0.4.0, no priors (round 0) | 0.632 | 0.583 | 0.703 | 0.365 | 0.32 | 0.402 | 0.445 | 0.803 | 0.496 |
+| kernel 0.5.0 + context streets, no priors (10) | 0.671 | 0.626 | 0.674 | 0.605 | 0.84 | 0.368 | 0.444 | 0.863 | 0.410 |
+| kernel 0.5.0 + priors from rounds 1-4 (14) | 0.674 | 0.630 | 0.676 | 0.610 | 0.85 | 0.369 | 0.453 | 0.867 | 0.415 |
+
+The context-connected kernel is the big step (+0.039 best / +0.042 all options, better on 77 of
+99 scenarios), almost entirely from street continuity. Caveat: continuity is now the kernel's own
+measure (`continuity_source: "kernel"`), not the judge's vector version, so the context column is
+not strictly like for like. It also costs a little: brief fidelity -0.03, ring metric fit -0.03,
+diversity -0.09 (the continued streets fix much of the layout, so options look more alike). The
+priors (learned on kernel 0.4.0 runs) still add only +0.003 (48 better / 49 worse): no measurable
+effect on the new kernel; they should be relearned on 0.5.0 runs before drawing conclusions.
+
 ## Examples
 
 `docs/rnd/examples/` (context grey, design coloured by height, site outlined red; best option of a

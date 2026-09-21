@@ -30,7 +30,11 @@ from pingala_rnd.geometry import cut_site, ring_of
 
 MASTER_SEED = 20260921
 #: generic limits for sites without a code pack (the designer's own limits; not a code)
-GENERIC_LIMITS: dict[str, float] = {"fsi_max": 4.0, "height_max_m": 90.0, "ground_coverage_max": 0.7}
+GENERIC_LIMITS: dict[str, float] = {
+    "fsi_max": 4.0,
+    "height_max_m": 90.0,
+    "ground_coverage_max": 0.7,
+}
 MUMBAI_SHARE = 0.2
 EVAL_SHARE = 0.2
 LANGUAGE_WEIGHTS = {"en": 0.9, "hi": 0.055, "mr": 0.045}
@@ -174,9 +178,11 @@ def assign_splits(
         by_typology.setdefault(s["brief"]["typology"], []).append(s)
     train: list[dict[str, Any]] = []
     for typology in sorted(by_typology):
-        group = sorted(by_typology[typology], key=lambda s: stable_seed(master_seed, "split", s["id"]))
+        group = sorted(
+            by_typology[typology], key=lambda s: stable_seed(master_seed, "split", s["id"])
+        )
         for i, s in enumerate(group):
-            if i % int(round(1 / EVAL_SHARE)) == 0:
+            if i % round(1 / EVAL_SHARE) == 0:
                 s["split"], s["round"] = "eval", 0
             else:
                 train.append(s)

@@ -93,13 +93,13 @@ def phase_ids(scenarios: list[dict[str, Any]], phase: str, round_: int) -> list[
 
 
 def worker(ws: Workspace, phase: str, round_: int, prior_round: int, limit: int | None) -> int:
+    import faulthandler
+
     from pingala_rnd import scenarios as sc
     from pingala_rnd.areas import load_area
     from pingala_rnd.library import open_store, realism_reference
     from pingala_rnd.pipeline import run_scenario
     from pingala_rnd.reinforce import fit
-
-    import faulthandler
 
     ws.logs.mkdir(parents=True, exist_ok=True)
     faults = (ws.logs / "faults.log").open("a", encoding="utf-8")
@@ -224,7 +224,8 @@ def main(argv: list[str] | None = None) -> int:
     w.add_argument("--limit", type=int, default=None)
     args = parser.parse_args(argv)
     logging.basicConfig(level=logging.WARNING)
-    return worker(Workspace(args.root, args.source), args.phase, args.round, args.prior_round, args.limit)
+    ws = Workspace(args.root, args.source)
+    return worker(ws, args.phase, args.round, args.prior_round, args.limit)
 
 
 if __name__ == "__main__":

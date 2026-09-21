@@ -133,7 +133,7 @@ def brief_vector(signals: Mapping[str, Any] | None) -> np.ndarray:
     for a in ("water", "plaza", "transit", "landmark"):
         values[f"attr:{a}"] = float(a in attractors)
     said = [k for k in s if k not in ("notes", "language")]
-    values["said_nothing"] = float(not said or said == ["style_keywords"] and not kw)
+    values["said_nothing"] = float(not said or (said == ["style_keywords"] and not kw))
     return np.array([values[name] for name in BRIEF_FEATURES], dtype=np.float64)
 
 
@@ -374,7 +374,9 @@ class DesignMemory:
         if not len(self):
             return []
         sims = self.matrix @ self.embed(brief, context)
-        order = sorted(range(len(sims)), key=lambda i: (-round(float(sims[i]), 9), self.scenario_ids[i]))
+        order = sorted(
+            range(len(sims)), key=lambda i: (-round(float(sims[i]), 9), self.scenario_ids[i])
+        )
         out = []
         for i in order:
             sid = self.scenario_ids[i]

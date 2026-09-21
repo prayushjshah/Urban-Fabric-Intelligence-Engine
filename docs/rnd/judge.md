@@ -62,9 +62,14 @@ All clamped to `[0, 1]`. **Surfacing rule** for a shortfall (score < 0.75):
 
 Mean of the measurable parts:
 
-- **Street continuity**: context street stubs = points where streets outside the site (>= 10 m
-  outside) reach the site edge (merged within 12 m); a stub is *continued* when a design street
-  passes within 15 m. `continuity = continued / stubs` (not measurable without stubs).
+- **Street continuity**: when the site carries context streets (UPS 1.4.0
+  `SiteContext.context.streets`, RFC-0012; the R&D pipeline fills them from the area since the
+  kernel 0.5.0 merge) the kernel's own `block_metrics.street_continuity` is used
+  (`continuity_source: "kernel"`). Otherwise the judge's vector version: context street stubs =
+  points where streets outside the site (>= 10 m outside) reach the site edge (merged within
+  12 m); a stub is *continued* when a design street passes within 15 m
+  (`continuity_source: "rnd-vector"`). `continuity = continued / stubs` (not measurable without
+  stubs). The 2026-09-21 training run predates the merge and used the vector version throughout.
 - **Metric fit to the 60 m ring**: Urban OpenGen's six conditioning metrics (coverage, green share,
   street share, mean height, FAR with 3 m floors, equivalent building side `4A/P`), computed on
   vectors for the site (design) and the ring (context).

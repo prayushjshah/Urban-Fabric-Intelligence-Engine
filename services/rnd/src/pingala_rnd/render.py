@@ -32,7 +32,8 @@ def height_colour(h: float) -> tuple[int, int, int]:
     for (h0, c0), (h1, c1) in pairwise(RAMP):
         if h <= h1:
             t = max(0.0, min(1.0, (h - h0) / max(h1 - h0, 1e-6)))
-            return tuple(int(a + (b - a) * t) for a, b in zip(c0, c1, strict=True))  # type: ignore[return-value]
+            r, g, b = (int(a + (z - a) * t) for a, z in zip(c0, c1, strict=True))
+            return r, g, b
     return RAMP[-1][1]
 
 

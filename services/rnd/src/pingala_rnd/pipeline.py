@@ -63,8 +63,12 @@ class SiteBuildError(RuntimeError):
 # ------------------------------------------------------------------------------ site
 
 
-def build_site(scenario: Mapping[str, Any], area: Area) -> dict[str, Any]:
-    """A constrained UPS ``SiteContext`` for the scenario (deterministic id)."""
+def build_site(
+    scenario: Mapping[str, Any], area: Area, *, with_context_streets: bool = True
+) -> dict[str, Any]:
+    """A constrained UPS ``SiteContext`` for the scenario (deterministic id). Surrounding streets
+    go to ``context.streets`` (UPS 1.4.0, RFC-0012) unless ``with_context_streets=False`` (the
+    2026-09-21 run predates it)."""
     from pingala_common.errors import PingalaError
     from pingala_site import constraints, jurisdiction
     from pingala_site.context import RoadInput, build_context, widest_road_m
@@ -94,6 +98,10 @@ def build_site(scenario: Mapping[str, Any], area: Area) -> dict[str, Any]:
                 raise
             roads = roads[:-1]  # a road that doesn't fit is dropped, as the service does
     context["neighbours"] = geo.site_neighbours(area, poly)
+    if with_context_streets:
+        streets = geo.context_streets(area, poly)
+        if streets:
+            context["streets"] = streets  # UPS 1.4.0 (RFC-0012): the kernel continues them
     checksum = hashlib.sha256(json.dumps(geometry, sort_keys=True).encode()).hexdigest()
     site: dict[str, Any] = {
         "id": site_id,

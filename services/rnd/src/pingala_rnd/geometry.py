@@ -19,6 +19,7 @@ from __future__ import annotations
 import math
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
+from itertools import pairwise
 from typing import Any
 
 import numpy as np
@@ -108,7 +109,7 @@ def street_bearing(area: Area) -> float:
     weights = np.zeros(18)
     for s in area.streets:
         coords = list(s.geometry.coords)
-        for (x0, y0), (x1, y1) in zip(coords, coords[1:], strict=False):
+        for (x0, y0), (x1, y1) in pairwise(coords):
             length = math.hypot(x1 - x0, y1 - y0)
             if length <= 0:
                 continue
@@ -189,7 +190,10 @@ def cut_site(
 ) -> Polygon | None:
     """A site of about ``target_ha`` (clamped to 2-15 ha after cutting), or ``None``."""
     target_m2 = target_ha * 10_000
-    site = _blocks(area, rng, target_m2) if kind == "blocks" else _parcel(area, rng, target_m2, kind)
+    if kind == "blocks":
+        site = _blocks(area, rng, target_m2)
+    else:
+        site = _parcel(area, rng, target_m2, kind)
     if site is None or site.is_empty:
         return None
     site = round_polygon(site.buffer(0))
@@ -243,6 +247,38 @@ def site_roads(area: Area, site: Polygon) -> list[dict[str, Any]]:
         )
     found.sort(key=lambda t: (t[0], t[1]))
     return [r for _, _, r in found[:MAX_ROADS]]
+
+
+CONTEXT_BAND_M = 300.0
+MAX_CONTEXT_STREETS = 2000
+
+
+def context_streets(area: Area, site: Polygon) -> list[dict[str, Any]]:
+    """UPS 1.4.0 ``SiteContext.context.streets`` (RFC-0012): surrounding street centrelines
+    outside the site within the 300 m band, so the kernel can continue them into the site."""
+    band = site.buffer(CONTEXT_BAND_M).difference(site)
+    out: list[tuple[float, int, int, dict[str, Any]]] = []
+    for index, s in enumerate(area.streets):
+        cls = s.street_class.removesuffix("_link")
+        if cls not in ROAD_CLASSES or not 0 < s.width_m <= 200:
+            continue
+        for k, part in enumerate(lines(s.geometry.intersection(band))):
+            part = shapely.set_precision(part, 0.001)
+            if part.is_empty or not isinstance(part, LineString) or part.length < 5.0:
+                continue
+            record = {
+                "geometry": {
+                    "type": "LineString",
+                    "coordinates": [[round(x, 3), round(y, 3)] for x, y, *_ in part.coords],
+                },
+                "class": ROAD_CLASSES[cls],
+                "width_m": round(float(s.width_m), 2),
+                "width_estimated": True,
+                "source": "osm_overpass",
+            }
+            out.append((part.distance(site), index, k, record))
+    out.sort(key=lambda t: (t[0], t[1], t[2]))
+    return [r for *_, r in out[:MAX_CONTEXT_STREETS]]
 
 
 def site_neighbours(area: Area, site: Polygon) -> list[dict[str, Any]]:
@@ -390,6 +426,7 @@ __all__ = [
     "Massing",
     "area_massing",
     "compactness",
+    "context_streets",
     "cut_site",
     "fit_error",
     "region_metrics",

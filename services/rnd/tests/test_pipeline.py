@@ -72,6 +72,18 @@ def test_prior_shifts_only_precedent_set_parameters(paris_area, store) -> None:
             assert path in changes and intent[g][n]["provenance"]["source"] == "default"
 
 
+def test_context_streets_reach_the_kernel_and_the_judge(paris_area, store, reference) -> None:
+    s = _scenario(paris_area)
+    site = build_site(s, paris_area)
+    assert site["context"]["streets"]  # UPS 1.4.0 (RFC-0012)
+    bare = build_site(s, paris_area, with_context_streets=False)
+    assert "streets" not in bare["context"]
+    run, _ = run_scenario(s, paris_area, store, reference, n_options=2)
+    judged = [o["judge"] for o in run.options]
+    assert all(j["continuity_source"] in ("kernel", "rnd-vector") for j in judged)
+    assert any(j["continuity_source"] == "kernel" for j in judged)
+
+
 def test_run_with_a_prior_seeds_the_population(paris_area, store, reference) -> None:
     s = _scenario(paris_area)
     prior = Prior({"/massing/ground_coverage": 0.3, "/blocks/size_max": 6000.0}, 0.8, ())
