@@ -276,14 +276,16 @@ def _frontage_class(ctx: Ctx, parcel: Polygon) -> str | None:
     return best[2] if best else None
 
 
-def _roads(ctx: Ctx, code: CodeCheck | None) -> BaseGeometry:
-    """Street corridors footprints keep their front set-back from (with a code pack, adjacent site
-    roads count too, because set-backs are measured from every street a plot faces)."""
-    if code is None:
+def _roads(ctx: Ctx, code: CodeCheck | None, every: bool = False) -> BaseGeometry:
+    """Street corridors footprints keep their front set-back from (with a code pack or a block
+    typology, adjacent site roads count too: set-backs are measured from every street a plot
+    faces)."""
+    if code is None and not every:
         roads: BaseGeometry = ctx.state["road_union"]
         return roads
     if "massing_roads" not in ctx.state:
-        corridors = [ctx.state["road_union"], *(s.corridor for s in code.streets())]
+        streets = codecheck.plot_index(ctx).streets()
+        corridors = [ctx.state["road_union"], *(s.corridor for s in streets)]
         ctx.state["massing_roads"] = snap(union_all(corridors))
     roads = ctx.state["massing_roads"]
     return roads
@@ -292,7 +294,7 @@ def _roads(ctx: Ctx, code: CodeCheck | None) -> BaseGeometry:
 # ------------------------------------------------------------------------------ plot plans
 
 
-Zones = dict[tuple[float, float], tuple[BaseGeometry, BaseGeometry]]
+Zones = dict[tuple[float, float, bool], tuple[BaseGeometry, BaseGeometry]]
 
 
 class PlotPlan:
@@ -365,14 +367,15 @@ class PlotPlan:
             ref_height = min(params.cap_floors * FLOOR_HEIGHT_M, HIGH_RISE_M)
             front = max(front, code.rules(plot, use, ref_height).front)
         zones = {} if zones is None else zones
-        if (front, depth) not in zones:
-            roads = _roads(ctx, code)
+        key = (front, depth, design is not None)
+        if key not in zones:
+            roads = _roads(ctx, code, design is not None)
             pad = _margin(front) if code is not None else 0.0
-            zones[(front, depth)] = (
+            zones[key] = (
                 snap(roads.buffer(front + pad)),
                 snap(roads.buffer(front + depth)),
             )
-        front_zone, depth_zone = zones[(front, depth)]
+        front_zone, depth_zone = zones[key]
         geom = snap(parcel.geom.buffer(-WALL_GAP_M, join_style="mitre"))
         geom = snap(overlay("difference", geom, front_zone))
         plate = design is not None and design.plate_m is not None
@@ -398,10 +401,19 @@ class PlotPlan:
         return self._fits[floors]
 
     def best(self, floors: int) -> tuple[int, Polygon] | None:
-        """The floor count (at most ``floors``) and footprint with the most floor area."""
+        """The floor count (at most ``floors``) and footprint with the most floor area. A tall
+        typology (towers: at least 8 floors) looks below its least floors only when nothing fits
+        at or above them (e.g. the code caps the height there)."""
+        if self.design is not None and self.design.spec.min_floors > 1 and floors >= self.min_floors:
+            found = self._best(floors, self.min_floors)
+            if found is not None:
+                return found
+        return self._best(floors, 1)
+
+    def _best(self, floors: int, lowest: int) -> tuple[int, Polygon] | None:
         best: tuple[int, Polygon] | None = None
         best_gross = 0.0
-        for f in range(floors, 0, -1):
+        for f in range(floors, lowest - 1, -1):
             if best is not None and f * self._area_bound() <= best_gross + 1e-6:
                 break
             fp = self.footprint(f)
@@ -579,7 +591,7 @@ class PlotPlan:
         if d.plate_m is not None:
             fp = self._plate(part, min(cap, d.plate_m**2))
         elif self.fclass is not None:
-            fp = _trim_rear(part, _roads(self.ctx, self.code), self.front, self.depth, cap)
+            fp = _trim_rear(part, _roads(self.ctx, self.code, True), self.front, self.depth, cap)
         else:
             fp = _shrink_to(part, cap)
         if fp is None or fp.area < MIN_FOOTPRINT_M2 or not fp.is_valid:
@@ -635,7 +647,7 @@ class PlotPlan:
         inner = fp.buffer(-(side / 2 + COURT_RING_M), join_style="mitre")
         if inner.is_empty and kind == "light_well" and self.fclass is not None:
             # too narrow for a well: keep the building shallow enough to light from both faces
-            roads = _roads(self.ctx, self.code)
+            roads = _roads(self.ctx, self.code, True)
             minx, miny, maxx, maxy = fp.bounds
             reach = self.front + typ.DEEP_M + 1.0
             local = clip_by_rect(roads, minx - reach, miny - reach, maxx + reach, maxy + reach)
@@ -843,12 +855,30 @@ def choose_low_height(ctx: Ctx, plans: list[PlotPlan], p: Params) -> float:
     return b
 
 
-def _cap_fsi(ctx: Ctx, buildings: list[Building], p: Params) -> None:
-    """Remove floors from the tallest buildings first (deterministic tie-break by id)."""
+def _cap_fsi(
+    ctx: Ctx, buildings: list[Building], p: Params, least: dict[str, int] | None = None
+) -> None:
+    """Remove floors from the tallest buildings first (deterministic tie-break by id). With
+    ``least`` (typology mode) no building goes below its typology's least floors (a tower stays a
+    tower); when none can lose a floor, the smallest buildings are dropped instead."""
     fsi_cap = min(ctx.limits.fsi_max, p.fsi_target * 1.1)
     total = sum(b.gross_area for b in buildings)
     limit = fsi_cap * ctx.site_area
     if total <= limit:
+        return
+    if least is not None:
+        while total > limit:
+            free = [b for b in buildings if b.floors > max(1, least.get(b.id, 1))]
+            if not free:
+                break
+            tallest = min(free, key=lambda b: (-b.floors, b.id))
+            tallest.floors -= 1
+            total -= tallest.footprint.area
+        for b in sorted(buildings, key=lambda b: (b.footprint.area, b.id)):
+            if total <= limit:
+                break
+            buildings.remove(b)
+            total -= b.gross_area
         return
     order = sorted(buildings, key=lambda b: (-b.floors, b.id))
     while total > limit and any(b.floors > 1 for b in buildings):
@@ -1157,7 +1187,10 @@ def run(ctx: Ctx) -> None:
     ctx.state["code_height_clauses"] = limited
     if ctx.options.typology:
         ctx.state["fsi_redistribution"] = redistribute(ctx, buildings, plan_of, p)
-    _cap_fsi(ctx, buildings, p)
+    least = (
+        {b.id: plan_of[b.id].min_floors for b in buildings} if ctx.options.typology else None
+    )
+    _cap_fsi(ctx, buildings, p, least)
     ctx.state["buildings"] = buildings
     ctx.state["plan_of"] = plan_of
 
