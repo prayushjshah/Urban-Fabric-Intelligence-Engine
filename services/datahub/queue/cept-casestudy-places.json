@@ -262,5 +262,77 @@
   "typology": "slab",
   "source_url": "https://portfolio.cept.ac.in/2023/M/fp/from-utopias-to-heterotopia-migrant-housing-values-of-time-density-and-culture-ur2005-monsoon-2023/vashinaka-housing-society-mumbai-monsoon-2023-uar20199",
   "record_id": "cept.london-alexandra-road"
+ },
+ {
+  "name": "Darshan Apartments, Shastrinagar, Ahmedabad",
+  "lat": 23.06,
+  "lon": 72.556,
+  "typology": "perimeter_open",
+  "source_url": "https://portfolio.cept.ac.in/2024/M/fp/generative-techniques-for-urban-place-making-ur2001-monsoon-2024/urban-oasis-monsoon-2024-uur23272",
+  "record_id": "cept.ahd-darshan-apts-extended",
+  "scope": "requested"
+ },
+ {
+  "name": "Chandni Chowk (section along road widening), Delhi",
+  "lat": 28.656,
+  "lon": 77.23,
+  "typology": "other",
+  "source_url": "https://portfolio.cept.ac.in/2022/M/fp/generative-techniques-for-urban-place-making-ur2001-monsoon-2022/blending-spaces-from-concrete-jungles-to-urban-spaces-monsoon-2022-uur21083",
+  "record_id": "cept.delhi-chandni-chowk-houses",
+  "scope": "requested"
+ },
+ {
+  "name": "Municipal Market, Navrangpura (C.G. Road), Ahmedabad",
+  "lat": 23.034,
+  "lon": 72.558,
+  "typology": "perimeter_open",
+  "source_url": "https://portfolio.cept.ac.in/2023/S/fp/generative-techniques-for-urban-place-making-ur2001-spring-2023/rethinking-bazaars-playing-with-open-spaces-spring-2023-uur20080",
+  "record_id": "cept.ahd-municipal-market",
+  "scope": "requested"
+ },
+ {
+  "name": "Lower Manhattan, New York",
+  "lat": 40.707,
+  "lon": -74.011,
+  "typology": "point_on_podium",
+  "source_url": "https://portfolio.cept.ac.in/2023/S/fp/generative-techniques-for-urban-place-making-ur2001-spring-2023/life-along-relief-road-spring-2023-uur20262",
+  "record_id": "cept.nyc-lower-manhattan-pops",
+  "scope": "requested"
+ },
+ {
+  "name": "Sector 22, Chandigarh",
+  "lat": 30.734,
+  "lon": 76.773,
+  "typology": "mixed",
+  "source_url": "https://portfolio.cept.ac.in/2024/M/fp/generative-techniques-for-urban-place-making-ur2001-monsoon-2024/haven-verde-monsoon-2024-uur23098",
+  "record_id": "cept.chd-sector22",
+  "scope": "requested"
+ },
+ {
+  "name": "Versova Koliwada (fishing village), Mumbai",
+  "lat": 19.137,
+  "lon": 72.813,
+  "typology": "informal_fine_grain",
+  "source_url": "https://portfolio.cept.ac.in/2022/S/fp/emergence-cities-of-the-future-ur3008-spring-2022/in-between-waves-making-of-an-adaptive-ecotone-spring-2022-ug180586",
+  "record_id": "cept.mumbai-versova-koliwada",
+  "scope": "requested"
+ },
+ {
+  "name": "Mong Kok - Tai Kok Tsui, Hong Kong",
+  "lat": 22.319,
+  "lon": 114.169,
+  "typology": "point_on_podium",
+  "source_url": "https://portfolio.cept.ac.in/2022/S/fp/emergence-cities-of-the-future-ur3008-spring-2022/pixels-re-arrange-re-order-re-build-spring-2022-ug180316",
+  "record_id": "cept.hk-mongkok-tower",
+  "scope": "requested"
+ },
+ {
+  "name": "Central District, Yakutsk",
+  "lat": 62.028,
+  "lon": 129.732,
+  "typology": "slab",
+  "source_url": "https://portfolio.cept.ac.in/2022/S/fp/emergence-cities-of-the-future-ur3008-spring-2022/the-boreal-urbs-an-inclusive-neighborhood-spring-2022-ug180310",
+  "record_id": "cept.yakutsk-central-district",
+  "scope": "requested"
  }
 ]

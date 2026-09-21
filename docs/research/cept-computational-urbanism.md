@@ -27,7 +27,7 @@ descriptions and panel captions.
 | UR3008 | M2023 | 11 | 5 | https://portfolio.cept.ac.in/2023/M/fp/computation-design-emergence-cities-of-the-future-ur3008-monsoon-2023 |
 | **Total** | | **86** | **23** | |
 
-Not found or not available: UR2001 did not run in 2021 and S2026 is not published yet. S2019 is
+Not found or not available: UR2001 did not run in 2021 and S2026 is published but neither studio ran in it; M2026 not yet published. S2019 is
 before the requested window. UR3008 appears only in S2022 and M2023. Faculty shown: Radhika Amin
 (both studios), with Arpi Maheshwari (UR3008; UR2001 S2020, M2022) and Manan Singal (UR2001
 S2023, S2024). A related
