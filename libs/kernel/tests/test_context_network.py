@@ -271,7 +271,9 @@ def test_mumbai_demo_connects_to_its_surroundings(
     assert bm["street_continuity"] >= MIN_MUMBAI_CONTINUITY
     # DCPR 2034 still wins: the context-connected layout is fully compliant
     assert v["constraint_report"] == {"passed": True, "violations": []}
-    assert v["metrics"]["fsi_achieved"] >= 1.0  # measured 1.08-1.23 (kernel 0.4.0 grid 1.27-1.49)
+    # measured 1.08-1.23 with kernel 0.5.0 (0.4.0 grid 1.27-1.49); kernel 0.6.0's detached
+    # typology keeps gaps >= 0.5 x height and the spacing floor: 0.99+ (RFC-0013)
+    assert v["metrics"]["fsi_achieved"] >= 0.95
     edges = v["network"]["edges"]
     roads = [shape(e["geometry"]).buffer(e["row_width_m"] / 2 - 0.05) for e in edges]
     for b in v["buildings"]:

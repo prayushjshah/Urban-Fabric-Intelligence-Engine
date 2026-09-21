@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from pingala_kernel import codecheck, generate
+from pingala_kernel import KernelOptions, codecheck, generate
 from pingala_kernel.core import FLOOR_HEIGHT_M, make_ctx
 from pingala_kernel.evaluate import constraint_report, metrics
 from pingala_kernel.stages import s1_network, s3_parcels, s4_massing
@@ -175,7 +175,20 @@ def test_reg19_caps_height_by_abutting_road_width(mumbai_site: dict, mumbai_inte
     net["intersection_spacing"]["value"], net["block_perimeter_max"]["value"] = 120.0, 600.0
     for cls in net["row_width_by_level"]:
         net["row_width_by_level"][cls]["value"] = 9.0
-    v = generate(intent, site, seed=42)
+    # Kernel 0.6.0 sizes streets for the tallest building the intent allows (the governing
+    # height, RFC-0013), so the 9 m streets are widened and the towers get their height:
+    now = generate(intent, site, seed=42)
+    need = codecheck.for_ctx(make_ctx(intent, site, 42))
+    assert need is not None
+    width = need.min_access_width(150.0)
+    assert width is not None
+    cars = [e for e in now["network"]["edges"] if e["class"] != "pedestrian"]
+    assert min(e["row_width_m"] for e in cars) >= width.value - 1e-6
+    assert max(b["height_m"] for b in now["buildings"]) > 70.0
+    assert now["constraint_report"]["passed"] is True, now["constraint_report"]
+    # With typologies off (kernel 0.5.0 behaviour) streets follow the lowest height, so Reg. 19
+    # caps the towers on the 9 m streets:
+    v = generate(intent, site, seed=42, options=KernelOptions(typology=False))
     assert [e for e in iter_errors("DesignVariant", v)] == []
     access = _plot_access(v, site)
     assert v["buildings"]
@@ -186,7 +199,10 @@ def test_reg19_caps_height_by_abutting_road_width(mumbai_site: dict, mumbai_inte
     height_rule = next(r for r in v["rules"] if r["id"] == "R-MAS-HEIGHT")
     assert "Reg. 19" in height_rule["rationale"]
     assert height_rule["provenance"]["source"] == "code"
-    assert v["constraint_report"]["passed"] is True, v["constraint_report"]
+    # DCPR is met; the 70 m towers stand closer than the global spacing floor (0.3 x height),
+    # which typologies off do not repair: flagged, never silent
+    sources = {x.get("source") for x in v["constraint_report"]["violations"]}
+    assert "code" not in sources and sources <= {"default"}
 
 
 @pytest.mark.parametrize("seed", [1, 42, 122801817285787])
