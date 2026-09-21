@@ -177,6 +177,11 @@ class Settings(BaseSettings):
     #: R&D working directory (scenarios, checkpoints, models, design memory); empty =
     #: ``<data_root>/rnd``.
     pingala_rnd_root: Path | None = None
+    #: Urban block typology dataset (libs/typology); empty = ``<data_root>/typology``.
+    pingala_typology_dir: Path | None = None
+    #: After a Data Hub merge (and, in the R&D working mode, after an area is collected), rebuild
+    #: the typology dataset of the affected background areas (``pingala typology build`` on demand).
+    datahub_typology_refresh: bool = True
     #: Design memory priors for the options study (``on`` | ``off``): the generator seeds part of
     #: its first population with parameters of the best past designs for a similar brief + site.
     pingala_design_memory: Literal["on", "off"] = "off"

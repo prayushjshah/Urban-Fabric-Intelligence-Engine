@@ -950,6 +950,26 @@ def edits_stats(
         )
 
 
+# ---------------------------------------------------------------------------------------------
+# typology: the urban block typology dataset (optional package ``pingala_typology``)
+
+
+def _typology_app() -> typer.Typer:
+    try:
+        from pingala_typology.cli import app as typology
+    except ImportError:
+        typology = typer.Typer(help="Urban block typology dataset (package not installed).")
+
+        @typology.callback(invoke_without_command=True)
+        def _missing() -> None:
+            _fail("The typology package is not installed. Run `uv sync --all-packages` first.")
+
+    return typology
+
+
+app.add_typer(_typology_app(), name="typology")
+
+
 def main() -> None:
     app()
 
