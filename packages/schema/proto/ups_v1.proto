@@ -111,6 +111,7 @@ message BuildableMetrics {
   int64 heights_estimated = 22;
   int64 plots_open = 23;
   int64 plots_fallback = 24;
+  int64 plots_merged = 25;
 }
 
 message CitySample {
@@ -493,6 +494,18 @@ message DesignVariantBuildingsStepbacks {
 message DesignVariantConstraintReport {
   bool passed = 1;
   repeated DesignVariantConstraintReportViolations violations = 2;
+  repeated DesignVariantConstraintReportUnchecked unchecked = 3;
+}
+
+message DesignVariantConstraintReportUnchecked {
+  string constraint_id = 1;
+  string message = 2;
+  repeated string needs = 3;
+  int64 rule_count = 4;
+  string kind = 5;
+  string source = 6;
+  CodeRef code_ref = 7;
+  string review_status = 8;
 }
 
 message DesignVariantConstraintReportViolations {
@@ -912,6 +925,14 @@ message SiteContextCodePack {
   string version = 2;
   string zone = 3;
   google.protobuf.Struct inputs = 4;
+  SiteContextCodePackZoneBasis zone_basis = 5;
+}
+
+message SiteContextCodePackZoneBasis {
+  string source = 1;
+  string note = 2;
+  google.protobuf.Struct shares = 3;
+  repeated string datasets = 4;
 }
 
 message SiteContextContext {

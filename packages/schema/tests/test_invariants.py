@@ -213,7 +213,7 @@ def test_rfc0004_search_and_blend_results_can_be_enveloped() -> None:
     for obj_type, payload in (("PrecedentSearchResult", f.precedent_search_result()),
                               ("BlendResult", f.blend_result()), ("Brief", f.brief())):
         env = make_envelope(obj_type, payload)
-        assert env["schema_version"] == "1.6.0"
+        assert env["schema_version"] == "1.7.0"
         assert open_envelope(env, obj_type) == payload
 
 

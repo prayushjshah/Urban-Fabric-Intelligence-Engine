@@ -820,6 +820,11 @@ class BuildableMetrics(BaseModel):
         description="Plots that could not take their block's typology and got its lower fallback (e.g. a tower lot too small becomes a slab)",
         ge=0,
     )
+    plots_merged: int | None = Field(
+        None,
+        description='Plots too small for any typology that were joined to a neighbouring plot of their block so the building there could use them (RFC-0015); plots_open counts what is still left open, with its reason',
+        ge=0,
+    )
 
 
 class Group(Enum):
@@ -1112,12 +1117,38 @@ class Violation(BaseModel):
     )
 
 
+class Need(RootModel[str]):
+    root: str = Field(..., pattern='^[a-z0-9_]{1,64}$')
+
+
+class UncheckedItem(BaseModel):
+    model_config = ConfigDict(
+        extra='forbid',
+    )
+    constraint_id: str = Field(
+        ..., description='ULID', pattern='^[0-9A-HJKMNP-TV-Z]{26}$'
+    )
+    message: str = Field(..., min_length=1)
+    needs: list[Need] = Field(
+        ..., description='Site inputs the rules wait for', min_length=1
+    )
+    rule_count: int | None = Field(None, ge=1)
+    kind: ConstraintKind | None = None
+    source: ConstraintSource | None = None
+    code_ref: CodeRef | None = None
+    review_status: ReviewStatus | None = None
+
+
 class ConstraintReport(BaseModel):
     model_config = ConfigDict(
         extra='forbid',
     )
     passed: bool
     violations: list[Violation]
+    unchecked: list[UncheckedItem] | None = Field(
+        None,
+        description="Rules that could not be checked because a site input they need is missing (e.g. DCPR Table A needs the site's zone). Never counted as broken and never silent (RFC-0015, UPS 1.7.0): passed says nothing about them, clients show them as 'not checked'",
+    )
 
 
 class Reanalysis(BaseModel):
@@ -1577,6 +1608,35 @@ class Id1(Enum):
     generic = 'generic'
 
 
+class Source1(Enum):
+    data = 'data'
+    brief = 'brief'
+    user = 'user'
+
+
+class Shares(RootModel[float]):
+    root: float = Field(..., ge=0.0, le=1.0)
+
+
+class Dataset1(RootModel[str]):
+    root: str = Field(..., pattern='^[A-Za-z0-9_.:-]{1,128}$')
+
+
+class ZoneBasis(BaseModel):
+    model_config = ConfigDict(
+        extra='forbid',
+    )
+    source: Source1
+    note: str = Field(..., min_length=1)
+    shares: dict[str, Shares] | None = Field(
+        None,
+        description='Zone -> share of the mapped land use in the context band (data)',
+    )
+    datasets: list[Dataset1] | None = Field(
+        None, description='Data Hub sources / versions the shares were read from'
+    )
+
+
 class CodePack(BaseModel):
     model_config = ConfigDict(
         extra='forbid',
@@ -1585,6 +1645,10 @@ class CodePack(BaseModel):
     version: str
     zone: str | None = None
     inputs: dict[str, Any] | None = None
+    zone_basis: ZoneBasis | None = Field(
+        None,
+        description="Where the zone came from (RFC-0015, UPS 1.7.0): data = the surrounding land use in the context band (Data Hub), brief = the brief's uses where no land-use data is known, user = the designer chose it. Absent = no zone",
+    )
 
 
 class BuildableEnvelope(BaseModel):

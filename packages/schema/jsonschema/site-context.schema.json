@@ -72,7 +72,17 @@
         "id": { "enum": ["dcpr", "udcpr", "gdcr", "generic"] },
         "version": { "type": "string" },
         "zone": { "type": "string" },
-        "inputs": { "type": "object" }
+        "inputs": { "type": "object" },
+        "zone_basis": {
+          "type": "object", "additionalProperties": false, "required": ["source", "note"],
+          "description": "Where the zone came from (RFC-0015, UPS 1.7.0): data = the surrounding land use in the context band (Data Hub), brief = the brief's uses where no land-use data is known, user = the designer chose it. Absent = no zone",
+          "properties": {
+            "source": { "enum": ["data", "brief", "user"] },
+            "note": { "type": "string", "minLength": 1 },
+            "shares": { "type": "object", "additionalProperties": { "type": "number", "minimum": 0, "maximum": 1 }, "description": "Zone -> share of the mapped land use in the context band (data)" },
+            "datasets": { "type": "array", "items": { "type": "string", "pattern": "^[A-Za-z0-9_.:-]{1,128}$" }, "description": "Data Hub sources / versions the shares were read from" }
+          }
+        }
       }
     },
     "user_limits": { "$ref": "#/$defs/UserLimits" },

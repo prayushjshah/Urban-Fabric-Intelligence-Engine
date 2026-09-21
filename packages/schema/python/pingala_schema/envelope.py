@@ -8,7 +8,7 @@ from typing import Any
 from pingala_schema.ids import new_id, new_trace_id
 from pingala_schema.validate import validate
 
-UPS_VERSION = "1.6.0"  # RFC-0014 (data provenance); 1.5.0: RFC-0013; 1.4.0: RFC-0011 + RFC-0012
+UPS_VERSION = "1.7.0"  # RFC-0015 (unchecked rules, zone basis); 1.6.0: RFC-0014; 1.5.0: RFC-0013; 1.4.0: RFC-0011 + RFC-0012
 SUPPORTED_MAJOR = 1
 
 

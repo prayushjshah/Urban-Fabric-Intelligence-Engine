@@ -176,6 +176,23 @@
               }
             }
           }
+        },
+        "unchecked": {
+          "type": "array",
+          "description": "Rules that could not be checked because a site input they need is missing (e.g. DCPR Table A needs the site's zone). Never counted as broken and never silent (RFC-0015, UPS 1.7.0): passed says nothing about them, clients show them as 'not checked'",
+          "items": {
+            "type": "object", "additionalProperties": false, "required": ["constraint_id", "message", "needs"],
+            "properties": {
+              "constraint_id": { "$ref": "common.schema.json#/$defs/Id" },
+              "message": { "type": "string", "minLength": 1 },
+              "needs": { "type": "array", "minItems": 1, "items": { "type": "string", "pattern": "^[a-z0-9_]{1,64}$" }, "description": "Site inputs the rules wait for" },
+              "rule_count": { "type": "integer", "minimum": 1 },
+              "kind": { "$ref": "common.schema.json#/$defs/ConstraintKind" },
+              "source": { "$ref": "common.schema.json#/$defs/ConstraintSource" },
+              "code_ref": { "$ref": "common.schema.json#/$defs/CodeRef" },
+              "review_status": { "$ref": "common.schema.json#/$defs/ReviewStatus" }
+            }
+          }
         }
       },
       "if": { "properties": { "passed": { "const": true } } },
@@ -218,7 +235,8 @@
         "street_issues": { "type": "integer", "minimum": 0, "description": "Streets below the least carriageway, footpath or length for their class" },
         "heights_estimated": { "type": "integer", "minimum": 0, "description": "Buildings whose height had to be derived" },
         "plots_open": { "type": "integer", "minimum": 0, "description": "Plots left without a building (no street access, or too small for any typology down the fallback chain); the reasons are in the R-MAS-BUILDABLE guideline" },
-        "plots_fallback": { "type": "integer", "minimum": 0, "description": "Plots that could not take their block's typology and got its lower fallback (e.g. a tower lot too small becomes a slab)" }
+        "plots_fallback": { "type": "integer", "minimum": 0, "description": "Plots that could not take their block's typology and got its lower fallback (e.g. a tower lot too small becomes a slab)" },
+        "plots_merged": { "type": "integer", "minimum": 0, "description": "Plots too small for any typology that were joined to a neighbouring plot of their block so the building there could use them (RFC-0015); plots_open counts what is still left open, with its reason" }
       }
     },
     "GuidelineRule": {

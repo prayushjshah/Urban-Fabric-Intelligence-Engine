@@ -66,6 +66,9 @@ APPENDED = {
     "SiteContextContext": {"streets": 6, "features": 7},
     # UPS 1.6.0 (RFC-0014)
     "Provenance": {"data_ref": 6},
+    # UPS 1.7.0 (RFC-0015)
+    "DesignVariantConstraintReport": {"unchecked": 3},
+    "SiteContextCodePack": {"zone_basis": 5},
     "DesignVariantConstraintReportViolations": {
         "element_ids": 5,
         "kind": 6,

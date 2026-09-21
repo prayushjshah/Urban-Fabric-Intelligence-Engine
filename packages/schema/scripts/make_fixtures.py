@@ -142,6 +142,27 @@ VALID["DesignVariant"] += [
         "passed": False, "violations": [f.spacing_violation()]}}),
 ]
 
+# UPS 1.7.0 (RFC-0015): unchecked rules are not violations; where the zone came from
+_UNCHECKED = {"constraint_id": f.fid("constraint:unchecked:zone"), "rule_count": 5, "needs": ["zone"],
+              "message": "5 DCPR rules could not be checked because the site's 'zone' is not set.",
+              "kind": "setback_side", "source": "code",
+              "code_ref": {"pack": "dcpr", "clause": "Reg. 41(2)(i)(a), Table A", "rule_id": "dcpr.41.2.table_a.side_open_space"},
+              "review_status": "needs_expert_review"}
+_ZONE_DATA = {"source": "data", "note": "Residential: 71% of the mapped land use within 300 m (OpenStreetMap).",
+              "shares": {"residential": 0.71, "commercial": 0.29}, "datasets": ["osm_overpass"]}
+VALID["DesignVariant"] += [
+    ("passed-with-unchecked-rules", {**f.design_variant("GS-01", 1), "constraint_report": {
+        "passed": True, "violations": [], "unchecked": [_UNCHECKED]}}),
+    ("with-plots-merged", {**f.typology_variant("GS-03", 1), "metrics": {**f.typology_variant("GS-03", 1)["metrics"],
+        "buildable": {**f.buildable_metrics(), "plots_merged": 4}}}),
+]
+_GS09 = f.site_context("GS-09")
+VALID["SiteContext"] += [
+    ("zone-from-land-use-data", {**_GS09, "code_pack": {**_GS09["code_pack"], "zone": "residential", "zone_basis": _ZONE_DATA}}),
+    ("zone-from-brief", {**_GS09, "code_pack": {**_GS09["code_pack"], "zone": "commercial", "zone_basis": {
+        "source": "brief", "note": "No land-use data here: the brief's uses (commercial) set the zone."}}}),
+]
+
 INVALID: dict[str, list[Mutation]] = {
     "CitySample": [("missing-datasets", _del("/datasets")), ("bad-country", _set("/country", "Italy")),
                    ("height-pct-over-1", _set("/coverage/height_pct", 1.4)), ("bad-status", _set("/status", "done")),
@@ -301,6 +322,18 @@ INVALID["BlendResult"] = [
     ("unknown-origin", _set("/vector_origins/feel", ["perceived"])),
     ("empty-features", _set("/form/features", [])),
     ("invented-subject-id", _set("/form/subject_id", f.fid("blend"))),
+]
+
+
+INVALID["DesignVariant"] += [
+    # RFC-0015
+    ("unchecked-without-needs", _set("/constraint_report/unchecked", [{k: v for k, v in _UNCHECKED.items() if k != "needs"}])),
+    ("unchecked-empty-message", _set("/constraint_report/unchecked", [{**_UNCHECKED, "message": ""}])),
+    ("negative-plots-merged", _set("/metrics/buildable", {**f.buildable_metrics(), "plots_merged": -1})),
+]
+INVALID["SiteContext"] += [
+    ("zone-basis-unknown-source", _set("/code_pack/zone_basis", {**_ZONE_DATA, "source": "guess"})),
+    ("zone-basis-without-note", _set("/code_pack/zone_basis", {"source": "data"})),
 ]
 
 
