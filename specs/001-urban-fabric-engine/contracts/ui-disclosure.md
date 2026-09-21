@@ -37,6 +37,20 @@ The app is a single guided journey. Only the current step's surface exists.
 - Advanced: coordinate system override, unit override, file repair details.
 - Site repair confirmation appears inline as a map preview with "Looks right" / "Adjust" — only if
   repairs were made or location is uncertain.
+- One click ("or draw on map"): the map site picker, a full-surface dialog over an open basemap.
+  Default (measured 6 incl. Close): place search box (one search per Enter, no autocomplete), "Use my
+  location" (browser permission only on click), "Draw boundary", the map canvas (one tab stop;
+  arrows pan, Space adds a corner at the centre, Enter finishes, Backspace undoes), primary "Use this
+  site". While drawing, "Draw boundary" gives way to "Undo last point" and "Clear" (7). Area and
+  perimeter show live in the status line; crossing edges and sites outside 0.5–50 ha are explained
+  in plain words. The basemap's legally required attribution stays as MapLibre's standard control
+  (bottom right) and is not counted as a surface control.
+- Where Pingala has no statutory rules for the site's location (anywhere outside Greater Mumbai
+  today), the building-rules chip is replaced by one plain line — "Statutory guidelines for this
+  location aren't in Pingala yet, so designs aren't checked against local rules." — and a quiet
+  "Request guidelines for this area" (1 control; a thank-you only for now). Review shows the same
+  line in place of the rules banner ("Rules that apply" gives way to the request, same budget), and
+  exports say "No statutory check". Justification (Constitution V): never imply a code check.
 
 ### Step 2 — Review intent
 
