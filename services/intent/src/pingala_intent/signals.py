@@ -251,7 +251,7 @@ def read_brief_rules(text: str) -> BriefSignals:
         if phrase in t and style not in found:
             found.append(style)
     for word in STYLE_WORDS:
-        if re.search(rf"\b{re.escape(word)}\b", t) and word not in found:
+        if re.search(rf"\b{re.escape(word)}s?\b", t) and word not in found:  # plurals too
             found.append(word)
     for cue, patterns in DESIGN_CUES.items():
         if cue not in found and _has(t, *patterns):

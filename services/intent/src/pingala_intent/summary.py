@@ -118,8 +118,10 @@ def _extras(s: Any, kw: set[str]) -> list[str]:
     out = []
     if s.modern_twist:
         out.append("A contemporary layer of taller, more glazed buildings adds a modern twist.")
-    if kw & {"market", "bazaar"} or "plaza" in s.attractors:
+    if kw & {"market", "markets", "bazaar"}:
         out.append("Markets and small squares give the neighbourhood its meeting places.")
+    elif "plaza" in s.attractors:
+        out.append("Small squares give the neighbourhood its meeting places.")
     if s.transit:
         out.append("The densest part sits close to transit.")
     return out
