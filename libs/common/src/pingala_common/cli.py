@@ -767,6 +767,26 @@ def data_status(
         )
 
 
+# ---------------------------------------------------------------------------------------------
+# rnd: the internal R&D loop (optional package ``pingala_rnd``; its commands import lazily)
+
+
+def _rnd_app() -> typer.Typer:
+    try:
+        from pingala_rnd.cli import app as rnd
+    except ImportError:
+        rnd = typer.Typer(help="Internal R&D loop (package pingala-rnd not installed).")
+
+        @rnd.callback(invoke_without_command=True)
+        def _missing() -> None:
+            _fail("The R&D package is not installed. Run `uv sync --all-packages` first.")
+
+    return rnd
+
+
+app.add_typer(_rnd_app(), name="rnd")
+
+
 def main() -> None:
     app()
 

@@ -33,6 +33,7 @@ from pingala_generator.mock import (
     default_seed,
     options_label,
 )
+from pingala_generator.memory_hook import design_memory_priors
 from pingala_generator.optimiser import Optimiser, finalise
 
 
@@ -141,6 +142,7 @@ def create_app() -> FastAPI:
         """US4: a seeded NSGA-II options study; options stream as they finish, best first at the
         end. One kernel run per candidate, off the event loop (in-process batch)."""
         optimiser = Optimiser(intent, site, n, base_seed)
+        optimiser.priors = design_memory_priors(intent, site, n)  # [] unless the setting is on
 
         async def work(progress: Progress) -> None:
             done = 0

@@ -1,0 +1,42 @@
+[project]
+name = "pingala-rnd"
+version = "0.1.0"
+description = "Internal R&D loop: scenario generation, judging, reinforcement and the design memory"
+requires-python = ">=3.12"
+dependencies = [
+  "pingala-schema",
+  "pingala-common",
+  "pingala-kernel",
+  "pingala-analysis",
+  "pingala-intent",
+  "pingala-generator",
+  "pingala-site",
+  "pingala-knowledge",
+  "numpy>=1.26",
+  "shapely>=2.0",
+  "pyarrow>=17",
+  "pillow>=10.4",
+  "typer>=0.12",
+]
+
+[project.optional-dependencies]
+# Building area bundles from a Data Hub database copy (resolve + assemble); tests never need it.
+datahub = ["pingala-datahub"]
+
+[tool.uv.sources]
+pingala-schema = { workspace = true }
+pingala-common = { workspace = true }
+pingala-kernel = { workspace = true }
+pingala-analysis = { workspace = true }
+pingala-intent = { workspace = true }
+pingala-generator = { workspace = true }
+pingala-site = { workspace = true }
+pingala-knowledge = { workspace = true }
+pingala-datahub = { workspace = true }
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/pingala_rnd"]
