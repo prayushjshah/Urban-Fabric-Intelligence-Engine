@@ -66,9 +66,54 @@ Categories: **data**, **interface** (schema / API contracts), **system behaviour
 | The "Character" option-card label now means brief fidelity | The label no longer matches what it shows | W3 report |
 | Option cards don't say why an option ranks where it does | Users can't see the weights or their sources (possibly fine under progressive disclosure) | W3 report |
 
-## From the density-hierarchy / modes wave
+## From the density-hierarchy / modes wave (`c044622`, RFC-0018, constitution 2.2.0)
 
-Pending.
+### Data
+
+| Gap | Why it matters | Evidence |
+|---|---|---|
+| No sale rates (the IGR stage is empty) | Revenue briefs can't become floor area; they are shown as "not considered: no data" | density README |
+| No population layers (GHSL / WorldPop: 0 items) | People per floor area comes from 8 Ahmedabad CEPT cases only (homes n=7, persons n=8) | density README |
+| Mumbai surrounding heights are 1% measured | The surroundings tier falls back to library heights | density README |
+| The library's maximum FSI is 4.86 (Hudson Yards) | No data supports very dense (FSI ~7) tower briefs | density README |
+| `form.fsi` confidence is about 0.5 on most South Asian places | The heights behind these FSI values are modelled, not measured | density README |
+
+### Interface
+
+| Gap | Why it matters | Evidence |
+|---|---|---|
+| DCPR baseline is base Table 12 only | Scheme FSI waits for the owner's DCPR engine at the `baseline_fsi` seam (`libs/codepacks/.../baseline.py`) | RFC-0018 |
+| The "street width" feel dimension is read but not applied | It is recorded as a `no_data` step | density README |
+| `Builder.build(mode=)` defaults to Comply | R&D and benchmark callers differ from the API path, which defaults to Explore | density report |
+
+### System behaviour
+
+| Gap | Why it matters | Evidence |
+|---|---|---|
+| Explore reaches only 26–58% of the FSI target on the Mumbai demo site | Kernel typology character-height caps and the code-gated FSI moves (courtyard rings, amalgamation, podiums run only with a code pack) hold it back; this is addressed by the volume-conservation wave | density README table |
+| Explore drops the DCPR open-space minimum, so public open space falls to 4–7% on some briefs | The data targets for open space are low | density README |
+
+### Architecture
+
+| Gap | Why it matters | Evidence |
+|---|---|---|
+| The kernel builds a second limits view and re-runs the code check for the baseline | This is a double evaluation; the code check needs a proper mode parameter | density report |
+| `gap.py` reasons from the site's hard constraints, not the variant's own report | It can disagree with the mode the design was built in | density report |
+
+### Logical flow
+
+| Gap | Why it matters | Evidence |
+|---|---|---|
+| The feel lexicon's directions are hand-set; an LLM reading can differ from the rules fallback | Different readers can land on different tiers | density report |
+| The chat-edit "limited by the building rules" flag has not been checked end to end in Explore | Users may see a stale limit | density report |
+
+### UI
+
+| Gap | Why it matters | Evidence |
+|---|---|---|
+| The web does not render `massing.fsi_basis`/`fsi_target` provenance; "Why?" covers buildings only | The target hierarchy is invisible to users | `WhyDrawer.tsx` |
+| "Explore mode" collides with the existing "Explore cities" route | The same word means two different things | density report |
+| The mode switch lives only on Describe | Users can't switch mode from later steps | density report |
 
 ## From the volume / height policy / previews wave
 
