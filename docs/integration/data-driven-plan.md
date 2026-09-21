@@ -30,7 +30,7 @@
 | **W1** | #2–#9, #12, #13, #20: brief + precedents → parameters | precedent library (measured metrics), typology profiles, Data Hub street widths per class and region | No preset numbers remain. Every intent value carries data, brief, user or code provenance. Three different precedents give measurably different parameters. |
 | **W2** | #16 height field, #17 and #24 use per building (from brief use shares plus land-use and POI statistics), #18 open-space location (catchment method from `libs/methods` + typology open-space share), #19 trees, #20 parking tied to podiums, #26 water removed from buildable blocks (`context.features`), dead parameters wired or hidden | Data Hub land use and POIs, methods dataset, typology | Use, open space and height all trace to data. Each dead parameter either changes the design or is hidden. |
 | **W3** | #23 option ranking, judge v2 (brief fidelity checked on the measured form: organicness, block size, height distribution), realism against the data distributions | precedent library, typology | The judge penalises an "organic" brief that produces a grid, and ranking objectives are measured against real distributions. |
-| **W4** | Re-run the 500 scenarios; rebuild design memory (data era); re-run the audit (v2); live end-to-end in the preview; update STATUS; investor-ready checklist | all | Audit v2 shows no HARD-CODED rows where data exists. Before/after scores against the archived preset-era baseline. The live journey and exports work. |
+| **W4** | Re-run the 500 scenarios; rebuild design memory (data era); re-run the audit (v2); live end-to-end in the preview; update STATUS; investor-ready checklist; write the consolidated gap list (`docs/roadmap/next-package.md`) | all | Audit v2 shows no HARD-CODED rows where data exists. Before/after scores against the archived preset-era baseline. The live journey and exports work. |
 
 ## Status
 
@@ -40,6 +40,36 @@
 | W1 | Done (`2437ff8`): every intent value carries data, brief, user or code provenance |
 | W2a | Done (`53b3c61`, `docs/research/w2a/README.md`): unchecked is not broken, zone from data, no empty plots, brief-faithful typologies |
 | W2b | Done (kernel 0.7.0, UPS 1.8.0 / RFC-0016, `docs/research/w2b/README.md`): use per building from brief + use statistics (#17, #24); parks by walking catchment from the methods dataset, block courts instead of bare land (#18); tree density from the measured green share, canopy said to be unmapped (#19); parking in the podiums built, the rest underground, car-free = none on the street (#20); mapped water out of the blocks (#26); unwired parameters hidden (B9); FSI recovered within DCPR by courtyard blocks and data-backed character heights. Still partial: #16 height field (attractor Gaussian), civic uses under DCPR (Table A has no civic row up to 32 m: reported, not placed), DCPR Table 21 parking (flat sizes not designed: a no-data stand-in) |
+| W3 | Done (`docs/research/w3/README.md`, judge 0.2.0, no schema change): option ranking (#23) positions each design among comparable real places from the analysed library (city -> region / climate -> all; FSI, junction density, block size, open share, typicality), character match = brief fidelity on the measured form, weights from the brief with `brief` / `default` provenance in `block_metrics.ranking`; judge v2 checks fidelity on the measured form (organic -> grid scores ~0, towers without towers 0), typology-matched realism, unchecked rules cost a little. Demo briefs: the new best option is more brief-faithful on courtyard (0.74 -> 0.83) and medieval (0.88 -> 0.93), the same on towers. Still partial: light and air has no measured distribution (kernel breathability used as is); Mumbai junction density sits far above the kernel's, so walkability positions are near 0 on the demo site |
+
+## Added to this package (owner, 2026-09-22)
+
+1. **DCPR interpreted fully.** Encode Reg. 30 Table 12, Reg. 31(3) fungible compensatory FSI, TDR, and every Reg. 33 scheme (incl. 33(13) IT/ITES) from `docs/codes/DCPR-2034-clean.md`, with citations. The achievable FSI per scheme becomes:
+   - the Explore-mode baseline;
+   - the Comply-mode cap, using the selected or best applicable scheme.
+
+   Status: **stopped by the owner (2026-09-22).** The owner has already codified a DCPR engine and will share its git repo, which will be integrated directly. Pingala must not build its own DCPR FSI logic meanwhile.
+2. **Volume conservation (closed loop).** Built-up area = FSI × plot area is always consumed:
+   - smaller footprint → taller building;
+   - lower height → larger footprint, or more buildings.
+
+   FSI is lost only when a height cap binds, and that loss is reported. This replaces W0's "remove floors" fix for spacing.
+3. **Model-suggested height policy from data.** A maximum-height field per block or plot responds to context: water and parks (step up away from them), daylight to the street (a height-to-width envelope measured from real places), terrain (once there is data). Gradients are measured from our library, not assumed. It can be uniform or vary within a block.
+4. **Three previews of the same built-up area:**
+   - **As designed**;
+   - **Max height** (smallest footprints, tallest within the caps);
+   - **Max footprint** (full buildable area, lowest heights).
+
+## Package model (owner, 2026-09-22)
+
+Development runs in packages.
+
+1. **Integrate** everything already built into the engine, end to end (this package: W0–W4 plus the density hierarchy and Explore/Comply modes).
+2. **Collect** every gap the integration reveals into ONE consolidated list, `docs/roadmap/next-package.md`, grouped by: data, interface, system behaviour, architecture, UI, and logical flow across layers.
+3. **Plan** the next package from that list: new data collection, features and fixes, together.
+4. **Integrate** that package as a whole.
+
+No new data collection or features start before the current package is integrated and the consolidated list is agreed. Every wave report ends with a **"Gaps found"** section, which feeds the consolidated list.
 
 ## NO DATA yet (flagged, not faked)
 

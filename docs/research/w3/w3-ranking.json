@@ -1,0 +1,2909 @@
+{
+ "reference": {
+  "places": 105,
+  "city": "Mumbai",
+  "region": "south_asia",
+  "climate": "hot_humid",
+  "located_by": "nearest library place dh-mumbai-andheri-west-k-west-ward (2 km)"
+ },
+ "n": 8,
+ "seed": 1,
+ "briefs": {
+  "courtyard": {
+   "text": "Low-rise courtyard housing, three floors maximum, narrow shaded lanes, pedestrian only, markets on every corner",
+   "asks": {
+    "typology": "courtyard",
+    "height": {
+     "kind": "storeys",
+     "value": 3
+    },
+    "cars": "none",
+    "fine_grain": true
+   },
+   "old": [
+    {
+     "rank": 1,
+     "label": "Option 10",
+     "genome": {
+      "block_size": 0.6196,
+      "coverage": 0.1542,
+      "depth": 0.2176,
+      "organicness": 0.2527,
+      "plot_width": 0.7185
+     },
+     "passed": true,
+     "old_overall": 0.688,
+     "new_overall": 0.552,
+     "new_scores": {
+      "yield": 0.3241,
+      "character_match": 0.7358,
+      "walkability": 0.1589,
+      "open_space": 1.0,
+      "realism": 0.3733,
+      "light": 1.0,
+      "context_fit": 0.75
+     },
+     "weights": {
+      "yield": 0.0588,
+      "character_match": 0.4118,
+      "walkability": 0.2941,
+      "open_space": 0.0588,
+      "realism": 0.0588,
+      "light": 0.0588,
+      "context_fit": 0.0588
+     },
+     "judge": {
+      "fidelity": 0.744,
+      "asks": {
+       "cars": 0.616,
+       "courtyards": 0.733,
+       "grain": 0.625,
+       "height": 1.0
+      },
+      "status": {
+       "cars": "explained",
+       "courtyards": "explained",
+       "grain": "explained",
+       "height": "met"
+      },
+      "silent": 0,
+      "form": {
+       "fsi": 1.155,
+       "orientation_entropy": 0.782,
+       "block_area_m2": 6463.871,
+       "floors_max": 3.0,
+       "tower_share": 0.0,
+       "court_blocks": 0.733,
+       "pedestrian_share": 0.0,
+       "open_share": 0.252
+      }
+     }
+    },
+    {
+     "rank": 2,
+     "label": "As briefed",
+     "genome": {
+      "block_size": 0.5,
+      "coverage": 0.5,
+      "depth": 0.5,
+      "organicness": 0.5,
+      "plot_width": 0.5
+     },
+     "passed": true,
+     "old_overall": 0.685,
+     "new_overall": 0.554,
+     "new_scores": {
+      "yield": 0.3155,
+      "character_match": 0.7359,
+      "walkability": 0.1613,
+      "open_space": 1.0,
+      "realism": 0.4012,
+      "light": 1.0,
+      "context_fit": 0.75
+     },
+     "weights": {
+      "yield": 0.0588,
+      "character_match": 0.4118,
+      "walkability": 0.2941,
+      "open_space": 0.0588,
+      "realism": 0.0588,
+      "light": 0.0588,
+      "context_fit": 0.0588
+     },
+     "judge": {
+      "fidelity": 0.744,
+      "asks": {
+       "cars": 0.616,
+       "courtyards": 0.733,
+       "grain": 0.625,
+       "height": 1.0
+      },
+      "status": {
+       "cars": "explained",
+       "courtyards": "explained",
+       "grain": "explained",
+       "height": "met"
+      },
+      "silent": 0,
+      "form": {
+       "fsi": 1.129,
+       "orientation_entropy": 0.817,
+       "block_area_m2": 6439.447,
+       "floors_max": 3.0,
+       "tower_share": 0.0,
+       "court_blocks": 0.733,
+       "pedestrian_share": 0.0,
+       "open_share": 0.257
+      }
+     }
+    },
+    {
+     "rank": 3,
+     "label": "Option 8",
+     "genome": {
+      "block_size": 0.7368,
+      "coverage": 0.7045,
+      "depth": 0.097,
+      "organicness": 0.3935,
+      "plot_width": 0.4726
+     },
+     "passed": true,
+     "old_overall": 0.677,
+     "new_overall": 0.538,
+     "new_scores": {
+      "yield": 0.3135,
+      "character_match": 0.7311,
+      "walkability": 0.125,
+      "open_space": 1.0,
+      "realism": 0.3477,
+      "light": 1.0,
+      "context_fit": 0.75
+     },
+     "weights": {
+      "yield": 0.0588,
+      "character_match": 0.4118,
+      "walkability": 0.2941,
+      "open_space": 0.0588,
+      "realism": 0.0588,
+      "light": 0.0588,
+      "context_fit": 0.0588
+     },
+     "judge": {
+      "fidelity": 0.737,
+      "asks": {
+       "cars": 0.616,
+       "courtyards": 0.786,
+       "grain": 0.545,
+       "height": 1.0
+      },
+      "status": {
+       "cars": "explained",
+       "courtyards": "met",
+       "grain": "explained",
+       "height": "met"
+      },
+      "silent": 0,
+      "form": {
+       "fsi": 1.123,
+       "orientation_entropy": 0.769,
+       "block_area_m2": 6843.353,
+       "floors_max": 3.0,
+       "tower_share": 0.0,
+       "court_blocks": 0.786,
+       "pedestrian_share": 0.0,
+       "open_share": 0.254
+      }
+     }
+    },
+    {
+     "rank": 4,
+     "label": "Option 14",
+     "genome": {
+      "block_size": 0.4941,
+      "coverage": 0.5049,
+      "depth": 0.4859,
+      "organicness": 0.4923,
+      "plot_width": 0.5102
+     },
+     "passed": true,
+     "old_overall": 0.673,
+     "new_overall": 0.554,
+     "new_scores": {
+      "yield": 0.3148,
+      "character_match": 0.7471,
+      "walkability": 0.1634,
+      "open_space": 1.0,
+      "realism": 0.4045,
+      "light": 0.986,
+      "context_fit": 0.667
+     },
+     "weights": {
+      "yield": 0.0588,
+      "character_match": 0.4118,
+      "walkability": 0.2941,
+      "open_space": 0.0588,
+      "realism": 0.0588,
+      "light": 0.0588,
+      "context_fit": 0.0588
+     },
+     "judge": {
+      "fidelity": 0.761,
+      "asks": {
+       "cars": 0.616,
+       "courtyards": 0.8,
+       "grain": 0.626,
+       "height": 1.0
+      },
+      "status": {
+       "cars": "explained",
+       "courtyards": "met",
+       "grain": "explained",
+       "height": "met"
+      },
+      "silent": 0,
+      "form": {
+       "fsi": 1.127,
+       "orientation_entropy": 0.818,
+       "block_area_m2": 6418.239,
+       "floors_max": 3.0,
+       "tower_share": 0.0,
+       "court_blocks": 0.8,
+       "pedestrian_share": 0.0,
+       "open_share": 0.254
+      }
+     }
+    },
+    {
+     "rank": 5,
+     "label": "Option 9",
+     "genome": {
+      "block_size": 0.0,
+      "coverage": 0.1523,
+      "depth": 0.4675,
+      "organicness": 0.6624,
+      "plot_width": 0.2318
+     },
+     "passed": true,
+     "old_overall": 0.669,
+     "new_overall": 0.553,
+     "new_scores": {
+      "yield": 0.3353,
+      "character_match": 0.7216,
+      "walkability": 0.1952,
+      "open_space": 1.0,
+      "realism": 0.3881,
+      "light": 0.983,
+      "context_fit": 0.667
+     },
+     "weights": {
+      "yield": 0.0588,
+      "character_match": 0.4118,
+      "walkability": 0.2941,
+      "open_space": 0.0588,
+      "realism": 0.0588,
+      "light": 0.0588,
+      "context_fit": 0.0588
+     },
+     "judge": {
+      "fidelity": 0.722,
+      "asks": {
+       "cars": 0.616,
+       "courtyards": 0.625,
+       "grain": 0.648,
+       "height": 1.0
+      },
+      "status": {
+       "cars": "explained",
+       "courtyards": "explained",
+       "grain": "explained",
+       "height": "met"
+      },
+      "silent": 0,
+      "form": {
+       "fsi": 1.189,
+       "orientation_entropy": 0.769,
+       "block_area_m2": 6087.337,
+       "floors_max": 3.0,
+       "tower_share": 0.0,
+       "court_blocks": 0.625,
+       "pedestrian_share": 0.0,
+       "open_share": 0.252
+      }
+     }
+    },
+    {
+     "rank": 6,
+     "label": "Option 15",
+     "genome": {
+      "block_size": 0.028,
+      "coverage": 0.3012,
+      "depth": 0.4738,
+      "organicness": 0.6633,
+      "plot_width": 0.2257
+     },
+     "passed": true,
+     "old_overall": 0.669,
+     "new_overall": 0.552,
+     "new_scores": {
+      "yield": 0.3254,
+      "character_match": 0.7121,
+      "walkability": 0.1974,
+      "open_space": 1.0,
+      "realism": 0.4135,
+      "light": 1.0,
+      "context_fit": 0.667
+     },
+     "weights": {
+      "yield": 0.0588,
+      "character_match": 0.4118,
+      "walkability": 0.2941,
+      "open_space": 0.0588,
+      "realism": 0.0588,
+      "light": 0.0588,
+      "context_fit": 0.0588
+     },
+     "judge": {
+      "fidelity": 0.708,
+      "asks": {
+       "cars": 0.616,
+       "courtyards": 0.562,
+       "grain": 0.654,
+       "height": 1.0
+      },
+      "status": {
+       "cars": "explained",
+       "courtyards": "explained",
+       "grain": "explained",
+       "height": "met"
+      },
+      "silent": 0,
+      "form": {
+       "fsi": 1.159,
+       "orientation_entropy": 0.813,
+       "block_area_m2": 6046.958,
+       "floors_max": 3.0,
+       "tower_share": 0.0,
+       "court_blocks": 0.562,
+       "pedestrian_share": 0.0,
+       "open_share": 0.256
+      }
+     }
+    },
+    {
+     "rank": 7,
+     "label": "Option 3",
+     "genome": {
+      "block_size": 0.2378,
+      "coverage": 0.8763,
+      "depth": 0.8434,
+      "organicness": 0.7774,
+      "plot_width": 0.056
+     },
+     "passed": true,
+     "old_overall": 0.664,
+     "new_overall": 0.544,
+     "new_scores": {
+      "yield": 0.3065,
+      "character_match": 0.725,
+      "walkability": 0.1676,
+      "open_space": 1.0,
+      "realism": 0.3836,
+      "light": 0.987,
+      "context_fit": 0.667
+     },
+     "weights": {
+      "yield": 0.0588,
+      "character_match": 0.4118,
+      "walkability": 0.2941,
+      "open_space": 0.0588,
+      "realism": 0.0588,
+      "light": 0.0588,
+      "context_fit": 0.0588
+     },
+     "judge": {
+      "fidelity": 0.728,
+      "asks": {
+       "cars": 0.616,
+       "courtyards": 0.667,
+       "grain": 0.627,
+       "height": 1.0
+      },
+      "status": {
+       "cars": "explained",
+       "courtyards": "explained",
+       "grain": "explained",
+       "height": "met"
+      },
+      "silent": 0,
+      "form": {
+       "fsi": 1.102,
+       "orientation_entropy": 0.861,
+       "block_area_m2": 6375.583,
+       "floors_max": 3.0,
+       "tower_share": 0.0,
+       "court_blocks": 0.667,
+       "pedestrian_share": 0.0,
+       "open_share": 0.257
+      }
+     }
+    },
+    {
+     "rank": 8,
+     "label": "Option 12",
+     "genome": {
+      "block_size": 0.3888,
+      "coverage": 0.4833,
+      "depth": 0.3087,
+      "organicness": 0.5343,
+      "plot_width": 0.626
+     },
+     "passed": true,
+     "old_overall": 0.659,
+     "new_overall": 0.574,
+     "new_scores": {
+      "yield": 0.3168,
+      "character_match": 0.7939,
+      "walkability": 0.1607,
+      "open_space": 1.0,
+      "realism": 0.4193,
+      "light": 1.0,
+      "context_fit": 0.667
+     },
+     "weights": {
+      "yield": 0.0588,
+      "character_match": 0.4118,
+      "walkability": 0.2941,
+      "open_space": 0.0588,
+      "realism": 0.0588,
+      "light": 0.0588,
+      "context_fit": 0.0588
+     },
+     "judge": {
+      "fidelity": 0.831,
+      "asks": {
+       "cars": 0.965,
+       "courtyards": 0.733,
+       "grain": 0.625,
+       "height": 1.0
+      },
+      "status": {
+       "cars": "met",
+       "courtyards": "explained",
+       "grain": "explained",
+       "height": "met"
+      },
+      "silent": 0,
+      "form": {
+       "fsi": 1.133,
+       "orientation_entropy": 0.825,
+       "block_area_m2": 6445.122,
+       "floors_max": 3.0,
+       "tower_share": 0.0,
+       "court_blocks": 0.733,
+       "pedestrian_share": 0.16,
+       "open_share": 0.253
+      }
+     }
+    }
+   ],
+   "new": [
+    {
+     "rank": 1,
+     "label": "Option 12",
+     "genome": {
+      "block_size": 0.3888,
+      "coverage": 0.4833,
+      "depth": 0.3087,
+      "organicness": 0.5343,
+      "plot_width": 0.626
+     },
+     "passed": true,
+     "old_overall": 0.659,
+     "new_overall": 0.574,
+     "new_scores": {
+      "yield": 0.3168,
+      "character_match": 0.7939,
+      "walkability": 0.1607,
+      "open_space": 1.0,
+      "realism": 0.4193,
+      "light": 1.0,
+      "context_fit": 0.667
+     },
+     "weights": {
+      "yield": 0.0588,
+      "character_match": 0.4118,
+      "walkability": 0.2941,
+      "open_space": 0.0588,
+      "realism": 0.0588,
+      "light": 0.0588,
+      "context_fit": 0.0588
+     },
+     "judge": {
+      "fidelity": 0.831,
+      "asks": {
+       "cars": 0.965,
+       "courtyards": 0.733,
+       "grain": 0.625,
+       "height": 1.0
+      },
+      "status": {
+       "cars": "met",
+       "courtyards": "explained",
+       "grain": "explained",
+       "height": "met"
+      },
+      "silent": 0,
+      "form": {
+       "fsi": 1.133,
+       "orientation_entropy": 0.825,
+       "block_area_m2": 6445.122,
+       "floors_max": 3.0,
+       "tower_share": 0.0,
+       "court_blocks": 0.733,
+       "pedestrian_share": 0.16,
+       "open_share": 0.253
+      }
+     }
+    },
+    {
+     "rank": 2,
+     "label": "Option 4",
+     "genome": {
+      "block_size": 0.018,
+      "coverage": 0.3054,
+      "depth": 0.478,
+      "organicness": 0.6558,
+      "plot_width": 0.2318
+     },
+     "passed": true,
+     "old_overall": 0.669,
+     "new_overall": 0.56,
+     "new_scores": {
+      "yield": 0.3228,
+      "character_match": 0.7319,
+      "walkability": 0.195,
+      "open_space": 1.0,
+      "realism": 0.4308,
+      "light": 1.0,
+      "context_fit": 0.667
+     },
+     "weights": {
+      "yield": 0.0588,
+      "character_match": 0.4118,
+      "walkability": 0.2941,
+      "open_space": 0.0588,
+      "realism": 0.0588,
+      "light": 0.0588,
+      "context_fit": 0.0588
+     },
+     "judge": {
+      "fidelity": 0.738,
+      "asks": {
+       "cars": 0.616,
+       "courtyards": 0.688,
+       "grain": 0.648,
+       "height": 1.0
+      },
+      "status": {
+       "cars": "explained",
+       "courtyards": "explained",
+       "grain": "explained",
+       "height": "met"
+      },
+      "silent": 0,
+      "form": {
+       "fsi": 1.151,
+       "orientation_entropy": 0.821,
+       "block_area_m2": 6091.754,
+       "floors_max": 3.0,
+       "tower_share": 0.0,
+       "court_blocks": 0.688,
+       "pedestrian_share": 0.0,
+       "open_share": 0.253
+      }
+     }
+    },
+    {
+     "rank": 3,
+     "label": "Option 5",
+     "genome": {
+      "block_size": 0.6196,
+      "coverage": 0.1525,
+      "depth": 0.2144,
+      "organicness": 0.2593,
+      "plot_width": 0.7315
+     },
+     "passed": true,
+     "old_overall": 0.679,
+     "new_overall": 0.555,
+     "new_scores": {
+      "yield": 0.3297,
+      "character_match": 0.7764,
+      "walkability": 0.118,
+      "open_space": 1.0,
+      "realism": 0.3395,
+      "light": 1.0,
+      "context_fit": 0.75
+     },
+     "weights": {
+      "yield": 0.0588,
+      "character_match": 0.4118,
+      "walkability": 0.2941,
+      "open_space": 0.0588,
+      "realism": 0.0588,
+      "light": 0.0588,
+      "context_fit": 0.0588
+     },
+     "judge": {
+      "fidelity": 0.805,
+      "asks": {
+       "cars": 0.961,
+       "courtyards": 0.714,
+       "grain": 0.543,
+       "height": 1.0
+      },
+      "status": {
+       "cars": "met",
+       "courtyards": "explained",
+       "grain": "explained",
+       "height": "met"
+      },
+      "silent": 0,
+      "form": {
+       "fsi": 1.172,
+       "orientation_entropy": 0.76,
+       "block_area_m2": 6932.804,
+       "floors_max": 3.0,
+       "tower_share": 0.0,
+       "court_blocks": 0.714,
+       "pedestrian_share": 0.149,
+       "open_share": 0.251
+      }
+     }
+    },
+    {
+     "rank": 4,
+     "label": "As briefed",
+     "genome": {
+      "block_size": 0.5,
+      "coverage": 0.5,
+      "depth": 0.5,
+      "organicness": 0.5,
+      "plot_width": 0.5
+     },
+     "passed": true,
+     "old_overall": 0.685,
+     "new_overall": 0.554,
+     "new_scores": {
+      "yield": 0.3155,
+      "character_match": 0.7359,
+      "walkability": 0.1613,
+      "open_space": 1.0,
+      "realism": 0.4012,
+      "light": 1.0,
+      "context_fit": 0.75
+     },
+     "weights": {
+      "yield": 0.0588,
+      "character_match": 0.4118,
+      "walkability": 0.2941,
+      "open_space": 0.0588,
+      "realism": 0.0588,
+      "light": 0.0588,
+      "context_fit": 0.0588
+     },
+     "judge": {
+      "fidelity": 0.744,
+      "asks": {
+       "cars": 0.616,
+       "courtyards": 0.733,
+       "grain": 0.625,
+       "height": 1.0
+      },
+      "status": {
+       "cars": "explained",
+       "courtyards": "explained",
+       "grain": "explained",
+       "height": "met"
+      },
+      "silent": 0,
+      "form": {
+       "fsi": 1.129,
+       "orientation_entropy": 0.817,
+       "block_area_m2": 6439.447,
+       "floors_max": 3.0,
+       "tower_share": 0.0,
+       "court_blocks": 0.733,
+       "pedestrian_share": 0.0,
+       "open_share": 0.257
+      }
+     }
+    },
+    {
+     "rank": 5,
+     "label": "Option 9",
+     "genome": {
+      "block_size": 0.0,
+      "coverage": 0.1523,
+      "depth": 0.4675,
+      "organicness": 0.6624,
+      "plot_width": 0.2318
+     },
+     "passed": true,
+     "old_overall": 0.669,
+     "new_overall": 0.553,
+     "new_scores": {
+      "yield": 0.3353,
+      "character_match": 0.7216,
+      "walkability": 0.1952,
+      "open_space": 1.0,
+      "realism": 0.3881,
+      "light": 0.983,
+      "context_fit": 0.667
+     },
+     "weights": {
+      "yield": 0.0588,
+      "character_match": 0.4118,
+      "walkability": 0.2941,
+      "open_space": 0.0588,
+      "realism": 0.0588,
+      "light": 0.0588,
+      "context_fit": 0.0588
+     },
+     "judge": {
+      "fidelity": 0.722,
+      "asks": {
+       "cars": 0.616,
+       "courtyards": 0.625,
+       "grain": 0.648,
+       "height": 1.0
+      },
+      "status": {
+       "cars": "explained",
+       "courtyards": "explained",
+       "grain": "explained",
+       "height": "met"
+      },
+      "silent": 0,
+      "form": {
+       "fsi": 1.189,
+       "orientation_entropy": 0.769,
+       "block_area_m2": 6087.337,
+       "floors_max": 3.0,
+       "tower_share": 0.0,
+       "court_blocks": 0.625,
+       "pedestrian_share": 0.0,
+       "open_share": 0.252
+      }
+     }
+    },
+    {
+     "rank": 6,
+     "label": "Option 10",
+     "genome": {
+      "block_size": 0.6196,
+      "coverage": 0.1542,
+      "depth": 0.2176,
+      "organicness": 0.2527,
+      "plot_width": 0.7185
+     },
+     "passed": true,
+     "old_overall": 0.688,
+     "new_overall": 0.552,
+     "new_scores": {
+      "yield": 0.3241,
+      "character_match": 0.7358,
+      "walkability": 0.1589,
+      "open_space": 1.0,
+      "realism": 0.3733,
+      "light": 1.0,
+      "context_fit": 0.75
+     },
+     "weights": {
+      "yield": 0.0588,
+      "character_match": 0.4118,
+      "walkability": 0.2941,
+      "open_space": 0.0588,
+      "realism": 0.0588,
+      "light": 0.0588,
+      "context_fit": 0.0588
+     },
+     "judge": {
+      "fidelity": 0.744,
+      "asks": {
+       "cars": 0.616,
+       "courtyards": 0.733,
+       "grain": 0.625,
+       "height": 1.0
+      },
+      "status": {
+       "cars": "explained",
+       "courtyards": "explained",
+       "grain": "explained",
+       "height": "met"
+      },
+      "silent": 0,
+      "form": {
+       "fsi": 1.155,
+       "orientation_entropy": 0.782,
+       "block_area_m2": 6463.871,
+       "floors_max": 3.0,
+       "tower_share": 0.0,
+       "court_blocks": 0.733,
+       "pedestrian_share": 0.0,
+       "open_share": 0.252
+      }
+     }
+    },
+    {
+     "rank": 7,
+     "label": "Option 15",
+     "genome": {
+      "block_size": 0.028,
+      "coverage": 0.3012,
+      "depth": 0.4738,
+      "organicness": 0.6633,
+      "plot_width": 0.2257
+     },
+     "passed": true,
+     "old_overall": 0.669,
+     "new_overall": 0.552,
+     "new_scores": {
+      "yield": 0.3254,
+      "character_match": 0.7121,
+      "walkability": 0.1974,
+      "open_space": 1.0,
+      "realism": 0.4135,
+      "light": 1.0,
+      "context_fit": 0.667
+     },
+     "weights": {
+      "yield": 0.0588,
+      "character_match": 0.4118,
+      "walkability": 0.2941,
+      "open_space": 0.0588,
+      "realism": 0.0588,
+      "light": 0.0588,
+      "context_fit": 0.0588
+     },
+     "judge": {
+      "fidelity": 0.708,
+      "asks": {
+       "cars": 0.616,
+       "courtyards": 0.562,
+       "grain": 0.654,
+       "height": 1.0
+      },
+      "status": {
+       "cars": "explained",
+       "courtyards": "explained",
+       "grain": "explained",
+       "height": "met"
+      },
+      "silent": 0,
+      "form": {
+       "fsi": 1.159,
+       "orientation_entropy": 0.813,
+       "block_area_m2": 6046.958,
+       "floors_max": 3.0,
+       "tower_share": 0.0,
+       "court_blocks": 0.562,
+       "pedestrian_share": 0.0,
+       "open_share": 0.256
+      }
+     }
+    },
+    {
+     "rank": 8,
+     "label": "Option 7",
+     "genome": {
+      "block_size": 0.3834,
+      "coverage": 0.4833,
+      "depth": 0.2999,
+      "organicness": 0.5343,
+      "plot_width": 0.625
+     },
+     "passed": true,
+     "old_overall": 0.671,
+     "new_overall": 0.536,
+     "new_scores": {
+      "yield": 0.331,
+      "character_match": 0.767,
+      "walkability": 0.0808,
+      "open_space": 1.0,
+      "realism": 0.3401,
+      "light": 1.0,
+      "context_fit": 0.667
+     },
+     "weights": {
+      "yield": 0.0588,
+      "character_match": 0.4118,
+      "walkability": 0.2941,
+      "open_space": 0.0588,
+      "realism": 0.0588,
+      "light": 0.0588,
+      "context_fit": 0.0588
+     },
+     "judge": {
+      "fidelity": 0.79,
+      "asks": {
+       "cars": 0.963,
+       "courtyards": 0.692,
+       "grain": 0.507,
+       "height": 1.0
+      },
+      "status": {
+       "cars": "met",
+       "courtyards": "explained",
+       "grain": "explained",
+       "height": "met"
+      },
+      "silent": 0,
+      "form": {
+       "fsi": 1.176,
+       "orientation_entropy": 0.806,
+       "block_area_m2": 7450.829,
+       "floors_max": 3.0,
+       "tower_share": 0.0,
+       "court_blocks": 0.692,
+       "pedestrian_share": 0.156,
+       "open_share": 0.251
+      }
+     }
+    }
+   ]
+  },
+  "medieval": {
+   "text": "A medieval European city with a modern twist that supports car traffic",
+   "asks": {
+    "typology": "medieval_organic",
+    "cars": "full"
+   },
+   "old": [
+    {
+     "rank": 1,
+     "label": "Option 8",
+     "genome": {
+      "block_size": 0.7368,
+      "courtyards": 0.4726,
+      "coverage": 0.3935,
+      "depth": 0.9687,
+      "height": 0.7045,
+      "organicness": 0.097,
+      "plot_width": 0.5683
+     },
+     "passed": true,
+     "old_overall": 0.786,
+     "new_overall": 0.742,
+     "new_scores": {
+      "yield": 0.6416,
+      "character_match": 0.88,
+      "walkability": 0.4652,
+      "open_space": 1.0,
+      "realism": 0.2135,
+      "light": 1.0,
+      "context_fit": 0.583
+     },
+     "weights": {
+      "yield": 0.1,
+      "character_match": 0.4,
+      "walkability": 0.1,
+      "open_space": 0.1,
+      "realism": 0.1,
+      "light": 0.1,
+      "context_fit": 0.1
+     },
+     "judge": {
+      "fidelity": 0.88,
+      "asks": {
+       "cars": 1.0,
+       "grain": 1.0,
+       "street_pattern": 0.64
+      },
+      "status": {
+       "cars": "met",
+       "grain": "met",
+       "street_pattern": "explained"
+      },
+      "silent": 0,
+      "form": {
+       "fsi": 1.443,
+       "orientation_entropy": 0.737,
+       "block_area_m2": 2868.891,
+       "floors_max": 7.0,
+       "tower_share": 0.0,
+       "court_blocks": 0.444,
+       "pedestrian_share": 0.0,
+       "open_share": 0.252
+      }
+     }
+    },
+    {
+     "rank": 2,
+     "label": "Option 3",
+     "genome": {
+      "block_size": 0.2378,
+      "courtyards": 0.056,
+      "coverage": 0.7774,
+      "depth": 0.0002,
+      "height": 0.8763,
+      "organicness": 0.8434,
+      "plot_width": 0.6785
+     },
+     "passed": true,
+     "old_overall": 0.78,
+     "new_overall": 0.77,
+     "new_scores": {
+      "yield": 0.3459,
+      "character_match": 0.923,
+      "walkability": 0.638,
+      "open_space": 1.0,
+      "realism": 0.2895,
+      "light": 0.985,
+      "context_fit": 0.75
+     },
+     "weights": {
+      "yield": 0.1,
+      "character_match": 0.4,
+      "walkability": 0.1,
+      "open_space": 0.1,
+      "realism": 0.1,
+      "light": 0.1,
+      "context_fit": 0.1
+     },
+     "judge": {
+      "fidelity": 0.923,
+      "asks": {
+       "cars": 1.0,
+       "grain": 1.0,
+       "street_pattern": 0.769
+      },
+      "status": {
+       "cars": "met",
+       "grain": "met",
+       "street_pattern": "met"
+      },
+      "silent": 0,
+      "form": {
+       "fsi": 1.221,
+       "orientation_entropy": 0.759,
+       "block_area_m2": 2321.501,
+       "floors_max": 7.0,
+       "tower_share": 0.0,
+       "court_blocks": 0.406,
+       "pedestrian_share": 0.0,
+       "open_share": 0.258
+      }
+     }
+    },
+    {
+     "rank": 3,
+     "label": "Option 13",
+     "genome": {
+      "block_size": 0.2002,
+      "courtyards": 0.0525,
+      "coverage": 0.7875,
+      "depth": 0.0002,
+      "height": 0.8761,
+      "organicness": 0.8434,
+      "plot_width": 0.6759
+     },
+     "passed": true,
+     "old_overall": 0.777,
+     "new_overall": 0.761,
+     "new_scores": {
+      "yield": 0.3688,
+      "character_match": 0.9354,
+      "walkability": 0.5693,
+      "open_space": 1.0,
+      "realism": 0.2597,
+      "light": 1.0,
+      "context_fit": 0.667
+     },
+     "weights": {
+      "yield": 0.1,
+      "character_match": 0.4,
+      "walkability": 0.1,
+      "open_space": 0.1,
+      "realism": 0.1,
+      "light": 0.1,
+      "context_fit": 0.1
+     },
+     "judge": {
+      "fidelity": 0.935,
+      "asks": {
+       "cars": 1.0,
+       "grain": 1.0,
+       "street_pattern": 0.806
+      },
+      "status": {
+       "cars": "met",
+       "grain": "met",
+       "street_pattern": "met"
+      },
+      "silent": 0,
+      "form": {
+       "fsi": 1.29,
+       "orientation_entropy": 0.773,
+       "block_area_m2": 2484.135,
+       "floors_max": 7.0,
+       "tower_share": 0.0,
+       "court_blocks": 0.5,
+       "pedestrian_share": 0.0,
+       "open_share": 0.253
+      }
+     }
+    },
+    {
+     "rank": 4,
+     "label": "Option 15",
+     "genome": {
+      "block_size": 0.4738,
+      "courtyards": 0.9336,
+      "coverage": 1.0,
+      "depth": 0.5273,
+      "height": 0.7317,
+      "organicness": 0.8761,
+      "plot_width": 0.3606
+     },
+     "passed": true,
+     "old_overall": 0.774,
+     "new_overall": 0.78,
+     "new_scores": {
+      "yield": 0.3181,
+      "character_match": 0.9317,
+      "walkability": 0.6563,
+      "open_space": 1.0,
+      "realism": 0.2942,
+      "light": 0.975,
+      "context_fit": 0.833
+     },
+     "weights": {
+      "yield": 0.1,
+      "character_match": 0.4,
+      "walkability": 0.1,
+      "open_space": 0.1,
+      "realism": 0.1,
+      "light": 0.1,
+      "context_fit": 0.1
+     },
+     "judge": {
+      "fidelity": 0.932,
+      "asks": {
+       "cars": 1.0,
+       "grain": 1.0,
+       "street_pattern": 0.795
+      },
+      "status": {
+       "cars": "met",
+       "grain": "met",
+       "street_pattern": "met"
+      },
+      "silent": 0,
+      "form": {
+       "fsi": 1.137,
+       "orientation_entropy": 0.767,
+       "block_area_m2": 2261.513,
+       "floors_max": 7.0,
+       "tower_share": 0.0,
+       "court_blocks": 0.406,
+       "pedestrian_share": 0.0,
+       "open_share": 0.278
+      }
+     }
+    },
+    {
+     "rank": 5,
+     "label": "Option 16",
+     "genome": {
+      "block_size": 0.2548,
+      "courtyards": 0.0431,
+      "coverage": 0.7754,
+      "depth": 0.0,
+      "height": 0.8823,
+      "organicness": 0.8441,
+      "plot_width": 0.6614
+     },
+     "passed": true,
+     "old_overall": 0.769,
+     "new_overall": 0.754,
+     "new_scores": {
+      "yield": 0.3443,
+      "character_match": 0.925,
+      "walkability": 0.5811,
+      "open_space": 1.0,
+      "realism": 0.2593,
+      "light": 0.993,
+      "context_fit": 0.667
+     },
+     "weights": {
+      "yield": 0.1,
+      "character_match": 0.4,
+      "walkability": 0.1,
+      "open_space": 0.1,
+      "realism": 0.1,
+      "light": 0.1,
+      "context_fit": 0.1
+     },
+     "judge": {
+      "fidelity": 0.925,
+      "asks": {
+       "cars": 1.0,
+       "grain": 1.0,
+       "street_pattern": 0.775
+      },
+      "status": {
+       "cars": "met",
+       "grain": "met",
+       "street_pattern": "met"
+      },
+      "silent": 0,
+      "form": {
+       "fsi": 1.216,
+       "orientation_entropy": 0.761,
+       "block_area_m2": 2252.641,
+       "floors_max": 7.0,
+       "tower_share": 0.0,
+       "court_blocks": 0.485,
+       "pedestrian_share": 0.0,
+       "open_share": 0.253
+      }
+     }
+    },
+    {
+     "rank": 6,
+     "label": "Option 7",
+     "genome": {
+      "block_size": 0.3834,
+      "courtyards": 0.625,
+      "coverage": 0.5343,
+      "depth": 0.6005,
+      "height": 0.4833,
+      "organicness": 0.2999,
+      "plot_width": 0.8122
+     },
+     "passed": true,
+     "old_overall": 0.766,
+     "new_overall": 0.756,
+     "new_scores": {
+      "yield": 0.28,
+      "character_match": 0.8776,
+      "walkability": 0.6741,
+      "open_space": 1.0,
+      "realism": 0.2778,
+      "light": 0.989,
+      "context_fit": 0.833
+     },
+     "weights": {
+      "yield": 0.1,
+      "character_match": 0.4,
+      "walkability": 0.1,
+      "open_space": 0.1,
+      "realism": 0.1,
+      "light": 0.1,
+      "context_fit": 0.1
+     },
+     "judge": {
+      "fidelity": 0.878,
+      "asks": {
+       "cars": 1.0,
+       "grain": 1.0,
+       "street_pattern": 0.633
+      },
+      "status": {
+       "cars": "met",
+       "grain": "met",
+       "street_pattern": "explained"
+      },
+      "silent": 0,
+      "form": {
+       "fsi": 1.022,
+       "orientation_entropy": 0.73,
+       "block_area_m2": 2111.718,
+       "floors_max": 6.0,
+       "tower_share": 0.0,
+       "court_blocks": 0.441,
+       "pedestrian_share": 0.0,
+       "open_share": 0.258
+      }
+     }
+    },
+    {
+     "rank": 7,
+     "label": "Option 11",
+     "genome": {
+      "block_size": 0.2378,
+      "courtyards": 0.056,
+      "coverage": 0.7774,
+      "depth": 0.0002,
+      "height": 0.8763,
+      "organicness": 0.861,
+      "plot_width": 0.6785
+     },
+     "passed": true,
+     "old_overall": 0.765,
+     "new_overall": 0.78,
+     "new_scores": {
+      "yield": 0.3125,
+      "character_match": 0.9473,
+      "walkability": 0.6563,
+      "open_space": 1.0,
+      "realism": 0.3044,
+      "light": 0.992,
+      "context_fit": 0.75
+     },
+     "weights": {
+      "yield": 0.1,
+      "character_match": 0.4,
+      "walkability": 0.1,
+      "open_space": 0.1,
+      "realism": 0.1,
+      "light": 0.1,
+      "context_fit": 0.1
+     },
+     "judge": {
+      "fidelity": 0.947,
+      "asks": {
+       "cars": 1.0,
+       "grain": 1.0,
+       "street_pattern": 0.842
+      },
+      "status": {
+       "cars": "met",
+       "grain": "met",
+       "street_pattern": "met"
+      },
+      "silent": 0,
+      "form": {
+       "fsi": 1.12,
+       "orientation_entropy": 0.786,
+       "block_area_m2": 2251.545,
+       "floors_max": 7.0,
+       "tower_share": 0.0,
+       "court_blocks": 0.469,
+       "pedestrian_share": 0.0,
+       "open_share": 0.257
+      }
+     }
+    },
+    {
+     "rank": 8,
+     "label": "As briefed",
+     "genome": {
+      "block_size": 0.5,
+      "courtyards": 0.5,
+      "coverage": 0.5,
+      "depth": 0.5,
+      "height": 0.5,
+      "organicness": 0.5,
+      "plot_width": 0.5
+     },
+     "passed": true,
+     "old_overall": 0.741,
+     "new_overall": 0.734,
+     "new_scores": {
+      "yield": 0.3333,
+      "character_match": 0.9353,
+      "walkability": 0.5345,
+      "open_space": 1.0,
+      "realism": 0.2442,
+      "light": 0.99,
+      "context_fit": 0.5
+     },
+     "weights": {
+      "yield": 0.1,
+      "character_match": 0.4,
+      "walkability": 0.1,
+      "open_space": 0.1,
+      "realism": 0.1,
+      "light": 0.1,
+      "context_fit": 0.1
+     },
+     "judge": {
+      "fidelity": 0.935,
+      "asks": {
+       "cars": 1.0,
+       "grain": 1.0,
+       "street_pattern": 0.806
+      },
+      "status": {
+       "cars": "met",
+       "grain": "met",
+       "street_pattern": "met"
+      },
+      "silent": 0,
+      "form": {
+       "fsi": 1.183,
+       "orientation_entropy": 0.772,
+       "block_area_m2": 2697.492,
+       "floors_max": 6.0,
+       "tower_share": 0.0,
+       "court_blocks": 0.536,
+       "pedestrian_share": 0.0,
+       "open_share": 0.251
+      }
+     }
+    }
+   ],
+   "new": [
+    {
+     "rank": 1,
+     "label": "Option 11",
+     "genome": {
+      "block_size": 0.3844,
+      "courtyards": 0.625,
+      "coverage": 0.4664,
+      "depth": 0.6055,
+      "height": 0.4831,
+      "organicness": 0.2993,
+      "plot_width": 0.8166
+     },
+     "passed": true,
+     "old_overall": 0.779,
+     "new_overall": 0.782,
+     "new_scores": {
+      "yield": 0.3019,
+      "character_match": 0.9324,
+      "walkability": 0.6563,
+      "open_space": 1.0,
+      "realism": 0.3028,
+      "light": 1.0,
+      "context_fit": 0.833
+     },
+     "weights": {
+      "yield": 0.1,
+      "character_match": 0.4,
+      "walkability": 0.1,
+      "open_space": 0.1,
+      "realism": 0.1,
+      "light": 0.1,
+      "context_fit": 0.1
+     },
+     "judge": {
+      "fidelity": 0.932,
+      "asks": {
+       "cars": 1.0,
+       "grain": 1.0,
+       "street_pattern": 0.797
+      },
+      "status": {
+       "cars": "met",
+       "grain": "met",
+       "street_pattern": "met"
+      },
+      "silent": 0,
+      "form": {
+       "fsi": 1.088,
+       "orientation_entropy": 0.768,
+       "block_area_m2": 2337.168,
+       "floors_max": 6.0,
+       "tower_share": 0.0,
+       "court_blocks": 0.484,
+       "pedestrian_share": 0.0,
+       "open_share": 0.252
+      }
+     }
+    },
+    {
+     "rank": 2,
+     "label": "Option 4",
+     "genome": {
+      "block_size": 0.018,
+      "courtyards": 0.2318,
+      "coverage": 0.6558,
+      "depth": 0.8519,
+      "height": 0.3054,
+      "organicness": 0.478,
+      "plot_width": 0.1794
+     },
+     "passed": true,
+     "old_overall": 0.732,
+     "new_overall": 0.761,
+     "new_scores": {
+      "yield": 0.2225,
+      "character_match": 0.8801,
+      "walkability": 0.9224,
+      "open_space": 1.0,
+      "realism": 0.2161,
+      "light": 0.977,
+      "context_fit": 0.75
+     },
+     "weights": {
+      "yield": 0.1,
+      "character_match": 0.4,
+      "walkability": 0.1,
+      "open_space": 0.1,
+      "realism": 0.1,
+      "light": 0.1,
+      "context_fit": 0.1
+     },
+     "judge": {
+      "fidelity": 0.88,
+      "asks": {
+       "cars": 1.0,
+       "grain": 1.0,
+       "street_pattern": 0.64
+      },
+      "status": {
+       "cars": "met",
+       "grain": "met",
+       "street_pattern": "explained"
+      },
+      "silent": 0,
+      "form": {
+       "fsi": 0.891,
+       "orientation_entropy": 0.737,
+       "block_area_m2": 1850.691,
+       "floors_max": 6.0,
+       "tower_share": 0.0,
+       "court_blocks": 0.432,
+       "pedestrian_share": 0.0,
+       "open_share": 0.254
+      }
+     }
+    },
+    {
+     "rank": 3,
+     "label": "Option 14",
+     "genome": {
+      "block_size": 0.9245,
+      "courtyards": 0.3059,
+      "coverage": 0.0171,
+      "depth": 0.3858,
+      "height": 0.045,
+      "organicness": 0.6209,
+      "plot_width": 0.9788
+     },
+     "passed": true,
+     "old_overall": 0.732,
+     "new_overall": 0.757,
+     "new_scores": {
+      "yield": 0.255,
+      "character_match": 0.9798,
+      "walkability": 0.4278,
+      "open_space": 1.0,
+      "realism": 0.3057,
+      "light": 1.0,
+      "context_fit": 0.667
+     },
+     "weights": {
+      "yield": 0.1,
+      "character_match": 0.4,
+      "walkability": 0.1,
+      "open_space": 0.1,
+      "realism": 0.1,
+      "light": 0.1,
+      "context_fit": 0.1
+     },
+     "judge": {
+      "fidelity": 0.98,
+      "asks": {
+       "cars": 1.0,
+       "grain": 1.0,
+       "street_pattern": 0.94
+      },
+      "status": {
+       "cars": "met",
+       "grain": "met",
+       "street_pattern": "met"
+      },
+      "silent": 0,
+      "form": {
+       "fsi": 0.964,
+       "orientation_entropy": 0.829,
+       "block_area_m2": 3293.965,
+       "floors_max": 5.0,
+       "tower_share": 0.0,
+       "court_blocks": 0.478,
+       "pedestrian_share": 0.0,
+       "open_share": 0.257
+      }
+     }
+    },
+    {
+     "rank": 4,
+     "label": "Option 7",
+     "genome": {
+      "block_size": 0.3834,
+      "courtyards": 0.625,
+      "coverage": 0.5343,
+      "depth": 0.6005,
+      "height": 0.4833,
+      "organicness": 0.2999,
+      "plot_width": 0.8122
+     },
+     "passed": true,
+     "old_overall": 0.766,
+     "new_overall": 0.756,
+     "new_scores": {
+      "yield": 0.28,
+      "character_match": 0.8776,
+      "walkability": 0.6741,
+      "open_space": 1.0,
+      "realism": 0.2778,
+      "light": 0.989,
+      "context_fit": 0.833
+     },
+     "weights": {
+      "yield": 0.1,
+      "character_match": 0.4,
+      "walkability": 0.1,
+      "open_space": 0.1,
+      "realism": 0.1,
+      "light": 0.1,
+      "context_fit": 0.1
+     },
+     "judge": {
+      "fidelity": 0.878,
+      "asks": {
+       "cars": 1.0,
+       "grain": 1.0,
+       "street_pattern": 0.633
+      },
+      "status": {
+       "cars": "met",
+       "grain": "met",
+       "street_pattern": "explained"
+      },
+      "silent": 0,
+      "form": {
+       "fsi": 1.022,
+       "orientation_entropy": 0.73,
+       "block_area_m2": 2111.718,
+       "floors_max": 6.0,
+       "tower_share": 0.0,
+       "court_blocks": 0.441,
+       "pedestrian_share": 0.0,
+       "open_share": 0.258
+      }
+     }
+    },
+    {
+     "rank": 5,
+     "label": "Option 16",
+     "genome": {
+      "block_size": 0.2554,
+      "courtyards": 0.0494,
+      "coverage": 0.7815,
+      "depth": 0.0,
+      "height": 0.8927,
+      "organicness": 0.8366,
+      "plot_width": 0.6694
+     },
+     "passed": true,
+     "old_overall": 0.769,
+     "new_overall": 0.754,
+     "new_scores": {
+      "yield": 0.3443,
+      "character_match": 0.925,
+      "walkability": 0.5811,
+      "open_space": 1.0,
+      "realism": 0.2593,
+      "light": 0.993,
+      "context_fit": 0.667
+     },
+     "weights": {
+      "yield": 0.1,
+      "character_match": 0.4,
+      "walkability": 0.1,
+      "open_space": 0.1,
+      "realism": 0.1,
+      "light": 0.1,
+      "context_fit": 0.1
+     },
+     "judge": {
+      "fidelity": 0.925,
+      "asks": {
+       "cars": 1.0,
+       "grain": 1.0,
+       "street_pattern": 0.775
+      },
+      "status": {
+       "cars": "met",
+       "grain": "met",
+       "street_pattern": "met"
+      },
+      "silent": 0,
+      "form": {
+       "fsi": 1.216,
+       "orientation_entropy": 0.761,
+       "block_area_m2": 2252.657,
+       "floors_max": 7.0,
+       "tower_share": 0.0,
+       "court_blocks": 0.485,
+       "pedestrian_share": 0.0,
+       "open_share": 0.253
+      }
+     }
+    },
+    {
+     "rank": 6,
+     "label": "Option 6",
+     "genome": {
+      "block_size": 0.4908,
+      "courtyards": 0.9207,
+      "coverage": 0.9094,
+      "depth": 0.5598,
+      "height": 0.7377,
+      "organicness": 0.8768,
+      "plot_width": 0.3435
+     },
+     "passed": true,
+     "old_overall": 0.758,
+     "new_overall": 0.746,
+     "new_scores": {
+      "yield": 0.3615,
+      "character_match": 0.9364,
+      "walkability": 0.5462,
+      "open_space": 1.0,
+      "realism": 0.246,
+      "light": 0.976,
+      "context_fit": 0.583
+     },
+     "weights": {
+      "yield": 0.1,
+      "character_match": 0.4,
+      "walkability": 0.1,
+      "open_space": 0.1,
+      "realism": 0.1,
+      "light": 0.1,
+      "context_fit": 0.1
+     },
+     "judge": {
+      "fidelity": 0.936,
+      "asks": {
+       "cars": 1.0,
+       "grain": 1.0,
+       "street_pattern": 0.809
+      },
+      "status": {
+       "cars": "met",
+       "grain": "met",
+       "street_pattern": "met"
+      },
+      "silent": 0,
+      "form": {
+       "fsi": 1.268,
+       "orientation_entropy": 0.774,
+       "block_area_m2": 2605.143,
+       "floors_max": 7.0,
+       "tower_share": 0.0,
+       "court_blocks": 0.517,
+       "pedestrian_share": 0.0,
+       "open_share": 0.259
+      }
+     }
+    },
+    {
+     "rank": 7,
+     "label": "Option 8",
+     "genome": {
+      "block_size": 0.7368,
+      "courtyards": 0.4726,
+      "coverage": 0.3935,
+      "depth": 0.9687,
+      "height": 0.7045,
+      "organicness": 0.097,
+      "plot_width": 0.5683
+     },
+     "passed": true,
+     "old_overall": 0.786,
+     "new_overall": 0.742,
+     "new_scores": {
+      "yield": 0.6416,
+      "character_match": 0.88,
+      "walkability": 0.4652,
+      "open_space": 1.0,
+      "realism": 0.2135,
+      "light": 1.0,
+      "context_fit": 0.583
+     },
+     "weights": {
+      "yield": 0.1,
+      "character_match": 0.4,
+      "walkability": 0.1,
+      "open_space": 0.1,
+      "realism": 0.1,
+      "light": 0.1,
+      "context_fit": 0.1
+     },
+     "judge": {
+      "fidelity": 0.88,
+      "asks": {
+       "cars": 1.0,
+       "grain": 1.0,
+       "street_pattern": 0.64
+      },
+      "status": {
+       "cars": "met",
+       "grain": "met",
+       "street_pattern": "explained"
+      },
+      "silent": 0,
+      "form": {
+       "fsi": 1.443,
+       "orientation_entropy": 0.737,
+       "block_area_m2": 2868.891,
+       "floors_max": 7.0,
+       "tower_share": 0.0,
+       "court_blocks": 0.444,
+       "pedestrian_share": 0.0,
+       "open_share": 0.252
+      }
+     }
+    },
+    {
+     "rank": 8,
+     "label": "As briefed",
+     "genome": {
+      "block_size": 0.5,
+      "courtyards": 0.5,
+      "coverage": 0.5,
+      "depth": 0.5,
+      "height": 0.5,
+      "organicness": 0.5,
+      "plot_width": 0.5
+     },
+     "passed": true,
+     "old_overall": 0.741,
+     "new_overall": 0.734,
+     "new_scores": {
+      "yield": 0.3333,
+      "character_match": 0.9353,
+      "walkability": 0.5345,
+      "open_space": 1.0,
+      "realism": 0.2442,
+      "light": 0.99,
+      "context_fit": 0.5
+     },
+     "weights": {
+      "yield": 0.1,
+      "character_match": 0.4,
+      "walkability": 0.1,
+      "open_space": 0.1,
+      "realism": 0.1,
+      "light": 0.1,
+      "context_fit": 0.1
+     },
+     "judge": {
+      "fidelity": 0.935,
+      "asks": {
+       "cars": 1.0,
+       "grain": 1.0,
+       "street_pattern": 0.806
+      },
+      "status": {
+       "cars": "met",
+       "grain": "met",
+       "street_pattern": "met"
+      },
+      "silent": 0,
+      "form": {
+       "fsi": 1.183,
+       "orientation_entropy": 0.772,
+       "block_area_m2": 2697.492,
+       "floors_max": 6.0,
+       "tower_share": 0.0,
+       "court_blocks": 0.536,
+       "pedestrian_share": 0.0,
+       "open_share": 0.251
+      }
+     }
+    }
+   ]
+  },
+  "towers": {
+   "text": "Slender residential towers of 20 to 30 storeys standing in a large central park, with generous gaps between them.",
+   "asks": {
+    "typology": "towers",
+    "height": {
+     "kind": "storeys",
+     "value": 30,
+     "min": 20
+    },
+    "open_space": {
+     "kind": "central_park"
+    },
+    "uses_shares": {
+     "residential": 1.0
+    }
+   },
+   "old": [
+    {
+     "rank": 1,
+     "label": "Option 10",
+     "genome": {
+      "block_size": 0.9274,
+      "courtyards": 0.3053,
+      "coverage": 0.0727,
+      "depth": 0.3858,
+      "height": 0.033,
+      "organicness": 0.5941,
+      "plot_width": 0.9432
+     },
+     "passed": true,
+     "old_overall": 0.691,
+     "new_overall": 0.749,
+     "new_scores": {
+      "yield": 0.3324,
+      "character_match": 0.8998,
+      "walkability": 0.2009,
+      "open_space": 1.0,
+      "realism": 0.2433,
+      "light": 0.98,
+      "context_fit": 0.75
+     },
+     "weights": {
+      "yield": 0.1333,
+      "character_match": 0.4,
+      "walkability": 0.0667,
+      "open_space": 0.2,
+      "realism": 0.0667,
+      "light": 0.0667,
+      "context_fit": 0.0667
+     },
+     "judge": {
+      "fidelity": 0.962,
+      "asks": {
+       "height": 1.0,
+       "height_min": 1.0,
+       "open_space": 1.0,
+       "typology": 0.949,
+       "uses": 0.863
+      },
+      "status": {
+       "height": "met",
+       "height_min": "met",
+       "open_space": "met",
+       "typology": "met",
+       "uses": "met"
+      },
+      "silent": 0,
+      "form": {
+       "fsi": 1.18,
+       "orientation_entropy": 0.623,
+       "block_area_m2": 5984.027,
+       "floors_max": 26.0,
+       "tower_share": 0.949,
+       "court_blocks": 0.071,
+       "pedestrian_share": 0.0,
+       "open_share": 0.262
+      }
+     }
+    },
+    {
+     "rank": 2,
+     "label": "Option 14",
+     "genome": {
+      "block_size": 0.9245,
+      "courtyards": 0.3059,
+      "coverage": 0.0171,
+      "depth": 0.3858,
+      "height": 0.045,
+      "organicness": 0.6209,
+      "plot_width": 0.9788
+     },
+     "passed": true,
+     "old_overall": 0.691,
+     "new_overall": 0.74,
+     "new_scores": {
+      "yield": 0.2989,
+      "character_match": 0.8861,
+      "walkability": 0.2001,
+      "open_space": 1.0,
+      "realism": 0.2363,
+      "light": 1.0,
+      "context_fit": 0.75
+     },
+     "weights": {
+      "yield": 0.1333,
+      "character_match": 0.4,
+      "walkability": 0.0667,
+      "open_space": 0.2,
+      "realism": 0.0667,
+      "light": 0.0667,
+      "context_fit": 0.0667
+     },
+     "judge": {
+      "fidelity": 0.972,
+      "asks": {
+       "height": 1.0,
+       "height_min": 0.95,
+       "open_space": 1.0,
+       "typology": 0.945,
+       "uses": 0.965
+      },
+      "status": {
+       "height": "met",
+       "height_min": "met",
+       "open_space": "met",
+       "typology": "met",
+       "uses": "met"
+      },
+      "silent": 0,
+      "form": {
+       "fsi": 1.079,
+       "orientation_entropy": 0.644,
+       "block_area_m2": 5999.322,
+       "floors_max": 19.0,
+       "tower_share": 0.945,
+       "court_blocks": 0.0,
+       "pedestrian_share": 0.0,
+       "open_share": 0.286
+      }
+     }
+    },
+    {
+     "rank": 3,
+     "label": "Option 2",
+     "genome": {
+      "block_size": 0.9274,
+      "courtyards": 0.3053,
+      "coverage": 0.0482,
+      "depth": 0.3858,
+      "height": 0.033,
+      "organicness": 0.6128,
+      "plot_width": 0.9982
+     },
+     "passed": true,
+     "old_overall": 0.688,
+     "new_overall": 0.743,
+     "new_scores": {
+      "yield": 0.3284,
+      "character_match": 0.8903,
+      "walkability": 0.1651,
+      "open_space": 1.0,
+      "realism": 0.227,
+      "light": 1.0,
+      "context_fit": 0.75
+     },
+     "weights": {
+      "yield": 0.1333,
+      "character_match": 0.4,
+      "walkability": 0.0667,
+      "open_space": 0.2,
+      "realism": 0.0667,
+      "light": 0.0667,
+      "context_fit": 0.0667
+     },
+     "judge": {
+      "fidelity": 0.95,
+      "asks": {
+       "height": 1.0,
+       "height_min": 1.0,
+       "open_space": 1.0,
+       "typology": 0.902,
+       "uses": 0.849
+      },
+      "status": {
+       "height": "met",
+       "height_min": "met",
+       "open_space": "met",
+       "typology": "met",
+       "uses": "met"
+      },
+      "silent": 0,
+      "form": {
+       "fsi": 1.168,
+       "orientation_entropy": 0.66,
+       "block_area_m2": 6400.915,
+       "floors_max": 24.0,
+       "tower_share": 0.902,
+       "court_blocks": 0.0,
+       "pedestrian_share": 0.0,
+       "open_share": 0.252
+      }
+     }
+    },
+    {
+     "rank": 4,
+     "label": "Option 12",
+     "genome": {
+      "block_size": 0.499,
+      "courtyards": 0.5176,
+      "coverage": 0.5,
+      "depth": 0.495,
+      "height": 0.5002,
+      "organicness": 0.5006,
+      "plot_width": 0.4956
+     },
+     "passed": true,
+     "old_overall": 0.682,
+     "new_overall": 0.736,
+     "new_scores": {
+      "yield": 0.2966,
+      "character_match": 0.8896,
+      "walkability": 0.2383,
+      "open_space": 1.0,
+      "realism": 0.2539,
+      "light": 0.946,
+      "context_fit": 0.667
+     },
+     "weights": {
+      "yield": 0.1333,
+      "character_match": 0.4,
+      "walkability": 0.0667,
+      "open_space": 0.2,
+      "realism": 0.0667,
+      "light": 0.0667,
+      "context_fit": 0.0667
+     },
+     "judge": {
+      "fidelity": 0.947,
+      "asks": {
+       "height": 1.0,
+       "height_min": 0.95,
+       "open_space": 1.0,
+       "typology": 0.898,
+       "uses": 0.888
+      },
+      "status": {
+       "height": "met",
+       "height_min": "met",
+       "open_space": "met",
+       "typology": "met",
+       "uses": "met"
+      },
+      "silent": 0,
+      "form": {
+       "fsi": 1.072,
+       "orientation_entropy": 0.62,
+       "block_area_m2": 5309.345,
+       "floors_max": 19.0,
+       "tower_share": 0.898,
+       "court_blocks": 0.0,
+       "pedestrian_share": 0.0,
+       "open_share": 0.26
+      }
+     }
+    },
+    {
+     "rank": 5,
+     "label": "As briefed",
+     "genome": {
+      "block_size": 0.5,
+      "courtyards": 0.5,
+      "coverage": 0.5,
+      "depth": 0.5,
+      "height": 0.5,
+      "organicness": 0.5,
+      "plot_width": 0.5
+     },
+     "passed": true,
+     "old_overall": 0.677,
+     "new_overall": 0.735,
+     "new_scores": {
+      "yield": 0.3052,
+      "character_match": 0.8855,
+      "walkability": 0.2188,
+      "open_space": 1.0,
+      "realism": 0.2411,
+      "light": 0.972,
+      "context_fit": 0.667
+     },
+     "weights": {
+      "yield": 0.1333,
+      "character_match": 0.4,
+      "walkability": 0.0667,
+      "open_space": 0.2,
+      "realism": 0.0667,
+      "light": 0.0667,
+      "context_fit": 0.0667
+     },
+     "judge": {
+      "fidelity": 0.944,
+      "asks": {
+       "height": 1.0,
+       "height_min": 1.0,
+       "open_space": 1.0,
+       "typology": 0.877,
+       "uses": 0.842
+      },
+      "status": {
+       "height": "met",
+       "height_min": "met",
+       "open_space": "met",
+       "typology": "met",
+       "uses": "met"
+      },
+      "silent": 0,
+      "form": {
+       "fsi": 1.098,
+       "orientation_entropy": 0.592,
+       "block_area_m2": 5661.605,
+       "floors_max": 30.0,
+       "tower_share": 0.877,
+       "court_blocks": 0.0,
+       "pedestrian_share": 0.0,
+       "open_share": 0.258
+      }
+     }
+    },
+    {
+     "rank": 6,
+     "label": "Option 13",
+     "genome": {
+      "block_size": 0.1223,
+      "courtyards": 0.2312,
+      "coverage": 0.6869,
+      "depth": 0.8519,
+      "height": 0.2934,
+      "organicness": 0.4699,
+      "plot_width": 0.1988
+     },
+     "passed": true,
+     "old_overall": 0.675,
+     "new_overall": 0.726,
+     "new_scores": {
+      "yield": 0.2514,
+      "character_match": 0.8711,
+      "walkability": 0.2494,
+      "open_space": 1.0,
+      "realism": 0.2434,
+      "light": 1.0,
+      "context_fit": 0.667
+     },
+     "weights": {
+      "yield": 0.1333,
+      "character_match": 0.4,
+      "walkability": 0.0667,
+      "open_space": 0.2,
+      "realism": 0.0667,
+      "light": 0.0667,
+      "context_fit": 0.0667
+     },
+     "judge": {
+      "fidelity": 0.934,
+      "asks": {
+       "height": 1.0,
+       "height_min": 1.0,
+       "open_space": 1.0,
+       "typology": 0.805,
+       "uses": 0.865
+      },
+      "status": {
+       "height": "met",
+       "height_min": "met",
+       "open_space": "met",
+       "typology": "met",
+       "uses": "met"
+      },
+      "silent": 0,
+      "form": {
+       "fsi": 0.956,
+       "orientation_entropy": 0.593,
+       "block_area_m2": 5108.535,
+       "floors_max": 28.0,
+       "tower_share": 0.805,
+       "court_blocks": 0.125,
+       "pedestrian_share": 0.0,
+       "open_share": 0.266
+      }
+     }
+    },
+    {
+     "rank": 7,
+     "label": "Option 3",
+     "genome": {
+      "block_size": 0.2378,
+      "courtyards": 0.056,
+      "coverage": 0.7774,
+      "depth": 0.0002,
+      "height": 0.8763,
+      "organicness": 0.8434,
+      "plot_width": 0.6785
+     },
+     "passed": true,
+     "old_overall": 0.668,
+     "new_overall": 0.742,
+     "new_scores": {
+      "yield": 0.2776,
+      "character_match": 0.9054,
+      "walkability": 0.2219,
+      "open_space": 1.0,
+      "realism": 0.2524,
+      "light": 1.0,
+      "context_fit": 0.667
+     },
+     "weights": {
+      "yield": 0.1333,
+      "character_match": 0.4,
+      "walkability": 0.0667,
+      "open_space": 0.2,
+      "realism": 0.0667,
+      "light": 0.0667,
+      "context_fit": 0.0667
+     },
+     "judge": {
+      "fidelity": 0.958,
+      "asks": {
+       "height": 1.0,
+       "height_min": 1.0,
+       "open_space": 1.0,
+       "typology": 0.977,
+       "uses": 0.813
+      },
+      "status": {
+       "height": "met",
+       "height_min": "met",
+       "open_space": "met",
+       "typology": "met",
+       "uses": "met"
+      },
+      "silent": 0,
+      "form": {
+       "fsi": 1.015,
+       "orientation_entropy": 0.711,
+       "block_area_m2": 5605.645,
+       "floors_max": 30.0,
+       "tower_share": 0.977,
+       "court_blocks": 0.133,
+       "pedestrian_share": 0.0,
+       "open_share": 0.256
+      }
+     }
+    },
+    {
+     "rank": 8,
+     "label": "Option 4",
+     "genome": {
+      "block_size": 0.018,
+      "courtyards": 0.2318,
+      "coverage": 0.6558,
+      "depth": 0.8519,
+      "height": 0.3054,
+      "organicness": 0.478,
+      "plot_width": 0.1794
+     },
+     "passed": true,
+     "old_overall": 0.666,
+     "new_overall": 0.74,
+     "new_scores": {
+      "yield": 0.235,
+      "character_match": 0.8991,
+      "walkability": 0.2535,
+      "open_space": 1.0,
+      "realism": 0.2366,
+      "light": 1.0,
+      "context_fit": 0.75
+     },
+     "weights": {
+      "yield": 0.1333,
+      "character_match": 0.4,
+      "walkability": 0.0667,
+      "open_space": 0.2,
+      "realism": 0.0667,
+      "light": 0.0667,
+      "context_fit": 0.0667
+     },
+     "judge": {
+      "fidelity": 0.976,
+      "asks": {
+       "height": 1.0,
+       "height_min": 1.0,
+       "open_space": 1.0,
+       "typology": 0.963,
+       "uses": 0.918
+      },
+      "status": {
+       "height": "met",
+       "height_min": "met",
+       "open_space": "met",
+       "typology": "met",
+       "uses": "met"
+      },
+      "silent": 0,
+      "form": {
+       "fsi": 0.919,
+       "orientation_entropy": 0.59,
+       "block_area_m2": 5038.816,
+       "floors_max": 26.0,
+       "tower_share": 0.963,
+       "court_blocks": 0.0,
+       "pedestrian_share": 0.0,
+       "open_share": 0.262
+      }
+     }
+    }
+   ],
+   "new": [
+    {
+     "rank": 1,
+     "label": "Option 10",
+     "genome": {
+      "block_size": 0.9274,
+      "courtyards": 0.3053,
+      "coverage": 0.0727,
+      "depth": 0.3858,
+      "height": 0.033,
+      "organicness": 0.5941,
+      "plot_width": 0.9432
+     },
+     "passed": true,
+     "old_overall": 0.691,
+     "new_overall": 0.749,
+     "new_scores": {
+      "yield": 0.3324,
+      "character_match": 0.8998,
+      "walkability": 0.2009,
+      "open_space": 1.0,
+      "realism": 0.2433,
+      "light": 0.98,
+      "context_fit": 0.75
+     },
+     "weights": {
+      "yield": 0.1333,
+      "character_match": 0.4,
+      "walkability": 0.0667,
+      "open_space": 0.2,
+      "realism": 0.0667,
+      "light": 0.0667,
+      "context_fit": 0.0667
+     },
+     "judge": {
+      "fidelity": 0.962,
+      "asks": {
+       "height": 1.0,
+       "height_min": 1.0,
+       "open_space": 1.0,
+       "typology": 0.949,
+       "uses": 0.863
+      },
+      "status": {
+       "height": "met",
+       "height_min": "met",
+       "open_space": "met",
+       "typology": "met",
+       "uses": "met"
+      },
+      "silent": 0,
+      "form": {
+       "fsi": 1.18,
+       "orientation_entropy": 0.623,
+       "block_area_m2": 5984.027,
+       "floors_max": 26.0,
+       "tower_share": 0.949,
+       "court_blocks": 0.071,
+       "pedestrian_share": 0.0,
+       "open_share": 0.262
+      }
+     }
+    },
+    {
+     "rank": 2,
+     "label": "Option 2",
+     "genome": {
+      "block_size": 0.9274,
+      "courtyards": 0.3053,
+      "coverage": 0.0482,
+      "depth": 0.3858,
+      "height": 0.033,
+      "organicness": 0.6128,
+      "plot_width": 0.9982
+     },
+     "passed": true,
+     "old_overall": 0.688,
+     "new_overall": 0.743,
+     "new_scores": {
+      "yield": 0.3284,
+      "character_match": 0.8903,
+      "walkability": 0.1651,
+      "open_space": 1.0,
+      "realism": 0.227,
+      "light": 1.0,
+      "context_fit": 0.75
+     },
+     "weights": {
+      "yield": 0.1333,
+      "character_match": 0.4,
+      "walkability": 0.0667,
+      "open_space": 0.2,
+      "realism": 0.0667,
+      "light": 0.0667,
+      "context_fit": 0.0667
+     },
+     "judge": {
+      "fidelity": 0.95,
+      "asks": {
+       "height": 1.0,
+       "height_min": 1.0,
+       "open_space": 1.0,
+       "typology": 0.902,
+       "uses": 0.849
+      },
+      "status": {
+       "height": "met",
+       "height_min": "met",
+       "open_space": "met",
+       "typology": "met",
+       "uses": "met"
+      },
+      "silent": 0,
+      "form": {
+       "fsi": 1.168,
+       "orientation_entropy": 0.66,
+       "block_area_m2": 6400.915,
+       "floors_max": 24.0,
+       "tower_share": 0.902,
+       "court_blocks": 0.0,
+       "pedestrian_share": 0.0,
+       "open_share": 0.252
+      }
+     }
+    },
+    {
+     "rank": 3,
+     "label": "Option 4",
+     "genome": {
+      "block_size": 0.018,
+      "courtyards": 0.2318,
+      "coverage": 0.6558,
+      "depth": 0.8519,
+      "height": 0.3054,
+      "organicness": 0.478,
+      "plot_width": 0.1794
+     },
+     "passed": true,
+     "old_overall": 0.666,
+     "new_overall": 0.74,
+     "new_scores": {
+      "yield": 0.235,
+      "character_match": 0.8991,
+      "walkability": 0.2535,
+      "open_space": 1.0,
+      "realism": 0.2366,
+      "light": 1.0,
+      "context_fit": 0.75
+     },
+     "weights": {
+      "yield": 0.1333,
+      "character_match": 0.4,
+      "walkability": 0.0667,
+      "open_space": 0.2,
+      "realism": 0.0667,
+      "light": 0.0667,
+      "context_fit": 0.0667
+     },
+     "judge": {
+      "fidelity": 0.976,
+      "asks": {
+       "height": 1.0,
+       "height_min": 1.0,
+       "open_space": 1.0,
+       "typology": 0.963,
+       "uses": 0.918
+      },
+      "status": {
+       "height": "met",
+       "height_min": "met",
+       "open_space": "met",
+       "typology": "met",
+       "uses": "met"
+      },
+      "silent": 0,
+      "form": {
+       "fsi": 0.919,
+       "orientation_entropy": 0.59,
+       "block_area_m2": 5038.816,
+       "floors_max": 26.0,
+       "tower_share": 0.963,
+       "court_blocks": 0.0,
+       "pedestrian_share": 0.0,
+       "open_share": 0.262
+      }
+     }
+    },
+    {
+     "rank": 4,
+     "label": "Option 8",
+     "genome": {
+      "block_size": 0.7368,
+      "courtyards": 0.4726,
+      "coverage": 0.3935,
+      "depth": 0.9687,
+      "height": 0.7045,
+      "organicness": 0.097,
+      "plot_width": 0.5683
+     },
+     "passed": true,
+     "old_overall": 0.689,
+     "new_overall": 0.74,
+     "new_scores": {
+      "yield": 0.3085,
+      "character_match": 0.9052,
+      "walkability": 0.1992,
+      "open_space": 1.0,
+      "realism": 0.202,
+      "light": 0.976,
+      "context_fit": 0.667
+     },
+     "weights": {
+      "yield": 0.1333,
+      "character_match": 0.4,
+      "walkability": 0.0667,
+      "open_space": 0.2,
+      "realism": 0.0667,
+      "light": 0.0667,
+      "context_fit": 0.0667
+     },
+     "judge": {
+      "fidelity": 0.969,
+      "asks": {
+       "height": 1.0,
+       "height_min": 1.0,
+       "open_space": 1.0,
+       "typology": 0.976,
+       "uses": 0.868
+      },
+      "status": {
+       "height": "met",
+       "height_min": "met",
+       "open_space": "met",
+       "typology": "met",
+       "uses": "met"
+      },
+      "silent": 0,
+      "form": {
+       "fsi": 1.108,
+       "orientation_entropy": 0.473,
+       "block_area_m2": 6014.341,
+       "floors_max": 24.0,
+       "tower_share": 0.976,
+       "court_blocks": 0.0,
+       "pedestrian_share": 0.0,
+       "open_share": 0.262
+      }
+     }
+    },
+    {
+     "rank": 5,
+     "label": "Option 14",
+     "genome": {
+      "block_size": 0.9245,
+      "courtyards": 0.3059,
+      "coverage": 0.0171,
+      "depth": 0.3858,
+      "height": 0.045,
+      "organicness": 0.6209,
+      "plot_width": 0.9788
+     },
+     "passed": true,
+     "old_overall": 0.691,
+     "new_overall": 0.74,
+     "new_scores": {
+      "yield": 0.2989,
+      "character_match": 0.8861,
+      "walkability": 0.2001,
+      "open_space": 1.0,
+      "realism": 0.2363,
+      "light": 1.0,
+      "context_fit": 0.75
+     },
+     "weights": {
+      "yield": 0.1333,
+      "character_match": 0.4,
+      "walkability": 0.0667,
+      "open_space": 0.2,
+      "realism": 0.0667,
+      "light": 0.0667,
+      "context_fit": 0.0667
+     },
+     "judge": {
+      "fidelity": 0.972,
+      "asks": {
+       "height": 1.0,
+       "height_min": 0.95,
+       "open_space": 1.0,
+       "typology": 0.945,
+       "uses": 0.965
+      },
+      "status": {
+       "height": "met",
+       "height_min": "met",
+       "open_space": "met",
+       "typology": "met",
+       "uses": "met"
+      },
+      "silent": 0,
+      "form": {
+       "fsi": 1.079,
+       "orientation_entropy": 0.644,
+       "block_area_m2": 5999.322,
+       "floors_max": 19.0,
+       "tower_share": 0.945,
+       "court_blocks": 0.0,
+       "pedestrian_share": 0.0,
+       "open_share": 0.286
+      }
+     }
+    },
+    {
+     "rank": 6,
+     "label": "As briefed",
+     "genome": {
+      "block_size": 0.5,
+      "courtyards": 0.5,
+      "coverage": 0.5,
+      "depth": 0.5,
+      "height": 0.5,
+      "organicness": 0.5,
+      "plot_width": 0.5
+     },
+     "passed": true,
+     "old_overall": 0.677,
+     "new_overall": 0.735,
+     "new_scores": {
+      "yield": 0.3052,
+      "character_match": 0.8855,
+      "walkability": 0.2188,
+      "open_space": 1.0,
+      "realism": 0.2411,
+      "light": 0.972,
+      "context_fit": 0.667
+     },
+     "weights": {
+      "yield": 0.1333,
+      "character_match": 0.4,
+      "walkability": 0.0667,
+      "open_space": 0.2,
+      "realism": 0.0667,
+      "light": 0.0667,
+      "context_fit": 0.0667
+     },
+     "judge": {
+      "fidelity": 0.944,
+      "asks": {
+       "height": 1.0,
+       "height_min": 1.0,
+       "open_space": 1.0,
+       "typology": 0.877,
+       "uses": 0.842
+      },
+      "status": {
+       "height": "met",
+       "height_min": "met",
+       "open_space": "met",
+       "typology": "met",
+       "uses": "met"
+      },
+      "silent": 0,
+      "form": {
+       "fsi": 1.098,
+       "orientation_entropy": 0.592,
+       "block_area_m2": 5661.605,
+       "floors_max": 30.0,
+       "tower_share": 0.877,
+       "court_blocks": 0.0,
+       "pedestrian_share": 0.0,
+       "open_share": 0.258
+      }
+     }
+    },
+    {
+     "rank": 7,
+     "label": "Option 6",
+     "genome": {
+      "block_size": 0.4908,
+      "courtyards": 0.9207,
+      "coverage": 0.9094,
+      "depth": 0.5598,
+      "height": 0.7377,
+      "organicness": 0.8768,
+      "plot_width": 0.3435
+     },
+     "passed": true,
+     "old_overall": 0.668,
+     "new_overall": 0.732,
+     "new_scores": {
+      "yield": 0.2847,
+      "character_match": 0.8782,
+      "walkability": 0.237,
+      "open_space": 1.0,
+      "realism": 0.2609,
+      "light": 0.969,
+      "context_fit": 0.667
+     },
+     "weights": {
+      "yield": 0.1333,
+      "character_match": 0.4,
+      "walkability": 0.0667,
+      "open_space": 0.2,
+      "realism": 0.0667,
+      "light": 0.0667,
+      "context_fit": 0.0667
+     },
+     "judge": {
+      "fidelity": 0.97,
+      "asks": {
+       "height": 1.0,
+       "height_min": 1.0,
+       "open_space": 1.0,
+       "typology": 0.894,
+       "uses": 0.953
+      },
+      "status": {
+       "height": "met",
+       "height_min": "met",
+       "open_space": "met",
+       "typology": "met",
+       "uses": "met"
+      },
+      "silent": 0,
+      "form": {
+       "fsi": 1.036,
+       "orientation_entropy": 0.696,
+       "block_area_m2": 5332.442,
+       "floors_max": 25.0,
+       "tower_share": 0.894,
+       "court_blocks": 0.125,
+       "pedestrian_share": 0.0,
+       "open_share": 0.272
+      }
+     }
+    },
+    {
+     "rank": 8,
+     "label": "Option 13",
+     "genome": {
+      "block_size": 0.1223,
+      "courtyards": 0.2312,
+      "coverage": 0.6869,
+      "depth": 0.8519,
+      "height": 0.2934,
+      "organicness": 0.4699,
+      "plot_width": 0.1988
+     },
+     "passed": true,
+     "old_overall": 0.675,
+     "new_overall": 0.726,
+     "new_scores": {
+      "yield": 0.2514,
+      "character_match": 0.8711,
+      "walkability": 0.2494,
+      "open_space": 1.0,
+      "realism": 0.2434,
+      "light": 1.0,
+      "context_fit": 0.667
+     },
+     "weights": {
+      "yield": 0.1333,
+      "character_match": 0.4,
+      "walkability": 0.0667,
+      "open_space": 0.2,
+      "realism": 0.0667,
+      "light": 0.0667,
+      "context_fit": 0.0667
+     },
+     "judge": {
+      "fidelity": 0.934,
+      "asks": {
+       "height": 1.0,
+       "height_min": 1.0,
+       "open_space": 1.0,
+       "typology": 0.805,
+       "uses": 0.865
+      },
+      "status": {
+       "height": "met",
+       "height_min": "met",
+       "open_space": "met",
+       "typology": "met",
+       "uses": "met"
+      },
+      "silent": 0,
+      "form": {
+       "fsi": 0.956,
+       "orientation_entropy": 0.593,
+       "block_area_m2": 5108.535,
+       "floors_max": 28.0,
+       "tower_share": 0.805,
+       "court_blocks": 0.125,
+       "pedestrian_share": 0.0,
+       "open_share": 0.266
+      }
+     }
+    }
+   ]
+  }
+ }
+}

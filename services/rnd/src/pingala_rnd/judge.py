@@ -4,9 +4,17 @@ Criteria (see ``docs/rnd/judge.md`` for the full rubric):
 
 a. ``compliance`` (hard gate): 1 when the kernel's constraint report passes; otherwise
    ``1 - min(1, violation / 5)`` and the gated total is 0 (Constitution V: a non-compliant design
-   never out-ranks a compliant one).
-b. ``fidelity``: each ground-truth ask of the brief (height, density, open space, trees, cars,
-   typology form) scored on the delivered geometry. A shortfall the asked-vs-delivered report
+   never out-ranks a compliant one). Judge v2: rules a missing site input kept from running
+   (``constraint_report.unchecked``, RFC-0015) are not violations but cost the total a mild
+   ``min(0.2, 0.02 * unchecked)`` and are reported.
+b. ``fidelity`` (judge v2, with real places): each ground-truth ask of the brief is scored on the
+   design's MEASURED FORM (``pingala_generator.scoring.form``: street orientation entropy, block
+   size, height distribution, tower and courtyard shares, use mix, open share, pedestrian share)
+   with the generator's ask scoring (``pingala_generator.scoring.fidelity``): explicit numbers
+   directly, qualitative cues as positions among real places (an "organic" brief asks for street
+   orientation entropy at the upper quartile of all library places, so a grid scores low; a
+   "towers" brief asks for floor area in tower typologies, so no towers score 0). Without real
+   places the v1 formulas (``ask_scores``) apply. A shortfall the asked-vs-delivered report
    (``pingala_intent.gap.brief_gap``) explains with a rule keeps its score (floor 0.5: holding
    back for the code is correct and surfaced); a shortfall it does not report is a *silent gap*
    and loses half its score.
@@ -17,7 +25,11 @@ c. ``context``: street continuity with the surrounding stubs (the kernel's RFC-0
    (``exp(-mean |d - c| / corpus SD)``).
 d. ``realism``: distance of the design's form vector (the library's 12 scalar form features,
    re-analysed on the design) to its 3 nearest real samples of the same archetype / city,
-   ``exp(-(d / tau)^2)`` with ``tau`` calibrated so a typical real sample scores ~0.8.
+   ``exp(-(d / tau)^2)`` with ``tau`` calibrated so a typical real sample scores ~0.8. Judge v2
+   averages it with the typicality (``1 - |2p - 1|``) of the measured form (FSI, coverage, block
+   size, junction density, street orientation, height mean / max / spread, open share) among
+   real places of the matching typology (the scenario's archetype, >= 5 places), else the
+   site's city / region / climate.
 e. ``liveability``: the generator's walkability, open-space and daylight scores (0.4/0.3/0.3);
    with the kernel's breathability (RFC-0013: gap-to-height, light wells, coverage, spacing
    floor) 0.3/0.25/0.2 and 0.25 breathability.
@@ -38,6 +50,17 @@ from dataclasses import dataclass, field
 from typing import Any, Protocol
 
 import numpy as np
+from pingala_generator.scoring.fidelity import CUE_QUANTILE, Q_HIGH, Q_LOW, Ask, score_ask
+from pingala_generator.scoring.form import measure_form
+from pingala_generator.scoring.ranking import REALISM_MEASURES as RANKING_REALISM
+from pingala_generator.scoring.reference import (
+    MIN_PLACES,
+    PEDESTRIAN,
+    Distribution,
+    Place,
+    Reference,
+    locate,
+)
 from shapely.geometry import Point, shape
 
 from pingala_rnd.geometry import (
@@ -49,7 +72,27 @@ from pingala_rnd.geometry import (
     variant_massing,
 )
 
-JUDGE_VERSION = "0.1.0"
+JUDGE_VERSION = "0.2.0"
+#: v2: mild cost of rules a missing site input kept from running (reported, never a violation)
+UNCHECKED_STEP = 0.02
+UNCHECKED_CAP = 0.2
+#: v2: realism typicality measures (the ranking's, plus the height distribution's top and spread)
+REALISM_MEASURES = (*RANKING_REALISM, "height_max_m", "height_std_m")
+#: v2 ask topic -> the asked-vs-delivered report's topic (surfacing rule)
+GAP_TOPIC_V2 = {
+    "height": "height",
+    "height_min": "height",
+    "height_level": "height",
+    "density": "density",
+    "open_space": "open_space",
+    "trees": "trees",
+    "cars": "cars",
+    "street_pattern": "typology",
+    "grain": "typology",
+    "typology": "typology",
+    "courtyards": "typology",
+    "coverage": "typology",
+}
 WEIGHTS: dict[str, float] = {
     "fidelity": 0.30,
     "context": 0.20,
@@ -89,6 +132,8 @@ class RealSample:
 class RealismReference:
     samples: list[RealSample]
     tau: float = 0.3
+    #: judge v2: the same library's places with their measured form metrics (None = v1 only)
+    places: tuple[Place, ...] | None = None
 
     @classmethod
     def build(cls, samples: Sequence[RealSample]) -> RealismReference:
@@ -101,6 +146,10 @@ class RealismReference:
             ref.tau = max(0.05, nn / math.sqrt(-math.log(0.8)))
         return ref
 
+    def archetype_keys(self, archetype: str) -> list[str]:
+        """Sample keys of the real places of one archetype (the judge's matching typology)."""
+        return [s.key for s in self.samples if s.archetype == archetype]
+
     def reference_for(self, archetype: str, city: str) -> list[RealSample]:
         chosen = [s for s in self.samples if s.archetype == archetype or s.city == city]
         return chosen if len(chosen) >= REALISM_K else list(self.samples)
@@ -110,9 +159,7 @@ class RealismReference:
         if not ref:
             return float("nan"), []
         v = np.asarray(vector, dtype=np.float64)[:SCALAR_FEATURES]
-        dists = sorted(
-            (float(np.linalg.norm(s.vector - v)), s.key) for s in ref
-        )[:REALISM_K]
+        dists = sorted((float(np.linalg.norm(s.vector - v)), s.key) for s in ref)[:REALISM_K]
         d = statistics.fmean(x for x, _ in dists)
         return clamp(math.exp(-((d / self.tau) ** 2))), [k for _, k in dists]
 
@@ -223,14 +270,22 @@ def ask_scores(
     return out
 
 
-GAP_TOPIC = {"height": "height", "density": "density", "open_space": "open_space",
-             "trees": "trees", "cars": "cars"}
+GAP_TOPIC = {
+    "height": "height",
+    "density": "density",
+    "open_space": "open_space",
+    "trees": "trees",
+    "cars": "cars",
+}
 
 
 def fidelity(
-    scores: Mapping[str, float], gap: Mapping[str, Any]
+    scores: Mapping[str, float],
+    gap: Mapping[str, Any],
+    topics: Mapping[str, str] | None = None,
 ) -> tuple[float, dict[str, str], int]:
     """Mean ask score after the surfacing rule; per-topic status; number of silent gaps."""
+    topics = GAP_TOPIC if topics is None else topics
     items = {i["topic"]: i for i in gap.get("items", [])}
     status: dict[str, str] = {}
     final: list[float] = []
@@ -240,7 +295,7 @@ def fidelity(
             status[topic] = "met"
             final.append(s)
             continue
-        item = items.get(GAP_TOPIC.get(topic, ""))
+        item = items.get(topics.get(topic, ""))
         if item is not None and item.get("status") == "limited" and item.get("reason"):
             status[topic] = "explained"
             final.append(max(s, EXPLAINED_FLOOR))
@@ -252,6 +307,258 @@ def fidelity(
             silent += 1
             final.append(s * SILENT_FACTOR)
     return (statistics.fmean(final) if final else 1.0), status, silent
+
+
+# ------------------------------------------------------------------------------ fidelity v2
+
+#: scenario typologies whose streets are organic (judge v2)
+ORGANIC_TYPOLOGIES = ("medieval_organic", "informal_upgrade")
+
+
+def judge_asks(
+    asks: Mapping[str, Any],
+    intent: Mapping[str, Any] | None = None,
+) -> list[Ask]:
+    """Ground-truth asks -> the generator's measured-form asks (deterministic order).
+
+    Targets the intent derived from data for a cue (courtyard presence from the typology
+    profile, tree cover) are used when the intent is given; otherwise the ask is scored on the
+    form alone. ``height`` may carry ``min`` ("20 to 30 storeys"); ``fine_grain`` (narrow lanes)
+    asks for small blocks; ``uses_shares`` is an asked floor-area mix."""
+
+    def pvalue(group: str, name: str) -> float | None:
+        node = ((intent or {}).get(group) or {}).get(name)
+        v = node.get("value") if isinstance(node, dict) else None
+        return float(v) if isinstance(v, int | float) and v > 0 else None
+
+    out: list[Ask] = []
+    h = asks.get("height")
+    if h:
+        if h["kind"] == "storeys":
+            out.append(
+                Ask(
+                    "height",
+                    "storeys",
+                    "floors_max",
+                    float(h["value"]),
+                    why=f"up to {h['value']} storeys",
+                )
+            )
+            if h.get("min"):
+                out.append(
+                    Ask(
+                        "height_min",
+                        "at_least",
+                        "floors_max",
+                        float(h["min"]),
+                        why=f"at least {h['min']} storeys",
+                    )
+                )
+        elif h["value"] in ("high", "low"):
+            out.append(
+                Ask(
+                    "height_level",
+                    h["value"],
+                    "height_max_m",
+                    quantile=Q_HIGH if h["value"] == "high" else Q_LOW,
+                    why=f"{h['value']}-rise",
+                )
+            )
+        else:
+            out.append(Ask("height_level", "typical", "height_mean_m", why="mid-rise"))
+    d = asks.get("density")
+    if d:
+        if d["kind"] == "fsi":
+            out.append(Ask("density", "fsi", "fsi", float(d["value"]), why=f"FSI {d['value']}"))
+        elif d["value"] in ("high", "low"):
+            out.append(
+                Ask(
+                    "density",
+                    d["value"],
+                    "fsi",
+                    quantile=Q_HIGH if d["value"] == "high" else Q_LOW,
+                    why=f"{d['value']} density",
+                )
+            )
+        else:
+            out.append(Ask("density", "typical", "fsi", why="moderate density"))
+    o = asks.get("open_space")
+    if o:
+        if o["kind"] == "share":
+            out.append(
+                Ask(
+                    "open_space",
+                    "share",
+                    "open_share",
+                    float(o["value"]),
+                    why=f"{float(o['value']):.0%} open space",
+                )
+            )
+        elif o["kind"] == "central_park":
+            out.append(
+                Ask(
+                    "open_space",
+                    "central_park",
+                    "open_share",
+                    quantile=CUE_QUANTILE["central-park"],
+                    why="central park",
+                )
+            )
+        else:
+            out.append(
+                Ask("open_space", "high", "open_share", quantile=CUE_QUANTILE["green"], why="green")
+            )
+    if asks.get("trees"):
+        target = pvalue("open_space", "tree_cover_target")
+        if target:
+            out.append(Ask("trees", "share", "tree_cover", target, why="trees"))
+    c = asks.get("cars")
+    if c == "none":
+        out.append(
+            Ask(
+                "cars",
+                "car_free",
+                PEDESTRIAN,
+                quantile=CUE_QUANTILE["car-free"],
+                scope="global",
+                why="car-free",
+            )
+        )
+    elif c == "limited":
+        out.append(
+            Ask(
+                "cars",
+                "high",
+                PEDESTRIAN,
+                quantile=CUE_QUANTILE["pedestrian"],
+                scope="global",
+                why="limited cars",
+            )
+        )
+    elif c == "full":
+        out.append(
+            Ask("cars", "low", PEDESTRIAN, quantile=0.5, scope="global", why="full car access")
+        )
+    t = asks.get("typology")
+    organic = t in ORGANIC_TYPOLOGIES and not asks.get("also_grid")
+    if organic:
+        out.append(
+            Ask(
+                "street_pattern",
+                "high",
+                "orientation_entropy",
+                quantile=CUE_QUANTILE["organic"],
+                scope="global",
+                why="organic streets",
+            )
+        )
+    if organic or asks.get("fine_grain"):  # narrow lanes, alleys: small blocks
+        out.append(
+            Ask(
+                "grain",
+                "low",
+                "block_area_m2",
+                quantile=CUE_QUANTILE["fine-grain"],
+                scope="global",
+                why="fine grain",
+            )
+        )
+    if not organic and (t == "grid" or asks.get("also_grid")):
+        out.append(
+            Ask(
+                "street_pattern",
+                "low",
+                "orientation_entropy",
+                quantile=CUE_QUANTILE["grid"],
+                scope="global",
+                why="grid",
+            )
+        )
+    if t == "towers":
+        out.append(Ask("typology", "towers", "tower_share", why="towers"))
+    elif t in ("courtyard", "perimeter_block"):
+        out.append(
+            Ask(
+                "courtyards",
+                "courtyards",
+                "court_blocks",
+                pvalue("blocks", "courtyard_presence"),
+                why="courtyards",
+            )
+        )
+    elif t == "garden_city":
+        out.append(Ask("coverage", "low", "coverage", quantile=Q_LOW, why="garden city"))
+    shares = asks.get("uses_shares")
+    if isinstance(shares, Mapping) and shares:
+        out.append(
+            Ask("uses", "uses", shares={k: float(v) for k, v in shares.items()}, why="use mix")
+        )
+    return out
+
+
+def score_asks_v2(
+    asks: Sequence[Ask], form: Mapping[str, Any], reference: Reference | None
+) -> tuple[dict[str, float], list[dict[str, Any]]]:
+    """Per-topic score (mean of that topic's measured asks) and every ask's record."""
+    records = []
+    for a in asks:
+        if a.kind == "at_least":  # a storeys floor ("20 to 30 storeys"): the tallest reaches it
+            r = {**a.to_json(), "measured": round(float(form["floors_max"]), 4)}
+            r["score"] = round(clamp(float(form["floors_max"]) / float(a.target or 1.0)), 4)
+        else:
+            r = score_ask(a, form, reference)
+        records.append(r)
+    by_topic: dict[str, list[float]] = {}
+    for r in records:
+        if r["score"] is not None:
+            by_topic.setdefault(r["topic"], []).append(float(r["score"]))
+    return {k: statistics.fmean(v) for k, v in sorted(by_topic.items())}, records
+
+
+def typology_distribution(
+    places: Sequence[Place], keys: set[str], measure: str
+) -> Distribution | None:
+    """One measure over the real places of the matching typology (None under ``MIN_PLACES``)."""
+    obs = [
+        (p.values[measure][0], p.values[measure][1], p.key)
+        for p in sorted(places, key=lambda p: p.key)
+        if p.key in keys and measure in p.values and p.values[measure][1] > 0
+    ]
+    if len(obs) < MIN_PLACES:
+        return None
+    return Distribution(
+        measure,
+        tuple(v for v, _, _ in obs),
+        tuple(w for _, w, _ in obs),
+        "global",
+        "matching typology",
+        tuple(k for _, _, k in obs),
+    )
+
+
+def realism_typicality(
+    form: Mapping[str, Any],
+    reference: Reference,
+    typology_keys: set[str],
+) -> tuple[float | None, dict[str, Any]]:
+    """Mean typicality of the measured form among real places of the matching typology (when
+    >= ``MIN_PLACES`` are measured), else among places comparable to the site."""
+    parts: dict[str, Any] = {}
+    for m in REALISM_MEASURES:
+        dist = typology_distribution(reference.places, typology_keys, m)
+        scope = "typology"
+        if dist is None:
+            dist = reference.distribution(m)
+            scope = dist.level if dist is not None else ""
+        if dist is None:
+            continue
+        parts[m] = {
+            "typicality": r3(dist.typicality(float(form[m]))),
+            "scope": scope,
+            "n": dist.n,
+        }
+    vals = [float(v["typicality"]) for v in parts.values()]
+    return (statistics.fmean(vals) if vals else None), parts
 
 
 # ------------------------------------------------------------------------------ the judge
@@ -271,6 +578,8 @@ class ScenarioJudge:
     stubs: list[Point]
     reference: RealismReference
     notes: list[str] = field(default_factory=list)
+    #: judge v2: real places (``pingala_generator.scoring.reference``); None = v1 fidelity only
+    places: tuple[Place, ...] | None = None
 
     def judge(
         self,
@@ -278,6 +587,7 @@ class ScenarioJudge:
         form_vec: Sequence[float],
         gap: Mapping[str, Any],
         site: Mapping[str, Any],
+        intent: Mapping[str, Any] | None = None,
     ) -> dict[str, Any]:
         report = variant["constraint_report"]
         violation = 0.0
@@ -285,9 +595,23 @@ class ScenarioJudge:
             limit = abs(float(v["limit"])) or 1.0
             violation += 1.0 + abs(float(v["actual"]) - float(v["limit"])) / limit
         compliance = 1.0 if report["passed"] else clamp(1 - violation / 5)
+        unchecked = sum(int(u.get("rule_count", 1)) for u in report.get("unchecked") or [])
         got = delivered(variant, form_vec)
-        per_ask = ask_scores(self.asks, got, self.site_ha)
-        fid, status, silent = fidelity(per_ask, gap)
+        form: dict[str, Any] | None = None
+        ask_records: list[dict[str, Any]] = []
+        typicality: float | None = None
+        typicality_parts: dict[str, Any] = {}
+        places = self.places or self.reference.places
+        if places:
+            ref = locate(places, site)
+            form = measure_form(variant)
+            per_ask, ask_records = score_asks_v2(judge_asks(self.asks, intent), form, ref)
+            fid, status, silent = fidelity(per_ask, gap, GAP_TOPIC_V2)
+            keys = set(self.reference.archetype_keys(self.archetype))
+            typicality, typicality_parts = realism_typicality(form, ref, keys)
+        else:
+            per_ask = ask_scores(self.asks, got, self.site_ha)
+            fid, status, silent = fidelity(per_ask, gap)
         # context: continuity + metric fit to the ring
         edges = [g for e in variant["network"]["edges"] for g in lines(shape(e["geometry"]))]
         cont = street_continuity(self.stubs, edges)
@@ -309,7 +633,9 @@ class ScenarioJudge:
         )
         parts = [x for x in (cont["continuity"], fit) if not math.isnan(x)]
         context = statistics.fmean(parts) if parts else float("nan")
-        realism, nearest = self.reference.score(form_vec, self.archetype, self.city)
+        realism_nn, nearest = self.reference.score(form_vec, self.archetype, self.city)
+        realism_parts = [x for x in (realism_nn, typicality) if x is not None and not math.isnan(x)]
+        realism = statistics.fmean(realism_parts) if realism_parts else float("nan")
         s = variant["scores"]
         breath = breathability(variant)
         if breath is None:
@@ -325,11 +651,13 @@ class ScenarioJudge:
                 + 0.2 * s["daylight_proxy"]
                 + 0.25 * breath
             )
-        return {
+        out: dict[str, Any] = {
             "judge_version": JUDGE_VERSION,
             "compliance": r3(compliance),
             "passed": bool(report["passed"]),
             "violations": len(report["violations"]),
+            "unchecked": unchecked,
+            "unchecked_penalty": r3(min(UNCHECKED_CAP, UNCHECKED_STEP * unchecked)),
             "fidelity": r3(fid),
             "ask_scores": {k: r3(v) for k, v in per_ask.items()},
             "ask_status": status,
@@ -343,10 +671,20 @@ class ScenarioJudge:
             "design_metrics": {k: r3(v) for k, v in design_metrics.items()},
             "realism": None if math.isnan(realism) else r3(realism),
             "realism_nearest": nearest,
+            "realism_nn": None if math.isnan(realism_nn) else r3(realism_nn),
             "liveability": r3(live),
             "breathability": None if breath is None else r3(breath),
             "delivered": {k: r3(v) for k, v in got.items()},
         }
+        if form is not None:
+            out["fidelity_method"] = "measured-form-v2"
+            out["asks"] = ask_records
+            out["realism_typicality"] = None if typicality is None else r3(typicality)
+            out["realism_parts"] = typicality_parts
+            out["form"] = {k: (r3(v) if isinstance(v, float) else v) for k, v in form.items()}
+        else:
+            out["fidelity_method"] = "delivered-v1"
+        return out
 
 
 def breathability(variant: Mapping[str, Any]) -> float | None:
@@ -370,6 +708,7 @@ def total(result: Mapping[str, Any]) -> tuple[float, float]:
     present = {k: w for k, w in WEIGHTS.items() if result.get(k) is not None}
     weight = sum(present.values())
     value = sum(w * float(result[k]) for k, w in present.items()) / weight if weight else 0.0
+    value *= 1.0 - float(result.get("unchecked_penalty") or 0.0)  # v2: mild, reported
     gated = value if result.get("passed") else 0.0
     return r3(value), r3(gated)
 
@@ -417,6 +756,8 @@ __all__ = [
     "diversity",
     "fidelity",
     "finish",
+    "judge_asks",
+    "realism_typicality",
+    "score_asks_v2",
     "total",
 ]
-
