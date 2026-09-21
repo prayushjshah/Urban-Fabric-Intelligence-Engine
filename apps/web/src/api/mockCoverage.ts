@@ -123,5 +123,11 @@ export function resolveCoverage(lon: number, lat: number): SiteJurisdiction {
       },
     };
   }
-  return { code_pack: 'none', covered: false, region: null, message: NOT_COVERED_MESSAGE, planned: null };
+  return {
+    code_pack: 'none',
+    covered: false,
+    region: null,
+    message: NOT_COVERED_MESSAGE,
+    planned: null,
+  };
 }

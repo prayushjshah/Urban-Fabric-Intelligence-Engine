@@ -172,7 +172,8 @@ export function toPolygon(ring: LngLat[]): Polygon {
 export function isLngLatPolygon(polygon: Polygon): boolean {
   const ring = polygon.coordinates[0] ?? [];
   return (
-    ring.length > 0 && ring.every((p) => Math.abs(p[0] ?? 999) <= 180 && Math.abs(p[1] ?? 999) <= 90)
+    ring.length > 0 &&
+    ring.every((p) => Math.abs(p[0] ?? 999) <= 180 && Math.abs(p[1] ?? 999) <= 90)
   );
 }
 

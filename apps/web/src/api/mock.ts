@@ -805,11 +805,14 @@ export function createMockApi(): MockApi {
       await latency();
       const q = query.trim().toLowerCase();
       if (q.length < 2) {
-        throw new ApiError(problem('VALIDATION_FAILED', 'Type a place, area or address to search for.'), 422);
+        throw new ApiError(
+          problem('VALIDATION_FAILED', 'Type a place, area or address to search for.'),
+          422,
+        );
       }
       return MOCK_PLACES.filter((p) => p.keys.some((k) => k.includes(q) || q.includes(k)))
         .slice(0, 5)
-        .map(({ keys: _keys, ...place }) => structuredClone(place));
+        .map((p) => ({ name: p.name, lon: p.lon, lat: p.lat, bbox: p.bbox, kind: p.kind }));
     },
 
     async codeCheck(siteId, query = {}) {

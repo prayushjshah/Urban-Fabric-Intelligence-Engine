@@ -17,7 +17,8 @@ import {
   useSiteRules,
   valueLabel,
 } from '@/journey/siteRules';
-import { NoStatutoryRules, notCovered } from '../shared/NoStatutoryRules';
+import { NoStatutoryRules } from '../shared/NoStatutoryRules';
+import { notCovered } from '../shared/noRules';
 import { codeCheckQuery, codePacksQuery, suggestionsQuery } from './siteRulesQueries';
 
 function InputControl({

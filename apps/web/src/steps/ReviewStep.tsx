@@ -14,7 +14,8 @@ import { ReadingNotice } from './review/ReadingNotice';
 import { RulesDrawer } from './review/RulesDrawer';
 import { CODE_PACK_SHORT, uncheckedSummary } from '@/journey/siteRules';
 import { codeCheckQuery, suggestionsQuery } from './describe/siteRulesQueries';
-import { NoStatutoryRules, notCovered } from './shared/NoStatutoryRules';
+import { NoStatutoryRules } from './shared/NoStatutoryRules';
+import { notCovered } from './shared/noRules';
 import { provisionalOf, useDataStatus } from '@/features/localData/queries';
 
 const errorText = (error: unknown, fallback: string) =>

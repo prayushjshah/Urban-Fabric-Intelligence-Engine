@@ -1,20 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
-import type { SiteJurisdiction } from '@/api';
 import { Button } from '@/design-system/components';
-
-export const NO_RULES_MESSAGE =
-  "Statutory guidelines for this location aren't in Pingala yet, so designs aren't checked against local rules.";
-
-export const REQUEST_THANKS =
-  "Thanks — noted. We'll let you know when rules for this area are added.";
+import { NO_RULES_MESSAGE, REQUEST_THANKS } from './noRules';
 
 /** Sites whose designer already asked (this browser session only; nothing is sent yet). */
 const REQUESTED = new Set<string>();
-
-/** Whether the site's location is outside every code pack Pingala can check. */
-export function notCovered(jurisdiction: SiteJurisdiction | undefined | null): boolean {
-  return !!jurisdiction && !jurisdiction.covered;
-}
 
 /**
  * The plain "no statutory rules here" line for a site outside every available code pack, with a
@@ -43,10 +32,14 @@ export function NoStatutoryRules({ siteId, className }: { siteId: string; classN
         {requested ? REQUEST_THANKS : ''}
       </p>
       {requested ? null : (
-        <Button variant="quiet" size="sm" onClick={() => {
+        <Button
+          variant="quiet"
+          size="sm"
+          onClick={() => {
             setRequested(true);
             setJustRequested(true);
-          }}>
+          }}
+        >
           Request guidelines for this area
         </Button>
       )}

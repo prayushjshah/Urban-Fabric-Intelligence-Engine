@@ -1,11 +1,5 @@
 import * as Dialog from '@radix-ui/react-dialog';
-import {
-  useCallback,
-  useRef,
-  useState,
-  type FormEvent,
-  type KeyboardEvent,
-} from 'react';
+import { useCallback, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { api, ApiError, type GeocodeResult, type Polygon } from '@/api';
 import { Button, ErrorNotice, PrimaryButton } from '@/design-system/components';
 import { usePreferences } from '@/state/preferences';
@@ -119,7 +113,7 @@ export default function MapSitePicker({
     setSearchNote(`Showing ${place.name}.`);
   };
 
-  const onResultKey = (event: KeyboardEvent<HTMLUListElement>) => {
+  const onResultKey = (event: KeyboardEvent<HTMLLIElement>) => {
     if (!results?.length) return;
     let next = active;
     if (event.key === 'ArrowDown') next = Math.min(active + 1, results.length - 1);
@@ -204,7 +198,8 @@ export default function MapSitePicker({
     vertices.length >= 3
       ? checkRing(vertices)
       : { areaHa: 0, perimeterM: 0, ok: false as const, problem: undefined };
-  const length = (m: number) => (units === 'imperial' ? `${Math.round(m * 3.28084)} ft` : formatLength(m));
+  const length = (m: number) =>
+    units === 'imperial' ? `${Math.round(m * 3.28084)} ft` : formatLength(m);
   const measurement =
     vertices.length >= 3
       ? `${formatSiteArea(measure.areaHa, units)} · ${length(measure.perimeterM)} around`
@@ -280,12 +275,7 @@ export default function MapSitePicker({
               {searchNote}
             </p>
             {results?.length ? (
-              <ul
-                className="site-picker__results"
-                role="listbox"
-                aria-label="Places found"
-                onKeyDown={onResultKey}
-              >
+              <ul className="site-picker__results" role="listbox" aria-label="Places found">
                 {results.map((place, i) => (
                   <li
                     key={`${place.lon},${place.lat},${i}`}
@@ -297,6 +287,7 @@ export default function MapSitePicker({
                     tabIndex={i === active ? 0 : -1}
                     className="site-picker__result"
                     onClick={() => goTo(place)}
+                    onKeyDown={onResultKey}
                     onFocus={() => setActive(i)}
                   >
                     {place.name}
@@ -337,12 +328,7 @@ export default function MapSitePicker({
             <div className="site-picker__actions">
               {drawing ? (
                 <>
-                  <Button
-                    variant="quiet"
-                    size="sm"
-                    onClick={undo}
-                    disabled={vertices.length === 0}
-                  >
+                  <Button variant="quiet" size="sm" onClick={undo} disabled={vertices.length === 0}>
                     Undo last point
                   </Button>
                   <Button variant="quiet" size="sm" onClick={clear}>

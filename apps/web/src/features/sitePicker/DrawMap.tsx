@@ -16,7 +16,7 @@ setWorkerUrl(workerUrl);
  * Open basemap: OpenFreeMap "Liberty" vector style (no key, no cookies, commercial use allowed;
  * terms in docs/data-sources.md). Tests and self-hosting point `VITE_BASEMAP_STYLE_URL` elsewhere.
  */
-export const BASEMAP_STYLE_URL =
+const BASEMAP_STYLE_URL =
   (import.meta.env.VITE_BASEMAP_STYLE_URL as string | undefined) ||
   'https://tiles.openfreemap.org/styles/liberty';
 
@@ -62,8 +62,17 @@ function cssVar(name: string, fallback: string): string {
 const reducedMotion = () =>
   window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 
+type DraftFeature = {
+  type: 'Feature';
+  properties: Record<string, string | number>;
+  geometry:
+    | { type: 'Polygon'; coordinates: LngLat[][] }
+    | { type: 'LineString'; coordinates: LngLat[] }
+    | { type: 'Point'; coordinates: LngLat };
+};
+
 function draftData(vertices: LngLat[], closed: boolean) {
-  const features: GeoJSON.Feature[] = [];
+  const features: DraftFeature[] = [];
   if (vertices.length >= 3) {
     features.push({
       type: 'Feature',
@@ -334,7 +343,9 @@ export default function DrawMap({
     };
     if (typeof ref === 'function') {
       ref(handle);
-      return () => ref(null);
+      return () => {
+        ref(null);
+      };
     }
     ref.current = handle;
     return () => {
