@@ -6,6 +6,7 @@ import {
   CODE_PACK_SHORT,
   effectiveInputs,
   effectivePack,
+  effectiveZone,
   inputHint,
   inputLabel,
   inputsNeededForLimits,
@@ -137,7 +138,9 @@ export function SiteRules({ projectId, site }: { projectId: string; site: SiteCo
   }
 
   const areaType = typeof inputs.area_type === 'string' ? inputs.area_type : undefined;
+  const zone = pack === 'generic' ? null : effectiveZone(choice, suggestions.data, pack);
   const suggested = effectiveInputs({ ...choice, inputs: {} }, suggestions.data, pack);
+  if (zone && zone.source !== 'user') suggested.zone = zone.value; // asked in the chip, not below
   const questions = pack === 'generic' ? [] : openQuestions(check.data, suggested);
   const unanswered = questions.some((q) => inputs[q.name] === undefined);
   const neededForLimits = inputsNeededForLimits(check.data);
@@ -150,6 +153,12 @@ export function SiteRules({ projectId, site }: { projectId: string; site: SiteCo
     siteRulesStore.getState().setInput(projectId, site.id, name, value);
   const packInfo = packs.data?.find((p) => p.id === pack);
   const areaSpec = packInfo?.inputs.find((i) => i.name === 'area_type');
+  const zoneSpec = zone ? packInfo?.inputs.find((i) => i.name === 'zone') : undefined;
+  const chipLabel = packChipLabel(
+    pack,
+    areaType,
+    zone ? (zoneSpec ? valueLabel(zoneSpec, zone.value) : zone.value) : undefined,
+  );
 
   return (
     <div className="site-rules">
@@ -158,10 +167,10 @@ export function SiteRules({ projectId, site }: { projectId: string; site: SiteCo
         className="ds-chip ds-chip--accent site-rules__chip"
         aria-expanded={changing}
         aria-controls={panelId}
-        aria-label={`Building rules: ${packChipLabel(pack, areaType)}. Change`}
+        aria-label={`Building rules: ${chipLabel}. Change`}
         onClick={() => setChanging(!changing)}
       >
-        {packChipLabel(pack, areaType)}
+        {chipLabel}
         <span className="site-rules__change" aria-hidden="true">
           · change
         </span>
@@ -196,6 +205,14 @@ export function SiteRules({ projectId, site }: { projectId: string; site: SiteCo
                     onChange={(value) => setInput('area_type', value)}
                   />
                 ) : null}
+                {zoneSpec && zone ? (
+                  <InputControl
+                    spec={zoneSpec}
+                    value={zone.value}
+                    onChange={(value) => setInput('zone', value)}
+                  />
+                ) : null}
+                {zone?.reason ? <p className="site-rules__hint">{zone.reason}</p> : null}
               </div>
             ) : (
               <p className="muted" role="status">

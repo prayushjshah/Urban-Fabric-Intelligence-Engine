@@ -115,6 +115,50 @@ export function groupViolations(violations: readonly Violation[]): ViolationGrou
   return [...groups.values()].sort((a, b) => ORDER[a.kind] - ORDER[b.kind]);
 }
 
+export type Unchecked = NonNullable<DesignVariant['constraint_report']['unchecked']>[number];
+
+/** Older variants (UPS < 1.7.0) carried an unchecked rule as a violation with this message. */
+const LEGACY_UNCHECKED = /could not be checked because the site's '([a-z_]+)' is not set/;
+
+/**
+ * RFC-0015: a rule a missing site input kept from running is neither broken nor met. Splits the
+ * report into what the design breaks and what could not be checked (older variants' unchecked
+ * rules, reported as violations, are moved to `unchecked`).
+ */
+export function splitReport(report: DesignVariant['constraint_report']): {
+  broken: Violation[];
+  unchecked: Unchecked[];
+} {
+  const unchecked: Unchecked[] = [...(report.unchecked ?? [])];
+  const broken: Violation[] = [];
+  for (const v of report.violations) {
+    const legacy = v.outcome === 'no_matching_case' ? LEGACY_UNCHECKED.exec(v.message) : null;
+    if (legacy?.[1]) {
+      unchecked.push({
+        constraint_id: v.constraint_id,
+        message: v.message,
+        needs: [legacy[1]],
+        ...(v.code_ref ? { code_ref: v.code_ref } : {}),
+      });
+    } else {
+      broken.push(v);
+    }
+  }
+  return { broken, unchecked };
+}
+
+/** "1 rule not checked" / "5 rules not checked" (each entry may stand for several rules). */
+export function notCheckedText(unchecked: readonly Unchecked[]): string {
+  const count = unchecked.reduce((n, u) => n + (u.rule_count ?? 1), 0);
+  return count === 1 ? '1 rule not checked' : `${count} rules not checked`;
+}
+
+/** "the site's zone" — what the unchecked rules wait for, in plain words. */
+export function notCheckedNeeds(unchecked: readonly Unchecked[]): string {
+  const needs = [...new Set(unchecked.flatMap((u) => u.needs))].map((n) => n.replaceAll('_', ' '));
+  return needs.length ? `the site's ${needs.join(' and ')}` : 'more site details';
+}
+
 /** "Breaks 1 rule" / "Breaks 3 rules". */
 export const breaksRulesText = (count: number) =>
   count === 1 ? 'Breaks 1 rule' : `Breaks ${count} rules`;

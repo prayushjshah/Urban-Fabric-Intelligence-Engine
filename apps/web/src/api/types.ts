@@ -214,6 +214,8 @@ export interface OptionSummary {
   /** False whenever the design breaks a hard constraint (never hidden). */
   passed: boolean;
   violations: number;
+  /** Rules that could not be checked (a site detail is missing); never counted as broken. */
+  unchecked?: number;
   front?: number | null;
   changes?: { path: string; value: number }[];
 }
@@ -274,7 +276,7 @@ export interface BriefGapReason {
 }
 
 export interface BriefGapItem {
-  topic: 'height' | 'cars' | 'density' | 'open_space' | 'trees';
+  topic: 'height' | 'typology' | 'cars' | 'density' | 'open_space' | 'trees';
   /** What the brief asked, e.g. "40-storey towers". */
   asked: string;
   /** What the design gives, e.g. "up to 10 floors (32 m)". */
@@ -437,7 +439,14 @@ export interface SiteSuggestions {
   location: { lon: number; lat: number; basis: string } | null;
   needs_map_pin: boolean;
   code_pack: { id: string; title: string; available: boolean; reason: string };
-  inputs: { area_type?: { value: string; label: string; reason: string } };
+  inputs: {
+    area_type?: { value: string; label: string; reason: string };
+    /**
+     * W2a (RFC-0015): the land-use zone the site service applies unless the designer picks one
+     * (`data` = the land use mapped around the site, `brief` = the brief's uses).
+     */
+    zone?: { value: string; label: string; reason: string; source: 'data' | 'brief' | 'user' };
+  };
   reading_notes: string[];
   message: string;
   /** Statutory coverage resolved from the site's location (absent while it is unknown). */
@@ -521,6 +530,8 @@ export interface ConstraintsInput {
   zone?: string;
   inputs?: Record<string, CodeInputValue>;
   user_limits?: UserLimits;
+  /** W2a: the project's brief; its uses set the zone where no land use is mapped. */
+  brief_id?: string;
 }
 
 export interface ConstraintsResult {

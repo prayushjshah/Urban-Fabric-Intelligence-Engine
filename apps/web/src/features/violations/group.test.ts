@@ -3,7 +3,11 @@ import {
   breaksRulesText,
   buildingsText,
   groupViolations,
+  notCheckedNeeds,
+  notCheckedText,
+  splitReport,
   violationNumbers,
+  type Unchecked,
   type Violation,
 } from './group';
 
@@ -144,5 +148,33 @@ describe('violation wording', () => {
     expect(buildingsText(0)).toBe('');
     expect(buildingsText(1)).toBe('1 building');
     expect(buildingsText(2)).toBe('2 buildings');
+  });
+
+  it('never counts a rule that could not be checked as broken (RFC-0015)', () => {
+    const unchecked: Unchecked = {
+      constraint_id: '01J0000000000000000000000U',
+      message: "5 DCPR rules could not be checked because the site's 'zone' is not set (…).",
+      needs: ['zone'],
+      rule_count: 5,
+    };
+    const now = splitReport({ passed: false, violations: [side], unchecked: [unchecked] });
+    expect(now.broken).toEqual([side]);
+    expect(notCheckedText(now.unchecked)).toBe('5 rules not checked');
+    expect(notCheckedNeeds(now.unchecked)).toBe("the site's zone");
+    // older variants carried it as a violation: it is moved, not shown as "Breaks 1 rule"
+    const legacy: Violation = {
+      constraint_id: unchecked.constraint_id,
+      message: unchecked.message,
+      actual: 0,
+      limit: 0,
+      element_ids: [],
+      outcome: 'no_matching_case',
+      unit: 'none',
+      source: 'code',
+    };
+    const old = splitReport({ passed: false, violations: [legacy, road] });
+    expect(old.broken).toEqual([road]);
+    expect(old.unchecked.map((u) => u.needs)).toEqual([['zone']]);
+    expect(notCheckedText(old.unchecked)).toBe('1 rule not checked');
   });
 });

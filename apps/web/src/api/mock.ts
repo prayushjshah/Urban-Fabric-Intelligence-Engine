@@ -1,6 +1,11 @@
 import { currentUser } from '@/app/identity';
 import type { PingalaApi } from './client';
-import { MOCK_CODE_PACKS, mockCodeCheck, mockSuggestions } from './codeFixtures';
+import {
+  MOCK_CODE_PACKS,
+  MOCK_ZONE_SUGGESTION,
+  mockCodeCheck,
+  mockSuggestions,
+} from './codeFixtures';
 import { fixtures } from './fixtures';
 import { mockLibrary } from './mockLibrary';
 import {
@@ -196,6 +201,29 @@ export function deriveVariant(intent: DesignIntent, seedIndex = 0): DesignVarian
   };
   if (hasMockMode('violations')) {
     variant.constraint_report = { passed: false, violations: mockViolations(variant) };
+  }
+  if (hasMockMode('unchecked')) {
+    // RFC-0015: rules a missing site detail kept from running: not broken, never hidden
+    variant.constraint_report = {
+      passed: true,
+      violations: [],
+      unchecked: [
+        {
+          constraint_id: ulid(),
+          message:
+            "5 DCPR rules could not be checked because the site's 'zone' is not set (Reg. 41(2)(i)(a), Table A). Set it on the site so the design can be checked against them.",
+          needs: ['zone'],
+          rule_count: 5,
+          source: 'code',
+          code_ref: {
+            pack: 'dcpr',
+            clause: 'Reg. 41(2)(i)(a), Table A, columns 3 and 5 (light & ventilation)',
+            rule_id: 'dcpr.41.2.table_a.side_open_space',
+          },
+          review_status: 'needs_expert_review',
+        },
+      ],
+    };
   }
   return variant;
 }
@@ -599,6 +627,18 @@ export function createMockApi(): MockApi {
     given: Record<string, unknown> = {},
   ) => {
     const template = fixtures.site.constrained();
+    // W2a (RFC-0015): without a zone, DCPR gets the one the mapped land use suggests
+    const derived = !zone && codePack === 'dcpr' && given.zone === undefined;
+    if (derived) zone = MOCK_ZONE_SUGGESTION.value;
+    const zoneBasis = zone
+      ? derived
+        ? {
+            source: 'data' as const,
+            note: MOCK_ZONE_SUGGESTION.reason,
+            shares: { residential: 0.81, commercial: 0.19 },
+          }
+        : { source: 'user' as const, note: `${zone}: chosen by the designer.` }
+      : null;
     const inputs = { ...given, ...(zone ? { zone } : {}) };
     // The sample limits come from a fixture; label code limits with the pack being applied.
     // Generic limits (no statutory rules for the site): no code-sourced constraints at all.
@@ -625,6 +665,7 @@ export function createMockApi(): MockApi {
       id: codePack as NonNullable<SiteContext['code_pack']>['id'],
       version: codePack === 'dcpr' ? '2034.2026-05' : '1.0.0',
       ...(zone ? { zone } : {}),
+      ...(zoneBasis ? { zone_basis: zoneBasis } : {}),
       inputs,
     };
     site.status = 'constrained';

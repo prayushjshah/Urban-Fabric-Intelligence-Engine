@@ -83,6 +83,28 @@ test('Refine: a compliant design shows no rules control', async ({ page }) => {
   await expect(page.getByRole('button', { name: /^Breaks \d+ rules?$/ })).toHaveCount(0);
 });
 
+test('RFC-0015: rules that could not be checked are said quietly, never as broken', async ({
+  page,
+}) => {
+  await page.goto('/project/demo/refine?mock=unchecked');
+  await expect(page.locator('[aria-roledescription="3D model"]')).toBeVisible();
+  const strip = page
+    .getByRole('list', { name: 'Design summary' })
+    .or(page.locator('dl[aria-label="Design summary"]'));
+  await expect(strip).toContainText('5 rules not checked');
+  await expect(page.getByRole('button', { name: /^Breaks \d+ rules?$/ })).toHaveCount(0);
+  expect(await controls(page, 'refine, rules not checked')).toBeLessThanOrEqual(7 + CHROME_BUDGET);
+
+  await page.goto('/project/demo/export?mock=unchecked');
+  await expect(page.locator('[data-surface] [data-primary="true"]')).toBeEnabled();
+  await expect(page.getByTestId('rules-not-checked')).toContainText(
+    "5 rules not checked: they need the site's zone",
+  );
+  await expect(page.getByText(/This design breaks/)).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Back to refine', exact: true })).toBeVisible();
+  await expectBlockingA11yFree(page, 'export, rules not checked');
+});
+
 test('Export: the broken rules are one click away, and lead back to Refine', async ({ page }) => {
   await page.goto('/project/demo/export?mock=violations');
   await expect(page.locator('[data-surface] [data-primary="true"]')).toBeVisible();

@@ -19,7 +19,12 @@ export function intensityText(option: OptionSummary): string {
 }
 
 export function rulesText(option: OptionSummary): string {
-  return option.passed ? 'Keeps every rule' : breaksRulesText(option.violations);
+  if (!option.passed) return breaksRulesText(option.violations);
+  // RFC-0015: rules that could not be checked are neither kept nor broken
+  const unchecked = option.unchecked ?? 0;
+  if (unchecked > 0)
+    return unchecked === 1 ? '1 rule not checked' : `${unchecked} rules not checked`;
+  return 'Keeps every rule';
 }
 
 /**

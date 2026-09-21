@@ -108,6 +108,15 @@ export const MOCK_CODE_PACKS: CodePack[] = [
  * Suggestions for a mock site. Fixture sites are in Mumbai (DCPR); a site drawn on the map
  * (`location`, lon/lat) gets the statutory coverage the site service would resolve there.
  */
+/** W2a (RFC-0015): the zone the site service suggests from the land use mapped around it. */
+export const MOCK_ZONE_SUGGESTION = {
+  value: 'residential',
+  label: 'Residential',
+  reason:
+    'Residential: the land use mapped within 300 m of the site is Residential 81%, Commercial 19% (OpenStreetMap via the Data Hub). Mapped land use stands in for the Development Plan zone; change it here if the plan says otherwise.',
+  source: 'data' as const,
+};
+
 export function mockSuggestions(siteId: string, location?: [number, number]): SiteSuggestions {
   const jurisdiction = resolveCoverage(...(location ?? [72.840102, 19.119874]));
   if (!jurisdiction.covered && location) {
@@ -162,6 +171,7 @@ function dcprSuggestions(siteId: string): SiteSuggestions {
         label: 'Suburbs and Extended Suburbs',
         reason: 'North or east of Mahim Creek and Sion, so it looks like the Suburbs.',
       },
+      zone: MOCK_ZONE_SUGGESTION,
     },
     reading_notes: [],
     message: 'The site looks to be in Greater Mumbai, so DCPR 2034 applies.',

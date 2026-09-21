@@ -348,6 +348,8 @@ def summary(variant: dict[str, Any]) -> dict[str, Any]:
         "buildings": len(variant["buildings"]),
         "passed": bool(report["passed"]),
         "violations": len(report["violations"]),
+        # RFC-0015: rules that could not be checked (never counted as broken)
+        "unchecked": sum(int(u.get("rule_count", 1)) for u in report.get("unchecked") or []),
         "front": option.get("front"),
         "changes": [
             {"path": path, "value": value} for path, value in (option.get("params") or {}).items()

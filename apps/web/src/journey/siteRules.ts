@@ -184,11 +184,35 @@ export function valueLabel(spec: CodeInputSpec, value: string): string {
 export const isSimpleInput = (spec: CodeInputSpec) =>
   !!spec.enum?.length || spec.type === 'number' || spec.type === 'boolean';
 
-/** Chip text: "Mumbai DCPR 2034 · Suburbs". */
-export function packChipLabel(pack: string, areaType: string | undefined): string {
+/** Chip text: "Mumbai DCPR 2034 · Suburbs" (· "Residential" once the zone is known). */
+export function packChipLabel(
+  pack: string,
+  areaType: string | undefined,
+  zone?: string | undefined,
+): string {
   const name = CODE_PACK_SHORT[pack] ?? pack.toUpperCase();
   const area = areaType ? (AREA_SHORT[areaType] ?? sentence(areaType.replaceAll('_', ' '))) : '';
-  return area ? `${name} · ${area}` : name;
+  const parts = [name, area, zone ? sentence(zone.replaceAll('_', ' ')) : ''].filter(Boolean);
+  return parts.join(' · ');
+}
+
+/**
+ * W2a (RFC-0015): the zone the site will get — the designer's choice, else the one the site
+ * service suggests from the land use mapped around the site. The suggestion is not sent back:
+ * the site service applies it itself and records where it came from.
+ */
+export function effectiveZone(
+  choice: SiteRulesChoice,
+  suggestions: SiteSuggestions | undefined,
+  pack: string | null,
+): { value: string; source: 'user' | 'data' | 'brief'; reason: string | null } | null {
+  const chosen = choice.inputs.zone;
+  if (typeof chosen === 'string' && chosen) return { value: chosen, source: 'user', reason: null };
+  const suggested = suggestions?.inputs.zone;
+  if (suggested && pack === suggestions?.code_pack.id) {
+    return { value: suggested.value, source: suggested.source, reason: suggested.reason };
+  }
+  return null;
 }
 
 /** The pack the site will use: the designer's choice, else the available suggestion. */
@@ -233,6 +257,7 @@ export function constraintsRequest(
   pack: string,
   inputs: Record<string, CodeInputValue>,
   userLimits: UserLimits | undefined,
+  briefId?: string,
 ): ConstraintsInput {
   const { zone, ...rest } = inputs;
   return {
@@ -240,5 +265,7 @@ export function constraintsRequest(
     ...(typeof zone === 'string' ? { zone } : {}),
     ...(pack === 'generic' ? {} : { inputs: rest }),
     ...(userLimits ? { user_limits: userLimits } : {}),
+    // W2a: without a zone, the site's comes from the mapped land use, else the brief's uses
+    ...(briefId && pack !== 'generic' && typeof zone !== 'string' ? { brief_id: briefId } : {}),
   };
 }

@@ -141,14 +141,22 @@ test('building rules: suggested as a chip, details one click away, advisories on
   await expect(page.getByText('Machine-read, verify with a planner')).toHaveCount(0);
   await expect(page.getByRole('combobox')).toHaveCount(0);
 
-  // One click: at most three plain questions, the rest behind "More details".
+  // W2a: the zone comes from the land use mapped around the site, quietly in the chip.
+  await expect(
+    site.getByRole('button', { name: /Mumbai DCPR 2034 · Suburbs · Residential/ }),
+  ).toBeVisible();
+
+  // One click: at most three plain questions, the rest behind "More details" (not the zone).
   await site.getByRole('button', { name: /Site details/ }).click();
   const questions = site.locator('.site-rules__details > .ds-disclosure__panel > .field-row');
   await expect(questions.locator('select, input')).toHaveCount(3);
-  await expect(site.getByRole('combobox', { name: 'Land-use zone' })).toBeVisible();
-  await site.getByRole('combobox', { name: 'Land-use zone' }).selectOption('residential');
+  await expect(site.getByRole('combobox', { name: 'Land-use zone' })).toHaveCount(0);
   await expect(site.getByRole('button', { name: 'More details' })).toBeVisible();
+
+  // One click on the chip: the zone, where it came from, and the way to change it.
+  await site.getByRole('button', { name: /Mumbai DCPR 2034/ }).click();
   await expect(site.getByRole('combobox', { name: 'Land-use zone' })).toHaveValue('residential');
+  await expect(site).toContainText('land use mapped within 300 m');
 
   await page.getByRole('button', { name: 'Read my brief' }).click();
   await expect(page).toHaveURL(/\/review$/);

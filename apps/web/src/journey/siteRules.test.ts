@@ -4,6 +4,7 @@ import {
   constraintsRequest,
   effectiveInputs,
   effectivePack,
+  effectiveZone,
   getSiteRules,
   inputLabel,
   MAX_HEADLINE_INPUTS,
@@ -56,5 +57,39 @@ describe('site rules', () => {
     store.setPack('p', 's1', 'generic');
     expect(getSiteRules('p', 's1')).toEqual({ siteId: 's1', codePack: 'generic', inputs: {} });
     expect(getSiteRules('p', 's2').codePack).toBeNull();
+  });
+
+  it('shows the data-driven zone in the chip and lets the site service apply it (W2a)', () => {
+    const choice = { siteId: 'site-1', codePack: null, inputs: {} };
+    const zone = effectiveZone(choice, suggestions, 'dcpr');
+    expect(zone).toMatchObject({ value: 'residential', source: 'data' });
+    expect(zone?.reason).toMatch(/land use mapped/);
+    expect(packChipLabel('dcpr', 'suburbs', 'Residential')).toBe(
+      'Mumbai DCPR 2034 · Suburbs · Residential',
+    );
+    // the suggestion is not sent back as the designer's zone: the brief goes along instead
+    const request = constraintsRequest(
+      'dcpr',
+      effectiveInputs(choice, suggestions, 'dcpr'),
+      undefined,
+      'brief-1',
+    );
+    expect(request).toEqual({
+      code_pack: 'dcpr',
+      inputs: { area_type: 'suburbs' },
+      brief_id: 'brief-1',
+    });
+    const chosen = { ...choice, inputs: { zone: 'commercial' } };
+    expect(effectiveZone(chosen, suggestions, 'dcpr')).toEqual({
+      value: 'commercial',
+      source: 'user',
+      reason: null,
+    });
+    expect(constraintsRequest('dcpr', chosen.inputs, undefined, 'brief-1')).toEqual({
+      code_pack: 'dcpr',
+      zone: 'commercial',
+      inputs: {},
+    });
+    expect(effectiveZone(choice, suggestions, 'generic')).toBeNull();
   });
 });

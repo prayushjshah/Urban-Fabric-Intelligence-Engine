@@ -151,15 +151,17 @@ export function DescribeStep({ projectId }: StepProps) {
         .catch(() => undefined);
       const choice = getSiteRules(projectId, confirmed.id);
       const pack = effectivePack(choice, suggestions) ?? 'generic';
-      const { site } = await api.applyConstraints(
-        confirmed.id,
-        constraintsRequest(pack, effectiveInputs(choice, suggestions, pack), userLimits),
-      );
+      // The brief is stored first: without a zone the site's comes from the land use mapped
+      // around it, else from the brief's uses (W2a).
       const brief = await api.submitBrief(projectId, {
         text: ctx.briefText,
         ...(references.length ? { reference_sample_ids: references } : {}),
         ...(userLimits ? { user_limits: userLimits } : {}),
       });
+      const { site } = await api.applyConstraints(
+        confirmed.id,
+        constraintsRequest(pack, effectiveInputs(choice, suggestions, pack), userLimits, brief.id),
+      );
       // An unnamed project takes its name from the brief: refresh the name in the header.
       void queryClient.invalidateQueries({ queryKey: projectKeys.all });
       const { reading_fallback, ...intent } = await api.interpretIntent({

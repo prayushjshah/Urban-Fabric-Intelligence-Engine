@@ -26,7 +26,12 @@ import { provisionalOf, useDataStatus } from '@/features/localData/queries';
 import { CompareView } from '@/features/compare/CompareView';
 import { OptionsDrawer } from '@/features/variants/OptionsDrawer';
 import { useOptions } from '@/features/variants/options';
-import { breaksRulesText } from '@/features/violations/group';
+import {
+  breaksRulesText,
+  notCheckedNeeds,
+  notCheckedText,
+  splitReport,
+} from '@/features/violations/group';
 import { ViolationsDrawer } from '@/features/violations/ViolationsDrawer';
 import { BriefGapDrawer, BriefGapLine, BriefGapList } from '@/features/briefGap/BriefGap';
 import { useBriefGap } from '@/features/briefGap/queries';
@@ -266,7 +271,8 @@ export function RefineStep({ projectId }: StepProps) {
       ? `Building ${selectedIndex + 1} · parking podium`
       : `Building ${selectedIndex + 1} · ${selected.floors} floors${selected.base_m ? ' on a parking podium' : ''}, ${selected.use === 'mixed' ? 'shops below homes' : selected.use}`;
   const isLocked = selection ? ctx.locked.includes(selection.id) : false;
-  const violations = variant.constraint_report.violations;
+  // RFC-0015: a rule that could not be checked is never shown as broken
+  const { broken: violations, unchecked } = splitReport(variant.constraint_report);
 
   return (
     <main
@@ -346,6 +352,14 @@ export function RefineStep({ projectId }: StepProps) {
                     {breaksRulesText(violations.length)}
                   </button>
                 </dd>
+              </div>
+            ) : unchecked.length > 0 ? (
+              <div
+                className="summary-strip__item summary-strip__item--note"
+                title={`These rules need ${notCheckedNeeds(unchecked)}: set it in the site rules to check them.`}
+              >
+                <dt>Rules</dt>
+                <dd>{notCheckedText(unchecked)}</dd>
               </div>
             ) : null}
           </dl>

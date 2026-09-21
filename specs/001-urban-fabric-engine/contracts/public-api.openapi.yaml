@@ -71,6 +71,12 @@ paths:
                 code_pack: { type: string, enum: [dcpr, udcpr, gdcr, generic] }
                 zone: { type: string }
                 user_limits: { $ref: 'ups:UserLimits' }
+                brief_id:
+                  type: string
+                  description: >-
+                    W2a (RFC-0015): the project's brief. Without a zone, the site's zone comes from
+                    the land use mapped around it, else from this brief's uses (rule reading);
+                    code_pack.zone_basis says which.
               required: [code_pack]
       responses:
         '200': { description: Constrained site, content: { application/json: { schema: { $ref: 'ups:SiteContext' } } } }

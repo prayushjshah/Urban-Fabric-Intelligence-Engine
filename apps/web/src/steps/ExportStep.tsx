@@ -9,6 +9,7 @@ import { StepSurface } from './shared/StepSurface';
 import { PRESETS, type PresetId } from './export/presets';
 import { provisionalOf, useDataStatus } from '@/features/localData/queries';
 import { ViolationsDrawer } from '@/features/violations/ViolationsDrawer';
+import { notCheckedNeeds, notCheckedText, splitReport } from '@/features/violations/group';
 
 const FORMAT_LABELS: Record<ExportFormat, string> = {
   '3dm': 'Rhino model (3DM)',
@@ -76,7 +77,8 @@ export function ExportStep({ projectId }: StepProps) {
   if (!variant) return null;
 
   const compliant = variant.constraint_report.passed;
-  const violations = variant.constraint_report.violations;
+  // RFC-0015: rules that could not be checked are said separately, never counted as broken
+  const { broken: violations, unchecked } = splitReport(variant.constraint_report);
   const backToRefine = () => sendJourney(projectId, { type: 'GO_TO', step: 'refine' });
   const useCustom = customOpen && custom.length > 0;
   const formats: ExportFormat[] = useCustom
@@ -150,7 +152,9 @@ export function ExportStep({ projectId }: StepProps) {
           {...(!compliant
             ? {
                 disabledReason:
-                  'This design breaks a local rule, so it cannot be downloaded as compliant.',
+                  violations.length > 0
+                    ? 'This design breaks a local rule, so it cannot be downloaded as compliant.'
+                    : 'This design was made before its rules could be checked. Generate it again.',
               }
             : {})}
           onClick={() => download(false)}
@@ -160,11 +164,17 @@ export function ExportStep({ projectId }: StepProps) {
       }
     >
       <div className="export">
-        {!compliant ? (
+        {!compliant && violations.length > 0 ? (
           <ErrorNotice
             title={`This design breaks ${violations.length} local rule${violations.length === 1 ? '' : 's'}.`}
             message="Fix it in Refine, or download it clearly labelled as not compliant."
           />
+        ) : null}
+
+        {unchecked.length > 0 ? (
+          <p className="provisional-note" data-testid="rules-not-checked">
+            {`${notCheckedText(unchecked)}: they need ${notCheckedNeeds(unchecked)}. The files list them as not checked.`}
+          </p>
         ) : null}
 
         {provisionalOf(dataStatus.data) ? (
