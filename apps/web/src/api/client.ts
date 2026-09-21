@@ -62,7 +62,10 @@ export interface PingalaApi {
 
   listProjects(): Promise<Project[]>;
   createProject(input: ProjectCreate): Promise<Project>;
-  /** Project settings, e.g. "Restricted client brief" (RFC-0003 confidentiality). */
+  /**
+   * Project settings: "Restricted client brief" (RFC-0003 confidentiality) and how the rules
+   * apply to new designs (RFC-0018 Explore mode / Comply mode). Either or both.
+   */
   updateProject(projectId: string, input: ProjectUpdate): Promise<Project>;
   /** Where the designer left the project (T043): the journey rebuilds itself from it. */
   getProjectState(projectId: string): Promise<ProjectState>;

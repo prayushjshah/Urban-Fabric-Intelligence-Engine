@@ -1150,6 +1150,9 @@
             }
           ],
           "description": "RFC-0007. auto (default when absent) = the kernel may put a tower on a parking podium where the pack permits it and FSI floor area is kept; off = no podiums"
+        },
+        "fsi_basis": {
+          "$ref": "#/$defs/DensityBasis"
         }
       }
     },
@@ -1996,9 +1999,88 @@
           "description": "Share of corner plots (near a junction) with an active ground floor"
         }
       }
+    },
+    "mode": {
+      "$ref": "common.schema.json#/$defs/DesignMode"
     }
   },
   "$defs": {
+    "DensityBasis": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "tier",
+        "chain"
+      ],
+      "description": "RFC-0018: how the FSI target was found, first tier with an answer wins: primary (FSI, density, population, homes, built-up area or revenue stated in the brief, converted with data-derived factors), secondary (a named place, else the brief's named character matched to measured places), tertiary (feel words read as measurable dimensions, numbers from the measured places that match them), context (the site's surroundings, then local, region and global data), statutory (the code's permitted FSI, only when nothing else answers). The chain lists every step considered, including factors with no data",
+      "properties": {
+        "tier": {
+          "$ref": "#/$defs/DensityTier"
+        },
+        "chain": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "tier",
+              "key",
+              "status",
+              "note"
+            ],
+            "properties": {
+              "tier": {
+                "$ref": "#/$defs/DensityTier"
+              },
+              "key": {
+                "type": "string",
+                "pattern": "^[a-z0-9_]{1,48}$"
+              },
+              "status": {
+                "enum": [
+                  "used",
+                  "cross_check",
+                  "no_data",
+                  "baseline",
+                  "cap"
+                ],
+                "description": "used = set the target; cross_check = a lower tier's answer, shown for comparison; no_data = a factor with no data (not considered; ask names what the designer could tell us); baseline = the code's value in Explore (reported, not applied); cap = the code's value in Comply"
+              },
+              "value": {
+                "type": "number"
+              },
+              "unit": {
+                "type": "string",
+                "maxLength": 24
+              },
+              "note": {
+                "type": "string",
+                "minLength": 1
+              },
+              "ask": {
+                "type": "string",
+                "minLength": 1,
+                "description": "A quiet question for Review when the step has no data"
+              },
+              "data_ref": {
+                "$ref": "common.schema.json#/$defs/DataRef"
+              }
+            }
+          }
+        }
+      }
+    },
+    "DensityTier": {
+      "enum": [
+        "primary",
+        "secondary",
+        "tertiary",
+        "context",
+        "statutory",
+        "none"
+      ]
+    },
     "Conflict": {
       "type": "object",
       "additionalProperties": false,
@@ -2039,8 +2121,10 @@
         "resolution": {
           "enum": [
             "auto_resolved_by_constraint",
-            "needs_user_choice"
-          ]
+            "needs_user_choice",
+            "reported_as_baseline"
+          ],
+          "description": "reported_as_baseline (RFC-0018): Explore mode, the code is not applied; the conflict states the delta against it"
         },
         "options": {
           "type": "array",

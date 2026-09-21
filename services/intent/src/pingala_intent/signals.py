@@ -125,6 +125,8 @@ def reading(
     if confidentiality == "restricted":
         for name in FREE_TEXT_FIELDS:
             values.pop(name, None)
+        if values.get("feel"):  # the brief's own feel words are free text (RFC-0018)
+            values["feel"] = [{k: v for k, v in f.items() if k != "word"} for f in values["feel"]]
     out: dict[str, Any] = {
         "brief_id": brief_id,
         "signals": values,
@@ -242,6 +244,170 @@ def _has(t: str, *patterns: str) -> bool:
     return any(re.search(p, t) for p in patterns)
 
 
+# ------------------------------------------------------------------ amounts (RFC-0018, primary)
+
+_SCALE = {
+    "k": 1e3,
+    "thousand": 1e3,
+    "lakh": 1e5,
+    "lakhs": 1e5,
+    "lac": 1e5,
+    "crore": 1e7,
+    "crores": 1e7,
+    "cr": 1e7,
+    "m": 1e6,
+    "mn": 1e6,
+    "million": 1e6,
+    "millions": 1e6,
+    "bn": 1e9,
+    "billion": 1e9,
+}
+_NUM = r"(\d[\d,]*(?:\.\d+)?)\s*(k|thousand|lakhs?|lac|crores?|cr|mn|m|millions?|bn|billion)?"
+_PEOPLE = r"(?:people|persons|residents|inhabitants|occupants)"
+_HOMES = (
+    r"(?:homes|dwellings|dwelling units|housing units|residential units|units|flats|apartments|"
+    r"houses|households)"
+)
+_PER_HA = r"\s*(?:/|per)\s*(?:ha\b|hectare)"
+_CURRENCY = (
+    ("INR", r"₹|\brs\.?|\binr\b|\brupees?\b"),
+    ("USD", r"\$|\busd\b|\bdollars?\b"),
+    ("EUR", r"€|\beur\b|\beuros?\b"),
+    ("GBP", r"£|\bgbp\b|\bpounds?\b"),
+)
+
+
+def _amount(number: str, scale: str | None) -> float | None:
+    try:
+        value = float(number.replace(",", ""))
+    except ValueError:
+        return None
+    return value * _SCALE.get((scale or "").lower(), 1.0)
+
+
+def read_quantities(t: str) -> list[dict[str, Any]]:
+    """Amounts the brief states that fix how much is built (``BriefSignals.quantities``,
+    RFC-0018): population, homes, dwellings or persons per hectare, built-up area and revenue.
+    ``t`` is the lower-cased brief. Conservative: a number must sit next to its noun."""
+    out: dict[str, dict[str, Any]] = {}
+
+    def put(kind: str, value: float | None, **extra: Any) -> None:
+        if value is not None and value > 0 and kind not in out:
+            out[kind] = {"kind": kind, "value": round(value, 3), **extra}
+
+    for m in re.finditer(rf"{_NUM}\s*{_HOMES}{_PER_HA}", t):
+        put("dwellings_per_ha", _amount(m.group(1), m.group(2)))
+    for m in re.finditer(rf"{_NUM}\s*(?:du|d\.u\.)\s*(?:/|per)?\s*(?:ha\b|hectare)", t):
+        put("dwellings_per_ha", _amount(m.group(1), m.group(2)))
+    for m in re.finditer(rf"{_NUM}\s*(?:{_PEOPLE}|pph){_PER_HA}", t):
+        put("persons_per_ha", _amount(m.group(1), m.group(2)))
+    for m in re.finditer(rf"{_NUM}\s*pph\b", t):
+        put("persons_per_ha", _amount(m.group(1), m.group(2)))
+    text_wo_rates = re.sub(rf"{_NUM}\s*(?:{_HOMES}|{_PEOPLE}|du|pph){_PER_HA}", " ", t)
+    # "FSI 2 homes": the number belongs to the FSI, not to an amount of homes
+    text_wo_rates = re.sub(r"\b(?:fsi|far)\s*(?:of\s*)?\d+(?:\.\d+)?", " ", text_wo_rates)
+    for m in re.finditer(
+        rf"\b(?:for|house|housing|homes for|home to|population of)\s+{_NUM}\s*{_PEOPLE}",
+        text_wo_rates,
+    ):
+        put("population", _amount(m.group(1), m.group(2)))
+    for m in re.finditer(rf"\bpopulation\s+(?:of\s+)?{_NUM}\b", text_wo_rates):
+        put("population", _amount(m.group(1), m.group(2)))
+    for m in re.finditer(rf"(?<![\d.])\b{_NUM}\s*{_PEOPLE}\b", text_wo_rates):
+        put("population", _amount(m.group(1), m.group(2)))
+    for m in re.finditer(
+        rf"(?<![\d.])\b{_NUM}\s*(?:new\s+|affordable\s+|family\s+)?{_HOMES}\b", text_wo_rates
+    ):
+        put("homes", _amount(m.group(1), m.group(2)))
+    area = r"\s*(m2|m²|sq\.?\s*m|sqm|square met(?:re|er)s?|sq\.?\s*ft|sqft|square f(?:ee|oo)t)"
+    for m in re.finditer(
+        rf"{_NUM}{area}\s*(?:of\s+)?(?:built[- ]?up(?: area)?|floor (?:area|space)|bua|gfa|"
+        r"built area)",
+        t,
+    ):
+        v = _amount(m.group(1), m.group(2))
+        feet = "f" in m.group(3)
+        put("built_up_area_m2", v * 0.09290304 if v is not None and feet else v)
+    for m in re.finditer(
+        rf"(?:built[- ]?up area|floor area|floor space|\bbua\b|\bgfa\b)\s*(?:of|:)?\s*{_NUM}{area}",
+        t,
+    ):
+        v = _amount(m.group(1), m.group(2))
+        feet = "f" in m.group(3)
+        put("built_up_area_m2", v * 0.09290304 if v is not None and feet else v)
+    money = rf"((?:₹|\$|€|£|rs\.?|inr|usd|eur|gbp)\s*)?{_NUM}\s*((?:rupees?|dollars?|euros?|pounds?|inr|usd|eur|gbp)\b)?"
+    for m in re.finditer(
+        rf"\b(?:revenue|sales?|turnover|income|returns?|earn(?:s|ing)?)\s+(?:of\s+|target\s+(?:of\s+)?)?{money}",
+        t,
+    ):
+        v = _amount(m.group(2), m.group(3))
+        cur = f"{m.group(1) or ''} {m.group(4) or ''}"
+        code = next((c for c, pat in _CURRENCY if re.search(pat, cur)), None)
+        put("revenue", v, **({"currency": code} if code else {}))
+    return list(out.values())
+
+
+# ------------------------------------------------------------------ feel words (RFC-0018)
+
+#: The rule reader's reading of common feel words as measurable dimensions (``FeelDimension``):
+#: only WHICH dimension a word moves and which way. The numbers never come from here: the
+#: builder takes them from the measured library places that match (``density.py``). The model
+#: reader (Gemini / Claude) gives its own reading; this is the fallback.
+FEEL_LEXICON: dict[str, tuple[str, tuple[tuple[str, str], ...]]] = {
+    "cozy": (
+        r"\bco[sz]y\b|\bintimate\b|\bsnug\b|\bquaint\b|\bcharming\b|\bhomely\b",
+        (("height", "down"), ("grain", "down"), ("street_width", "down")),
+    ),
+    # "walkable" is not a feel word here: it is read as pedestrian priority (a functional ask
+    # that moves the pedestrian-street share by its measured quantile), not as density
+    "lively": (
+        r"\blively\b|\bvibrant\b|\bbustling\b|\bbuzzing\b|\banimated\b",
+        (("intensity", "up"), ("grain", "down"), ("pedestrian_share", "up")),
+    ),
+    "calm": (
+        r"\bcalm\b|\bquiet\b|\bpeaceful\b|\bserene\b|\btranquil\b",
+        (("green", "up"), ("pedestrian_share", "up"), ("intensity", "down")),
+    ),
+    "luxurious": (
+        r"\bluxur\w*|\bupscale\b|\bexclusive\b|\bpremium\b|\bprestigious\b|\bhigh[- ]end\b|"
+        r"\bopulent\b",
+        (("spacing", "up"), ("open_space", "up"), ("green", "up")),
+    ),
+    "royal": (
+        r"\broyal\b|\bgrand\b|\bmajestic\b|\bmonumental\b|\bstately\b|\bregal\b",
+        (("street_width", "up"), ("open_space", "up"), ("grain", "up")),
+    ),
+    "airy": (
+        r"\bairy\b|\bspacious\b|\bbreezy\b",
+        (("spacing", "up"), ("open_space", "up")),
+    ),
+}
+#: qualitative words with no measurable dimension in our data: said, never guessed
+UNMEASURED_FEEL: dict[str, str] = {
+    "expensive": r"\bexpensive\b|\bcostly\b|\bpricey\b",
+    "one of a kind": r"\bone of a kind\b|\bunique\b|\bone[- ]off\b|\bsingular\b",
+    "iconic": r"\biconic\b|\blandmark quality\b",
+}
+
+
+def read_feel(t: str) -> tuple[list[dict[str, str]], list[str]]:
+    """``(feel, unmeasured words)`` for the lower-cased brief ``t``."""
+    feel: list[dict[str, str]] = []
+    seen: set[tuple[str, str]] = set()
+    for word, (pattern, dims) in FEEL_LEXICON.items():
+        m = re.search(pattern, t)
+        if not m:
+            continue
+        said = m.group(0).strip()
+        for dim, direction in dims:
+            if (dim, direction) in seen:
+                continue
+            seen.add((dim, direction))
+            feel.append({"word": said or word, "dimension": dim, "direction": direction})
+    unmeasured = [w for w, pattern in UNMEASURED_FEEL.items() if re.search(pattern, t)]
+    return feel, unmeasured
+
+
 def read_brief_rules(text: str) -> BriefSignals:
     """Deterministic, conservative reading of a brief (fallback and weak labeller)."""
     t = " " + re.sub(r"\s+", " ", text.lower()) + " "
@@ -259,6 +425,11 @@ def read_brief_rules(text: str) -> BriefSignals:
     s["style_keywords"] = found
 
     places = re.findall(r"\blike ([A-Z][\w'\-]+(?: [A-Z][\w'\-]+)?)", text)
+    # "Barcelona-style", "in the style of Jordaan" (RFC-0018: named places set the density)
+    places += re.findall(r"\b([A-Z][\w']+(?: [A-Z][\w']+)?)[- ]style\b", text)
+    places += re.findall(
+        r"\bin the (?:style|spirit|manner) of ([A-Z][\w'\-]+(?: [A-Z][\w'\-]+)?)", text
+    )
     s["precedent_places"] = sorted(set(places))
 
     if _has(
@@ -346,11 +517,22 @@ def read_brief_rules(text: str) -> BriefSignals:
         s["arcades"] = True
     if _has(t, r"courtyard"):
         s["courtyards"] = True
+    s["quantities"] = read_quantities(t)
+    feel, unmeasured = read_feel(t)
+    s["feel"] = feel
 
+    notes: list[str] = []
+    if unmeasured:
+        words = ", ".join(f'"{w}"' for w in unmeasured)
+        notes.append(
+            f"Not considered: {words} has no measurable form in our data (no price or "
+            "uniqueness data), so it does not set any number."
+        )
     if not text.strip():
-        s["notes"] = ["The brief was empty, so balanced defaults were used."]
-    elif not (found or places):
-        s["notes"] = [
+        notes.append("The brief was empty, so balanced defaults were used.")
+    elif not (found or places or feel):
+        notes.append(
             "The brief doesn't name a character or place, so the closest library matches set the feel."
-        ]
+        )
+    s["notes"] = notes
     return make_signals(**s)

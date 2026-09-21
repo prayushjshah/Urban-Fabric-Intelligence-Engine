@@ -56,6 +56,10 @@ def check_export_compliance(variant: dict[str, Any], bundle: dict[str, Any]) -> 
         raise InvariantViolation("Export bundle does not belong to this variant")
     if bundle["compliant"] and not variant["constraint_report"]["passed"]:
         raise InvariantViolation("Non-compliant variant exported as compliant")
+    # RFC-0018: an Explore-mode design beyond its statutory baseline is never compliant
+    baseline = variant["constraint_report"].get("baseline") or {}
+    if bundle["compliant"] and variant.get("mode") == "explore" and baseline.get("status") == "exceeds":
+        raise InvariantViolation("Explore-mode variant beyond its statutory baseline exported as compliant")
 
 
 def has_provisional_data(obj: dict[str, Any]) -> bool:

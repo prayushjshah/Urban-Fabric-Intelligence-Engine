@@ -28,10 +28,15 @@ import { CompareView } from '@/features/compare/CompareView';
 import { OptionsDrawer } from '@/features/variants/OptionsDrawer';
 import { useOptions } from '@/features/variants/options';
 import {
+  baselineName,
+  baselineRules,
+  beyondRulesText,
   breaksRulesText,
+  isExplore,
   notCheckedNeeds,
   notCheckedText,
   splitReport,
+  uncheckedRules,
 } from '@/features/violations/group';
 import { ViolationsDrawer } from '@/features/violations/ViolationsDrawer';
 import { BriefGapDrawer, BriefGapLine, BriefGapList } from '@/features/briefGap/BriefGap';
@@ -59,10 +64,13 @@ const errorText = (error: unknown, fallback: string) =>
  * values. Undoing an edit the language model read adds one quiet "Tell me more" to the status
  * line; typing continues with that context. With no question pending the view is unchanged.
  *
- * When the design carries massing previews (RFC-0018), a quiet "Massing preview" radio group over
+ * When the design carries massing previews (RFC-0019), a quiet "Massing preview" radio group over
  * the model (one control) shows the same built-up area "As designed", at "Max height" or at
  * "Max footprint", with one line of heights and coverage. It is a view toggle: nothing is sent,
  * and a new design starts "As designed" again.
+ * RFC-0018 Explore mode (the design's own mode, never the project's current one): the code is
+ * reported, not applied. With no broken limit, the strip names the code and either "Within it" or
+ * "Beyond it on N rules" (one click: the deltas, in the broken-rules drawer's place).
  */
 export function RefineStep({ projectId }: StepProps) {
   const journey = useJourney(projectId);
@@ -106,6 +114,7 @@ export function RefineStep({ projectId }: StepProps) {
   const [promoting, setPromoting] = useState<string | null>(null);
   const [optionError, setOptionError] = useState<string | null>(null);
   const [rulesOpen, setRulesOpen] = useState(false);
+  const [baselineOpen, setBaselineOpen] = useState(false);
   const [gapOpen, setGapOpen] = useState(false);
   const gap = useBriefGap(ctx?.variant?.id ?? '');
   /** Massing preview (RFC-0018): a view toggle for one design; a new design starts "As designed". */
@@ -287,7 +296,14 @@ export function RefineStep({ projectId }: StepProps) {
       : `Building ${selectedIndex + 1} · ${selected.floors} floors${selected.base_m ? ' on a parking podium' : ''}, ${selected.use === 'mixed' ? 'shops below homes' : selected.use}`;
   const isLocked = selection ? ctx.locked.includes(selection.id) : false;
   // RFC-0015: a rule that could not be checked is never shown as broken
-  const { broken: violations, unchecked } = splitReport(variant.constraint_report);
+  const { broken: violations } = splitReport(variant.constraint_report);
+  const unchecked = uncheckedRules(variant.constraint_report);
+  // RFC-0018: labels follow the design's own mode (switching the project never relabels it)
+  const baseline = isExplore(variant) ? (variant.constraint_report.baseline ?? null) : null;
+  const beyond = baselineRules(baseline);
+  const codeName = baselineName(baseline);
+  // The brief-gap list moves into whichever rules drawer is shown (no extra control)
+  const rulesControl = violations.length > 0 || beyond.length > 0;
 
   return (
     <main
@@ -381,6 +397,40 @@ export function RefineStep({ projectId }: StepProps) {
                   </button>
                 </dd>
               </div>
+            ) : beyond.length > 0 ? (
+              <div
+                className="summary-strip__item summary-strip__item--note"
+                title={`Explore mode: ${codeName} is reported, not applied.`}
+              >
+                <dt>{codeName}</dt>
+                <dd>
+                  <button
+                    type="button"
+                    className="summary-strip__rules"
+                    aria-haspopup="dialog"
+                    aria-label={`${codeName}: ${beyondRulesText(beyond.length)}`}
+                    onClick={() => setBaselineOpen(true)}
+                  >
+                    {beyondRulesText(beyond.length)}
+                  </button>
+                </dd>
+              </div>
+            ) : baseline ? (
+              <div
+                className="summary-strip__item summary-strip__item--note"
+                title={
+                  unchecked.length > 0
+                    ? `Explore mode: reported against ${codeName}. ${notCheckedText(unchecked)}: they need ${notCheckedNeeds(unchecked)}.`
+                    : `Explore mode: reported against ${codeName}, not applied.`
+                }
+              >
+                <dt>Rules</dt>
+                <dd>
+                  {unchecked.length > 0
+                    ? `Within ${codeName} · ${notCheckedText(unchecked)}`
+                    : `Within ${codeName}`}
+                </dd>
+              </div>
             ) : unchecked.length > 0 ? (
               <div
                 className="summary-strip__item summary-strip__item--note"
@@ -394,7 +444,7 @@ export function RefineStep({ projectId }: StepProps) {
           {gap.data ? (
             <BriefGapLine
               gap={gap.data}
-              showDetails={violations.length === 0}
+              showDetails={!rulesControl}
               onDetails={() => setGapOpen(true)}
             />
           ) : null}
@@ -574,12 +624,22 @@ export function RefineStep({ projectId }: StepProps) {
           </section>
         ) : null}
       </ViolationsDrawer>
+      <ViolationsDrawer
+        open={baselineOpen && violations.length === 0 && beyond.length > 0}
+        onOpenChange={setBaselineOpen}
+        violations={beyond}
+        title={`Where this design goes beyond ${codeName}`}
+        description={`Explore mode: ${codeName} is not applied. These are the deltas against it. Switch to Comply mode in the building rules to design within it.`}
+      >
+        {gap.data?.headline ? (
+          <section className="brief-gap__section" aria-label="What you asked for">
+            <h3>What you asked for</h3>
+            <BriefGapList gap={gap.data} />
+          </section>
+        ) : null}
+      </ViolationsDrawer>
       {gap.data?.headline ? (
-        <BriefGapDrawer
-          open={gapOpen && violations.length === 0}
-          onOpenChange={setGapOpen}
-          gap={gap.data}
-        />
+        <BriefGapDrawer open={gapOpen && !rulesControl} onOpenChange={setGapOpen} gap={gap.data} />
       ) : null}
       <WhyDrawer
         open={whyFor !== null}

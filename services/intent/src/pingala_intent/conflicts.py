@@ -42,6 +42,12 @@ class Limit:
     value: float
     provenance: dict[str, Any]
     constraint_id: str | None
+    #: what the code pack does not evaluate yet for this value (RFC-0018 FSI baseline seam)
+    conditions: tuple[str, ...] = ()
+
+    @property
+    def from_code(self) -> bool:
+        return self.provenance.get("source") == "code"
 
     @property
     def conflict_kind(self) -> str:
@@ -61,14 +67,34 @@ class Limit:
         return f"{ref.get('pack', 'local').upper()} {ref.get('clause', 'code')}".strip()
 
 
+def mode_of(intent: dict[str, Any] | None) -> str:
+    """The intent's design mode (RFC-0018); intents made before UPS 1.9.0 are Comply."""
+    return "explore" if (intent or {}).get("mode") == "explore" else "comply"
+
+
+def binding_limits(limits: list[Limit], mode: str) -> list[Limit]:
+    """The limits that bind in ``mode``: all in Comply; in Explore only the user's own limits and
+    site limits (the code is reported as a baseline, never applied)."""
+    return [lim for lim in limits if mode != "explore" or not lim.from_code]
+
+
 def collect_limits(
     site: dict[str, Any] | None, user_limits: dict[str, Any] | None, user_id: str
 ) -> list[Limit]:
+    from pingala_codepacks.baseline import baseline_fsi
+
     limits: list[Limit] = []
+    base = baseline_fsi(site)
     for hc in (site or {}).get("hard_constraints", []):
         if hc.get("depends_on_design"):
             continue  # resolved per building once the design exists (RFC-0006), not site-wide
-        limits.append(Limit(hc["kind"], float(hc["value"]), hc["provenance"], hc["id"]))
+        value, conditions = float(hc["value"]), ()
+        if hc["kind"] == "fsi_max" and (hc.get("provenance") or {}).get("source") == "code":
+            if base is None:
+                continue
+            # the code's FSI only through the pack's evaluation (the RFC-0018 seam)
+            value, conditions = float(base["value"]), tuple(base.get("conditions") or ())
+        limits.append(Limit(hc["kind"], value, hc["provenance"], hc["id"], conditions))
     user_prov = {"source": "user", "user_ref": {"user_id": user_id}}
     for key, kind in (
         ("height_max_m", "height_max"),
@@ -119,9 +145,110 @@ def capped(limit: Limit, param: dict[str, Any], unit: str = "") -> dict[str, Any
     return prov
 
 
-def apply_limits(intent: dict[str, Any], limits: list[Limit]) -> None:
+def _share(delta: float, base: float) -> str:
+    return f"{delta / base * 100:+.0f}%" if base else ""
+
+
+EXPLORE_TAIL = "Explore mode: the code is not applied here; the design is reported against it."
+
+
+def _baseline_conflict(
+    intent: dict[str, Any], lim: Limit, message: str, params: list[str]
+) -> dict[str, Any]:
+    """An Explore-mode note that the brief goes beyond the code (RFC-0018): nothing changes, the
+    delta is stated (Constitution V, scoped: conflicts are always surfaced)."""
+    conflict = _conflict(intent, lim, f"{message} {EXPLORE_TAIL}", params)
+    conflict["resolution"] = "reported_as_baseline"
+    return conflict
+
+
+def report_baseline(intent: dict[str, Any], lim: Limit) -> None:
+    """Explore mode: say where the intent goes beyond a code limit, with the delta; change
+    nothing."""
     m, net, os_ = intent["massing"], intent["network"], intent["open_space"]
+    src = lim.source_text()
+    extra = f" ({'; '.join(lim.conditions)})" if lim.conditions else ""
+    add = intent["conflicts"].append
+    if lim.kind == "height_max" and m["height_max"]["value"] > lim.value:
+        was = float(m["height_max"]["value"])
+        add(
+            _baseline_conflict(
+                intent,
+                lim,
+                f"Buildings up to {was:g} m: {src} allows at most {lim.value:g} m here "
+                f"({_share(was - lim.value, lim.value)}).",
+                ["/massing/height_max"],
+            )
+        )
+    elif lim.kind == "fsi_max" and m["fsi_target"]["value"] > lim.value:
+        was = float(m["fsi_target"]["value"])
+        add(
+            _baseline_conflict(
+                intent,
+                lim,
+                f"FSI {was:g} · {src} allows {lim.value:g} here{extra} · "
+                f"{_share(was - lim.value, lim.value)}.",
+                ["/massing/fsi_target"],
+            )
+        )
+    elif lim.kind == "coverage_max" and m["ground_coverage"]["value"] > lim.value:
+        was = float(m["ground_coverage"]["value"])
+        add(
+            _baseline_conflict(
+                intent,
+                lim,
+                f"Buildings cover {round(was * 100)}% of each plot: {src} allows "
+                f"{round(lim.value * 100)}%.",
+                ["/massing/ground_coverage"],
+            )
+        )
+    elif lim.kind == "road_width_min":
+        narrow = [
+            lv for lv, p in sorted(net["row_width_by_level"].items()) if p["value"] < lim.value
+        ]
+        if narrow:
+            names = ", ".join("lanes" if lv == "lane" else f"{lv} streets" for lv in narrow)
+            add(
+                _baseline_conflict(
+                    intent,
+                    lim,
+                    f"The {names} follow the measured widths, narrower than the {lim.value:g} m "
+                    f"{src} asks for.",
+                    [f"/network/row_width_by_level/{lv}" for lv in narrow],
+                )
+            )
+    elif lim.kind == "open_space_min" and os_["ratio"]["value"] < lim.value:
+        add(
+            _baseline_conflict(
+                intent,
+                lim,
+                f"The design keeps {round(os_['ratio']['value'] * 100)}% open space: {src} asks "
+                f"for at least {round(lim.value * 100)}%.",
+                ["/open_space/ratio"],
+            )
+        )
+    elif lim.kind == "setback_front" and intent["street_edge"]["setback"]["value"] < lim.value:
+        add(
+            _baseline_conflict(
+                intent,
+                lim,
+                f"Fronts sit {intent['street_edge']['setback']['value']:g} m back: {src} asks for "
+                f"a {lim.value:g} m front setback.",
+                ["/street_edge/setback"],
+            )
+        )
+
+
+def apply_limits(intent: dict[str, Any], limits: list[Limit]) -> None:
+    """Apply the limits that bind in the intent's mode (RFC-0018): every limit in Comply mode;
+    in Explore mode only the user's own and site limits, while code limits are reported as
+    baseline deltas and change nothing."""
+    m, net, os_ = intent["massing"], intent["network"], intent["open_space"]
+    explore = mode_of(intent) == "explore"
     for lim in sorted(limits, key=lambda x: (x.kind, x.value, x.constraint_id or "")):
+        if explore and lim.from_code:
+            report_baseline(intent, lim)
+            continue
         if lim.kind == "height_max" and m["height_max"]["value"] > lim.value:
             was = m["height_max"]["value"]
             intent["conflicts"].append(
@@ -149,7 +276,9 @@ def apply_limits(intent: dict[str, Any], limits: list[Limit]) -> None:
                     intent,
                     lim,
                     f"The brief aims for a built intensity of FSI {was:g}, but {lim.source_text()} permits "
-                    f"FSI {lim.value:g} on this plot. The design will stay within FSI {lim.value:g}.",
+                    f"FSI {lim.value:g} on this plot"
+                    + (f" ({'; '.join(lim.conditions)})" if lim.conditions else "")
+                    + f". The design will stay within FSI {lim.value:g}.",
                     ["/massing/fsi_target"],
                 )
             )
@@ -287,6 +416,28 @@ def _street_conflict(
     ok = tallest_on_street(pack, inputs, street, height)
     ref = need["provenance"]["code_ref"]
     streets = "car-free lanes" if car_free else "local streets"
+    if mode_of(intent) == "explore":
+        intent["conflicts"].append(
+            {
+                "id": fid(f"conflict:{intent['id']}:street-for-height:{height}:{street}"),
+                "kind": "brief_vs_code",
+                "message": (
+                    f"Buildings of {height:g} m ({round(height / FLOOR_M)} floors) would need an "
+                    f"access street at least {float(need['value']):g} m wide under "
+                    f"{pack.upper()} {short_clause(ref['clause'])}; the {streets} planned here "
+                    f"are about {street:g} m wide (the code would stop most buildings at about "
+                    f"{ok * FLOOR_M:g} m). {EXPLORE_TAIL}"
+                ),
+                "affected_params": [
+                    "/massing/height_max",
+                    f"/network/row_width_by_level/{level}",
+                ],
+                "resolution": "reported_as_baseline",
+                "rule_kind": "road_width_min",
+                "code_ref": {k: ref[k] for k in ("pack", "clause", "rule_id") if k in ref},
+            }
+        )
+        return
     stop = (
         f"so most buildings will stop at about {ok * FLOOR_M:g} m ({ok} floors)."
         if ok > 0
@@ -350,6 +501,22 @@ def _parking_conflict(intent: dict[str, Any], pack: str) -> None:
         return
     rule = parking_rule(pack)
     if rule is None:
+        return
+    if mode_of(intent) == "explore":
+        intent["conflicts"].append(
+            {
+                "id": fid(f"conflict:{intent['id']}:parking-for-homes:{rule['rule_id']}"),
+                "kind": "brief_vs_code",
+                "message": (
+                    f"The brief asks for no cars. {pack.upper()} {rule['clause']} would require "
+                    f"parking for new homes; the design keeps none. {EXPLORE_TAIL}"
+                ),
+                "affected_params": ["/mobility/car_access_level", "/mobility/parking/type_mix"],
+                "resolution": "reported_as_baseline",
+                "rule_kind": "parking_min",
+                "code_ref": {"pack": pack, "clause": rule["clause"], "rule_id": rule["rule_id"]},
+            }
+        )
         return
     intent["conflicts"].append(
         {

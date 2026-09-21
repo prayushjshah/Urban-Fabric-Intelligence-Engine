@@ -5,7 +5,11 @@ weights from the brief.
 comparable real places (``reference``: the site's city, else its region / climate group, else all
 library places), measured on the design's own form (``form.measure_form``):
 
-- ``yield``: position of the design's FSI among comparable places' FSI;
+- ``yield``: closeness of the design's FSI to the intent's FSI target (RFC-0018: the target the
+  density hierarchy found, never capped by the code in Explore mode):
+  ``1 - |FSI - target| / target``; the FSI's position among comparable places is kept as a fact.
+  The target always adds a unit of weight, with its tier (``brief`` for a stated amount, else
+  ``data``);
 - ``walkability``: mean of the positions of intersection density and of *small* blocks
   (``1 - position(mean block area)``);
 - ``open_space``: position of the open-space share;
@@ -80,6 +84,30 @@ OPEN_WORDS = frozenset({"central-park", "tree-lined", "garden-city"})
 YIELD_WORDS = frozenset({"high-rise"})
 
 
+#: density-hierarchy tiers whose FSI target always carries a unit of weight (RFC-0018)
+TARGET_TIERS = frozenset({"primary", "secondary", "tertiary", "context"})
+
+
+def fsi_target(intent: Mapping[str, Any]) -> dict[str, Any] | None:
+    """The intent's FSI target with where it came from (``massing.fsi_basis``, RFC-0018):
+    ``{fsi, tier, source, note}``; ``None`` when the intent has none."""
+    massing = intent.get("massing") or {}
+    node = massing.get("fsi_target") or {}
+    value = node.get("value")
+    if not isinstance(value, int | float) or value <= 0:
+        return None
+    basis = massing.get("fsi_basis") or {}
+    used = next((s for s in basis.get("chain", []) if s.get("status") == "used"), None)
+    out: dict[str, Any] = {
+        "fsi": round(float(value), 3),
+        "tier": basis.get("tier"),
+        "source": (node.get("provenance") or {}).get("source"),
+    }
+    if used is not None:
+        out["note"] = str(used.get("note", ""))[:300]
+    return out
+
+
 def brief_weights(
     intent: Mapping[str, Any], asks: list[Ask], objectives: list[str]
 ) -> dict[str, dict[str, Any]]:
@@ -87,6 +115,7 @@ def brief_weights(
     s = dict((intent.get("brief_reading") or {}).get("signals") or {})
     words = {str(w).lower() for w in s.get("style_keywords") or []}
     because: dict[str, list[str]] = {k: [] for k in objectives}
+    from_data: dict[str, list[str]] = {k: [] for k in objectives}
     if "character_match" in because:
         because["character_match"] += [a.why for a in asks]
     if "yield" in because:
@@ -95,6 +124,17 @@ def brief_weights(
         if isinstance(s.get("fsi_target"), int | float):
             because["yield"].append(f"FSI {s['fsi_target']}")
         because["yield"] += sorted(f"'{w}'" for w in words & YIELD_WORDS)
+        target = fsi_target(intent)
+        if (
+            target is not None
+            and target.get("tier") in TARGET_TIERS
+            and not isinstance(s.get("fsi_target"), int | float)
+        ):
+            # RFC-0018: the density hierarchy's target always weighs, with its tier
+            reason = (
+                f"FSI target {target['fsi']:g} ({target['tier']} tier of the density hierarchy)"
+            )
+            (because if target["tier"] == "primary" else from_data)["yield"].append(reason)
     if "open_space" in because:
         if isinstance(s.get("open_space_share"), int | float):
             because["open_space"].append(f"{round(s['open_space_share'] * 100)}% open space")
@@ -108,14 +148,14 @@ def brief_weights(
             if s.get(key):
                 because["walkability"].append(key.replace("_", " "))
         because["walkability"] += sorted(f"'{w}'" for w in words & WALK_WORDS)
-    units = {k: DEFAULT_UNITS + len(v) for k, v in because.items()}
+    units = {k: DEFAULT_UNITS + len(v) + len(from_data[k]) for k, v in because.items()}
     total = sum(units.values())
     return {
         k: {
             "weight": round(units[k] / total, 4),
             "units": units[k],
-            "source": "brief" if because[k] else "default",
-            "because": because[k]
+            "source": "brief" if because[k] else "data" if from_data[k] else "default",
+            "because": because[k] + from_data[k]
             or ["brief silent: one default unit (every objective weighs the same)"],
         }
         for k in objectives
@@ -149,8 +189,27 @@ def rank_option(
     detail: dict[str, Any] = {}
     scores: dict[str, float | None] = {}
     p_fsi, ref = _pos(reference, "fsi", form["fsi"])
-    scores["yield"] = p_fsi
-    detail["yield"] = {"measured": {"fsi": round(form["fsi"], 3)}, "position": p_fsi, "data": ref}
+    target = fsi_target(intent)
+    if target is not None:
+        # RFC-0018: closeness to the FSI target the density hierarchy set (a stated amount, a
+        # named place or character, feel words, the surroundings); in Explore mode the code does
+        # not cap the target, in Comply mode the intent's target is already within the code
+        goal = float(target["fsi"])
+        scores["yield"] = max(0.0, 1.0 - abs(float(form["fsi"]) - goal) / goal)
+        detail["yield"] = {
+            "measured": {"fsi": round(form["fsi"], 3)},
+            "method": "closeness to the FSI target: 1 - |FSI - target| / target",
+            "target": target,
+            "position": p_fsi,
+            "data": ref,
+        }
+    else:
+        scores["yield"] = p_fsi
+        detail["yield"] = {
+            "measured": {"fsi": round(form["fsi"], 3)},
+            "position": p_fsi,
+            "data": ref,
+        }
     p_int, ref_int = _pos(reference, "intersection_density", form["intersection_density"])
     p_blk, ref_blk = _pos(reference, "block_area_m2", form["block_area_m2"])
     walk_parts = [x for x in (p_int, None if p_blk is None else 1 - p_blk) if x is not None]

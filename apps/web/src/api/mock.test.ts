@@ -298,4 +298,86 @@ describe('mock API', () => {
     const quiet = await settle(api.briefGap(plain.variant!.id));
     expect(quiet).toMatchObject({ headline: null, limited: 0, items: [] });
   });
+
+  it('reports Explore mode designs against the code and never relabels them (RFC-0018)', async () => {
+    const api = createMockApi();
+    // existing projects were migrated to Comply mode; new ones start in Explore mode
+    const listed = await settle(api.listProjects());
+    expect(listed.find((p) => p.id === 'demo')?.mode).toBe('comply');
+    const project = await settle(api.createProject({ name: 'Towers' }));
+    expect(project.mode).toBe('explore');
+
+    const site = await settle(api.uploadSite(project.id, new File(['x'], 'site.dxf')));
+    await settle(api.confirmSite(site.id));
+    await settle(api.applyConstraints(site.id, { code_pack: 'dcpr', zone: 'residential' }));
+    const brief = await settle(api.submitBrief(project.id, { text: 'Dense towers' }));
+    const intent = await settle(api.interpretIntent({ brief_id: brief.id, site_id: site.id }));
+    expect(intent.mode).toBe('explore');
+    expect(intent.conflicts.map((c) => c.resolution)).toEqual(['reported_as_baseline']);
+    expect(
+      intent.massing.fsi_basis?.chain.filter((s) => s.status === 'no_data' && s.ask),
+    ).toHaveLength(2);
+
+    await settle(api.confirmIntent(intent.id));
+    const events: ProjectEvent[] = [];
+    api.subscribe(project.id, (e) => events.push(e));
+    await settle(api.startGeneration(project.id, { intent_id: intent.id }));
+    await vi.runAllTimersAsync();
+    const made = await settle(api.getVariant(events.at(-1)!.job.result_ids![0]!));
+    expect(made.mode).toBe('explore');
+    expect(made.constraint_report.passed).toBe(true);
+    expect(made.metrics.fsi_permissible).toBeUndefined();
+    const baseline = made.constraint_report.baseline!;
+    expect(baseline).toMatchObject({ pack: 'dcpr', label: 'DCPR 2034', status: 'exceeds' });
+    expect(baseline.fsi_permissible).toBe(2.5);
+    expect(baseline.items[0]).toMatchObject({ kind: 'fsi_max', limit: 2.5, outcome: 'above_max' });
+    expect(baseline.items[0]!.delta).toBeGreaterThan(0);
+
+    // switching to Comply mode changes new designs only
+    const switched = await settle(api.updateProject(project.id, { mode: 'comply' }));
+    expect(switched).toMatchObject({ mode: 'comply', confidentiality: 'standard' });
+    const again = await settle(api.getVariant(made.id));
+    expect(again.mode).toBe('explore');
+    expect(again.constraint_report.baseline?.status).toBe('exceeds');
+
+    // an Explore design that passed exports without a violation override, labelled beyond its code
+    await settle(api.createExport(project.id, made.id, { formats: ['pdf_book'] }));
+    await vi.runAllTimersAsync();
+    const exported = events.findLast((e) => e.job.kind === 'export');
+    const bundle = await settle(api.getExport(exported!.job.result_ids![0]!));
+    expect(bundle).toMatchObject({ compliant: false, mode: 'explore' });
+    expect(bundle.violation_label).toMatch(/^EXPLORE MODE, NOT COMPLIANT with DCPR 2034/);
+    expect(bundle.baseline_note).toContain('not held to DCPR 2034');
+
+    // the same project in Comply mode reads and designs as before
+    const intent2 = await settle(api.interpretIntent({ brief_id: brief.id, site_id: site.id }));
+    expect(intent2.mode).toBeUndefined();
+    expect(intent2.conflicts.map((c) => c.resolution)).toEqual(['auto_resolved_by_constraint']);
+  });
+
+  it('carries the mode and a short baseline in the options listing (RFC-0018)', async () => {
+    const api = createMockApi();
+    const seeded = api.seedJourney('towers', { confirmed: true, withVariant: false });
+    expect(seeded.intent.mode).toBeUndefined(); // unknown projects are in Comply mode
+    const project = await settle(api.createProject({ name: 'Explore' }));
+    const site = await settle(api.uploadSite(project.id, new File(['x'], 'site.dxf')));
+    await settle(api.confirmSite(site.id));
+    await settle(api.applyConstraints(site.id, { code_pack: 'dcpr', zone: 'residential' }));
+    const brief = await settle(api.submitBrief(project.id, { text: 'Dense towers' }));
+    const intent = await settle(api.interpretIntent({ brief_id: brief.id, site_id: site.id }));
+    await settle(api.confirmIntent(intent.id));
+    const job = await settle(
+      api.startGeneration(project.id, { intent_id: intent.id, n_variants: 4, strategy: 'options' }),
+    );
+    await vi.runAllTimersAsync();
+    const listing = await settle(api.getOptions(job.id));
+    expect(listing.options.every((o) => o.mode === 'explore')).toBe(true);
+    expect(listing.options.every((o) => o.fsi_permissible == null)).toBe(true);
+    expect(listing.options[0]?.baseline).toMatchObject({
+      status: 'exceeds',
+      label: 'DCPR 2034',
+      fsi_permissible: 2.5,
+    });
+    expect(listing.options[0]?.baseline?.items).toBeGreaterThan(0);
+  });
 });

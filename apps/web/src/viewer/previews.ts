@@ -1,7 +1,7 @@
 import type { DesignVariant, PreviewMetrics } from '@pingala/schema';
 
 /**
- * Massing previews (RFC-0018, UPS 1.9.0): three massings of the same built-up area. "As designed"
+ * Massing previews (RFC-0019, UPS 1.10.0): three massings of the same built-up area. "As designed"
  * is the variant's own buildings; "Max height" puts every building at its height cap on the
  * smallest plate; "Max footprint" fills the buildable area at the lowest heights. A view toggle
  * only: nothing here changes the design.

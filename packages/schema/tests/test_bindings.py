@@ -55,7 +55,7 @@ APPENDED = {
     "DesignIntentOpenSpace": {"catchment_m": 5},
     "DesignIntentMassing": {"plot_amalgamation": 10, "podium": 11},
     "Conflict": {"rule_kind": 8, "code_ref": 9},
-    "DesignVariant": {"content_hash": 20, "option": 21, "previews": 22},
+    "DesignVariant": {"content_hash": 20, "option": 21, "mode": 22, "previews": 23},
     "DesignVariantBuildings": {"base_m": 11, "structure": 12, "typology": 13},
     "DesignVariantScores": {"overall": 5, "open_space": 6, "breathability": 7},
     "DesignVariantMetrics": {"fsi_exempt_area_m2": 7, "fsi_permissible": 8, "buildable": 9},

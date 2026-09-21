@@ -193,7 +193,8 @@
               "review_status": { "$ref": "common.schema.json#/$defs/ReviewStatus" }
             }
           }
-        }
+        },
+        "baseline": { "$ref": "#/$defs/BaselineReport" }
       },
       "if": { "properties": { "passed": { "const": true } } },
       "then": { "properties": { "violations": { "maxItems": 0 } } },
@@ -205,10 +206,11 @@
     },
     "content_hash": { "type": "string", "pattern": "^sha256:[0-9a-f]{64}$" },
     "option": { "$ref": "#/$defs/DesignOption" },
+    "mode": { "$ref": "common.schema.json#/$defs/DesignMode" },
     "previews": {
       "type": "object", "additionalProperties": false,
       "required": ["as_designed", "max_height", "max_footprint"],
-      "description": "Three massings of the same built-up area (RFC-0018, UPS 1.9.0), derived deterministically from this design (same seed, same FSI): as_designed = the buildings above (totals only); max_height = every building at its height cap with the smallest plate; max_footprint = plates filling the buildable area after its margins, lowest heights. Absent on variants made before kernel 0.8.0 or with blocks.typology off",
+      "description": "Three massings of the same built-up area (RFC-0019, UPS 1.10.0), derived deterministically from this design (same seed, same FSI): as_designed = the buildings above (totals only); max_height = every building at its height cap with the smallest plate; max_footprint = plates filling the buildable area after its margins, lowest heights. Absent on variants made before kernel 0.8.0 or with blocks.typology off",
       "properties": {
         "as_designed": { "$ref": "#/$defs/PreviewMetrics" },
         "max_height": { "$ref": "#/$defs/MassingPreview" },
@@ -217,10 +219,58 @@
     }
   },
   "$defs": {
+    "BaselineReport": {
+      "type": "object", "additionalProperties": false, "required": ["pack", "status", "items"],
+      "description": "RFC-0018, Explore mode: the design measured against the statutory code it was NOT held to. status within = no checked rule of the code is exceeded (rules in unchecked were not checked); exceeds = items lists every rule the design goes beyond, with the delta. Never a compliance claim: passed says only whether the safety floors and the user's own limits hold",
+      "properties": {
+        "pack": { "type": "string", "enum": ["dcpr", "udcpr", "gdcr", "generic"] },
+        "label": { "type": "string", "minLength": 1, "description": "e.g. DCPR 2034" },
+        "status": { "enum": ["within", "exceeds"] },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object", "additionalProperties": false, "required": ["constraint_id", "message", "actual", "limit", "delta"],
+            "properties": {
+              "constraint_id": { "$ref": "common.schema.json#/$defs/Id" },
+              "message": { "type": "string", "minLength": 1 },
+              "actual": { "type": "number" },
+              "limit": { "type": "number" },
+              "delta": { "type": "number", "description": "actual - limit (negative for a minimum not reached)" },
+              "delta_share": { "type": "number", "description": "delta / limit, when the limit is not 0" },
+              "element_ids": { "type": "array", "items": { "type": "string" } },
+              "kind": { "$ref": "common.schema.json#/$defs/ConstraintKind" },
+              "outcome": { "$ref": "common.schema.json#/$defs/ViolationOutcome" },
+              "unit": { "$ref": "common.schema.json#/$defs/ConstraintUnit" },
+              "code_ref": { "$ref": "common.schema.json#/$defs/CodeRef" },
+              "review_status": { "$ref": "common.schema.json#/$defs/ReviewStatus" }
+            }
+          }
+        },
+        "unchecked": {
+          "type": "array",
+          "items": {
+            "type": "object", "additionalProperties": false, "required": ["constraint_id", "message", "needs"],
+            "properties": {
+              "constraint_id": { "$ref": "common.schema.json#/$defs/Id" },
+              "message": { "type": "string", "minLength": 1 },
+              "needs": { "type": "array", "minItems": 1, "items": { "type": "string", "pattern": "^[a-z0-9_]{1,64}$" } },
+              "rule_count": { "type": "integer", "minimum": 1 },
+              "kind": { "$ref": "common.schema.json#/$defs/ConstraintKind" },
+              "code_ref": { "$ref": "common.schema.json#/$defs/CodeRef" },
+              "review_status": { "$ref": "common.schema.json#/$defs/ReviewStatus" }
+            }
+          }
+        },
+        "fsi_permissible": { "type": "number", "minimum": 0, "description": "The code's strictest site-wide FSI, for 'FSI 7.1 · DCPR allows 2.4 here · +196%'" }
+      },
+      "if": { "properties": { "status": { "const": "within" } } },
+      "then": { "properties": { "items": { "maxItems": 0 } } },
+      "else": { "properties": { "items": { "minItems": 1 } } }
+    },
     "PreviewMetrics": {
       "type": "object", "additionalProperties": false,
       "required": ["fsi", "built_area_m2", "goal_built_area_m2", "shortfall_m2", "buildings", "coverage", "spacing_violations"],
-      "description": "Totals of one massing preview (RFC-0018). built_area_m2 is the same for every preview of a design unless a height cap binds; shortfall_m2 > 0 then says how much of the goal could not be placed",
+      "description": "Totals of one massing preview (RFC-0019). built_area_m2 is the same for every preview of a design unless a height cap binds; shortfall_m2 > 0 then says how much of the goal could not be placed",
       "properties": {
         "fsi": { "type": "number", "minimum": 0 },
         "built_area_m2": { "type": "number", "minimum": 0 },
@@ -239,7 +289,7 @@
     "PreviewBuilding": {
       "type": "object", "additionalProperties": false,
       "required": ["id", "parcel_id", "footprint", "height_m", "floors"],
-      "description": "A building of a massing preview (RFC-0018): the same id and plot as in buildings (use and typology are read from there), another footprint and height",
+      "description": "A building of a massing preview (RFC-0019): the same id and plot as in buildings (use and typology are read from there), another footprint and height",
       "properties": {
         "id": { "type": "string" },
         "parcel_id": { "type": "string" },

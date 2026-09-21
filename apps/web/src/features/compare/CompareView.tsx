@@ -5,6 +5,7 @@ import type { MultiPolygon, SiteContext } from '@pingala/schema';
 import { api, type OptionSummary, type Polygon } from '@/api';
 import { Button, ErrorNotice } from '@/design-system/components';
 import {
+  beyondBaseline,
   intensityText,
   rulesText,
   score,
@@ -99,11 +100,15 @@ export function CompareView({
                     <h4 className="compare__name">
                       {option.label}
                       {current ? <span className="option-card__tag">Current</span> : null}
-                      {option.passed ? null : (
+                      {!option.passed ? (
                         <span className="option-card__tag option-card__tag--warning">
                           {rulesText(option)}
                         </span>
-                      )}
+                      ) : beyondBaseline(option) ? (
+                        <span className="option-card__tag option-card__tag--baseline">
+                          {rulesText(option)}
+                        </span>
+                      ) : null}
                     </h4>
                     {current ? null : (
                       <Button

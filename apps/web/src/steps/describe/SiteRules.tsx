@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useId, useState } from 'react';
-import type { CodeInputSpec, CodeInputValue, SiteContext } from '@/api';
+import type { CodeInputSpec, CodeInputValue, DesignMode, SiteContext } from '@/api';
+import { useProjectMode } from '@/app/queries';
 import { Disclosure } from '@/design-system/components';
 import {
   CODE_PACK_SHORT,
@@ -94,6 +95,52 @@ function InputControl({
   );
 }
 
+const MODE_NAMES: Record<DesignMode, string> = {
+  explore: 'Explore mode',
+  comply: 'Comply mode',
+};
+
+const MODE_CHOICES: { value: DesignMode; label: string }[] = [
+  { value: 'explore', label: 'Explore mode: report against the rules (no cap)' },
+  { value: 'comply', label: 'Comply mode: the rules bind' },
+];
+
+/**
+ * RFC-0018: how the rules apply to the project's new designs, inside the chip's panel (one click,
+ * no default-view control). Designs already made keep their own mode.
+ */
+function ModeControl({ projectId }: { projectId: string }) {
+  const id = useId();
+  const { mode, setMode, pending, failed } = useProjectMode(projectId);
+  if (!mode) return null;
+  return (
+    <div className="ds-input-field site-rules__mode">
+      <label htmlFor={id}>How the rules apply</label>
+      <select
+        id={id}
+        className="ds-input"
+        value={mode}
+        disabled={pending}
+        aria-describedby={`${id}-hint`}
+        onChange={(e) => setMode(e.target.value as DesignMode)}
+      >
+        {MODE_CHOICES.map((choice) => (
+          <option key={choice.value} value={choice.value}>
+            {choice.label}
+          </option>
+        ))}
+      </select>
+      <span id={`${id}-hint`} className="site-rules__hint" role={failed ? 'alert' : undefined}>
+        {failed
+          ? "The change wasn't saved. Try again."
+          : mode === 'explore'
+            ? 'The rules are not applied: every design is reported against them, with the difference. Your own limits and safety floors still apply. Designs already made keep their own mode.'
+            : 'Designs stay within the rules; one that breaks a rule says so. Designs already made keep their own mode.'}
+      </span>
+    </div>
+  );
+}
+
 /**
  * The site's building rules, placed quietly under the site preview (ui-disclosure.md, Step 1:
  * code pack auto-suggested from the location, shown as a chip once the site is known).
@@ -101,6 +148,8 @@ function InputControl({
  * - Default: one chip, e.g. "Mumbai DCPR 2034 · Suburbs · change".
  * - One click (chip): choose other rules or another part of the city.
  * - One click ("Site details"): at most 3 missing code inputs; the rest behind "More details".
+ * - RFC-0018: the chip ends with the project's mode ("· Explore mode" / "· Comply mode"); the
+ *   switch is in the chip's panel ("How the rules apply").
  */
 export function SiteRules({ projectId, site }: { projectId: string; site: SiteContext }) {
   const [changing, setChanging] = useState(false);
@@ -110,6 +159,8 @@ export function SiteRules({ projectId, site }: { projectId: string; site: SiteCo
   const pack = effectivePack(choice, suggestions.data);
   const inputs = effectiveInputs(choice, suggestions.data, pack);
   const packs = useQuery({ ...codePacksQuery(), enabled: changing });
+  const { mode } = useProjectMode(projectId);
+  const modeName = mode ? MODE_NAMES[mode] : null;
   const check = useQuery({
     // Asked without the designer's answers, so the questions stay put while they are answered.
     ...codeCheckQuery(site.id, pack ? { code_pack: pack } : {}, site.status),
@@ -167,10 +218,11 @@ export function SiteRules({ projectId, site }: { projectId: string; site: SiteCo
         className="ds-chip ds-chip--accent site-rules__chip"
         aria-expanded={changing}
         aria-controls={panelId}
-        aria-label={`Building rules: ${chipLabel}. Change`}
+        aria-label={`Building rules: ${chipLabel}${modeName ? ` · ${modeName}` : ''}. Change`}
         onClick={() => setChanging(!changing)}
       >
         {chipLabel}
+        {modeName ? ` · ${modeName}` : null}
         <span className="site-rules__change" aria-hidden="true">
           · change
         </span>
@@ -180,6 +232,7 @@ export function SiteRules({ projectId, site }: { projectId: string; site: SiteCo
         {changing ? (
           <>
             <p className="site-rules__hint">{suggestions.data.message}</p>
+            <ModeControl projectId={projectId} />
             {packs.data ? (
               <div className="field-row">
                 <label className="ds-input-field">

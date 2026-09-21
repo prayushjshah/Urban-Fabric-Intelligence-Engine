@@ -1,4 +1,6 @@
 import type { OptionSummary } from '@/api';
+import { beyondBaseline } from '@/features/variants/format';
+import { baselineName, isExplore } from '@/features/violations/group';
 
 /**
  * A short, plain-language difference summary for 2–3 design options (US4 compare view).
@@ -36,13 +38,34 @@ export function differenceSummary(all: OptionSummary[]): string[] {
   const lines: string[] = [];
 
   const broken = options.filter((o) => !o.passed);
+  // RFC-0018: an Explore option beyond its baseline is never "compliant" either
+  const beyond = options.filter((o) => o.passed && beyondBaseline(o));
+  const clean = options.filter((o) => o.passed && !beyondBaseline(o));
+  const joined = (list: OptionSummary[]) => list.map((o) => o.label).join(' and ');
   if (broken.length) {
-    const names = broken.map((o) => o.label).join(' and ');
     const rules = broken.reduce((n, o) => n + o.violations, 0);
+    // In Explore mode only safety floors and the designer's own limits can be broken
+    const what = broken.every(isExplore)
+      ? rules === 1
+        ? 'a limit'
+        : `${rules} limits`
+      : rules === 1
+        ? 'a local rule'
+        : `${rules} local rules`;
+    const rest =
+      clean.length === 0
+        ? 'none of these can be exported as compliant'
+        : clean.length === options.length - broken.length
+          ? clean.length === 1
+            ? 'the other can be exported as compliant as it is'
+            : 'the others can be exported as compliant as they are'
+          : `${joined(clean)} can be exported as compliant as ${clean.length === 1 ? 'it is' : 'they are'}`;
+    lines.push(`${joined(broken)} ${broken.length > 1 ? 'break' : 'breaks'} ${what}; ${rest}.`);
+  }
+  if (beyond.length) {
+    const names = [...new Set(beyond.map((o) => baselineName(o.baseline)))].join(' and ');
     lines.push(
-      `${names} ${broken.length > 1 ? 'break' : 'breaks'} ${rules === 1 ? 'a local rule' : `${rules} local rules`}; ${
-        broken.length === options.length ? 'none of these' : 'the others'
-      } can be exported as compliant${broken.length === options.length ? '' : ' as they are'}.`,
+      `${joined(beyond)} ${beyond.length > 1 ? 'go' : 'goes'} beyond ${names} (Explore mode: reported against it, not held to it).`,
     );
   }
 
@@ -50,9 +73,14 @@ export function differenceSummary(all: OptionSummary[]): string[] {
   const more =
     area.low.built_area_m2 > 0 ? area.high.built_area_m2 / area.low.built_area_m2 - 1 : 0;
   if (more >= THRESHOLDS.floorArea) {
-    const allowed = area.high.fsi_permissible
-      ? ` of ${area.high.fsi_permissible.toFixed(1)} allowed`
-      : '';
+    const reference = isExplore(area.high) ? area.high.baseline?.fsi_permissible : null;
+    const allowed = isExplore(area.high)
+      ? reference
+        ? `; ${baselineName(area.high.baseline)} allows ${reference.toFixed(1)}`
+        : ''
+      : area.high.fsi_permissible
+        ? ` of ${area.high.fsi_permissible.toFixed(1)} allowed`
+        : '';
     lines.push(
       pair
         ? `${area.high.label} builds ${pct(more)} more floor area than ${area.low.label} (${fsi(area.high.fsi_achieved)} vs ${area.low.fsi_achieved.toFixed(1)}${allowed}).`

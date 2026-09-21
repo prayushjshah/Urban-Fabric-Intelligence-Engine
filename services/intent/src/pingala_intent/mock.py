@@ -47,7 +47,7 @@ from pingala_schema.factories import SEED_SAMPLES, design_intent, fid
 from pingala_schema.invariants import InvariantViolation, check_locks_preserved
 from pydantic import BaseModel, Field, model_validator
 
-from pingala_intent.conflicts import collect_limits
+from pingala_intent.conflicts import binding_limits, collect_limits, mode_of
 from pingala_intent.edits import (
     DEFAULT_OPTIONS_QUESTION,
     Caps,
@@ -127,6 +127,9 @@ class CreateIntentRequest(BaseModel):
     actor_user_id: str | None = Field(default=None, pattern=ULID)
     #: Brief confidentiality (RFC-0003): restricted readings are stored without free text.
     confidentiality: Literal["standard", "restricted"] = "standard"
+    #: Design mode (RFC-0018): explore (the default) reports the code as a baseline; comply
+    #: makes it binding. Recorded on the intent.
+    mode: Literal["explore", "comply"] = "explore"
 
 
 class BriefGapRequest(BaseModel):
@@ -234,14 +237,35 @@ def apply_limits(
     site_context: dict[str, Any] | None,
     user_id: str | None,
 ) -> None:
-    """Deterministic conflict detection: hard limits always win and are reported."""
+    """Deterministic conflict detection: hard limits win (code limits only in Comply mode,
+    RFC-0018) and are reported."""
     massing = intent["massing"]
+    explore = intent.get("mode") == "explore"
     limits: list[tuple[str, float, dict[str, Any], str | None]] = []
     if user_limits and "height_max_m" in user_limits:
         limits.append(
             ("brief_vs_user_limit", float(user_limits["height_max_m"]), _user_prov(user_id), None)
         )
     for constraint in (site_context or {}).get("hard_constraints", []):
+        if explore and constraint["provenance"].get("source") == "code":
+            if constraint["kind"] == "height_max" and massing["height_max"]["value"] > float(
+                constraint["value"]
+            ):
+                intent["conflicts"].append(
+                    {
+                        "id": fid(f"conflict:{intent['id']}:baseline:{constraint['id']}"),
+                        "kind": "brief_vs_code",
+                        "message": (
+                            f"Buildings up to {massing['height_max']['value']:g} m: the local "
+                            f"code allows at most {float(constraint['value']):g} m. Explore mode: "
+                            "the code is not applied here; the design is reported against it."
+                        ),
+                        "affected_params": ["/massing/height_max"],
+                        "resolution": "reported_as_baseline",
+                        "constraint_ref": constraint["id"],
+                    }
+                )
+            continue
         if constraint["kind"] == "height_max":
             kind = (
                 "brief_vs_user_limit"
@@ -529,6 +553,12 @@ def explain(
         rationale = (
             f"{provenance.get('note') or 'Measured from our data.'} {_data_scope(provenance)}"
         )
+    elif source == "code" and intent.get("mode") == "explore":
+        ref = provenance["code_ref"]
+        rationale = (
+            f"Taken from {ref['pack'].upper()} {ref['clause']} because no data answered. Explore "
+            "mode: the code is a baseline here, not a limit."
+        )
     elif source == "code":
         ref = provenance["code_ref"]
         rationale = (
@@ -547,12 +577,20 @@ def explain(
         rationale = str(provenance["note"])
     else:
         rationale = "A standard starting value. Change it if it doesn't fit your brief."
-    return {
+    out: dict[str, Any] = {
         "path": pointer,
         "statement": statement,
         "rationale": rationale,
         "provenance": provenance,
     }
+    basis = (intent.get("massing") or {}).get("fsi_basis")
+    if pointer == "/massing/fsi_target" and isinstance(basis, dict):
+        # RFC-0018: every tier considered, in order, with the factors that had no data
+        out["reasoning"] = [
+            {k: step[k] for k in ("tier", "status", "note", "ask") if k in step}
+            for step in basis.get("chain", [])
+        ]
+    return out
 
 
 # ---------------------------------------------------------------------------------------------
@@ -609,6 +647,7 @@ async def mock_interpret(body: CreateIntentRequest) -> dict[str, Any]:
         MOCK_READER,
         confidentiality=body.confidentiality,
     )
+    intent["mode"] = body.mode
     apply_limits(intent, body.user_limits, body.site_context, body.actor_user_id)
     return intent
 
@@ -760,9 +799,15 @@ def build_app(
         )
         _require_valid(intent)
         intents[intent["id"]] = intent
+        # chat edits respect only the limits that bind in the intent's mode (RFC-0018)
         caps_by_intent[intent["id"]] = caps_from_limits(
-            collect_limits(
-                body.site_context, body.user_limits, body.actor_user_id or fid("user:brief-author")
+            binding_limits(
+                collect_limits(
+                    body.site_context,
+                    body.user_limits,
+                    body.actor_user_id or fid("user:brief-author"),
+                ),
+                mode_of(intent),
             )
         )
         if reason:

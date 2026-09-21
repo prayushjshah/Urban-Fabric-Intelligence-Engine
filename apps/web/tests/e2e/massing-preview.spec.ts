@@ -3,7 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { CHROME_BUDGET, countControls, MAX_CONTROLS_PER_SCREEN } from '../support/routes';
 
 /**
- * Massing preview (RFC-0018), in mock mode: when the design carries previews, one quiet radio
+ * Massing preview (RFC-0019), in mock mode: when the design carries previews, one quiet radio
  * group over the model shows the same built-up area "As designed", at "Max height" or at
  * "Max footprint", with one line of floors and coverage. It is a view toggle (one tab stop, arrow
  * keys), the summary's FSI and built area stay, and a new design starts "As designed" again.

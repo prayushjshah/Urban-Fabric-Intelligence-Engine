@@ -548,7 +548,7 @@ class Volume:
 def summary(
     ctx: Ctx, res: Result, buildings: list[Any], goal: float, site_area: float
 ) -> dict[str, Any]:
-    """``previews.<mode>.metrics`` (UPS 1.9.0, RFC-0018)."""
+    """``previews.<mode>.metrics`` (UPS 1.10.0, RFC-0019)."""
     fsi_b = [b for b in buildings if getattr(b, "counts_in_fsi", True)]
     built = sum(float(b.footprint.area) * b.floors for b in fsi_b)
     heights = sorted(float(b.height) for b in fsi_b)

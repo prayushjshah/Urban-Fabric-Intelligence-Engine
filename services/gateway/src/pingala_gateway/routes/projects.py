@@ -85,6 +85,8 @@ def project_out(project: Project, role: str | None = None) -> dict[str, Any]:
         "created_at": iso(project.created_at),
         "org_id": project.org_id,
         "confidentiality": project.confidentiality,
+        # RFC-0018: how new designs treat the statutory code (explore | comply)
+        "mode": project.mode or "explore",
     }
     if project.state_updated_at is not None:
         body["updated_at"] = iso(project.state_updated_at)
@@ -169,7 +171,11 @@ async def create_project(
         raise forbidden("create projects in this organisation")
     await set_tenant_context(session, actor.org_ids)
     project = Project(
-        org_id=org_id, name=body.name.strip(), units=body.units, created_by=actor.user_id
+        org_id=org_id,
+        name=body.name.strip(),
+        units=body.units,
+        mode=body.mode,
+        created_by=actor.user_id,
     )
     session.add(project)
     await session.commit()
@@ -187,8 +193,15 @@ async def update_project(
     project_id: str, body: ProjectUpdate, actor: ActorDep, session: SessionDep, state: StateDep
 ) -> dict[str, Any]:
     """Project settings (editor). Confidentiality applies to the project and all its briefs;
-    restricting drops free text from their stored readings for good."""
+    restricting drops free text from their stored readings for good. The design mode (RFC-0018)
+    applies to designs made from now on: existing intents and variants keep their own mode and
+    compliance labels (FR-003)."""
     project = await require_role(session, actor, project_id, "editor")
+    if body.mode is not None:
+        project.mode = body.mode
+    if body.confidentiality is None:
+        await session.commit()
+        return project_out(project, actor.role_in(project.org_id))
     project.confidentiality = body.confidentiality
     rows = await session.execute(select(Brief).where(Brief.project_id == project.id))
     for brief in rows.scalars():

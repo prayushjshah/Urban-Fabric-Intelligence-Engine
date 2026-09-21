@@ -122,6 +122,52 @@ class Note(RootModel[str]):
     root: str = Field(..., min_length=1)
 
 
+class Kind(Enum):
+    population = 'population'
+    homes = 'homes'
+    dwellings_per_ha = 'dwellings_per_ha'
+    persons_per_ha = 'persons_per_ha'
+    built_up_area_m2 = 'built_up_area_m2'
+    revenue = 'revenue'
+
+
+class BriefQuantity(BaseModel):
+    model_config = ConfigDict(
+        extra='forbid',
+    )
+    kind: Kind
+    value: float = Field(..., gt=0.0)
+    currency: str | None = Field(
+        None, description='ISO 4217, for revenue', pattern='^[A-Z]{3}$'
+    )
+
+
+class Dimension(Enum):
+    height = 'height'
+    grain = 'grain'
+    spacing = 'spacing'
+    open_space = 'open_space'
+    green = 'green'
+    pedestrian_share = 'pedestrian_share'
+    street_width = 'street_width'
+    intensity = 'intensity'
+    street_pattern = 'street_pattern'
+
+
+class Direction(Enum):
+    up = 'up'
+    down = 'down'
+
+
+class FeelDimension(BaseModel):
+    model_config = ConfigDict(
+        extra='forbid',
+    )
+    word: str | None = Field(None, max_length=40, min_length=1)
+    dimension: Dimension
+    direction: Direction
+
+
 class FilledByRule(RootModel[str]):
     root: str = Field(..., pattern='^[a-z_]+$')
 
@@ -299,20 +345,23 @@ class Statistic(StrEnum):
     derived = 'derived'
 
 
-class Kind(StrEnum):
+class Kind1(StrEnum):
     precedent = 'precedent'
     library = 'library'
     typology_profile = 'typology_profile'
     layer_stats = 'layer_stats'
     use_stats = 'use_stats'
     methods = 'methods'
+    case_study = 'case_study'
+    site_context = 'site_context'
+    height_context = 'height_context'
 
 
 class Dataset(BaseModel):
     model_config = ConfigDict(
         extra='forbid',
     )
-    kind: Kind
+    kind: Kind1
     id: str = Field(..., pattern='^[A-Za-z0-9_.:-]{1,128}$')
     weight: float | None = Field(None, ge=0.0, le=1.0)
 
@@ -360,7 +409,7 @@ class DataVersion(BaseModel):
     )
 
 
-class Kind1(StrEnum):
+class Kind2(StrEnum):
     streets = 'streets'
     parcels = 'parcels'
     footprints = 'footprints'
@@ -500,13 +549,35 @@ class AutoOff(Enum):
     off = 'off'
 
 
+class DesignMode(Enum):
+    explore = 'explore'
+    comply = 'comply'
+
+
 class ViolationOutcome(Enum):
     above_max = 'above_max'
     below_min = 'below_min'
     no_matching_case = 'no_matching_case'
 
 
-class Kind2(Enum):
+class Status1(Enum):
+    used = 'used'
+    cross_check = 'cross_check'
+    no_data = 'no_data'
+    baseline = 'baseline'
+    cap = 'cap'
+
+
+class DensityTier(Enum):
+    primary = 'primary'
+    secondary = 'secondary'
+    tertiary = 'tertiary'
+    context = 'context'
+    statutory = 'statutory'
+    none = 'none'
+
+
+class Kind3(Enum):
     brief_vs_code = 'brief_vs_code'
     brief_vs_user_limit = 'brief_vs_user_limit'
     brief_vs_site = 'brief_vs_site'
@@ -520,6 +591,7 @@ class AffectedParam(RootModel[str]):
 class Resolution(Enum):
     auto_resolved_by_constraint = 'auto_resolved_by_constraint'
     needs_user_choice = 'needs_user_choice'
+    reported_as_baseline = 'reported_as_baseline'
 
 
 class Option(BaseModel):
@@ -535,19 +607,22 @@ class Conflict(BaseModel):
         extra='forbid',
     )
     id: str = Field(..., description='ULID', pattern='^[0-9A-HJKMNP-TV-Z]{26}$')
-    kind: Kind2
+    kind: Kind3
     message: str = Field(..., min_length=1)
     affected_params: list[AffectedParam] = Field(..., min_length=1)
     constraint_ref: str | None = Field(
         None, description='ULID', pattern='^[0-9A-HJKMNP-TV-Z]{26}$'
     )
-    resolution: Resolution
+    resolution: Resolution = Field(
+        ...,
+        description='reported_as_baseline (RFC-0018): Explore mode, the code is not applied; the conflict states the delta against it',
+    )
     options: list[Option] | None = None
     rule_kind: ConstraintKind | None = None
     code_ref: CodeRef | None = None
 
 
-class Kind3(Enum):
+class Kind4(Enum):
     road = 'road'
     attractor = 'attractor'
     height_zone = 'height_zone'
@@ -559,7 +634,7 @@ class Lock(BaseModel):
         extra='forbid',
     )
     id: str = Field(..., description='ULID', pattern='^[0-9A-HJKMNP-TV-Z]{26}$')
-    kind: Kind3
+    kind: Kind4
     geometry: Point | LineString | Polygon | MultiPolygon
     values: dict[str, Any] | None = None
     created_by: str = Field(..., description='ULID', pattern='^[0-9A-HJKMNP-TV-Z]{26}$')
@@ -588,7 +663,7 @@ class AffectedStage(RootModel[int]):
     root: int = Field(..., ge=1, le=8)
 
 
-class Status1(Enum):
+class Status2(Enum):
     draft = 'draft'
     awaiting_review = 'awaiting_review'
     confirmed = 'confirmed'
@@ -725,6 +800,70 @@ class Value10(StrEnum):
     none = 'none'
     partial = 'partial'
     continuous = 'continuous'
+
+
+class Status3(Enum):
+    within = 'within'
+    exceeds = 'exceeds'
+
+
+class Item(BaseModel):
+    model_config = ConfigDict(
+        extra='forbid',
+    )
+    constraint_id: str = Field(
+        ..., description='ULID', pattern='^[0-9A-HJKMNP-TV-Z]{26}$'
+    )
+    message: str = Field(..., min_length=1)
+    actual: float
+    limit: float
+    delta: float = Field(
+        ..., description='actual - limit (negative for a minimum not reached)'
+    )
+    delta_share: float | None = Field(
+        None, description='delta / limit, when the limit is not 0'
+    )
+    element_ids: list[str] | None = None
+    kind: ConstraintKind | None = None
+    outcome: ViolationOutcome | None = None
+    unit: ConstraintUnit | None = None
+    code_ref: CodeRef | None = None
+    review_status: ReviewStatus | None = None
+
+
+class Need(RootModel[str]):
+    root: str = Field(..., pattern='^[a-z0-9_]{1,64}$')
+
+
+class UncheckedItem(BaseModel):
+    model_config = ConfigDict(
+        extra='forbid',
+    )
+    constraint_id: str = Field(
+        ..., description='ULID', pattern='^[0-9A-HJKMNP-TV-Z]{26}$'
+    )
+    message: str = Field(..., min_length=1)
+    needs: list[Need] = Field(..., min_length=1)
+    rule_count: int | None = Field(None, ge=1)
+    kind: ConstraintKind | None = None
+    code_ref: CodeRef | None = None
+    review_status: ReviewStatus | None = None
+
+
+class BaselineReport(BaseModel):
+    model_config = ConfigDict(
+        extra='forbid',
+    )
+    pack: Pack
+    label: str | None = Field(None, description='e.g. DCPR 2034', min_length=1)
+    status: Status3
+    items: list[Item]
+    unchecked: list[UncheckedItem] | None = None
+    fsi_permissible: float | None = Field(
+        None,
+        description="The code's strictest site-wide FSI, for 'FSI 7.1 · DCPR allows 2.4 here · +196%'",
+        ge=0.0,
+    )
 
 
 class PreviewMetrics(BaseModel):
@@ -933,7 +1072,7 @@ class DesignOption(BaseModel):
     method: str | None = Field(None, description='e.g. nsga2', min_length=1)
 
 
-class Status2(Enum):
+class Status4(Enum):
     queued = 'queued'
     generating = 'generating'
     scoring = 'scoring'
@@ -1058,7 +1197,7 @@ class Building(BaseModel):
     )
 
 
-class Kind4(Enum):
+class Kind5(Enum):
     plaza = 'plaza'
     square = 'square'
     pocket = 'pocket'
@@ -1072,7 +1211,7 @@ class OpenSpace1(BaseModel):
     )
     id: str
     geometry: Polygon
-    kind: Kind4 = Field(
+    kind: Kind5 = Field(
         ...,
         description='water (RFC-0016, UPS 1.8.0): a mapped water body kept out of the buildable blocks; not counted in open_space_ratio',
     )
@@ -1169,11 +1308,7 @@ class Violation(BaseModel):
     )
 
 
-class Need(RootModel[str]):
-    root: str = Field(..., pattern='^[a-z0-9_]{1,64}$')
-
-
-class UncheckedItem(BaseModel):
+class UncheckedItem1(BaseModel):
     model_config = ConfigDict(
         extra='forbid',
     )
@@ -1197,10 +1332,11 @@ class ConstraintReport(BaseModel):
     )
     passed: bool
     violations: list[Violation]
-    unchecked: list[UncheckedItem] | None = Field(
+    unchecked: list[UncheckedItem1] | None = Field(
         None,
         description="Rules that could not be checked because a site input they need is missing (e.g. DCPR Table A needs the site's zone). Never counted as broken and never silent (RFC-0015, UPS 1.7.0): passed says nothing about them, clients show them as 'not checked'",
     )
+    baseline: BaselineReport | None = None
 
 
 class Reanalysis(BaseModel):
@@ -1274,7 +1410,7 @@ class File(BaseModel):
     checksum: str = Field(..., pattern='^sha256:[0-9a-f]{64}$')
 
 
-class Status3(Enum):
+class Status5(Enum):
     queued = 'queued'
     building = 'building'
     ready = 'ready'
@@ -1292,10 +1428,11 @@ class ExportBundle(BaseModel):
     attributions: list[str]
     simplifications: list[str]
     compliant: bool = Field(
-        ..., description='True only when the source variant passed all hard constraints'
+        ...,
+        description='True only when the source variant passed all hard constraints (and, in Explore mode, is also within its statutory baseline)',
     )
     violation_label: str | None = None
-    status: Status3
+    status: Status5
     provisional_data: Literal[True] | None = Field(
         None,
         description='Present (true) only when local data used is not yet professionally checked (RFC-0002)',
@@ -1303,6 +1440,15 @@ class ExportBundle(BaseModel):
     data_notice: str | None = Field(
         None,
         description='Plain notice carried in the bundle and every file',
+        min_length=1,
+    )
+    mode: DesignMode | None = Field(
+        None,
+        description='RFC-0018: the mode the source variant was made in (absent = comply)',
+    )
+    baseline_note: str | None = Field(
+        None,
+        description="RFC-0018, Explore: the design against the statutory baseline in plain words, e.g. 'Explore mode: not held to DCPR 2034; exceeds it on 3 rules (FSI 3.1, DCPR allows 2.4 here, +29%)'. Carried in every file",
         min_length=1,
     )
 
@@ -1452,7 +1598,7 @@ class ContextStreet(BaseModel):
     )
 
 
-class Kind5(Enum):
+class Kind6(Enum):
     water = 'water'
     rail = 'rail'
     protected_tree = 'protected_tree'
@@ -1463,7 +1609,7 @@ class ContextFeature(BaseModel):
     model_config = ConfigDict(
         extra='forbid',
     )
-    kind: Kind5
+    kind: Kind6
     geometry: Point | LineString | Polygon | MultiPolygon
     name: str | None = Field(None, max_length=200)
     source: str = Field(..., pattern='^[a-z0-9_.:-]{1,64}$')
@@ -1474,7 +1620,7 @@ class ContextFeature(BaseModel):
     )
 
 
-class Status4(Enum):
+class Status6(Enum):
     collecting = 'collecting'
     provisional = 'provisional'
     verified = 'verified'
@@ -1482,7 +1628,7 @@ class Status4(Enum):
     unavailable = 'unavailable'
 
 
-class Status5(Enum):
+class Status7(Enum):
     collecting = 'collecting'
     provisional = 'provisional'
     verified = 'verified'
@@ -1495,7 +1641,7 @@ class Layer(BaseModel):
         extra='forbid',
     )
     layer: str = Field(..., min_length=1)
-    status: Status5
+    status: Status7
     version_id: str | None = Field(
         None,
         description='A merged library version (ULID) or provisional:<collection ULID>',
@@ -1507,7 +1653,7 @@ class LocalData(BaseModel):
     model_config = ConfigDict(
         extra='forbid',
     )
-    status: Status4
+    status: Status6
     layers: list[Layer]
     cells: list[DataVersion] | None = None
     collection_id: str | None = Field(
@@ -1540,7 +1686,7 @@ class UserLimits(BaseModel):
     program_mix: ProgramMix | None = None
 
 
-class Kind6(Enum):
+class Kind7(Enum):
     fsi_max = 'fsi_max'
     coverage_max = 'coverage_max'
     height_max = 'height_max'
@@ -1721,7 +1867,7 @@ class BuildableEnvelope(BaseModel):
     height_cap_m: float = Field(..., gt=0.0)
 
 
-class Status6(Enum):
+class Status8(Enum):
     uploaded = 'uploaded'
     repaired = 'repaired'
     awaiting_confirmation = 'awaiting_confirmation'
@@ -1836,6 +1982,14 @@ class BriefSignals(BaseModel):
     notes: list[Note] | None = Field(
         None,
         description='Assumptions or ambiguities in plain language (free text: omitted from restricted readings)',
+    )
+    quantities: list[BriefQuantity] | None = Field(
+        None,
+        description='RFC-0018: explicit amounts the brief states that fix how much is built (population, homes, densities, built-up area, revenue). Converted to FSI with data-derived factors; FSI itself stays fsi_target',
+    )
+    feel: list[FeelDimension] | None = Field(
+        None,
+        description='RFC-0018: qualitative words (cozy, luxurious, lively ...) read as the measurable dimensions they imply and the direction of each. The reader says only WHICH dimension moves and which way; the numbers come from the measured library',
     )
 
 
@@ -2005,7 +2159,7 @@ class DatasetRecord(BaseModel):
     )
     id: str = Field(..., description='ULID', pattern='^[0-9A-HJKMNP-TV-Z]{26}$')
     source_id: str = Field(..., min_length=1)
-    kind: Kind1
+    kind: Kind2
     access_mode: AccessMode
     licence: str = Field(..., min_length=1)
     terms_url: AnyUrl
@@ -2025,6 +2179,35 @@ class DatasetRecord(BaseModel):
         max_length=200,
         min_length=1,
     )
+
+
+class ChainItem(BaseModel):
+    model_config = ConfigDict(
+        extra='forbid',
+    )
+    tier: DensityTier
+    key: str = Field(..., pattern='^[a-z0-9_]{1,48}$')
+    status: Status1 = Field(
+        ...,
+        description="used = set the target; cross_check = a lower tier's answer, shown for comparison; no_data = a factor with no data (not considered; ask names what the designer could tell us); baseline = the code's value in Explore (reported, not applied); cap = the code's value in Comply",
+    )
+    value: float | None = None
+    unit: str | None = Field(None, max_length=24)
+    note: str = Field(..., min_length=1)
+    ask: str | None = Field(
+        None,
+        description='A quiet question for Review when the step has no data',
+        min_length=1,
+    )
+    data_ref: DataRef | None = None
+
+
+class DensityBasis(BaseModel):
+    model_config = ConfigDict(
+        extra='forbid',
+    )
+    tier: DensityTier
+    chain: list[ChainItem] = Field(..., min_length=1)
 
 
 class Density(ParamEnum):
@@ -2372,6 +2555,7 @@ class Massing(BaseModel):
         None,
         description='RFC-0007. auto (default when absent) = the kernel may put a tower on a parking podium where the pack permits it and FSI floor area is kept; off = no podiums',
     )
+    fsi_basis: DensityBasis | None = None
 
 
 class InfluenceRadius(ParamNumber):
@@ -2646,7 +2830,7 @@ class DesignIntent(BaseModel):
     diff: list[DiffItem] | None = None
     change_summary: str | None = None
     affected_stages: list[AffectedStage] | None = None
-    status: Status1
+    status: Status2
     summary: str = Field(..., min_length=1)
     headline: Headline
     precedents: list[Precedent]
@@ -2668,6 +2852,7 @@ class DesignIntent(BaseModel):
         None,
         description="Use per building (RFC-0016, UPS 1.8.0): how much floor area each use gets and where active (commercial / mixed) ground floors go. Shares come from the brief's uses and the measured land use and POIs of comparable places (use statistics); absent = the kernel's street-class rule (mixed on arterials and collectors, kernel <= 0.6)",
     )
+    mode: DesignMode | None = None
 
 
 class GuidelineRule(BaseModel):
@@ -2694,7 +2879,7 @@ class DesignVariant(BaseModel):
     )
     seed: int = Field(..., ge=0, le=18446744073709551615)
     version_stamp: VersionStamp
-    status: Status2
+    status: Status4
     stage: int | None = Field(None, ge=0, le=8)
     network: Network1
     blocks: list[Block]
@@ -2710,9 +2895,10 @@ class DesignVariant(BaseModel):
     reanalysis: Reanalysis | None = None
     content_hash: str = Field(..., pattern='^sha256:[0-9a-f]{64}$')
     option: DesignOption | None = None
+    mode: DesignMode | None = None
     previews: Previews | None = Field(
         None,
-        description='Three massings of the same built-up area (RFC-0018, UPS 1.9.0), derived deterministically from this design (same seed, same FSI): as_designed = the buildings above (totals only); max_height = every building at its height cap with the smallest plate; max_footprint = plates filling the buildable area after its margins, lowest heights. Absent on variants made before kernel 0.8.0 or with blocks.typology off',
+        description='Three massings of the same built-up area (RFC-0019, UPS 1.10.0), derived deterministically from this design (same seed, same FSI): as_designed = the buildings above (totals only); max_height = every building at its height cap with the smallest plate; max_footprint = plates filling the buildable area after its margins, lowest heights. Absent on variants made before kernel 0.8.0 or with blocks.typology off',
     )
 
 
@@ -2793,7 +2979,7 @@ class HardConstraint(BaseModel):
         extra='forbid',
     )
     id: str = Field(..., description='ULID', pattern='^[0-9A-HJKMNP-TV-Z]{26}$')
-    kind: Kind6
+    kind: Kind7
     value: float
     unit: Unit67 | None = None
     applies_to: AppliesTo
@@ -2824,7 +3010,7 @@ class SiteContext(BaseModel):
     hard_constraints: list[HardConstraint]
     buildable_envelope: BuildableEnvelope | None = None
     local_data: LocalData | None = None
-    status: Status6
+    status: Status8
 
 
 class CitySample(BaseModel):
@@ -2907,6 +3093,11 @@ class UPS(BaseModel):
     ContextFeature_1: ContextFeature | None = Field(None, alias='ContextFeature')
     BuildableMetrics_1: BuildableMetrics | None = Field(None, alias='BuildableMetrics')
     DataRef_1: DataRef | None = Field(None, alias='DataRef')
+    DesignMode_1: DesignMode | None = Field(None, alias='DesignMode')
+    DensityBasis_1: DensityBasis | None = Field(None, alias='DensityBasis')
+    BaselineReport_1: BaselineReport | None = Field(None, alias='BaselineReport')
+    BriefQuantity_1: BriefQuantity | None = Field(None, alias='BriefQuantity')
+    FeelDimension_1: FeelDimension | None = Field(None, alias='FeelDimension')
     PreviewMetrics_1: PreviewMetrics | None = Field(None, alias='PreviewMetrics')
     PreviewBuilding_1: PreviewBuilding | None = Field(None, alias='PreviewBuilding')
     MassingPreview_1: MassingPreview | None = Field(None, alias='MassingPreview')

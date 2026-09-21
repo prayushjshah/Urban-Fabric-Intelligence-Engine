@@ -375,7 +375,7 @@ INVALID["DesignVariant"] += [
 ]
 
 
-# UPS 1.9.0 (RFC-0018): massing previews of the same built-up area; park context features
+# UPS 1.10.0 (RFC-0019): massing previews of the same built-up area; park context features
 def _scaled(ring: list[list[float]], k: float) -> list[list[float]]:
     cx = sum(x for x, _ in ring[:-1]) / (len(ring) - 1)
     cy = sum(y for _, y in ring[:-1]) / (len(ring) - 1)

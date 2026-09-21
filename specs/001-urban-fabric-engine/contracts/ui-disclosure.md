@@ -18,6 +18,12 @@ the control budget. CI enforces budgets (focusable-control count per route in de
   avatar menu. **Budget: 3 controls.**
 - One click (avatar menu): projects, Explore cities, organisation, units (metric/imperial), theme, help, sign out.
 - No persistent left toolbars, no docked multi-panel layouts.
+- Design mode indicator (RFC-0018): when a project is open, a small static badge beside the project
+  name says how the building rules apply to its new designs — "Explore mode" (the default for new
+  projects: rules are reported against, not applied) or "Comply mode" (rules bind). It is text, not
+  a control: not focusable, not counted in the chrome budget; its tooltip (and screen-reader text)
+  explains it and says where to change it ("Change it in the building rules on Describe"). Always
+  "Explore mode" / "Comply mode", never bare "Explore" (that names Explore cities).
 
 ## Journey
 
@@ -34,6 +40,12 @@ The app is a single guided journey. Only the current step's surface exists.
   site drop zone with "or draw on map" link, primary button.
 - One click: attach reference images/cities; add limits (FSI, height, setbacks, program mix);
   choose code pack (auto-suggested from site location, shown as a quiet chip once site is known).
+- Design mode switch (RFC-0018), one click: inside the building-rules chip's panel (the chip ends
+  with "· Explore mode" / "· Comply mode"), a labelled select "How the rules apply" — "Explore
+  mode: report against the rules (no cap)" / "Comply mode: the rules bind" — with a hint that
+  designs already made keep their own mode. It changes the project (`PATCH /projects/{id}` `{mode}`)
+  and adds no default-view control. Every label after it follows each design's own recorded mode,
+  so switching never relabels a design (FR-003).
 - Advanced: coordinate system override, unit override, file repair details.
 - Site repair confirmation appears inline as a map preview with "Looks right" / "Adjust" — only if
   repairs were made or location is uncertain.
@@ -64,6 +76,11 @@ The app is a single guided journey. Only the current step's surface exists.
   under the summary ("Read with basic understanding — …"; never an error code). When reading again
   can help (model busy), it carries "Read again" (1 control), which takes the place of "Show all
   parameters" until the fuller reading arrives, so the screen stays ≤ 9 controls.
+- Explore mode (RFC-0018): the rules banner says "Explore mode: reported against <code>, not
+  applied." (never "Checked against" or "already handled" for the code); in "Rules that apply" the
+  code clashes are listed with their delta as "Reported, not applied (Explore mode)." (never "The
+  local rule wins."), and the code's limits as the baseline, not as limits. Questions that would
+  sharpen the density target (steps of `massing.fsi_basis` with no data) appear only in that drawer.
 - Advanced: raw intent JSON, provenance per parameter, feel target vector.
 
 ### Step 3 — Generate
@@ -83,7 +100,7 @@ The app is a single guided journey. Only the current step's surface exists.
   "Massing preview" (only when the design carries previews, below).
 - Chat edit box = **one** control: Enter sends, so the send arrow inside the box is a pointer
   affordance and not a separate tab stop.
-- Massing preview (RFC-0018, UPS 1.9.0; justification: the designer sees at once how the same
+- Massing preview (RFC-0019, UPS 1.10.0; justification: the designer sees at once how the same
   built-up area reads tall and slim or low and spread, without an edit): a quiet segmented control
   over the model, bottom-right above the actions (mirroring the colour key on the left), with three
   options "As designed" (default), "Max height", "Max footprint". **Budget counting**: one roving
@@ -121,6 +138,12 @@ The app is a single guided journey. Only the current step's surface exists.
   rules allow about 10 floors: …"), with "What you asked for" (1 control) opening every ask, met or
   held back. When "Breaks N rules" is shown, that list moves into the broken-rules drawer instead
   (no extra control). Justification (Constitution V): a brief-vs-code gap must never be silent.
+- Explore mode designs (RFC-0018), in the same summary-strip slot as "Breaks N rules" (a broken
+  safety floor or own limit still comes first): the code's name ("DCPR 2034") with "Beyond it on N
+  rules" (1 control, opening the deltas against the code in the broken-rules drawer, titled "Where
+  this design goes beyond DCPR 2034"; "What you asked for" moves inside it), or the plain text
+  "Within DCPR 2034" (no control). Option cards and Compare say "Beyond DCPR 2034 · N rules" and
+  "FSI 3.1 · DCPR 2034 allows 2.4 · +29%", never "of X allowed" or "Keeps every rule".
 - Contextual (select an element in 3D): floating mini-menu with ≤ 4 actions — Why?, Lock,
   Move (attractors only), Paint height (zones only).
 - One click: variant gallery (cards with overall score + 3 sub-scores; select 2–3 → Compare);
@@ -137,6 +160,10 @@ The app is a single guided journey. Only the current step's surface exists.
 - Advanced: layer naming scheme, CRS for GIS export, simplification notes.
 - Non-compliant variants: Download disabled for "compliant" presets; explicit "Export with violation
   label" is available one click away.
+- Explore mode designs (RFC-0018): the gate stays "passed" (only safety floors and the designer's
+  own limits count), and one calm line says the design is not held to the code and whether it goes
+  beyond it ("Explore mode: not held to DCPR 2034; this design goes beyond it on N rules. The files
+  say so."). Text, not a control; never wording that implies compliance with a code it goes beyond.
 
 ## Secondary areas (not part of the journey)
 

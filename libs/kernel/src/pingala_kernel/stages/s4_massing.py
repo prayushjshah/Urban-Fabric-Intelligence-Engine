@@ -2122,7 +2122,7 @@ def _previews(
     plan_of: dict[str, PlotPlan],
     plan_by: dict[str, PlotPlan],
 ) -> dict[str, Any]:
-    """The design's three massings of the same built-up area (RFC-0018): as designed, max
+    """The design's three massings of the same built-up area (RFC-0019): as designed, max
     height and max footprint; each consumes the as-designed allocation per plot."""
     area = ctx.site_area
     main = {b.parcel_id: b for b in buildings if b.structure == "building" and b.counts_in_fsi}

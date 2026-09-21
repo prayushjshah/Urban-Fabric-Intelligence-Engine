@@ -82,7 +82,7 @@ export const PREVIEW_OPTIONS: readonly SegmentOption<PreviewKey>[] = [
 const SAME_AREA = 0.005;
 
 /**
- * One quiet line under the massing preview (RFC-0018): heights and coverage of the chosen
+ * One quiet line under the massing preview (RFC-0019): heights and coverage of the chosen
  * preview, e.g. "3–12 floors · 26% coverage", with "· 41,400 m² not placed (height caps)" when a
  * height cap keeps part of the goal off the site. When all three previews have the same built area
  * and the same floors, every plot is already at its cap: one line says so instead.

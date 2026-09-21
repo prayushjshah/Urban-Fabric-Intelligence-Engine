@@ -272,6 +272,8 @@ async def create_intent(
             "site_context": site,
             "actor_user_id": actor.user_id,
             "confidentiality": brief.confidentiality,
+            # RFC-0018: the project's design mode, recorded on the intent and its variants
+            "mode": project.mode or "explore",
         },
     )
     # RFC-0003: the brief keeps its latest reading (restricted: without free text)

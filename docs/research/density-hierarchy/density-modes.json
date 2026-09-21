@@ -1,0 +1,826 @@
+{
+ "kernel": "0.7.0",
+ "zone": "residential",
+ "seed": 1,
+ "runs": {
+  "courtyard/explore": {
+   "brief": "Low-rise courtyard housing, three floors maximum, narrow shaded lanes, pedestrian only, markets on every corner",
+   "mode": "explore",
+   "fsi_target": 1.17,
+   "fsi_tier": "secondary",
+   "chain": "secondary:character=used 1.1678 > statutory:code_fsi=baseline 2.4",
+   "fsi_note": "Floor space index (FSI): weighted median of the measured values of Kasba Peth, Yanaka and Patan Durbar and bahals (3 precedents).",
+   "fsi_achieved": 0.647,
+   "height_min_m": 9.6,
+   "height_max_m": 9.6,
+   "floors_max": 3,
+   "buildings": 192,
+   "types": {
+    "informal_organic": 97,
+    "courtyard_house": 95
+   },
+   "passed": true,
+   "violations": [],
+   "baseline_status": "exceeds",
+   "baseline_items": [
+    {
+     "kind": "open_space_min",
+     "clause": "Reg. 27(1)(a) and 27(2)",
+     "actual": 0.122,
+     "limit": 0.25,
+     "delta_share": -0.512
+    },
+    {
+     "kind": "road_width_min",
+     "clause": "Reg. 19(2), Table No 6; Reg. 19(3)(b)(i)",
+     "actual": 0.0,
+     "limit": 6.0,
+     "delta_share": -1.0
+    },
+    {
+     "kind": "setback_rear",
+     "clause": "Reg. 41(2)(i)(a), Table A, columns 3 and 5 (light & ventilation)",
+     "actual": 0.049,
+     "limit": 4.5,
+     "delta_share": -0.989
+    },
+    {
+     "kind": "setback_side",
+     "clause": "Reg. 41(2)(i)(a), Table A, columns 3 and 5 (light & ventilation)",
+     "actual": 0.049,
+     "limit": 4.5,
+     "delta_share": -0.989
+    },
+    {
+     "kind": "setback_front",
+     "clause": "Reg. 41(4), Table No 18, Part A",
+     "actual": 1.497,
+     "limit": 4.5,
+     "delta_share": -0.667
+    }
+   ],
+   "baseline_fsi": 2.4,
+   "baseline_fsi_delta": null,
+   "code_fsi": 2.4,
+   "target_vs_code": -0.512,
+   "achieved_vs_code": -0.73,
+   "shortfall": "The block typologies keep buildings low and open (courtyard houses up to 3 floors (the typology's character (4 floors)), fine-grain organic fabric up to 3 floors (the typology's character (4 floors)), with the set-backs and gaps their light and air need), so the design reaches FSI 0.65 of 1.17. Streets take 16% of the site and public open space 12%; built plots are 50%, their buildings cover 43% of them at 3.0 floors on average (FSI 0.50 x 0.43 x 3.0 = 0.65). The same footprints would need 5.4 floors to reach 1.17.",
+   "height_mean_target_m": 5.0,
+   "height_max_target_m": 9.6,
+   "unchecked": 0,
+   "conflicts": [
+    "The design keeps 5% open space: DCPR Reg. 27(1)(a) and 27(2) asks for at least 25%. Explore mode: the code is not applied here; the design is reported against it.",
+    "The brief asks for no cars. DCPR Reg. 44(2), Table No 21, Sr. 1(i) would require parking for new homes; the design keeps none. Explore mode: the code is not applied here; the design is reported against it."
+   ]
+  },
+  "courtyard/comply": {
+   "brief": "Low-rise courtyard housing, three floors maximum, narrow shaded lanes, pedestrian only, markets on every corner",
+   "mode": "comply",
+   "fsi_target": 1.17,
+   "fsi_tier": "secondary",
+   "chain": "secondary:character=used 1.1678 > statutory:code_fsi=cap 2.4",
+   "fsi_note": "Floor space index (FSI): weighted median of the measured values of Kasba Peth, Yanaka and Patan Durbar and bahals (3 precedents).",
+   "fsi_achieved": 1.129,
+   "height_min_m": 9.6,
+   "height_max_m": 9.6,
+   "floors_max": 3,
+   "buildings": 15,
+   "types": {
+    "courtyard_house": 15
+   },
+   "passed": true,
+   "violations": [],
+   "baseline_status": null,
+   "baseline_items": [],
+   "baseline_fsi": null,
+   "baseline_fsi_delta": null,
+   "code_fsi": 2.4,
+   "target_vs_code": -0.512,
+   "achieved_vs_code": -0.53,
+   "shortfall": "The block typologies keep buildings low and open (courtyard houses up to 3 floors (the typology's character (4 floors)), with the set-backs and gaps their light and air need), so the design reaches FSI 1.13 of 1.17. Streets take 16% of the site and public open space 26% (the code asks for at least 25%); built plots are 58%, their buildings cover 65% of them at 3.0 floors on average (FSI 0.58 x 0.65 x 3.0 = 1.13). The same footprints would need 3.1 floors to reach 1.17.",
+   "height_mean_target_m": 5.0,
+   "height_max_target_m": 9.6,
+   "unchecked": 0,
+   "conflicts": [
+    "The design keeps 5% open space, but DCPR Reg. 27(1)(a) and 27(2) requires at least 25%. Open space will be increased.",
+    "The brief asks for no cars. DCPR Reg. 44(2), Table No 21, Sr. 1(i) still requires parking for new homes, so the design keeps it underground and in podiums at the edges; the streets stay car-free."
+   ]
+  },
+  "medieval/explore": {
+   "brief": "A medieval European city with a modern twist that supports car traffic",
+   "mode": "explore",
+   "fsi_target": 2.25,
+   "fsi_tier": "secondary",
+   "chain": "secondary:character=used 2.1995 > statutory:code_fsi=baseline 2.4",
+   "fsi_note": "Floor space index (FSI): weighted median of the measured values of Terzo di Città, Altstadt and Gamla stan (3 precedents, 1,153 buildings).",
+   "fsi_achieved": 0.935,
+   "height_min_m": 9.6,
+   "height_max_m": 19.2,
+   "floors_max": 6,
+   "buildings": 211,
+   "types": {
+    "informal_organic": 211
+   },
+   "passed": true,
+   "violations": [],
+   "baseline_status": "exceeds",
+   "baseline_items": [
+    {
+     "kind": "open_space_min",
+     "clause": "Reg. 27(1)(a) and 27(2)",
+     "actual": 0.132,
+     "limit": 0.25,
+     "delta_share": -0.472
+    },
+    {
+     "kind": "road_width_min",
+     "clause": "Reg. 19(2), Table No 6; Reg. 19(3)(b)(i)",
+     "actual": 0.0,
+     "limit": 6.0,
+     "delta_share": -1.0
+    },
+    {
+     "kind": "setback_rear",
+     "clause": "Reg. 41(2)(i)(a), Table A, columns 3 and 5 (light & ventilation)",
+     "actual": 0.049,
+     "limit": 4.5,
+     "delta_share": -0.989
+    },
+    {
+     "kind": "setback_side",
+     "clause": "Reg. 41(2)(i)(a), Table A, columns 3 and 5 (light & ventilation)",
+     "actual": 0.049,
+     "limit": 4.5,
+     "delta_share": -0.989
+    },
+    {
+     "kind": "setback_front",
+     "clause": "Reg. 41(4), Table No 18, Part A",
+     "actual": 1.099,
+     "limit": 4.5,
+     "delta_share": -0.756
+    }
+   ],
+   "baseline_fsi": 2.4,
+   "baseline_fsi_delta": null,
+   "code_fsi": 2.4,
+   "target_vs_code": -0.062,
+   "achieved_vs_code": -0.61,
+   "shortfall": "The block typologies keep buildings low and open (fine-grain organic fabric up to 6 floors (the precedents' measured mean height (21 m, 28% of heights measured)), with the set-backs and gaps their light and air need), so the design reaches FSI 0.94 of 2.25. Streets take 34% of the site and public open space 13%; built plots are 40%, their buildings cover 43% of them at 5.5 floors on average (FSI 0.40 x 0.43 x 5.5 = 0.94). The same footprints would need 13.1 floors to reach 2.25.",
+   "height_mean_target_m": 21.3,
+   "height_max_target_m": 46.1,
+   "unchecked": 0,
+   "conflicts": [
+    "The design keeps 12% open space: DCPR Reg. 27(1)(a) and 27(2) asks for at least 25%. Explore mode: the code is not applied here; the design is reported against it."
+   ]
+  },
+  "medieval/comply": {
+   "brief": "A medieval European city with a modern twist that supports car traffic",
+   "mode": "comply",
+   "fsi_target": 2.25,
+   "fsi_tier": "secondary",
+   "chain": "secondary:character=used 2.1995 > statutory:code_fsi=cap 2.4",
+   "fsi_note": "Floor space index (FSI): weighted median of the measured values of Terzo di Città, Altstadt and Gamla stan (3 precedents, 1,153 buildings).",
+   "fsi_achieved": 1.183,
+   "height_min_m": 19.2,
+   "height_max_m": 19.2,
+   "floors_max": 6,
+   "buildings": 18,
+   "types": {
+    "informal_organic": 18
+   },
+   "passed": true,
+   "violations": [],
+   "baseline_status": null,
+   "baseline_items": [],
+   "baseline_fsi": null,
+   "baseline_fsi_delta": null,
+   "code_fsi": 2.4,
+   "target_vs_code": -0.062,
+   "achieved_vs_code": -0.507,
+   "shortfall": "The block typologies keep buildings low and open (fine-grain organic fabric up to 6 floors (the precedents' measured mean height (21 m, 28% of heights measured)), with the set-backs and gaps their light and air need), so the design reaches FSI 1.18 of 2.25. Streets take 34% of the site and public open space 25% (the code asks for at least 25%); built plots are 40%, their buildings cover 49% of them at 6.0 floors on average (FSI 0.40 x 0.49 x 6.0 = 1.18). The same footprints would need 11.4 floors to reach 2.25.",
+   "height_mean_target_m": 21.3,
+   "height_max_target_m": 46.1,
+   "unchecked": 0,
+   "conflicts": [
+    "The design keeps 12% open space, but DCPR Reg. 27(1)(a) and 27(2) requires at least 25%. Open space will be increased."
+   ]
+  },
+  "towers/explore": {
+   "brief": "Slender residential towers of 20 to 30 storeys standing in a large central park, with generous gaps between them.",
+   "mode": "explore",
+   "fsi_target": 3.85,
+   "fsi_tier": "secondary",
+   "chain": "secondary:character=used 3.7189 > statutory:code_fsi=baseline 2.4",
+   "fsi_note": "Floor space index (FSI): weighted median of the measured values of Lower East Side tenements, Upper West Side grid and Kop van Zuid (3 precedents, 775 buildings).",
+   "fsi_achieved": 0.982,
+   "height_min_m": 9.6,
+   "height_max_m": 48.0,
+   "floors_max": 15,
+   "buildings": 37,
+   "types": {
+    "tower_in_park": 25,
+    "slab": 10,
+    "open_perimeter_block": 2
+   },
+   "passed": true,
+   "violations": [],
+   "baseline_status": "exceeds",
+   "baseline_items": [
+    {
+     "kind": "open_space_min",
+     "clause": "Reg. 27(1)(a) and 27(2)",
+     "actual": 0.228,
+     "limit": 0.25,
+     "delta_share": -0.088
+    },
+    {
+     "kind": "road_width_min",
+     "clause": "Reg. 19(2), Table No 6; Reg. 19(3)(b)(i)",
+     "actual": 0.0,
+     "limit": 6.0,
+     "delta_share": -1.0
+    },
+    {
+     "kind": "setback_rear",
+     "clause": "Reg. 41(2)(i)(a), Table A, columns 3 and 5 (light & ventilation)",
+     "actual": 3.266,
+     "limit": 4.5,
+     "delta_share": -0.274
+    },
+    {
+     "kind": "setback_side",
+     "clause": "Reg. 41(2)(i)(a), Table A, columns 3 and 5 (light & ventilation)",
+     "actual": 2.462,
+     "limit": 3.6,
+     "delta_share": -0.316
+    }
+   ],
+   "baseline_fsi": 2.4,
+   "baseline_fsi_delta": null,
+   "code_fsi": 2.4,
+   "target_vs_code": 0.604,
+   "achieved_vs_code": -0.591,
+   "shortfall": "The set-backs, gaps and courts of the block typologies leave less floor plate than the target needs within the character's heights: FSI 0.98 of 3.85. Streets take 26% of the site and public open space 23%; built plots are 51%, their buildings cover 20% of them at 9.8 floors on average (FSI 0.51 x 0.20 x 9.8 = 0.98). The same footprints would need 38.3 floors to reach 3.85.",
+   "height_mean_target_m": 30.3,
+   "height_max_target_m": 96.0,
+   "unchecked": 0,
+   "conflicts": [
+    "FSI 3.85 · DCPR Reg. 30(A), Table 12, column 7 allows 2.4 here (base Table 12 only: schemes (Reg. 33, fungible 31(3)) not yet evaluated) · +60%. Explore mode: the code is not applied here; the design is reported against it.",
+    "The design keeps 22% open space: DCPR Reg. 27(1)(a) and 27(2) asks for at least 25%. Explore mode: the code is not applied here; the design is reported against it."
+   ]
+  },
+  "towers/comply": {
+   "brief": "Slender residential towers of 20 to 30 storeys standing in a large central park, with generous gaps between them.",
+   "mode": "comply",
+   "fsi_target": 2.4,
+   "fsi_tier": "secondary",
+   "chain": "secondary:character=used 3.7189 > statutory:code_fsi=cap 2.4",
+   "fsi_note": "Permissible FSI is 2.4 (zonal basic + premium FSI + admissible TDR), on plot area net of DP roads and reservations. Data suggested 3.85. Floor space index (FSI): weighted median of the measured values of Lower East Side tenements, Upper West Side grid and Kop van Zuid (3 precedents, 775 buildings).",
+   "fsi_achieved": 1.098,
+   "height_min_m": 16.0,
+   "height_max_m": 96.0,
+   "floors_max": 30,
+   "buildings": 24,
+   "types": {
+    "tower_in_park": 20,
+    "slab": 4
+   },
+   "passed": true,
+   "violations": [],
+   "baseline_status": null,
+   "baseline_items": [],
+   "baseline_fsi": null,
+   "baseline_fsi_delta": null,
+   "code_fsi": 2.4,
+   "target_vs_code": 0.0,
+   "achieved_vs_code": -0.542,
+   "shortfall": "The block typologies keep buildings low and open (slabs up to 12 floors (the typology's character (12 floors)), with the set-backs and gaps their light and air need), so the design reaches FSI 1.10 of 2.40. Streets take 26% of the site and public open space 26% (the code asks for at least 25%); built plots are 48%, their buildings cover 18% of them at 13.1 floors on average (FSI 0.48 x 0.18 x 13.1 = 1.10). The same footprints would need 28.6 floors to reach 2.40.",
+   "height_mean_target_m": 30.3,
+   "height_max_target_m": 96.0,
+   "unchecked": 0,
+   "conflicts": [
+    "The brief aims for a built intensity of FSI 3.85, but DCPR Reg. 30(A), Table 12, column 7 permits FSI 2.4 on this plot (base Table 12 only: schemes (Reg. 33, fungible 31(3)) not yet evaluated). The design will stay within FSI 2.4.",
+    "The design keeps 22% open space, but DCPR Reg. 27(1)(a) and 27(2) requires at least 25%. Open space will be increased."
+   ]
+  },
+  "cozy/explore": {
+   "brief": "cozy walkable neighbourhood",
+   "mode": "explore",
+   "fsi_target": 1.66,
+   "fsi_tier": "tertiary",
+   "chain": "tertiary:feel=used 1.6354 > tertiary:feel_street_width=no_data > statutory:code_fsi=baseline 2.4",
+   "fsi_note": "Feel words read as measurable dimensions ('cozy' → height ↓; 'cozy' → block size (grain) ↓; 'cozy' → street width ↓). Floor space index (FSI): median among places in the lower half of measured height and the lower half of measured block size (grain) and the lower half of measured street width (matching 2 of 3) (n=45).",
+   "fsi_achieved": 0.999,
+   "height_min_m": 12.8,
+   "height_max_m": 12.8,
+   "floors_max": 4,
+   "buildings": 199,
+   "types": {
+    "informal_organic": 199
+   },
+   "passed": true,
+   "violations": [],
+   "baseline_status": "exceeds",
+   "baseline_items": [
+    {
+     "kind": "open_space_min",
+     "clause": "Reg. 27(1)(a) and 27(2)",
+     "actual": 0.062,
+     "limit": 0.25,
+     "delta_share": -0.752
+    },
+    {
+     "kind": "road_width_min",
+     "clause": "Reg. 19(2), Table No 6; Reg. 19(3)(b)(i)",
+     "actual": 0.0,
+     "limit": 6.0,
+     "delta_share": -1.0
+    },
+    {
+     "kind": "setback_rear",
+     "clause": "Reg. 41(2)(i)(a), Table A, columns 3 and 5 (light & ventilation)",
+     "actual": 0.049,
+     "limit": 4.5,
+     "delta_share": -0.989
+    },
+    {
+     "kind": "setback_side",
+     "clause": "Reg. 41(2)(i)(a), Table A, columns 3 and 5 (light & ventilation)",
+     "actual": 0.049,
+     "limit": 4.5,
+     "delta_share": -0.989
+    },
+    {
+     "kind": "setback_front",
+     "clause": "Reg. 41(4), Table No 18, Part A",
+     "actual": 2.796,
+     "limit": 4.5,
+     "delta_share": -0.379
+    }
+   ],
+   "baseline_fsi": 2.4,
+   "baseline_fsi_delta": null,
+   "code_fsi": 2.4,
+   "target_vs_code": -0.308,
+   "achieved_vs_code": -0.584,
+   "shortfall": "The block typologies keep buildings low and open (fine-grain organic fabric up to 4 floors (the typology's character (4 floors)), with the set-backs and gaps their light and air need), so the design reaches FSI 1.00 of 1.66. Streets take 34% of the site and public open space 6%; built plots are 52%, their buildings cover 48% of them at 4.0 floors on average (FSI 0.52 x 0.48 x 4.0 = 1.00). The same footprints would need 6.6 floors to reach 1.66.",
+   "height_mean_target_m": 13.8,
+   "height_max_target_m": 25.0,
+   "unchecked": 0,
+   "conflicts": [
+    "The design keeps 6% open space: DCPR Reg. 27(1)(a) and 27(2) asks for at least 25%. Explore mode: the code is not applied here; the design is reported against it."
+   ]
+  },
+  "cozy/comply": {
+   "brief": "cozy walkable neighbourhood",
+   "mode": "comply",
+   "fsi_target": 1.66,
+   "fsi_tier": "tertiary",
+   "chain": "tertiary:feel=used 1.6354 > tertiary:feel_street_width=no_data > statutory:code_fsi=cap 2.4",
+   "fsi_note": "Feel words read as measurable dimensions ('cozy' → height ↓; 'cozy' → block size (grain) ↓; 'cozy' → street width ↓). Floor space index (FSI): median among places in the lower half of measured height and the lower half of measured block size (grain) and the lower half of measured street width (matching 2 of 3) (n=45).",
+   "fsi_achieved": 0.616,
+   "height_min_m": 12.8,
+   "height_max_m": 19.2,
+   "floors_max": 6,
+   "buildings": 56,
+   "types": {
+    "detached_pavilion": 47,
+    "informal_organic": 9
+   },
+   "passed": true,
+   "violations": [],
+   "baseline_status": null,
+   "baseline_items": [],
+   "baseline_fsi": null,
+   "baseline_fsi_delta": null,
+   "code_fsi": 2.4,
+   "target_vs_code": -0.308,
+   "achieved_vs_code": -0.743,
+   "shortfall": "The block typologies keep buildings low and open (detached buildings up to 6 floors (the typology's character (6 floors)), fine-grain organic fabric up to 4 floors (the typology's character (4 floors)), with the set-backs and gaps their light and air need), so the design reaches FSI 0.62 of 1.66. Streets take 34% of the site and public open space 25% (the code asks for at least 25%); built plots are 35%, their buildings cover 32% of them at 5.6 floors on average (FSI 0.35 x 0.32 x 5.6 = 0.62). The same footprints would need 15.0 floors to reach 1.66.",
+   "height_mean_target_m": 13.8,
+   "height_max_target_m": 25.0,
+   "unchecked": 0,
+   "conflicts": [
+    "The design keeps 6% open space, but DCPR Reg. 27(1)(a) and 27(2) requires at least 25%. Open space will be increased."
+   ]
+  },
+  "luxurious/explore": {
+   "brief": "luxurious and expensive, feels one of a kind",
+   "mode": "explore",
+   "fsi_target": 1.29,
+   "fsi_tier": "tertiary",
+   "chain": "tertiary:feel=used 1.3763 > statutory:code_fsi=baseline 2.4",
+   "fsi_note": "Feel words read as measurable dimensions ('luxurious' → space between buildings ↑; 'luxurious' → open-space share ↑; 'luxurious' → green share ↑). Floor space index (FSI): median among places in the lower half of measured coverage and the upper half of measured open-space share and the upper half of measured green share (n=23).",
+   "fsi_achieved": 0.525,
+   "height_min_m": 12.8,
+   "height_max_m": 16.0,
+   "floors_max": 5,
+   "buildings": 139,
+   "types": {
+    "informal_organic": 139
+   },
+   "passed": true,
+   "violations": [],
+   "baseline_status": "exceeds",
+   "baseline_items": [
+    {
+     "kind": "open_space_min",
+     "clause": "Reg. 27(1)(a) and 27(2)",
+     "actual": 0.246,
+     "limit": 0.25,
+     "delta_share": -0.016
+    },
+    {
+     "kind": "road_width_min",
+     "clause": "Reg. 19(2), Table No 6; Reg. 19(3)(b)(i)",
+     "actual": 0.0,
+     "limit": 6.0,
+     "delta_share": -1.0
+    },
+    {
+     "kind": "setback_rear",
+     "clause": "Reg. 41(2)(i)(a), Table A, columns 3 and 5 (light & ventilation)",
+     "actual": 0.049,
+     "limit": 4.5,
+     "delta_share": -0.989
+    },
+    {
+     "kind": "setback_side",
+     "clause": "Reg. 41(2)(i)(a), Table A, columns 3 and 5 (light & ventilation)",
+     "actual": 0.05,
+     "limit": 4.5,
+     "delta_share": -0.989
+    },
+    {
+     "kind": "setback_front",
+     "clause": "Reg. 41(4), Table No 18, Part A",
+     "actual": 2.297,
+     "limit": 4.5,
+     "delta_share": -0.49
+    }
+   ],
+   "baseline_fsi": 2.4,
+   "baseline_fsi_delta": null,
+   "code_fsi": 2.4,
+   "target_vs_code": -0.462,
+   "achieved_vs_code": -0.781,
+   "shortfall": "The block typologies keep buildings low and open (fine-grain organic fabric up to 5 floors (the precedents' measured mean height (18 m, 55% of heights measured)), with the set-backs and gaps their light and air need), so the design reaches FSI 0.52 of 1.29. Streets take 25% of the site and public open space 25%; built plots are 40%, their buildings cover 27% of them at 4.9 floors on average (FSI 0.40 x 0.27 x 4.9 = 0.52). The same footprints would need 12.0 floors to reach 1.29.",
+   "height_mean_target_m": 17.7,
+   "height_max_target_m": 28.2,
+   "unchecked": 0,
+   "conflicts": [
+    "The design keeps 24% open space: DCPR Reg. 27(1)(a) and 27(2) asks for at least 25%. Explore mode: the code is not applied here; the design is reported against it."
+   ]
+  },
+  "luxurious/comply": {
+   "brief": "luxurious and expensive, feels one of a kind",
+   "mode": "comply",
+   "fsi_target": 1.29,
+   "fsi_tier": "tertiary",
+   "chain": "tertiary:feel=used 1.3763 > statutory:code_fsi=cap 2.4",
+   "fsi_note": "Feel words read as measurable dimensions ('luxurious' → space between buildings ↑; 'luxurious' → open-space share ↑; 'luxurious' → green share ↑). Floor space index (FSI): median among places in the lower half of measured coverage and the upper half of measured open-space share and the upper half of measured green share (n=23).",
+   "fsi_achieved": 0.56,
+   "height_min_m": 12.8,
+   "height_max_m": 19.2,
+   "floors_max": 6,
+   "buildings": 60,
+   "types": {
+    "detached_pavilion": 36,
+    "informal_organic": 24
+   },
+   "passed": true,
+   "violations": [],
+   "baseline_status": null,
+   "baseline_items": [],
+   "baseline_fsi": null,
+   "baseline_fsi_delta": null,
+   "code_fsi": 2.4,
+   "target_vs_code": -0.462,
+   "achieved_vs_code": -0.767,
+   "shortfall": "The block typologies keep buildings low and open (detached buildings up to 6 floors (the typology's character (6 floors)), fine-grain organic fabric up to 5 floors (the precedents' measured mean height (18 m, 55% of heights measured)), with the set-backs and gaps their light and air need), so the design reaches FSI 0.56 of 1.29. Streets take 25% of the site and public open space 25% (the code asks for at least 25%); built plots are 41%, their buildings cover 25% of them at 5.5 floors on average (FSI 0.41 x 0.25 x 5.5 = 0.56). The same footprints would need 12.6 floors to reach 1.29.",
+   "height_mean_target_m": 17.7,
+   "height_max_target_m": 28.2,
+   "unchecked": 0,
+   "conflicts": [
+    "The design keeps 24% open space, but DCPR Reg. 27(1)(a) and 27(2) requires at least 25%. Open space will be increased."
+   ]
+  },
+  "new-york/explore": {
+   "brief": "like New York",
+   "mode": "explore",
+   "fsi_target": 3.37,
+   "fsi_tier": "secondary",
+   "chain": "secondary:named_place=used 3.3669 > statutory:code_fsi=baseline 2.4",
+   "fsi_note": "Floor space index (FSI): New York (the city; reliability-weighted median of 8 measured library places: Greenwich Village, Harlem (Strivers' Row), Hudson Yards / Chelsea, Lower East Side tenements, Park Slope brownstones, SoHo cast-iron district and 2 more).",
+   "fsi_achieved": 1.49,
+   "height_min_m": 6.4,
+   "height_max_m": 35.2,
+   "floors_max": 11,
+   "buildings": 63,
+   "types": {
+    "point_block_on_podium": 43,
+    "detached_pavilion": 20
+   },
+   "passed": true,
+   "violations": [],
+   "baseline_status": "exceeds",
+   "baseline_items": [
+    {
+     "kind": "open_space_min",
+     "clause": "Reg. 27(1)(a) and 27(2)",
+     "actual": 0.053,
+     "limit": 0.25,
+     "delta_share": -0.788
+    },
+    {
+     "kind": "road_width_min",
+     "clause": "Reg. 19(2), Table No 6; Reg. 19(3)(b)(i)",
+     "actual": 0.0,
+     "limit": 6.0,
+     "delta_share": -1.0
+    },
+    {
+     "kind": null,
+     "clause": "Reg. 37(31)",
+     "actual": 666.1,
+     "limit": 1000.0,
+     "delta_share": -0.334
+    },
+    {
+     "kind": "setback_rear",
+     "clause": "Reg. 41(2)(i)(a), Table A, columns 3 and 5 (light & ventilation)",
+     "actual": 1.658,
+     "limit": 3.6,
+     "delta_share": -0.539
+    },
+    {
+     "kind": "setback_side",
+     "clause": "Reg. 41(2)(i)(a), Table A, columns 3 and 5 (light & ventilation)",
+     "actual": 1.658,
+     "limit": 3.6,
+     "delta_share": -0.539
+    },
+    {
+     "kind": "setback_front",
+     "clause": "Reg. 41(4), Table No 18, Part A",
+     "actual": 2.599,
+     "limit": 4.5,
+     "delta_share": -0.422
+    }
+   ],
+   "baseline_fsi": 2.4,
+   "baseline_fsi_delta": null,
+   "code_fsi": 2.4,
+   "target_vs_code": 0.404,
+   "achieved_vs_code": -0.379,
+   "shortfall": "The block typologies keep buildings low and open (detached buildings up to 7 floors (the precedents' measured mean height (25 m, 99% of heights measured)), with the set-backs and gaps their light and air need), so the design reaches FSI 1.49 of 3.37. Streets take 34% of the site and public open space 5%; built plots are 56%, their buildings cover 33% of them at 8.1 floors on average (FSI 0.56 x 0.33 x 8.1 = 1.49). The same footprints would need 18.3 floors to reach 3.37.",
+   "height_mean_target_m": 24.7,
+   "height_max_target_m": 49.2,
+   "unchecked": 0,
+   "conflicts": [
+    "FSI 3.37 · DCPR Reg. 30(A), Table 12, column 7 allows 2.4 here (base Table 12 only: schemes (Reg. 33, fungible 31(3)) not yet evaluated) · +40%. Explore mode: the code is not applied here; the design is reported against it.",
+    "The design keeps 4% open space: DCPR Reg. 27(1)(a) and 27(2) asks for at least 25%. Explore mode: the code is not applied here; the design is reported against it."
+   ]
+  },
+  "new-york/comply": {
+   "brief": "like New York",
+   "mode": "comply",
+   "fsi_target": 2.4,
+   "fsi_tier": "secondary",
+   "chain": "secondary:named_place=used 3.3669 > statutory:code_fsi=cap 2.4",
+   "fsi_note": "Permissible FSI is 2.4 (zonal basic + premium FSI + admissible TDR), on plot area net of DP roads and reservations. Data suggested 3.37. Floor space index (FSI): New York (the city; reliability-weighted median of 8 measured library places: Greenwich Village, Harlem (Strivers' Row), Hudson Yards / Chelsea, Lower East Side tenements, Park Slope brownstones, SoHo cast-iron district and 2 more).",
+   "fsi_achieved": 0.884,
+   "height_min_m": 16.0,
+   "height_max_m": 48.0,
+   "floors_max": 15,
+   "buildings": 17,
+   "types": {
+    "point_block_on_podium": 13,
+    "tower_in_park": 3,
+    "detached_pavilion": 1
+   },
+   "passed": true,
+   "violations": [],
+   "baseline_status": null,
+   "baseline_items": [],
+   "baseline_fsi": null,
+   "baseline_fsi_delta": null,
+   "code_fsi": 2.4,
+   "target_vs_code": 0.0,
+   "achieved_vs_code": -0.632,
+   "shortfall": "The set-backs, gaps and courts of the block typologies leave less floor plate than the target needs within the character's heights: FSI 0.88 of 2.40. Streets take 34% of the site and public open space 28% (the code asks for at least 25%); built plots are 36%, their buildings cover 21% of them at 11.8 floors on average (FSI 0.36 x 0.21 x 11.8 = 0.88). The same footprints would need 32.0 floors to reach 2.40.",
+   "height_mean_target_m": 24.7,
+   "height_max_target_m": 49.2,
+   "unchecked": 0,
+   "conflicts": [
+    "The brief aims for a built intensity of FSI 3.37, but DCPR Reg. 30(A), Table 12, column 7 permits FSI 2.4 on this plot (base Table 12 only: schemes (Reg. 33, fungible 31(3)) not yet evaluated). The design will stay within FSI 2.4.",
+    "The design keeps 4% open space, but DCPR Reg. 27(1)(a) and 27(2) requires at least 25%. Open space will be increased."
+   ]
+  },
+  "5000-people/explore": {
+   "brief": "housing for 5,000 people",
+   "mode": "explore",
+   "fsi_target": 0.97,
+   "fsi_tier": "primary",
+   "chain": "primary:population=used 5000 > primary:gfa_per_person=used 22.4 m2 > primary:population_fsi=used 0.9695 > statutory:code_fsi=baseline 2.4",
+   "fsi_note": "FSI = 5,000 people on 11.58 ha x 22.4 m² each = 0.97 (IQR 0.55-1.48).",
+   "fsi_achieved": 0.862,
+   "height_min_m": 9.6,
+   "height_max_m": 16.0,
+   "floors_max": 5,
+   "buildings": 248,
+   "types": {
+    "informal_organic": 248
+   },
+   "passed": true,
+   "violations": [],
+   "baseline_status": "exceeds",
+   "baseline_items": [
+    {
+     "kind": "open_space_min",
+     "clause": "Reg. 27(1)(a) and 27(2)",
+     "actual": 0.06,
+     "limit": 0.25,
+     "delta_share": -0.76
+    },
+    {
+     "kind": "road_width_min",
+     "clause": "Reg. 19(2), Table No 6; Reg. 19(3)(b)(i)",
+     "actual": 0.0,
+     "limit": 6.0,
+     "delta_share": -1.0
+    },
+    {
+     "kind": "setback_rear",
+     "clause": "Reg. 41(2)(i)(a), Table A, columns 3 and 5 (light & ventilation)",
+     "actual": 0.049,
+     "limit": 4.5,
+     "delta_share": -0.989
+    },
+    {
+     "kind": "setback_side",
+     "clause": "Reg. 41(2)(i)(a), Table A, columns 3 and 5 (light & ventilation)",
+     "actual": 0.049,
+     "limit": 4.5,
+     "delta_share": -0.989
+    },
+    {
+     "kind": "setback_front",
+     "clause": "Reg. 41(4), Table No 18, Part A",
+     "actual": 1.198,
+     "limit": 4.5,
+     "delta_share": -0.734
+    }
+   ],
+   "baseline_fsi": 2.4,
+   "baseline_fsi_delta": null,
+   "code_fsi": 2.4,
+   "target_vs_code": -0.596,
+   "achieved_vs_code": -0.641,
+   "shortfall": "The block typologies keep buildings low and open (fine-grain organic fabric up to 5 floors (the precedents' measured mean height (17 m, 43% of heights measured)), with the set-backs and gaps their light and air need), so the design reaches FSI 0.86 of 0.97. Streets take 23% of the site and public open space 6%; built plots are 47%, their buildings cover 38% of them at 4.9 floors on average (FSI 0.47 x 0.38 x 4.9 = 0.86). The same footprints would need 5.5 floors to reach 0.97.",
+   "height_mean_target_m": 17.1,
+   "height_max_target_m": 29.4,
+   "unchecked": 0,
+   "conflicts": [
+    "The design keeps 6% open space: DCPR Reg. 27(1)(a) and 27(2) asks for at least 25%. Explore mode: the code is not applied here; the design is reported against it."
+   ]
+  },
+  "5000-people/comply": {
+   "brief": "housing for 5,000 people",
+   "mode": "comply",
+   "fsi_target": 0.97,
+   "fsi_tier": "primary",
+   "chain": "primary:population=used 5000 > primary:gfa_per_person=used 22.4 m2 > primary:population_fsi=used 0.9695 > statutory:code_fsi=cap 2.4",
+   "fsi_note": "FSI = 5,000 people on 11.58 ha x 22.4 m² each = 0.97 (IQR 0.55-1.48).",
+   "fsi_achieved": 0.968,
+   "height_min_m": 16.0,
+   "height_max_m": 19.2,
+   "floors_max": 6,
+   "buildings": 58,
+   "types": {
+    "detached_pavilion": 45,
+    "informal_organic": 13
+   },
+   "passed": true,
+   "violations": [],
+   "baseline_status": null,
+   "baseline_items": [],
+   "baseline_fsi": null,
+   "baseline_fsi_delta": null,
+   "code_fsi": 2.4,
+   "target_vs_code": -0.596,
+   "achieved_vs_code": -0.597,
+   "shortfall": null,
+   "height_mean_target_m": 17.1,
+   "height_max_target_m": 29.4,
+   "unchecked": 0,
+   "conflicts": [
+    "The design keeps 6% open space, but DCPR Reg. 27(1)(a) and 27(2) requires at least 25%. Open space will be increased."
+   ]
+  },
+  "fsi-3.5/explore": {
+   "brief": "FSI 3.5 mixed-use",
+   "mode": "explore",
+   "fsi_target": 3.5,
+   "fsi_tier": "primary",
+   "chain": "primary:fsi=used 3.5 > statutory:code_fsi=baseline 2.4",
+   "fsi_note": "The brief states the target FSI.",
+   "fsi_achieved": 0.978,
+   "height_min_m": 9.6,
+   "height_max_m": 16.0,
+   "floors_max": 5,
+   "buildings": 232,
+   "types": {
+    "informal_organic": 232
+   },
+   "passed": true,
+   "violations": [],
+   "baseline_status": "exceeds",
+   "baseline_items": [
+    {
+     "kind": "open_space_min",
+     "clause": "Reg. 27(1)(a) and 27(2)",
+     "actual": 0.053,
+     "limit": 0.25,
+     "delta_share": -0.788
+    },
+    {
+     "kind": "road_width_min",
+     "clause": "Reg. 19(2), Table No 6; Reg. 19(3)(b)(i)",
+     "actual": 0.0,
+     "limit": 6.0,
+     "delta_share": -1.0
+    },
+    {
+     "kind": "setback_rear",
+     "clause": "Reg. 41(2)(i)(a), Table A, columns 3 and 5 (light & ventilation)",
+     "actual": 0.049,
+     "limit": 4.5,
+     "delta_share": -0.989
+    },
+    {
+     "kind": "setback_side",
+     "clause": "Reg. 41(2)(i)(a), Table A, columns 3 and 5 (light & ventilation)",
+     "actual": 0.049,
+     "limit": 4.5,
+     "delta_share": -0.989
+    },
+    {
+     "kind": "setback_front",
+     "clause": "Reg. 41(4), Table No 18, Part A",
+     "actual": 0.352,
+     "limit": 4.5,
+     "delta_share": -0.922
+    }
+   ],
+   "baseline_fsi": 2.4,
+   "baseline_fsi_delta": null,
+   "code_fsi": 2.4,
+   "target_vs_code": 0.458,
+   "achieved_vs_code": -0.593,
+   "shortfall": "The block typologies keep buildings low and open (fine-grain organic fabric up to 5 floors (the precedents' measured mean height (17 m, 43% of heights measured)), with the set-backs and gaps their light and air need), so the design reaches FSI 0.98 of 3.50. Streets take 34% of the site and public open space 5%; built plots are 43%, their buildings cover 49% of them at 4.7 floors on average (FSI 0.43 x 0.49 x 4.7 = 0.98). The same footprints would need 16.7 floors to reach 3.50.",
+   "height_mean_target_m": 16.9,
+   "height_max_target_m": 34.2,
+   "unchecked": 0,
+   "conflicts": [
+    "FSI 3.5 · DCPR Reg. 30(A), Table 12, column 7 allows 2.4 here (base Table 12 only: schemes (Reg. 33, fungible 31(3)) not yet evaluated) · +46%. Explore mode: the code is not applied here; the design is reported against it.",
+    "The design keeps 4% open space: DCPR Reg. 27(1)(a) and 27(2) asks for at least 25%. Explore mode: the code is not applied here; the design is reported against it."
+   ]
+  },
+  "fsi-3.5/comply": {
+   "brief": "FSI 3.5 mixed-use",
+   "mode": "comply",
+   "fsi_target": 2.4,
+   "fsi_tier": "primary",
+   "chain": "primary:fsi=used 3.5 > statutory:code_fsi=cap 2.4",
+   "fsi_note": "Permissible FSI is 2.4 (zonal basic + premium FSI + admissible TDR), on plot area net of DP roads and reservations.",
+   "fsi_achieved": 0.747,
+   "height_min_m": 16.0,
+   "height_max_m": 19.2,
+   "floors_max": 6,
+   "buildings": 26,
+   "types": {
+    "detached_pavilion": 23,
+    "informal_organic": 3
+   },
+   "passed": true,
+   "violations": [],
+   "baseline_status": null,
+   "baseline_items": [],
+   "baseline_fsi": null,
+   "baseline_fsi_delta": null,
+   "code_fsi": 2.4,
+   "target_vs_code": 0.0,
+   "achieved_vs_code": -0.689,
+   "shortfall": "The block typologies keep buildings low and open (detached buildings up to 6 floors (the typology's character (6 floors)), fine-grain organic fabric up to 5 floors (the precedents' measured mean height (17 m, 43% of heights measured)), with the set-backs and gaps their light and air need), so the design reaches FSI 0.75 of 2.40. Streets take 35% of the site and public open space 26% (the code asks for at least 25%); built plots are 36%, their buildings cover 36% of them at 5.9 floors on average (FSI 0.36 x 0.36 x 5.9 = 0.75). The same footprints would need 18.8 floors to reach 2.40.",
+   "height_mean_target_m": 16.9,
+   "height_max_target_m": 34.2,
+   "unchecked": 0,
+   "conflicts": [
+    "The brief aims for a built intensity of FSI 3.5, but DCPR Reg. 30(A), Table 12, column 7 permits FSI 2.4 on this plot (base Table 12 only: schemes (Reg. 33, fungible 31(3)) not yet evaluated). The design will stay within FSI 2.4.",
+    "The design keeps 4% open space, but DCPR Reg. 27(1)(a) and 27(2) requires at least 25%. Open space will be increased."
+   ]
+  }
+ }
+}

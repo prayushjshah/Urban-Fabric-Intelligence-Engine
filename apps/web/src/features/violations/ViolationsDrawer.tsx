@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { Button, Disclosure, Drawer } from '@/design-system/components';
-import { buildingsText, groupViolations, type Violation } from './group';
+import { buildingsText, groupViolations, type ReportedRule } from './group';
 import './violations.css';
 
 /**
@@ -9,17 +9,26 @@ import './violations.css';
  * site's limits. Each rule says what is wrong in plain words, how many buildings it affects and
  * whether a planner has verified the rule yet. Rule ids and the numbers sit one more click away
  * (Advanced, ui-disclosure.md). Opened from Export, the list ends with the way back to Refine.
+ *
+ * RFC-0018: the same list shows where an Explore mode design goes beyond the code it is reported
+ * against (`title` / `description` say so; each rule carries its delta, e.g. "+29% beyond it").
  */
 export function ViolationsDrawer({
   open,
   onOpenChange,
   violations,
   onBackToRefine,
+  title = 'Rules this design breaks',
+  description,
   children,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  violations: readonly Violation[];
+  violations: readonly ReportedRule[];
+  /** Default: "Rules this design breaks". */
+  title?: string;
+  /** Default: how many rules are broken and where to fix them. */
+  description?: string;
   /** Shown as the drawer's last action when the list is opened outside Refine (Export). */
   onBackToRefine?: () => void;
   /** More to show after the rules (Refine: what the brief asked for). */
@@ -32,11 +41,12 @@ export function ViolationsDrawer({
     <Drawer
       open={open}
       onOpenChange={onOpenChange}
-      title="Rules this design breaks"
+      title={title}
       description={
-        count === 1
+        description ??
+        (count === 1
           ? 'One rule is broken. Change the design in Refine to keep it.'
-          : `${count} rules are broken, grouped by where they come from. Change the design in Refine to keep them.`
+          : `${count} rules are broken, grouped by where they come from. Change the design in Refine to keep them.`)
       }
     >
       <div className="violations">
@@ -50,6 +60,11 @@ export function ViolationsDrawer({
                 return (
                   <li key={i} className="rules__item violations__item">
                     <p>{item.message}</p>
+                    {item.delta ? (
+                      <p className="rules__clause" data-testid="baseline-delta">
+                        {item.delta} beyond it
+                      </p>
+                    ) : null}
                     {affected ? <p className="rules__clause">Affects {affected}</p> : null}
                     {item.unverified ? (
                       <p className="violations__review">Not yet verified by a planner</p>

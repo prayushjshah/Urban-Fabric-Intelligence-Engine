@@ -9,6 +9,7 @@ import {
   siteWaitingLimits,
 } from '@/journey/siteRules';
 import { codeCheckQuery } from '../describe/siteRulesQueries';
+import { isExplore } from '@/features/violations/group';
 
 type Constraint = SiteContext['hard_constraints'][number];
 
@@ -55,6 +56,11 @@ function constraintSource(c: Constraint): string {
  * "Rules that apply" (one click from Review): clashes with the brief, the limits applied to the
  * site, and advisory rules to check by hand. Advisories and rules that still need review are only
  * shown here, never in a default view (Constitution I, V).
+ *
+ * RFC-0018 Explore mode (the intent's own mode): clashes with the code are reported with their
+ * delta, never "The local rule wins", and the code's limits are listed as the baseline the design
+ * is reported against. Questions that would sharpen the density target (`massing.fsi_basis` steps
+ * with no data) are asked quietly here, never in the default view.
  */
 export function RulesDrawer({
   open,
@@ -81,7 +87,18 @@ export function RulesDrawer({
   const designWaiting = (check.data?.unchecked_limits ?? []).filter(
     (u) => u.waiting_for === 'design',
   );
-  const limits = site?.hard_constraints ?? [];
+  const explore = isExplore(intent);
+  const all = site?.hard_constraints ?? [];
+  const isCodeLimit = (c: Constraint) => c.provenance.source === 'code';
+  // Explore mode: the code's limits are a baseline, not limits on the design
+  const limits = explore ? all.filter((c) => !isCodeLimit(c)) : all;
+  const baselineLimits = explore ? all.filter(isCodeLimit) : [];
+  const codeName = pack ? (CODE_PACK_SHORT[pack.id] ?? pack.id.toUpperCase()) : 'the local code';
+  const reported = intent.conflicts.filter((c) => c.resolution === 'reported_as_baseline');
+  const clashes = intent.conflicts.filter((c) => c.resolution !== 'reported_as_baseline');
+  const asks = (intent.massing.fsi_basis?.chain ?? []).filter(
+    (step) => step.status === 'no_data' && step.ask,
+  );
 
   return (
     <Drawer
@@ -91,11 +108,32 @@ export function RulesDrawer({
       description={description}
     >
       <div className="rules">
-        {intent.conflicts.length ? (
+        {explore && pack && pack.id !== 'generic' ? (
+          <p className="rules__note" data-testid="explore-mode-note">
+            Explore mode: {codeName} is not applied. Designs are reported against it, with the
+            difference. Switch to Comply mode in the building rules on Describe to design within it.
+          </p>
+        ) : null}
+
+        {reported.length ? (
+          <section>
+            <h3 className="why__heading">Where your brief goes beyond {codeName}</h3>
+            <ul className="conflict-list">
+              {reported.map((c) => (
+                <li key={c.id} className="conflict">
+                  <p>{c.message}</p>
+                  <p className="conflict__resolution">Reported, not applied (Explore mode).</p>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
+
+        {clashes.length ? (
           <section>
             <h3 className="why__heading">Clashes with your brief</h3>
             <ul className="conflict-list">
-              {intent.conflicts.map((c) => (
+              {clashes.map((c) => (
                 <li key={c.id} className="conflict">
                   <p>{c.message}</p>
                   <p className="conflict__resolution">
@@ -163,6 +201,37 @@ export function RulesDrawer({
                 </li>
               ))}
             </ul>
+          </section>
+        ) : null}
+
+        {baselineLimits.length ? (
+          <section>
+            <h3 className="why__heading">{codeName}: reported against, not applied</h3>
+            <ul className="rules__list">
+              {baselineLimits.map((c) => (
+                <li key={c.id} className="rules__item">
+                  <p>
+                    {KIND_LABELS[c.kind]} {c.kind === 'use_restriction' ? '' : constraintValue(c)}
+                  </p>
+                  <p className="rules__clause">{constraintSource(c)}</p>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
+
+        {asks.length ? (
+          <section>
+            <h3 className="why__heading">Would sharpen the density</h3>
+            <ul className="rules__list">
+              {asks.map((step) => (
+                <li key={step.key} className="rules__item rules__item--unchecked">
+                  <p>{step.ask}</p>
+                  <p className="rules__clause">{step.note}</p>
+                </li>
+              ))}
+            </ul>
+            <p className="rules__missing">Tell us under Edit by typing, if you know.</p>
           </section>
         ) : null}
 

@@ -1,7 +1,7 @@
 import type { DesignVariant, PreviewBuilding, PreviewMetrics, Polygon } from '@pingala/schema';
 
 /**
- * Massing previews for the mock API (RFC-0018), synthesised from a variant's buildings the way the
+ * Massing previews for the mock API (RFC-0019), synthesised from a variant's buildings the way the
  * schema fixture `DesignVariant/valid/with-massing-previews.json` was made: "Max height" doubles
  * the floors on plates scaled by 1/√2 about their centroid; "Max footprint" takes one floor off
  * (at least one) and grows the plate so plate area × floors is kept. Podiums stay as they are.

@@ -153,6 +153,7 @@ def create_app() -> FastAPI:
             model_id=read.reader,
             filled_by_rules=read.filled_by_rules,
             confidentiality=body.confidentiality,
+            mode=body.mode,
         )
         apply_limits(intent, collect_limits(body.site_context, body.user_limits, user_id))
         add_code_conflicts(intent, body.site_context)

@@ -151,6 +151,13 @@
   color: var(--color-warning);
 }
 
+/* RFC-0018 Explore mode: beyond the code it is reported against (a note, not a failure). */
+.option-card__tag--baseline {
+  border: 1px solid var(--color-warning);
+  background: transparent;
+  color: var(--color-warning);
+}
+
 .option-card__overall {
   margin-left: auto;
   display: inline-flex;

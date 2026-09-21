@@ -359,7 +359,25 @@ def summary(variant: dict[str, Any]) -> dict[str, Any]:
         "changes": [
             {"path": path, "value": value} for path, value in (option.get("params") or {}).items()
         ],
+        **_mode_facts(variant),
     }
+
+
+def _mode_facts(variant: dict[str, Any]) -> dict[str, Any]:
+    """RFC-0018: the option's design mode and, in Explore mode, its statutory baseline in brief
+    (so a card never says "keeps every rule" for a design beyond the code)."""
+    if "mode" not in variant:
+        return {}
+    out: dict[str, Any] = {"mode": variant["mode"]}
+    base = variant["constraint_report"].get("baseline")
+    if variant["mode"] == "explore" and isinstance(base, dict):
+        out["baseline"] = {
+            "status": base["status"],
+            "label": base.get("label", base["pack"].upper()),
+            "items": len(base.get("items") or []),
+            "fsi_permissible": base.get("fsi_permissible"),
+        }
+    return out
 
 
 # ---------------------------------------------------------------------------------------------

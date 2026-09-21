@@ -70,7 +70,33 @@
         "notes": {
           "type": "array", "items": { "type": "string", "minLength": 1 },
           "description": "Assumptions or ambiguities in plain language (free text: omitted from restricted readings)"
+        },
+        "quantities": {
+          "type": "array", "items": { "$ref": "#/$defs/BriefQuantity" },
+          "description": "RFC-0018: explicit amounts the brief states that fix how much is built (population, homes, densities, built-up area, revenue). Converted to FSI with data-derived factors; FSI itself stays fsi_target"
+        },
+        "feel": {
+          "type": "array", "items": { "$ref": "#/$defs/FeelDimension" },
+          "description": "RFC-0018: qualitative words (cozy, luxurious, lively ...) read as the measurable dimensions they imply and the direction of each. The reader says only WHICH dimension moves and which way; the numbers come from the measured library"
         }
+      }
+    },
+    "BriefQuantity": {
+      "type": "object", "additionalProperties": false, "required": ["kind", "value"],
+      "description": "An amount the brief states (RFC-0018)",
+      "properties": {
+        "kind": { "enum": ["population", "homes", "dwellings_per_ha", "persons_per_ha", "built_up_area_m2", "revenue"] },
+        "value": { "type": "number", "exclusiveMinimum": 0 },
+        "currency": { "type": "string", "pattern": "^[A-Z]{3}$", "description": "ISO 4217, for revenue" }
+      }
+    },
+    "FeelDimension": {
+      "type": "object", "additionalProperties": false, "required": ["dimension", "direction"],
+      "description": "One measurable dimension a feel word implies (RFC-0018). word is the brief's own word (free text: omitted from restricted readings)",
+      "properties": {
+        "word": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "dimension": { "enum": ["height", "grain", "spacing", "open_space", "green", "pedestrian_share", "street_width", "intensity", "street_pattern"] },
+        "direction": { "enum": ["up", "down"] }
       }
     },
     "BriefReading": {
@@ -93,7 +119,14 @@
         "confidentiality": { "$ref": "#/$defs/Confidentiality" }
       },
       "if": { "required": ["confidentiality"], "properties": { "confidentiality": { "const": "restricted" } } },
-      "then": { "properties": { "signals": { "not": { "required": ["notes"] } } } }
+      "then": {
+        "properties": {
+          "signals": {
+            "not": { "required": ["notes"] },
+            "properties": { "feel": { "items": { "not": { "required": ["word"] } } } }
+          }
+        }
+      }
     }
   }
 }

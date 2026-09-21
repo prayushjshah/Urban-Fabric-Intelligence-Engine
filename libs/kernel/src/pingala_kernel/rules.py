@@ -187,7 +187,7 @@ def _policy_prov(ctx: Ctx, policy: Any) -> dict[str, Any]:
 
 
 def height_policy_rules(ctx: Ctx, policy: Any) -> list[dict[str, Any]]:
-    """R-MAS-HEIGHT-POLICY and R-MAS-VOLUME (kernel 0.8.0, RFC-0018)."""
+    """R-MAS-HEIGHT-POLICY and R-MAS-VOLUME (kernel 0.8.0, RFC-0019)."""
     head, why = heightpolicy.statement(ctx, policy)
     out: list[dict[str, Any]] = [
         {

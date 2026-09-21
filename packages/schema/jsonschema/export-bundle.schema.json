@@ -26,11 +26,13 @@
     },
     "attributions": { "type": "array", "items": { "type": "string" } },
     "simplifications": { "type": "array", "items": { "type": "string" } },
-    "compliant": { "type": "boolean", "description": "True only when the source variant passed all hard constraints" },
+    "compliant": { "type": "boolean", "description": "True only when the source variant passed all hard constraints (and, in Explore mode, is also within its statutory baseline)" },
     "violation_label": { "type": "string" },
     "status": { "enum": ["queued", "building", "ready", "failed"] },
     "provisional_data": { "const": true, "description": "Present (true) only when local data used is not yet professionally checked (RFC-0002)" },
-    "data_notice": { "type": "string", "minLength": 1, "description": "Plain notice carried in the bundle and every file" }
+    "data_notice": { "type": "string", "minLength": 1, "description": "Plain notice carried in the bundle and every file" },
+    "mode": { "$ref": "common.schema.json#/$defs/DesignMode", "description": "RFC-0018: the mode the source variant was made in (absent = comply)" },
+    "baseline_note": { "type": "string", "minLength": 1, "description": "RFC-0018, Explore: the design against the statutory baseline in plain words, e.g. 'Explore mode: not held to DCPR 2034; exceeds it on 3 rules (FSI 3.1, DCPR allows 2.4 here, +29%)'. Carried in every file" }
   },
   "dependentRequired": { "provisional_data": ["data_notice"] },
   "if": { "properties": { "compliant": { "const": false } } },

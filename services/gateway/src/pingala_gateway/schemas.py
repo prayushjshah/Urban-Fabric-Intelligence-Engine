@@ -11,9 +11,15 @@ ExportFormat = Literal["3dm", "ifc", "dxf", "gltf", "obj", "geojson", "pdf_book"
 MAX_INT64 = 2**63 - 1
 
 
+#: UPS ``DesignMode`` (RFC-0018).
+DesignMode = Literal["explore", "comply"]
+
+
 class ProjectCreate(BaseModel):
     name: str = Field(min_length=1, max_length=200)
     units: Literal["metric", "imperial"] = "metric"
+    #: RFC-0018: new projects start in Explore (the statutory code is a baseline)
+    mode: DesignMode = "explore"
 
 
 #: UPS ``Confidentiality`` (RFC-0003).
@@ -22,9 +28,18 @@ Confidentiality = Literal["standard", "restricted"]
 
 class ProjectUpdate(BaseModel):
     """Project settings. ``confidentiality: restricted`` marks a client agreement that limits
-    retention: the project's briefs are re-marked and their stored readings lose free text."""
+    retention: the project's briefs are re-marked and their stored readings lose free text.
+    ``mode`` (RFC-0018) sets how new designs treat the statutory code; designs already made keep
+    their own mode and labels."""
 
-    confidentiality: Confidentiality
+    confidentiality: Confidentiality | None = None
+    mode: DesignMode | None = None
+
+    @model_validator(mode="after")
+    def _something(self) -> ProjectUpdate:
+        if self.confidentiality is None and self.mode is None:
+            raise ValueError("Send confidentiality or mode.")
+        return self
 
 
 class BriefCreate(BaseModel):

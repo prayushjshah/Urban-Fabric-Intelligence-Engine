@@ -172,6 +172,11 @@ export type BlockTypology =
  */
 export type AutoOff = "auto" | "off";
 /**
+ * This interface was referenced by `UPS`'s JSON-Schema
+ * via the `definition` "DensityTier".
+ */
+export type DensityTier = "primary" | "secondary" | "tertiary" | "context" | "statutory" | "none";
+/**
  * Rule kind; same values as HardConstraint.kind (which becomes $ref ConstraintKind in UPS 2.0)
  *
  * This interface was referenced by `UPS`'s JSON-Schema
@@ -215,6 +220,13 @@ export type SignalAttractor = "plaza" | "landmark" | "transit" | "water" | "view
  * via the `definition` "Confidentiality".
  */
 export type Confidentiality = "standard" | "restricted";
+/**
+ * RFC-0018. explore (the default for new work) = statutory code packs are not binding: every result is reported against the code as a baseline delta and never labelled compliant when it is not; comply = the code binds and violations fail the design. Safety floors (spacing by height, workable streets, every building has a height) and the user's own limits bind in both modes. Absent on objects made before UPS 1.9.0 = comply
+ *
+ * This interface was referenced by `UPS`'s JSON-Schema
+ * via the `definition` "DesignMode".
+ */
+export type DesignMode = "explore" | "comply";
 /**
  * How a limit was broken; no_matching_case = the rule has no case for this design (limit = largest value it covers)
  *
@@ -297,6 +309,11 @@ export interface UPS {
   ContextFeature?: ContextFeature;
   BuildableMetrics?: BuildableMetrics;
   DataRef?: DataRef;
+  DesignMode?: DesignMode;
+  DensityBasis?: DensityBasis;
+  BaselineReport?: BaselineReport;
+  BriefQuantity?: BriefQuantity;
+  FeelDimension?: FeelDimension;
   PreviewMetrics?: PreviewMetrics;
   PreviewBuilding?: PreviewBuilding;
   MassingPreview?: MassingPreview;
@@ -829,7 +846,7 @@ export interface ContextStreet {
   version_id?: DataVersionId;
 }
 /**
- * A context feature new streets must not cross or remove (RFC-0012): water bodies, rail corridors, protected trees; park (RFC-0018, UPS 1.9.0): a mapped park the height policy measures distances from (not a barrier)
+ * A context feature new streets must not cross or remove (RFC-0012): water bodies, rail corridors, protected trees; park (RFC-0019, UPS 1.10.0): a mapped park the height policy measures distances from (not a barrier)
  *
  * This interface was referenced by `UPS`'s JSON-Schema
  * via the `definition` "ContextFeature".
@@ -921,12 +938,30 @@ export interface DataRef {
    */
   datasets: [
     {
-      kind: "precedent" | "library" | "typology_profile" | "layer_stats" | "use_stats" | "methods";
+      kind:
+        | "precedent"
+        | "library"
+        | "typology_profile"
+        | "layer_stats"
+        | "use_stats"
+        | "methods"
+        | "case_study"
+        | "site_context"
+        | "height_context";
       id: string;
       weight?: UnitScore;
     },
     ...{
-      kind: "precedent" | "library" | "typology_profile" | "layer_stats" | "use_stats" | "methods";
+      kind:
+        | "precedent"
+        | "library"
+        | "typology_profile"
+        | "layer_stats"
+        | "use_stats"
+        | "methods"
+        | "case_study"
+        | "site_context"
+        | "height_context";
       id: string;
       weight?: UnitScore;
     }[]
@@ -1432,6 +1467,7 @@ export interface DesignIntent {
     podium?: ParamEnum & {
       value?: AutoOff;
     };
+    fsi_basis?: DensityBasis;
   };
   attractors: {
     id: Id;
@@ -1637,6 +1673,7 @@ export interface DesignIntent {
       unit?: "share";
     };
   };
+  mode?: DesignMode;
 }
 /**
  * This interface was referenced by `UPS`'s JSON-Schema
@@ -1660,6 +1697,52 @@ export interface ParamNumber {
   locked?: boolean;
 }
 /**
+ * RFC-0018: how the FSI target was found, first tier with an answer wins: primary (FSI, density, population, homes, built-up area or revenue stated in the brief, converted with data-derived factors), secondary (a named place, else the brief's named character matched to measured places), tertiary (feel words read as measurable dimensions, numbers from the measured places that match them), context (the site's surroundings, then local, region and global data), statutory (the code's permitted FSI, only when nothing else answers). The chain lists every step considered, including factors with no data
+ *
+ * This interface was referenced by `UPS`'s JSON-Schema
+ * via the `definition` "DensityBasis".
+ */
+export interface DensityBasis {
+  tier: DensityTier;
+  /**
+   * @minItems 1
+   */
+  chain: [
+    {
+      tier: DensityTier;
+      key: string;
+      /**
+       * used = set the target; cross_check = a lower tier's answer, shown for comparison; no_data = a factor with no data (not considered; ask names what the designer could tell us); baseline = the code's value in Explore (reported, not applied); cap = the code's value in Comply
+       */
+      status: "used" | "cross_check" | "no_data" | "baseline" | "cap";
+      value?: number;
+      unit?: string;
+      note: string;
+      /**
+       * A quiet question for Review when the step has no data
+       */
+      ask?: string;
+      data_ref?: DataRef;
+    },
+    ...{
+      tier: DensityTier;
+      key: string;
+      /**
+       * used = set the target; cross_check = a lower tier's answer, shown for comparison; no_data = a factor with no data (not considered; ask names what the designer could tell us); baseline = the code's value in Explore (reported, not applied); cap = the code's value in Comply
+       */
+      status: "used" | "cross_check" | "no_data" | "baseline" | "cap";
+      value?: number;
+      unit?: string;
+      note: string;
+      /**
+       * A quiet question for Review when the step has no data
+       */
+      ask?: string;
+      data_ref?: DataRef;
+    }[]
+  ];
+}
+/**
  * rule_kind and code_ref (RFC-0006) name the code rule in a brief_vs_code conflict; rule_kind is not called kind because kind already says what conflicts with what
  *
  * This interface was referenced by `UPS`'s JSON-Schema
@@ -1674,7 +1757,10 @@ export interface Conflict {
    */
   affected_params: [string, ...string[]];
   constraint_ref?: Id;
-  resolution: "auto_resolved_by_constraint" | "needs_user_choice";
+  /**
+   * reported_as_baseline (RFC-0018): Explore mode, the code is not applied; the conflict states the delta against it
+   */
+  resolution: "auto_resolved_by_constraint" | "needs_user_choice" | "reported_as_baseline";
   options?: {
     label: string;
     patch: {}[];
@@ -1763,6 +1849,48 @@ export interface BriefSignals {
    * Assumptions or ambiguities in plain language (free text: omitted from restricted readings)
    */
   notes?: string[];
+  /**
+   * RFC-0018: explicit amounts the brief states that fix how much is built (population, homes, densities, built-up area, revenue). Converted to FSI with data-derived factors; FSI itself stays fsi_target
+   */
+  quantities?: BriefQuantity[];
+  /**
+   * RFC-0018: qualitative words (cozy, luxurious, lively ...) read as the measurable dimensions they imply and the direction of each. The reader says only WHICH dimension moves and which way; the numbers come from the measured library
+   */
+  feel?: FeelDimension[];
+}
+/**
+ * An amount the brief states (RFC-0018)
+ *
+ * This interface was referenced by `UPS`'s JSON-Schema
+ * via the `definition` "BriefQuantity".
+ */
+export interface BriefQuantity {
+  kind: "population" | "homes" | "dwellings_per_ha" | "persons_per_ha" | "built_up_area_m2" | "revenue";
+  value: number;
+  /**
+   * ISO 4217, for revenue
+   */
+  currency?: string;
+}
+/**
+ * One measurable dimension a feel word implies (RFC-0018). word is the brief's own word (free text: omitted from restricted readings)
+ *
+ * This interface was referenced by `UPS`'s JSON-Schema
+ * via the `definition` "FeelDimension".
+ */
+export interface FeelDimension {
+  word?: string;
+  dimension:
+    | "height"
+    | "grain"
+    | "spacing"
+    | "open_space"
+    | "green"
+    | "pedestrian_share"
+    | "street_width"
+    | "intensity"
+    | "street_pattern";
+  direction: "up" | "down";
 }
 /**
  * This interface was referenced by `UPS`'s JSON-Schema
@@ -1950,6 +2078,7 @@ export interface DesignVariant {
       code_ref?: CodeRef;
       review_status?: ReviewStatus;
     }[];
+    baseline?: BaselineReport;
   };
   reanalysis?: {
     form_vector_id?: Id;
@@ -1957,8 +2086,9 @@ export interface DesignVariant {
   };
   content_hash: string;
   option?: DesignOption;
+  mode?: DesignMode;
   /**
-   * Three massings of the same built-up area (RFC-0018, UPS 1.9.0), derived deterministically from this design (same seed, same FSI): as_designed = the buildings above (totals only); max_height = every building at its height cap with the smallest plate; max_footprint = plates filling the buildable area after its margins, lowest heights. Absent on variants made before kernel 0.8.0 or with blocks.typology off
+   * Three massings of the same built-up area (RFC-0019, UPS 1.10.0), derived deterministically from this design (same seed, same FSI): as_designed = the buildings above (totals only); max_height = every building at its height cap with the smallest plate; max_footprint = plates filling the buildable area after its margins, lowest heights. Absent on variants made before kernel 0.8.0 or with blocks.typology off
    */
   previews?: {
     as_designed: PreviewMetrics;
@@ -2069,6 +2199,56 @@ export interface BuildableMetrics {
   plots_merged?: number;
 }
 /**
+ * RFC-0018, Explore mode: the design measured against the statutory code it was NOT held to. status within = no checked rule of the code is exceeded (rules in unchecked were not checked); exceeds = items lists every rule the design goes beyond, with the delta. Never a compliance claim: passed says only whether the safety floors and the user's own limits hold
+ *
+ * This interface was referenced by `UPS`'s JSON-Schema
+ * via the `definition` "BaselineReport".
+ */
+export interface BaselineReport {
+  pack: "dcpr" | "udcpr" | "gdcr" | "generic";
+  /**
+   * e.g. DCPR 2034
+   */
+  label?: string;
+  status: "within" | "exceeds";
+  items: {
+    constraint_id: Id;
+    message: string;
+    actual: number;
+    limit: number;
+    /**
+     * actual - limit (negative for a minimum not reached)
+     */
+    delta: number;
+    /**
+     * delta / limit, when the limit is not 0
+     */
+    delta_share?: number;
+    element_ids?: string[];
+    kind?: ConstraintKind;
+    outcome?: ViolationOutcome;
+    unit?: ConstraintUnit;
+    code_ref?: CodeRef;
+    review_status?: ReviewStatus;
+  }[];
+  unchecked?: {
+    constraint_id: Id;
+    message: string;
+    /**
+     * @minItems 1
+     */
+    needs: [string, ...string[]];
+    rule_count?: number;
+    kind?: ConstraintKind;
+    code_ref?: CodeRef;
+    review_status?: ReviewStatus;
+  }[];
+  /**
+   * The code's strictest site-wide FSI, for 'FSI 7.1 · DCPR allows 2.4 here · +196%'
+   */
+  fsi_permissible?: number;
+}
+/**
  * How a design option (US4) was made, so it can be regenerated byte for byte and promoted into the working intent (RFC-0008). Absent on variants that are not options
  *
  * This interface was referenced by `UPS`'s JSON-Schema
@@ -2108,7 +2288,7 @@ export interface DesignOption {
   method?: string;
 }
 /**
- * Totals of one massing preview (RFC-0018). built_area_m2 is the same for every preview of a design unless a height cap binds; shortfall_m2 > 0 then says how much of the goal could not be placed
+ * Totals of one massing preview (RFC-0019). built_area_m2 is the same for every preview of a design unless a height cap binds; shortfall_m2 > 0 then says how much of the goal could not be placed
  *
  * This interface was referenced by `UPS`'s JSON-Schema
  * via the `definition` "PreviewMetrics".
@@ -2142,7 +2322,7 @@ export interface MassingPreview {
   buildings: PreviewBuilding[];
 }
 /**
- * A building of a massing preview (RFC-0018): the same id and plot as in buildings (use and typology are read from there), another footprint and height
+ * A building of a massing preview (RFC-0019): the same id and plot as in buildings (use and typology are read from there), another footprint and height
  *
  * This interface was referenced by `UPS`'s JSON-Schema
  * via the `definition` "PreviewBuilding".
@@ -2179,7 +2359,7 @@ export interface ExportBundle {
   attributions: string[];
   simplifications: string[];
   /**
-   * True only when the source variant passed all hard constraints
+   * True only when the source variant passed all hard constraints (and, in Explore mode, is also within its statutory baseline)
    */
   compliant: boolean;
   violation_label?: string;
@@ -2192,6 +2372,14 @@ export interface ExportBundle {
    * Plain notice carried in the bundle and every file
    */
   data_notice?: string;
+  /**
+   * RFC-0018. explore (the default for new work) = statutory code packs are not binding: every result is reported against the code as a baseline delta and never labelled compliant when it is not; comply = the code binds and violations fail the design. Safety floors (spacing by height, workable streets, every building has a height) and the user's own limits bind in both modes. Absent on objects made before UPS 1.9.0 = comply
+   */
+  mode?: "explore" | "comply";
+  /**
+   * RFC-0018, Explore: the design against the statutory baseline in plain words, e.g. 'Explore mode: not held to DCPR 2034; exceeds it on 3 rules (FSI 3.1, DCPR allows 2.4 here, +29%)'. Carried in every file
+   */
+  baseline_note?: string;
 }
 /**
  * This interface was referenced by `UPS`'s JSON-Schema

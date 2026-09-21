@@ -67,6 +67,26 @@
   text-overflow: ellipsis;
 }
 
+/* RFC-0018: how the rules apply to new designs. Static text, never a control. */
+.chrome__mode {
+  flex-shrink: 0;
+  padding: 1px var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-sunken);
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+  white-space: nowrap;
+  cursor: default;
+}
+
+.chrome__mode--comply {
+  border-color: var(--color-accent);
+  background: var(--color-accent-soft);
+  color: var(--color-text);
+}
+
 .chrome__right {
   display: flex;
   justify-content: flex-end;

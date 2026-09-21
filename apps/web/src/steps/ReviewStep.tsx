@@ -24,6 +24,9 @@ import { codeCheckQuery, suggestionsQuery } from './describe/siteRulesQueries';
 import { NoStatutoryRules } from './shared/NoStatutoryRules';
 import { notCovered } from './shared/noRules';
 import { provisionalOf, useDataStatus } from '@/features/localData/queries';
+import { isExplore } from '@/features/violations/group';
+
+const sentence = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
 const errorText = (error: unknown, fallback: string) =>
   error instanceof ApiError ? error.problem.message : fallback;
@@ -31,6 +34,9 @@ const errorText = (error: unknown, fallback: string) =>
 /**
  * Default view: one quiet line about local rules (clashes count, or which code was checked) with a
  * single "Rules that apply" control. The details live in a one-click drawer.
+ *
+ * RFC-0018 Explore mode (the intent's own mode): the code is reported against, not applied, so
+ * the line never says "checked" or "already handled" for it.
  */
 function RulesBanner({
   intent,
@@ -69,14 +75,31 @@ function RulesBanner({
     pack && pack.id !== 'generic' ? (CODE_PACK_SHORT[pack.id] ?? pack.id) : 'your own limits';
   // Constitution V: a limit that could not be checked is never reported as "checked".
   const unchecked = uncheckedSummary(check.data);
+  const explore = isExplore(intent) && !!pack && pack.id !== 'generic';
+  const reported = intent.conflicts.filter((c) => c.resolution === 'reported_as_baseline').length;
+  const handled = count - reported;
+  const exploreLabel = [
+    `Explore mode: reported against ${code}, not applied.`,
+    reported > 0
+      ? `Your brief goes beyond it on ${reported} point${reported === 1 ? '' : 's'}.`
+      : null,
+    handled > 0
+      ? `${handled} clash${handled === 1 ? '' : 'es'} with your limits, already handled.`
+      : null,
+    unchecked ? `${sentence(unchecked)} need site details.` : null,
+  ]
+    .filter(Boolean)
+    .join(' ');
   const label =
     choices > 0
       ? `${choices} choice${choices === 1 ? '' : 's'} to make before generating.`
-      : unchecked
-        ? `Partly checked against ${code}: ${unchecked} need site details.`
-        : count > 0
-          ? `${count} clash${count === 1 ? '' : 'es'} with local rules, already handled.`
-          : `Checked against ${code}.`;
+      : explore
+        ? exploreLabel
+        : unchecked
+          ? `Partly checked against ${code}: ${unchecked} need site details.`
+          : count > 0
+            ? `${count} clash${count === 1 ? '' : 'es'} with local rules, already handled.`
+            : `Checked against ${code}.`;
   // Feature 002 (FR-022): mention provisional local data only when it applies.
   const text = provisional ? `${label} Based on provisional local data.` : label;
   return (

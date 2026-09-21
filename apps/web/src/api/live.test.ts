@@ -151,6 +151,23 @@ describe('live API', () => {
     ]);
   });
 
+  it('sends the design mode alone as a project setting (RFC-0018)', async () => {
+    const calls: [string, unknown][] = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: RequestInit) => {
+        if (url.endsWith('/dev/token')) return json({ access_token: 't' });
+        const body = typeof init?.body === 'string' ? JSON.parse(init.body) : undefined;
+        calls.push([`${init?.method ?? 'GET'} ${url.replace('http://gw/v1', '')}`, body]);
+        return json({ id: 'p1', mode: 'comply' });
+      }),
+    );
+    const api = createLiveApi('http://gw/v1');
+    const project = await api.updateProject('p1', { mode: 'comply' });
+    expect(project.mode).toBe('comply');
+    expect(calls).toEqual([['PATCH /projects/p1', { mode: 'comply' }]]);
+  });
+
   it('calls the local data and validation routes of the gateway', async () => {
     const calls: string[] = [];
     vi.stubGlobal(

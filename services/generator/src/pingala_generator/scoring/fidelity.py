@@ -146,7 +146,8 @@ def asks_from_intent(intent: Mapping[str, Any], site: Mapping[str, Any] | None) 
         )
     fsi = s.get("fsi_target")
     if isinstance(fsi, int | float) and fsi > 0:
-        cap = site_limit(site, "fsi_max", min)
+        # the code caps the ask only in Comply mode (RFC-0018: in Explore it is a baseline)
+        cap = site_limit(site, "fsi_max", min) if intent.get("mode") != "explore" else None
         x = min(float(fsi), cap) if cap else float(fsi)
         asks.append(
             Ask(

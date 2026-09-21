@@ -9,7 +9,14 @@ from pingala_schema import validate
 from pingala_schema.factories import content_hash, fid
 
 from pingala_kernel import evaluate, rules
-from pingala_kernel.core import KERNEL_VERSION, Ctx, KernelOptions, make_ctx
+from pingala_kernel.core import (
+    KERNEL_VERSION,
+    Ctx,
+    KernelOptions,
+    binding_site,
+    design_mode,
+    make_ctx,
+)
 from pingala_kernel.stages import (
     s1_network,
     s2_attractors,
@@ -47,7 +54,10 @@ def generate(
     benchmarks); the options used are recorded in ``version_stamp.kernel_options``. Same inputs,
     seed and kernel version give byte-identical output.
     """
-    ctx = make_ctx(intent, site, seed, options)
+    # RFC-0018: in Explore mode the statutory code is not binding; the design is made on the
+    # site without it and then measured against it (``constraint_report.baseline``)
+    mode = design_mode(intent)
+    ctx = make_ctx(intent, binding_site(site) if mode == "explore" else site, seed, options)
     for number, label, run in STAGES:
         if on_stage is not None:
             on_stage(number, label)
@@ -83,7 +93,13 @@ def generate(
         "metrics": m,
         "constraint_report": evaluate.constraint_report(ctx, m),
     }
-    if ctx.state.get("previews"):  # RFC-0018: the same built-up area, three massings
+    if "mode" in intent:  # recorded on the variant (UPS 1.9.0); absent = Comply
+        variant["mode"] = mode
+    if mode == "explore":
+        baseline = evaluate.baseline_report(ctx, m, site)
+        if baseline is not None:
+            variant["constraint_report"]["baseline"] = baseline
+    if ctx.state.get("previews"):  # RFC-0019: the same built-up area, three massings
         variant["previews"] = ctx.state["previews"]
     variant["content_hash"] = content_hash(variant)
     validate("DesignVariant", variant)

@@ -23,6 +23,7 @@ from pingala_gateway.exports.report import (
     NO_STATUTORY_NOTICE,
     UNVERIFIED,
     ExportReport,
+    baseline_note,
     source_label,
     unchecked_summary,
     unverified,
@@ -121,7 +122,17 @@ def write_book(model: ExportModel, report: ExportReport) -> bytes:
     if report.site is not None and not report.statutory_check:
         doc.paragraph(NO_STATUTORY_NOTICE, 10, colour=NOTICE_TEXT, background=NOTICE_BG)
         doc.space(6)
-    if not report.compliant:
+    explore = baseline_note(variant)
+    if explore:  # RFC-0018: the mode and the deltas against the code, on the first page
+        doc.paragraph(
+            explore.upper() if not report.compliant and report.passed else explore,
+            10,
+            bold=not report.compliant,
+            colour=NOTICE_TEXT,
+            background=NOTICE_BG,
+        )
+        doc.space(6)
+    if not report.passed:
         count = len(variant["constraint_report"]["violations"])
         doc.paragraph(
             f"NOT COMPLIANT: this design breaks {count} hard constraint(s). It was exported on "

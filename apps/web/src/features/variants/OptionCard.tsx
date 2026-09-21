@@ -3,7 +3,7 @@ import type { KeyboardEvent } from 'react';
 import type { MultiPolygon } from '@pingala/schema';
 import { api, type OptionSummary, type Polygon } from '@/api';
 import { PlanFallback } from '@/viewer/PlanFallback';
-import { optionName, rulesText, score, SUB_SCORES, intensityText } from './format';
+import { beyondBaseline, optionName, rulesText, score, SUB_SCORES, intensityText } from './format';
 
 /** Small figure-ground plan of an option (decorative; the card's name carries the facts). */
 function OptionThumb({
@@ -77,9 +77,12 @@ export function OptionCard({
           <span className="option-card__check" />
           <span className="option-card__name">{option.label}</span>
           {current ? <span className="option-card__tag">Current</span> : null}
-          {option.passed ? null : (
+          {!option.passed ? (
             <span className="option-card__tag option-card__tag--warning">{rulesText(option)}</span>
-          )}
+          ) : beyondBaseline(option) ? (
+            // Explore mode: reported against the code, not applied (a note, not a failure)
+            <span className="option-card__tag option-card__tag--baseline">{rulesText(option)}</span>
+          ) : null}
           <span className="option-card__overall">
             <span className="option-card__score">{score(option.scores.overall)}</span>
             <span className="option-card__score-label">overall</span>

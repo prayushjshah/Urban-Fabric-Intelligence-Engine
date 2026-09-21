@@ -146,6 +146,7 @@ class Project(Base):
     __table_args__ = (
         CheckConstraint("units IN ('metric', 'imperial')", name="units"),
         CheckConstraint("confidentiality IN ('standard', 'restricted')", name="confidentiality"),
+        CheckConstraint("mode IN ('explore', 'comply')", name="mode"),
         CheckConstraint(
             "current_step IS NULL OR current_step IN "
             "('describe', 'review', 'generate', 'refine', 'export')",
@@ -164,6 +165,12 @@ class Project(Base):
     #: project inherit it; changing it re-marks the project's briefs (migration 0005).
     confidentiality: Mapped[str] = mapped_column(
         String(16), default="standard", server_default="standard", nullable=False
+    )
+    #: RFC-0018 (migration 0008): ``explore`` (default: the statutory code is a baseline, never
+    #: applied) or ``comply`` (the code binds). New intents of the project are made in it; each
+    #: intent and variant records its own mode, so switching never relabels existing designs.
+    mode: Mapped[str] = mapped_column(
+        String(16), default="explore", server_default="explore", nullable=False
     )
     #: Where the designer left the journey (T043, migration 0006): the step and the working
     #: design (intent + variant ids of ``project_resources``). ``None`` until first recorded.

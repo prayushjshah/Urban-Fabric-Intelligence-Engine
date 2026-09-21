@@ -457,10 +457,16 @@ components:
   schemas:
     Project:
       type: object
-      properties: { id: { type: string }, name: { type: string }, units: { type: string, enum: [metric, imperial] }, created_at: { type: string, format: date-time } }
+      properties:
+        id: { type: string }
+        name: { type: string }
+        units: { type: string, enum: [metric, imperial] }
+        created_at: { type: string, format: date-time }
+        confidentiality: { type: string, enum: [standard, restricted] }
+        mode: { type: string, enum: [explore, comply], description: "RFC-0018: explore (default for new projects) reports the statutory code as a baseline; comply makes it binding. PATCH /projects/{id} with {mode} changes it for designs made from then on" }
     ProjectCreate:
       type: object
-      properties: { name: { type: string }, units: { type: string, enum: [metric, imperial], default: metric } }
+      properties: { name: { type: string }, units: { type: string, enum: [metric, imperial], default: metric }, mode: { type: string, enum: [explore, comply], default: explore } }
       required: [name]
     BriefCreate:
       type: object
@@ -506,6 +512,8 @@ components:
         violations: { type: integer, minimum: 0 }
         front: { type: [integer, 'null'], description: Pareto front (1 = best trade-offs) once the study is done }
         changes: { type: array, items: { type: object, properties: { path: { type: string }, value: { type: number } } } }
+        mode: { type: string, enum: [explore, comply], description: "RFC-0018: the option's design mode (absent = comply)" }
+        baseline: { type: object, description: "RFC-0018, Explore only: the option against its statutory baseline", properties: { status: { type: string, enum: [within, exceeds] }, label: { type: string }, items: { type: integer, minimum: 0 }, fsi_permissible: { type: [number, 'null'] } } }
     OptionsListing:
       type: object
       required: [job_id, status, phase, requested, ready, options]

@@ -294,6 +294,40 @@ class Ctx:
         )
 
 
+def design_mode(intent: dict[str, Any]) -> str:
+    """RFC-0018: ``explore`` or ``comply``; an intent without a mode (UPS < 1.9.0) is Comply."""
+    return "explore" if intent.get("mode") == "explore" else "comply"
+
+
+def binding_site(site: dict[str, Any]) -> dict[str, Any]:
+    """The site as the kernel designs on it in Explore mode (RFC-0018): the statutory code is
+    not binding, so its limits, its code pack (the per-building code check) and a buildable
+    envelope height cap that came from it are left out. The user's own limits and site limits
+    stay, and Pingala's safety floors (spacing by height, workable streets, every building has
+    a height) do not depend on the site and always apply. The full site is kept for the
+    baseline report."""
+    out = {k: v for k, v in site.items() if k not in ("code_pack", "hard_constraints")}
+    kept = [
+        hc
+        for hc in site.get("hard_constraints", [])
+        if (hc.get("provenance") or {}).get("source") != "code"
+    ]
+    out["hard_constraints"] = kept
+    env = site.get("buildable_envelope")
+    if env:
+        code_heights = {
+            float(hc["value"])
+            for hc in site.get("hard_constraints", [])
+            if hc["kind"] == "height_max" and (hc.get("provenance") or {}).get("source") == "code"
+        }
+        env = dict(env)
+        if float(env.get("height_cap_m", math.inf)) in code_heights:
+            others = [float(hc["value"]) for hc in kept if hc["kind"] == "height_max"]
+            env["height_cap_m"] = min(others) if others else math.inf
+        out["buildable_envelope"] = env
+    return out
+
+
 def make_ctx(
     intent: dict[str, Any],
     site: dict[str, Any],

@@ -9,6 +9,12 @@ import { CODE_PACK_SHORT } from '@/journey/siteRules';
 
 export type Violation = DesignVariant['constraint_report']['violations'][number];
 
+/**
+ * RFC-0018: a rule a design is reported against. In Explore mode the code's rules come from the
+ * baseline and carry their delta; they are listed like broken rules but are never "broken".
+ */
+export type ReportedRule = Violation & { delta?: number; delta_share?: number };
+
 export type ViolationGroupKind = 'code' | 'user' | 'site' | 'other';
 
 export interface ViolationItem {
@@ -18,6 +24,8 @@ export interface ViolationItem {
   buildings: number;
   /** Code rule whose planner review is known and not yet done. */
   unverified: boolean;
+  /** RFC-0018 baseline rules: how far the design goes beyond it ("+29%"), else null. */
+  delta: string | null;
   /** Advanced detail: rule id and the numbers, never shown by default. */
   detail: {
     ruleId: string | null;
@@ -83,17 +91,18 @@ function kindOf(v: Violation): ViolationGroupKind {
   return 'other';
 }
 
-function itemOf(v: Violation, kind: ViolationGroupKind): ViolationItem {
+function itemOf(v: ReportedRule, kind: ViolationGroupKind): ViolationItem {
   return {
     message: v.message,
     buildings: new Set(v.element_ids ?? []).size,
     unverified: kind === 'code' && v.review_status !== undefined && v.review_status !== 'verified',
+    delta: v.delta === undefined ? null : baselineDeltaText(v as BaselineItem),
     detail: { ruleId: v.code_ref?.rule_id ?? null, numbers: violationNumbers(v) },
   };
 }
 
 /** Group violations by clause; code clauses first (in report order), then limits, then the rest. */
-export function groupViolations(violations: readonly Violation[]): ViolationGroup[] {
+export function groupViolations(violations: readonly ReportedRule[]): ViolationGroup[] {
   const groups = new Map<string, ViolationGroup>();
   for (const v of violations) {
     const kind = kindOf(v);
@@ -166,3 +175,67 @@ export const breaksRulesText = (count: number) =>
 /** "2 buildings" / "1 building"; empty for design-wide rules. */
 export const buildingsText = (count: number) =>
   count === 0 ? '' : count === 1 ? '1 building' : `${count} buildings`;
+
+// ---------------------------------------------------------------------------------------------
+// RFC-0018: Explore mode / Comply mode
+
+export type Baseline = NonNullable<DesignVariant['constraint_report']['baseline']>;
+export type BaselineItem = Baseline['items'][number];
+type Mode = DesignVariant['mode'];
+
+/** Short names of the codes a design is reported against ("DCPR 2034"). */
+const BASELINE_SHORT: Record<string, string> = {
+  dcpr: 'DCPR 2034',
+  udcpr: 'UDCPR 2020',
+  gdcr: 'GDCR 2017',
+};
+
+/**
+ * Whether a record was made in Explore mode. Each design and intent keeps its own mode, so a
+ * project switched later never relabels what was already made (FR-003). Absent = comply.
+ */
+export const isExplore = (record: { mode?: Mode } | null | undefined): boolean =>
+  record?.mode === 'explore';
+
+/** "DCPR 2034": the baseline's own label, else a short name for its pack. */
+export function baselineName(baseline: { label?: string; pack?: string } | null | undefined) {
+  if (baseline?.label) return baseline.label;
+  const pack = baseline?.pack;
+  return (pack && BASELINE_SHORT[pack]) ?? (pack ? pack.toUpperCase() : 'the local code');
+}
+
+/** "Beyond it on 1 rule" / "Beyond it on 5 rules" (Refine's summary strip). */
+export const beyondRulesText = (count: number) =>
+  count === 1 ? 'Beyond it on 1 rule' : `Beyond it on ${count} rules`;
+
+/** The rules a design goes beyond, as reported rules the broken-rules list can group. */
+export function baselineRules(baseline: Baseline | null | undefined): ReportedRule[] {
+  if (!baseline || baseline.status !== 'exceeds') return [];
+  return baseline.items.map((item) => ({ ...item, source: 'code' as const }));
+}
+
+/** Unchecked rules of a report, with the baseline's in Explore mode (never counted as broken). */
+export function uncheckedRules(report: DesignVariant['constraint_report']): Unchecked[] {
+  const { unchecked } = splitReport(report);
+  return [...unchecked, ...(report.baseline?.unchecked ?? [])];
+}
+
+const nfDelta = new Intl.NumberFormat('en', { maximumFractionDigits: 1 });
+
+/** "+29%" (or "+1.2 m" / "-0.5 m" without a share): how far the design is from the rule. */
+export function baselineDeltaText(item: Pick<BaselineItem, 'delta' | 'delta_share' | 'unit'>) {
+  if (item.delta_share !== undefined && item.delta_share !== null) {
+    const pct = Math.round(item.delta_share * 100);
+    return `${pct >= 0 ? '+' : ''}${pct}%`;
+  }
+  const sign = item.delta >= 0 ? '+' : '-';
+  const size = Math.abs(item.delta);
+  switch (item.unit) {
+    case 'm':
+      return `${sign}${nfDelta.format(size)} m`;
+    case 'share':
+      return `${sign}${nfDelta.format(size * 100)} points`;
+    default:
+      return `${sign}${nfDelta.format(size)}`;
+  }
+}

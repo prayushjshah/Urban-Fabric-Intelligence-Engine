@@ -8,6 +8,25 @@
 
 **Input**: User description: "Policy Lab: two modes of use for UrbanLM/Pingala. COMPLY mode for designers who must adhere to current statutory guidelines; POLICY mode for policy makers, planning authorities and researchers who write or revise guidelines — statutory parameters become variables, alternative rule sets as values or ranges, side-by-side comparison, seeded heuristic and Monte Carlo simulation across sites and ranges, results never discarded for breaking the current code but always reported as honest deltas against a chosen baseline, statistical and comparative outputs (distributions, spider charts, sensitivity, trade-off frontiers, robustness), versioned shareable scenarios exported as a policy brief. Same kernel, data and judge in both modes; mode always visible. Goal: UrbanLM becomes the default tool for urban development policy makers worldwide. Requires a constitution amendment scoping 'hard constraints win' to Comply mode while keeping honesty guarantees in both modes."
 
+## Clarifications
+
+### Session 2026-09-22 (owner direction)
+
+- **Q: What is the non-binding mode called, and what does it do today?** → A: **Explore**, and it
+  is the default for new projects. In Explore mode the statutory code is not binding for single
+  designs: it is reported as a baseline delta, and a design is never labelled compliant with a
+  code it goes beyond. Comply is today's behaviour. Policy studies (rule sets, ranges, simulation:
+  User Stories 1–4) build on Explore later.
+- **Implemented:**
+  - RFC-0018 (UPS 1.9.0) and constitution 2.2.0 (V scoped to Comply mode, FR-024).
+  - FR-001 to FR-003: the mode is recorded on the project, intent and variant; a static badge
+    shows it; the switch is in the site-rules chip panel.
+  - FR-011: every rule the design goes beyond is kept, with its delta, in
+    `constraint_report.baseline`.
+- **Density comes from data before the code.** In both modes the FSI target follows the density
+  hierarchy (`massing.fsi_basis`). The code's FSI comes last and only through the code pack's
+  evaluation (`pingala_codepacks.baseline.baseline_fsi`).
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Test a proposed rule change against today's rules (Priority: P1)

@@ -3,7 +3,7 @@ import { Link, Outlet, useLocation, useParams } from 'react-router';
 import { Stepper } from '@/design-system/components';
 import { isStep, STEP_LABELS, STEPS } from '@/journey/machine';
 import { AvatarMenu } from './AvatarMenu';
-import { useProjectName } from './queries';
+import { useProjectMode, useProjectName } from './queries';
 import './session';
 
 const STEPPER_STEPS = STEPS.map((id) => ({ id, label: STEP_LABELS[id] }));
@@ -26,13 +26,29 @@ function useSlashFocus() {
   }, []);
 }
 
+const MODE_BADGE = {
+  explore: {
+    label: 'Explore mode',
+    title:
+      'Explore mode: the building rules are not applied. Each design is reported against them, with the difference. Change it in the building rules on Describe.',
+  },
+  comply: {
+    label: 'Comply mode',
+    title:
+      'Comply mode: the building rules bind, and a design that breaks one says so. Change it in the building rules on Describe.',
+  },
+} as const;
+
 /**
  * Global chrome (budget 3): product mark (home), project name, read-only stepper, avatar menu.
- * No persistent toolbars or docked panels.
+ * No persistent toolbars or docked panels. Beside the project name, a static (not focusable)
+ * badge says how the rules apply to new designs (RFC-0018); it is not a control.
  */
 export function AppShell() {
   const { projectId, step } = useParams();
   const projectName = useProjectName(projectId);
+  const { mode } = useProjectMode(projectId);
+  const badge = mode ? MODE_BADGE[mode] : null;
   const location = useLocation();
   useSlashFocus();
 
@@ -75,6 +91,16 @@ export function AppShell() {
               <p className="chrome__project" title={projectName}>
                 {projectName ?? ' '}
               </p>
+              {badge ? (
+                <span
+                  className={`chrome__mode chrome__mode--${mode}`}
+                  data-testid="design-mode"
+                  title={badge.title}
+                >
+                  {badge.label}
+                  <span className="visually-hidden">. {badge.title}</span>
+                </span>
+              ) : null}
             </>
           ) : null}
         </div>

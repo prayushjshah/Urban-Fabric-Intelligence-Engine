@@ -1,4 +1,4 @@
-# RFC 0018: Massing previews of the same built-up area, park context features, height-context data
+# RFC 0019: Massing previews of the same built-up area, park context features, height-context data
 
 | Field | Value |
 |---|---|
@@ -6,7 +6,7 @@
 | Author(s) | Pingala engineering (for @Prayush) |
 | Schema owner reviewer | @Prayush |
 | Created | 2026-09-22 |
-| Target UPS version | 1.9.0 (MINOR). If RFC-0017 lands first with 1.9.0, this becomes 1.10.0 (only the version string and the "UPS 1.9.0" notes change) |
+| Target UPS version | 1.10.0 (MINOR; RFC-0018 took 1.9.0) |
 | Implementation PR | `feat(kernel): volume conservation, data-backed height policy, three previews` |
 
 ## 1. Motivation
@@ -83,10 +83,10 @@ New guideline rules `R-MAS-HEIGHT-POLICY` and `R-MAS-VOLUME` use the existing `G
   have no `previews`, and the web then shows no control.
 - **Size:** `previews` roughly doubles the building geometry in a variant (two more footprint
   sets). Measured on the Mumbai demo: about +60% JSON.
-- **Protobuf:** `DesignVariant.previews = 22` is appended, and new messages
+- **Protobuf:** `DesignVariant.previews = 23` (RFC-0018 took 22 for `mode`) is appended, and new messages
   `DesignVariantPreviews`, `MassingPreview`, `PreviewMetrics` and `PreviewBuilding` are added.
   Existing field numbers are unchanged.
-- **Envelope:** version 1.9.0.
+- **Envelope:** version 1.10.0.
 - **Rollback:** the fields are additive. A kernel without them omits `previews`, and a site
   without `park` features gets no park gradient.
 

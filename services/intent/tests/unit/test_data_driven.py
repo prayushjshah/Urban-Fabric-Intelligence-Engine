@@ -213,7 +213,9 @@ def test_three_precedents_give_measurably_different_parameters() -> None:
     """The audit's example: Patan, Mumbai Fort and Amsterdam gave FSI 2.45, plots 11.6 x 22.4 m
     whichever led. Now each one's measurements set its own numbers."""
     keys = ("dh-lalitpur-patan-durbar-and-bahals", "mumbai-fort", "dh-amsterdam-canal-ring")
-    brief = BRIEFS["walkable"]
+    # RFC-0018: the precedents set the density when the brief names a character ("fine-grain");
+    # a brief naming none takes it from the surroundings and local data instead
+    brief = "A walkable fine-grain neighbourhood with shops and homes"
     intents = {k: build(brief, precedents=only(k), brief_id=fid("brief:same"))[0] for k in keys}
     values = {k: [node(i, p)["value"] for p in COMPARED] for k, i in intents.items()}
     for i, a in enumerate(keys):
