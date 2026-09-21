@@ -59,7 +59,9 @@ export function PlanFallback({
             .map((bl) => (
               <path
                 key={bl.id}
-                d={path(toLocalRing(bl.footprint.coordinates[0], origin))}
+                // every ring: courtyards and light wells (holes) stay open (RFC-0013)
+                d={bl.footprint.coordinates.map((r) => path(toLocalRing(r, origin))).join(' ')}
+                fillRule="evenodd"
                 fill={
                   bl.id === selectedId
                     ? 'var(--color-accent)'

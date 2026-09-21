@@ -18,7 +18,9 @@ c. ``context``: street continuity with the surrounding stubs (the kernel's RFC-0
 d. ``realism``: distance of the design's form vector (the library's 12 scalar form features,
    re-analysed on the design) to its 3 nearest real samples of the same archetype / city,
    ``exp(-(d / tau)^2)`` with ``tau`` calibrated so a typical real sample scores ~0.8.
-e. ``liveability``: the generator's walkability, open-space and daylight scores (0.4/0.3/0.3).
+e. ``liveability``: the generator's walkability, open-space and daylight scores (0.4/0.3/0.3);
+   with the kernel's breathability (RFC-0013: gap-to-height, light wells, coverage, spacing
+   floor) 0.3/0.25/0.2 and 0.25 breathability.
 f. ``diversity``: distance of the option's form vector to its nearest sibling option.
 
 Total = 0.30 fidelity + 0.20 context + 0.20 realism + 0.20 liveability + 0.10 diversity (criteria
@@ -309,11 +311,20 @@ class ScenarioJudge:
         context = statistics.fmean(parts) if parts else float("nan")
         realism, nearest = self.reference.score(form_vec, self.archetype, self.city)
         s = variant["scores"]
-        live = clamp(
-            0.4 * s["walkability"]
-            + 0.3 * float(s.get("open_space", 0.0))
-            + 0.3 * s["daylight_proxy"]
-        )
+        breath = breathability(variant)
+        if breath is None:
+            live = clamp(
+                0.4 * s["walkability"]
+                + 0.3 * float(s.get("open_space", 0.0))
+                + 0.3 * s["daylight_proxy"]
+            )
+        else:  # RFC-0013: light and air between buildings
+            live = clamp(
+                0.3 * s["walkability"]
+                + 0.25 * float(s.get("open_space", 0.0))
+                + 0.2 * s["daylight_proxy"]
+                + 0.25 * breath
+            )
         return {
             "judge_version": JUDGE_VERSION,
             "compliance": r3(compliance),
@@ -333,8 +344,15 @@ class ScenarioJudge:
             "realism": None if math.isnan(realism) else r3(realism),
             "realism_nearest": nearest,
             "liveability": r3(live),
+            "breathability": None if breath is None else r3(breath),
             "delivered": {k: r3(v) for k, v in got.items()},
         }
+
+
+def breathability(variant: Mapping[str, Any]) -> float | None:
+    """The kernel's breathability (``metrics.buildable``, RFC-0013); None when not measured."""
+    value = ((variant.get("metrics") or {}).get("buildable") or {}).get("breathability")
+    return clamp(float(value)) if isinstance(value, int | float) else None
 
 
 def diversity(vectors: Sequence[Sequence[float]]) -> list[float]:

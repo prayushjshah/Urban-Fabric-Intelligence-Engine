@@ -815,3 +815,63 @@ def site_with_context_streets(
     if features:
         site["context"]["features"] = context_features(label)
     return site
+
+
+# UPS 1.5.0 (RFC-0013): block typologies and the buildable area per plot
+def prov_user(note: str) -> dict[str, Any]:
+    return {"source": "user", "user_ref": {"user_id": fid("user:designer")}, "note": note}
+
+
+def intent_with_typology(
+    label: str = "GS-01", typology: str = "courtyard_house", mix: bool = False
+) -> dict[str, Any]:
+    """An intent asking for a block typology (``blocks.typology``), or a weighted mix."""
+    intent = design_intent(label, "confirmed")
+    intent["blocks"]["typology"] = pe(typology, prov_user("Courtyard houses, as in the brief."))
+    if mix:
+        intent["blocks"]["typology_mix"] = {
+            "weights": [
+                {"typology": "courtyard_house", "weight": 0.6},
+                {"typology": "terrace_row", "weight": 0.4},
+            ],
+            "provenance": prov_user("Mostly courtyard houses, some terraces."),
+            "locked": False,
+        }
+    return intent
+
+
+def buildable_metrics(breathability: float = 0.82) -> dict[str, Any]:
+    """``DesignVariant.metrics.buildable`` (RFC-0013)."""
+    return {
+        "coverage": 0.48, "setback_front_m": 2.1, "setback_side_m": 0.05, "setback_rear_m": 3.4,
+        "gap_median_m": 0.1, "gap_p10_m": 0.1, "attached_share": 0.72, "frontage_continuity": 0.91,
+        "courtyard_share": 0.07, "gap_to_height_median": 0.52, "gap_to_height_min": 0.5,
+        "gap_to_height_ok_share": 0.74, "light_well_needed": 12, "light_well_missing": 1,
+        "light_well_share": 0.08, "typology_mix": {"courtyard_house": 0.62, "terrace_row": 0.38},
+        "climate": "hot_humid", "breathability": breathability, "spacing_violations": 0,
+        "spacing_repaired": 3, "street_issues": 0, "heights_estimated": 0, "plots_open": 1,
+        "plots_fallback": 2,
+    }
+
+
+def typology_variant(label: str = "GS-01", seed: int = 42) -> dict[str, Any]:
+    """RFC-0013: blocks and buildings carry their typology; buildable metrics and breathability."""
+    variant = design_variant(label, seed)
+    for block in variant["blocks"]:
+        block["typology"] = "courtyard_house"
+    for building in variant["buildings"]:
+        building["typology"] = "courtyard_house"
+    variant["metrics"]["buildable"] = buildable_metrics()
+    variant["scores"]["breathability"] = 0.82
+    return variant
+
+
+def spacing_violation(label: str = "GS-01") -> dict[str, Any]:
+    """RFC-0013: Pingala's own spacing floor broken (``source: default``), a hard warning."""
+    return {
+        "constraint_id": fid(f"constraint:{label}:spacing"),
+        "message": "2 pairs of buildings stand too close for light, air and fire access (Pingala "
+        "spacing floor): the closest stand 1.0 m apart but need 10.5 m.",
+        "actual": 1.0, "limit": 10.5, "element_ids": ["bl-0-0-0", "bl-0-0-1"],
+        "kind": "setback_side", "outcome": "below_min", "unit": "m", "source": "default",
+    }

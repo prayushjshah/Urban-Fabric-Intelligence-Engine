@@ -125,3 +125,10 @@ def test_reference_tau_calibration(reference) -> None:
     assert reference.tau > 0
     m = np.array([s.vector for s in reference.samples])
     assert m.shape == (12, 12)
+
+
+def test_breathability_is_read_from_the_kernel_metrics() -> None:
+    """RFC-0013: liveability weighs the kernel's breathability when it measured it."""
+    assert J.breathability({"metrics": {}}) is None
+    assert J.breathability({"metrics": {"buildable": {"breathability": 0.8}}}) == 0.8
+    assert J.breathability({"metrics": {"buildable": {"breathability": 1.4}}}) == 1.0

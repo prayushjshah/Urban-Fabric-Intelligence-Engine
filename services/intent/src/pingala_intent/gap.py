@@ -260,6 +260,11 @@ def _density(
         text = f"{asked}: the design reaches {got}{allows}."
         return _item("density", asked, got, not over, text, reason if over else None)
     because = " It stays lower because heights are held back." if height_limited else ""
+    short = ((variant.get("metrics") or {}).get("block_metrics") or {}).get("fsi_shortfall")
+    if isinstance(short, dict) and short.get("text") and not height_limited:
+        # RFC-0013: the block typologies' light-and-air open space holds the floor area back
+        because = f" {short['text']}"
+        reason = reason or {"kind": "typology", "source": "design"}
     text = f"{asked}: the design reaches {got}{allows}.{because}"
     return _item("density", asked, got, False, text, reason)
 

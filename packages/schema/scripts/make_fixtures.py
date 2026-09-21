@@ -126,6 +126,18 @@ VALID["BlendResult"] = [
                        "vector_origins": {"form": ["analysed"], "feel": ["analysed"]}}),
 ]
 
+# UPS 1.5.0 (RFC-0013): block typologies, buildable area, spacing floor
+VALID["DesignIntent"] += [
+    ("with-block-typology", f.intent_with_typology("GS-03")),
+    ("with-typology-mix", f.intent_with_typology("GS-04", "auto", mix=True)),
+    ("typology-off", f.intent_with_typology("GS-05", "off")),
+]
+VALID["DesignVariant"] += [
+    ("with-typologies-and-buildable-metrics", f.typology_variant()),
+    ("spacing-floor-warning", {**f.typology_variant("GS-02", 7), "constraint_report": {
+        "passed": False, "violations": [f.spacing_violation()]}}),
+]
+
 INVALID: dict[str, list[Mutation]] = {
     "CitySample": [("missing-datasets", _del("/datasets")), ("bad-country", _set("/country", "Italy")),
                    ("height-pct-over-1", _set("/coverage/height_pct", 1.4)), ("bad-status", _set("/status", "done")),
@@ -220,6 +232,21 @@ INVALID["DesignVariant"] += [
     ("option-params-outside-group", _set("/option", {**f.design_option(params=_OPTION_PARAMS), "params": {"/seed/value": 3.0}})),
     ("option-negative-index", _set("/option", {**f.design_option(), "index": -1})),
     ("option-front-null", _set("/option", {**f.design_option(), "front": None})),
+    # RFC-0013
+    ("unknown-block-typology", _set("/buildings/0/typology", "skyscraper")),
+    ("buildable-without-breathability",
+     _set("/metrics/buildable", {k: v for k, v in f.buildable_metrics().items() if k != "breathability"})),
+    ("breathability-over-1", _set("/scores/breathability", 1.3)),
+    ("negative-spacing-violations", _set("/metrics/buildable", {**f.buildable_metrics(), "spacing_violations": -1})),
+    ("unknown-violation-source", _violations(source="pingala")),
+]
+INVALID["DesignIntent"] += [
+    ("unknown-typology-preference", _set("/blocks/typology", f.pe("skyscrapers"))),
+    ("typology-mix-weight-over-1", _set("/blocks/typology_mix", {
+        "weights": [{"typology": "slab", "weight": 1.5}], "provenance": f.prov_default()})),
+    ("typology-mix-empty", _set("/blocks/typology_mix", {"weights": [], "provenance": f.prov_default()})),
+    ("typology-mix-unknown-typology", _set("/blocks/typology_mix", {
+        "weights": [{"typology": "pagoda", "weight": 0.5}], "provenance": f.prov_default()})),
 ]
 INVALID["Brief"] = [
     ("empty-text", _set("/text", "")),

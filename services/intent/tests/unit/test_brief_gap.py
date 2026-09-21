@@ -263,6 +263,25 @@ def test_gap_explains_towers_parking_and_density_for_brief_b() -> None:
     ]
 
 
+def test_gap_explains_a_typology_density_shortfall() -> None:
+    """RFC-0013: when the block typologies' open space holds FSI back, the gap says so."""
+    site = _site()
+    intent = _intent("Dense courtyard houses, FSI 2.5", site)
+    text = "The block typologies keep buildings low and open (courtyard houses up to 4 floors)."
+    variant = _variant(
+        intent,
+        floors=4,
+        block={
+            "height_limited_buildings": 0,
+            "height_limit_clause": None,
+            "fsi_shortfall": {"goal_fsi": 2.4, "achieved_fsi": 1.26, "text": text},
+        },
+    )
+    density = {i["topic"]: i for i in brief_gap(intent, variant, site)["items"]}["density"]
+    assert density["status"] == "limited" and text in density["text"]
+    assert density["reason"]
+
+
 def test_gap_is_quiet_when_the_brief_is_met() -> None:
     site = _site()
     c = _intent(BRIEF_C, site)
