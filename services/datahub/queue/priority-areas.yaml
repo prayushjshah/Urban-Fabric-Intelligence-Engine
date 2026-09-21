@@ -2361,3 +2361,51 @@ areas:
     priority: 105
     region: europe
     tags: [cept-casestudy, typology-slab]
+  - name: "Darshan Apartments, Shastrinagar, Ahmedabad (CEPT case study)"
+    center: [72.556, 23.06]
+    half_size_deg: 0.0025
+    priority: 105
+    region: south_asia
+    tags: [cept-casestudy, typology-perimeter-open]
+  - name: "Chandni Chowk (section along road widening), Delhi (CEPT case study)"
+    center: [77.23, 28.656]
+    half_size_deg: 0.0025
+    priority: 105
+    region: south_asia
+    tags: [cept-casestudy, typology-other]
+  - name: "Municipal Market, Navrangpura (C.G. Road), Ahmedabad (CEPT case study)"
+    center: [72.558, 23.034]
+    half_size_deg: 0.0025
+    priority: 105
+    region: south_asia
+    tags: [cept-casestudy, typology-perimeter-open]
+  - name: "Lower Manhattan, New York (CEPT case study)"
+    center: [-74.011, 40.707]
+    half_size_deg: 0.0025
+    priority: 105
+    region: north_america
+    tags: [cept-casestudy, typology-point-on-podium]
+  - name: "Sector 22, Chandigarh (CEPT case study)"
+    center: [76.773, 30.734]
+    half_size_deg: 0.0025
+    priority: 105
+    region: south_asia
+    tags: [cept-casestudy, typology-mixed]
+  - name: "Versova Koliwada (fishing village), Mumbai (CEPT case study)"
+    center: [72.813, 19.137]
+    half_size_deg: 0.0025
+    priority: 105
+    region: south_asia
+    tags: [cept-casestudy, typology-informal-fine-grain]
+  - name: "Mong Kok - Tai Kok Tsui, Hong Kong (CEPT case study)"
+    center: [114.169, 22.319]
+    half_size_deg: 0.0025
+    priority: 105
+    region: southeast_asia
+    tags: [cept-casestudy, typology-point-on-podium]
+  - name: "Central District, Yakutsk (CEPT case study)"
+    center: [129.732, 62.028]
+    half_size_deg: 0.0025
+    priority: 105
+    region: east_asia
+    tags: [cept-casestudy, typology-slab]
