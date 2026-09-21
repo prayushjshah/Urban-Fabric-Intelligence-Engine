@@ -335,6 +335,8 @@ class PlotPlan:
         self.party = party
         self.geo: Plot | None = None
         self.cap_floors = params.cap_floors
+        #: the typology's character height (floors); kernel 0.8.0: the suggested height, not a cap
+        self.character_floors = params.cap_floors
         #: the cap was lowered to the party-wall height (kernel 0.8.0)
         self.party_capped = False
         self.min_floors = params.min_floors
@@ -343,6 +345,7 @@ class PlotPlan:
         if design is not None:
             self.geo = codecheck.plot_index(ctx).plot(parcel)
             self.cap_floors = design.floors_cap(params.cap_floors)
+            self.character_floors = self.cap_floors
             self.min_floors = min(self.cap_floors, max(params.min_floors, design.spec.min_floors))
             self.depth = design.depth_m
             self.coverage = min(design.coverage, ctx.limits.coverage_max)
@@ -1567,6 +1570,41 @@ def allocate_uses(ctx: Ctx, code: CodeCheck | None, p: Params) -> None:
 RING_MIN_GAIN = 0.02
 
 
+def amalgamate_free(
+    ctx: Ctx, p: Params, plan_for: Any, designs: dict[str, Design | None]
+) -> list[Parcel]:
+    """Plot amalgamation without a code pack (kernel 0.8.0, Explore mode and sites without a
+    code): the same through-plot / deepened-row alternatives as the code-aware amalgamation
+    (:mod:`pingala_kernel.stages.amalgamate`), kept where they hold more floor area at the
+    typology's character height (the plot plan's own height cap), with plot widths from the
+    typology's own side gaps. No minimum plot size applies (no code)."""
+    from pingala_kernel.stages.amalgamate import MinPlot
+
+    raw: list[Parcel] = ctx.state["parcels"]
+    ref_h = reference_floors(p) * FLOOR_HEIGHT_M
+
+    def score(parcel: Parcel) -> float:
+        plan = plan_for(parcel)
+        found = plan.best(plan.cap_floors) if plan is not None else None
+        return found[0] * float(found[1].area) if found is not None else 0.0
+
+    def width(parcel: Parcel) -> tuple[float, float]:
+        d = designs.get(parcel.block_id)
+        side = d.side_at(ref_h) if d is not None and d.spec.party_walls == 0 else 0.0
+        return _plot_widths(side, p)[1], 2 * side + MAX_AMALGAMATED_BUILDING_LENGTH_M
+
+    def free(q: Parcel) -> bool:  # rows sharing party walls have no side gaps to recover
+        d = designs.get(q.block_id)
+        return d is not None and d.spec.party_walls == 0
+
+    loose = [q for q in raw if free(q)]
+    if not loose:
+        return raw
+    rows, decisions = amalgamate(ctx, loose, loose, score, width, MinPlot())
+    ctx.state["amalgamation"] = decisions
+    return sorted([*rows, *(q for q in raw if not free(q))], key=lambda q: q.id)
+
+
 def ring_plot(parcel: Parcel) -> bool:
     return parcel.row.endswith(":ring")
 
@@ -1736,6 +1774,8 @@ def run(ctx: Ctx) -> None:
         if ctx.options.typology and ctx.options.amalgamate:
             rows = courtyard_blocks(ctx, rows, p, plan_for)
         ctx.state["parcels"] = rows
+    elif ctx.options.typology and ctx.options.amalgamate:
+        ctx.state["parcels"] = amalgamate_free(ctx, p, plan_for, designs)
     allocate_uses(ctx, code, p)
     cache.clear()  # plans made before the uses were known
 
@@ -1837,7 +1877,7 @@ def _desired_floors(
         h = heightpolicy.suggested_height(ctx, plan, p.hmean, noise, pol)
         plan.field = pol.plot(plan.parcel.id).factor
         plan.noise = noise
-        n = round(h / FLOOR_HEIGHT_M)
+        n = min(round(h / FLOOR_HEIGHT_M), plan.character_floors)
         out[plan.parcel.id] = int(min(plan.cap_floors, max(plan.min_floors, n)))
     return out
 
@@ -1953,10 +1993,6 @@ def _cap_reason(ctx: Ctx, p: Params, plan: PlotPlan, slot: vol.Slot, pol: Any) -
         pp.cap_m / FLOOR_HEIGHT_M + 1e-9
     ) <= plan.cap_floors:
         return "context_gradient"
-    if plan.design is not None and plan.design.floors_cap(p.cap_floors) <= plan.cap_floors and (
-        plan.design.floors_cap(p.cap_floors) < p.cap_floors
-    ):
-        return "typology_character"
     if ctx.limits.height_max_m < p.hmax - 1e-9:
         return "code_height_limit"
     if heightpolicy.explicit_height(ctx):
@@ -1989,6 +2025,11 @@ def conserving_massing(
     """Typology mode, kernel 0.8.0 (:mod:`pingala_kernel.volume`): the height policy suggests
     and caps heights, the goal built-up area is allocated to the plots and consumed exactly;
     spacing is resolved by reshaping; the two previews consume the same allocation."""
+    # kernel 0.8.0: a typology's character height is what the design suggests, not a cap: the
+    # caps are the brief's or user's heights, the intent's upper height, the code (Comply), the
+    # model-suggested height policy and the safety floors (party walls, spacing)
+    for plan in plans:
+        plan.cap_floors = max(plan.cap_floors, p.cap_floors)
     pol = heightpolicy.build(ctx, plans)
     ctx.state["height_policy_capped"] = heightpolicy.apply_caps(ctx, plans, pol)
     party_wall_caps(plans)
@@ -2079,6 +2120,17 @@ def _volume_report(
     moved = sum(
         abs(res.alloc.get(k, 0.0) - s.alloc_initial) for k, s in volume.slots.items()
     ) / 2
+    above = sorted(
+        {
+            volume.slots[pid].plan.design.typology
+            for pid, b in main.items()
+            if volume.slots[pid].plan.design is not None
+            and b.floors > volume.slots[pid].plan.character_floors
+        }
+    )
+    n_above = sum(
+        1 for pid, b in main.items() if b.floors > volume.slots[pid].plan.character_floors
+    )
     return {
         "goal_m2": round(volume.goal, 1),
         "built_m2": round(built, 1),
@@ -2091,6 +2143,10 @@ def _volume_report(
         "reshaped_for_spacing": reshaped,
         "lost_to_spacing_m2": round(lost_to_spacing, 1),
         "plots_at_cap": dict(sorted(capped.items())),
+        # kernel 0.8.0: character heights are suggestions; buildings rise above them only to
+        # hold the built-up area
+        "above_character_height": n_above,
+        "above_character_typologies": above,
         "method": (
             "Built-up area = FSI goal x site area, allocated to plots by the height policy's "
             "suggested floors x the typology's plate, each plot consuming its allocation "
@@ -2174,10 +2230,15 @@ def _previews(
 
 
 def _podiums_by_plot(buildings: list[Building]) -> dict[str, list[tuple[Polygon, float]]]:
+    """Podiums as fixed obstacles, at their plot's height (the spacing floor is checked plot
+    against plot: a podium stands with its tower)."""
+    tops: dict[str, float] = {}
+    for b in buildings:
+        tops[b.parcel_id] = max(tops.get(b.parcel_id, 0.0), b.height)
     out: dict[str, list[tuple[Polygon, float]]] = {}
     for b in buildings:
         if b.structure == "podium":
-            out.setdefault(b.parcel_id, []).append((b.footprint, b.height))
+            out.setdefault(b.parcel_id, []).append((b.footprint, tops[b.parcel_id]))
     return out
 
 
@@ -2220,16 +2281,21 @@ def _resolve_spacing(
 
 
 def _cut_podiums(pid: str, buildings: list[Building], res: vol.Result) -> None:
-    """A podium closer to another plot than the spacing floor is cut back from it."""
+    """A podium closer to another plot than the spacing floor is cut back from it. The floor is
+    checked plot against plot (a tower and its podium are one ground at the tower's height)."""
+    tops: dict[str, float] = {}
+    for b in buildings:
+        tops[b.parcel_id] = max(tops.get(b.parcel_id, 0.0), b.height)
     others = [b for b in buildings if b.parcel_id != pid]
     for pod in [b for b in buildings if b.parcel_id == pid and b.structure == "podium"]:
+        mine = tops.get(pid, pod.height)
         cuts = [
             o.footprint.buffer(
-                validation.required_gap(pod.height, o.height) + 0.1, quad_segs=8
+                validation.required_gap(mine, tops[o.parcel_id]) + 0.1, quad_segs=8
             )
             for o in others
             if o.footprint.distance(pod.footprint)
-            < validation.required_gap(pod.height, o.height) - 0.01
+            < validation.required_gap(mine, tops[o.parcel_id]) - 0.01
         ]
         if not cuts:
             continue

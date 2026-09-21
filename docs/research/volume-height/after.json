@@ -1,0 +1,5309 @@
+{
+ "kernel": "0.8.0",
+ "tag": "after",
+ "runs": {
+  "mumbai-demo/demo": [
+   {
+    "kernel": "0.8.0",
+    "designed": {
+     "bua": 153393.9,
+     "fsi": 1.325,
+     "floors": [
+      6,
+      8
+     ],
+     "floors_median": 8,
+     "coverage": 0.181,
+     "spacing_violations": 0,
+     "buildings": 49
+    },
+    "gh_ok": 0.487,
+    "gap_median_m": 10.411,
+    "violations": 0,
+    "types": {
+     "closed_perimeter_block": 40,
+     "detached_pavilion": 9
+    },
+    "goal_bua": 270891.2,
+    "shortfall": 117497.3,
+    "plot_deviation": 0.01,
+    "lost_to_spacing": 0.0,
+    "reshaped": 0,
+    "at_cap": {
+     "intent_height": 30,
+     "plate_shrinks_with_height": 10,
+     "typology_character": 9
+    },
+    "previews": {
+     "max_height": {
+      "bua": 153353.7,
+      "fsi": 1.325,
+      "floors": [
+       6,
+       8
+      ],
+      "floors_median": 8,
+      "coverage": 0.178,
+      "spacing_violations": 0,
+      "buildings": 49
+     },
+     "max_footprint": {
+      "bua": 153393.8,
+      "fsi": 1.325,
+      "floors": [
+       6,
+       8
+      ],
+      "floors_median": 8,
+      "coverage": 0.181,
+      "spacing_violations": 0,
+      "buildings": 49
+     }
+    },
+    "height_policy": {
+     "place": {
+      "city": "Site and surroundings near 19.1200, 72.8402",
+      "region": "unknown",
+      "km": 0.0
+     },
+     "gradients": [
+      {
+       "kind": "square",
+       "level": "global",
+       "group": "all",
+       "ratios": [
+        1.065,
+        1.064,
+        1.05,
+        1.048
+       ],
+       "n_places": 12,
+       "applied": true
+      }
+     ],
+     "envelopes": [
+      {
+       "group": "all",
+       "class": "lane",
+       "ratio": 1.282,
+       "source": "data"
+      },
+      {
+       "group": "all",
+       "class": "local",
+       "ratio": 1.136,
+       "source": "data"
+      },
+      {
+       "group": "typology:closed_perimeter_block",
+       "class": "all",
+       "ratio": 1.45,
+       "source": "data"
+      },
+      {
+       "group": "typology:closed_perimeter_block",
+       "class": "lane",
+       "ratio": 1.971,
+       "source": "data"
+      },
+      {
+       "group": "typology:closed_perimeter_block",
+       "class": "local",
+       "ratio": 1.474,
+       "source": "data"
+      }
+     ]
+    },
+    "why": "Heights follow measured places: slightly taller next to squares (1.06x within 25 m), as the measured places build up along it (no step-down is measured). A model-suggested height policy (not a statutory limit), measured on real places with official building heights. Near squares: heights within 25 m are 1.06x those 150-250 m away, stepping down 0.1 floors per 50 m away from it (median of 12 places across all measured places, 5,629 official measured buildings). Daylight to the street: buildings stay under 1.45 x the street's face-to-face width on all streets, 1.28 x the street's face-to-face width on lane streets, 1.14 x the street's face-to-face width on local streets (the measured upper quartile 1.45 (2,706 fronting buildings, typology:closed_perimeter_block)). Terrain not considered: no terrain data (no elevation model collected).",
+    "seed": 1,
+    "fsi_target": 2.34
+   },
+   {
+    "kernel": "0.8.0",
+    "designed": {
+     "bua": 136003.4,
+     "fsi": 1.175,
+     "floors": [
+      4,
+      8
+     ],
+     "floors_median": 7.0,
+     "coverage": 0.168,
+     "spacing_violations": 0,
+     "buildings": 46
+    },
+    "gh_ok": 0.459,
+    "gap_median_m": 11.356,
+    "violations": 0,
+    "types": {
+     "closed_perimeter_block": 34,
+     "detached_pavilion": 9,
+     "terrace_row": 3
+    },
+    "goal_bua": 270891.2,
+    "shortfall": 134887.8,
+    "plot_deviation": 0.007,
+    "lost_to_spacing": 0.0,
+    "reshaped": 0,
+    "at_cap": {
+     "intent_height": 23,
+     "plate_shrinks_with_height": 5,
+     "plot_size": 1,
+     "street_envelope": 9,
+     "typology_character": 8
+    },
+    "previews": {
+     "max_height": {
+      "bua": 135984.3,
+      "fsi": 1.175,
+      "floors": [
+       4,
+       8
+      ],
+      "floors_median": 8.0,
+      "coverage": 0.165,
+      "spacing_violations": 0,
+      "buildings": 46
+     },
+     "max_footprint": {
+      "bua": 136003.1,
+      "fsi": 1.175,
+      "floors": [
+       4,
+       8
+      ],
+      "floors_median": 7.0,
+      "coverage": 0.168,
+      "spacing_violations": 0,
+      "buildings": 46
+     }
+    },
+    "height_policy": {
+     "place": {
+      "city": "Site and surroundings near 19.1200, 72.8402",
+      "region": "unknown",
+      "km": 0.0
+     },
+     "gradients": [
+      {
+       "kind": "square",
+       "level": "global",
+       "group": "all",
+       "ratios": [
+        1.065,
+        1.064,
+        1.05,
+        1.048
+       ],
+       "n_places": 12,
+       "applied": true
+      }
+     ],
+     "envelopes": [
+      {
+       "group": "all",
+       "class": "local",
+       "ratio": 1.136,
+       "source": "data"
+      },
+      {
+       "group": "all",
+       "class": "pedestrian",
+       "ratio": 1.418,
+       "source": "data"
+      },
+      {
+       "group": "typology:closed_perimeter_block",
+       "class": "all",
+       "ratio": 1.45,
+       "source": "data"
+      },
+      {
+       "group": "typology:closed_perimeter_block",
+       "class": "local",
+       "ratio": 1.474,
+       "source": "data"
+      },
+      {
+       "group": "typology:terrace_row",
+       "class": "all",
+       "ratio": 0.99,
+       "source": "data"
+      },
+      {
+       "group": "typology:terrace_row",
+       "class": "collector",
+       "ratio": 0.629,
+       "source": "data"
+      },
+      {
+       "group": "typology:terrace_row",
+       "class": "local",
+       "ratio": 1.025,
+       "source": "data"
+      }
+     ]
+    },
+    "why": "Heights follow measured places: slightly taller next to squares (1.06x within 25 m), as the measured places build up along it (no step-down is measured). A model-suggested height policy (not a statutory limit), measured on real places with official building heights. Near squares: heights within 25 m are 1.06x those 150-250 m away, stepping down 0.1 floors per 50 m away from it (median of 12 places across all measured places, 5,629 official measured buildings). Daylight to the street: buildings stay under 0.99 x the street's face-to-face width on all streets, 0.63 x the street's face-to-face width on collector streets, 1.02 x the street's face-to-face width on local streets, 1.42 x the street's face-to-face width on pedestrian streets (the measured upper quartile 0.99 (3,002 fronting buildings, typology:terrace_row)). Terrain not considered: no terrain data (no elevation model collected).",
+    "seed": 7,
+    "fsi_target": 2.34
+   },
+   {
+    "kernel": "0.8.0",
+    "designed": {
+     "bua": 129223.6,
+     "fsi": 1.116,
+     "floors": [
+      4,
+      8
+     ],
+     "floors_median": 8,
+     "coverage": 0.158,
+     "spacing_violations": 0,
+     "buildings": 47
+    },
+    "gh_ok": 0.582,
+    "gap_median_m": 11.678,
+    "violations": 0,
+    "types": {
+     "closed_perimeter_block": 36,
+     "detached_pavilion": 9,
+     "terrace_row": 2
+    },
+    "goal_bua": 270891.2,
+    "shortfall": 141667.6,
+    "plot_deviation": 0.005,
+    "lost_to_spacing": 0.0,
+    "reshaped": 0,
+    "at_cap": {
+     "intent_height": 24,
+     "plate_shrinks_with_height": 12,
+     "street_envelope": 2,
+     "typology_character": 9
+    },
+    "previews": {
+     "max_height": {
+      "bua": 129129.6,
+      "fsi": 1.115,
+      "floors": [
+       4,
+       8
+      ],
+      "floors_median": 8,
+      "coverage": 0.153,
+      "spacing_violations": 0,
+      "buildings": 47
+     },
+     "max_footprint": {
+      "bua": 129223.2,
+      "fsi": 1.116,
+      "floors": [
+       4,
+       8
+      ],
+      "floors_median": 8,
+      "coverage": 0.158,
+      "spacing_violations": 0,
+      "buildings": 47
+     }
+    },
+    "height_policy": {
+     "place": {
+      "city": "Site and surroundings near 19.1200, 72.8402",
+      "region": "unknown",
+      "km": 0.0
+     },
+     "gradients": [
+      {
+       "kind": "square",
+       "level": "global",
+       "group": "all",
+       "ratios": [
+        1.065,
+        1.064,
+        1.05,
+        1.048
+       ],
+       "n_places": 12,
+       "applied": true
+      }
+     ],
+     "envelopes": [
+      {
+       "group": "all",
+       "class": "lane",
+       "ratio": 1.282,
+       "source": "data"
+      },
+      {
+       "group": "all",
+       "class": "local",
+       "ratio": 1.136,
+       "source": "data"
+      },
+      {
+       "group": "typology:closed_perimeter_block",
+       "class": "all",
+       "ratio": 1.45,
+       "source": "data"
+      },
+      {
+       "group": "typology:closed_perimeter_block",
+       "class": "lane",
+       "ratio": 1.971,
+       "source": "data"
+      },
+      {
+       "group": "typology:closed_perimeter_block",
+       "class": "local",
+       "ratio": 1.474,
+       "source": "data"
+      },
+      {
+       "group": "typology:terrace_row",
+       "class": "collector",
+       "ratio": 0.629,
+       "source": "data"
+      },
+      {
+       "group": "typology:terrace_row",
+       "class": "local",
+       "ratio": 1.025,
+       "source": "data"
+      }
+     ]
+    },
+    "why": "Heights follow measured places: slightly taller next to squares (1.06x within 25 m), as the measured places build up along it (no step-down is measured). A model-suggested height policy (not a statutory limit), measured on real places with official building heights. Near squares: heights within 25 m are 1.06x those 150-250 m away, stepping down 0.1 floors per 50 m away from it (median of 12 places across all measured places, 5,629 official measured buildings). Daylight to the street: buildings stay under 1.45 x the street's face-to-face width on all streets, 0.63 x the street's face-to-face width on collector streets, 1.28 x the street's face-to-face width on lane streets, 1.02 x the street's face-to-face width on local streets (the measured upper quartile 1.45 (2,706 fronting buildings, typology:closed_perimeter_block)). Terrain not considered: no terrain data (no elevation model collected).",
+    "seed": 42,
+    "fsi_target": 2.34
+   }
+  ],
+  "mumbai-demo/demo-fsi1": [
+   {
+    "kernel": "0.8.0",
+    "designed": {
+     "bua": 115760.7,
+     "fsi": 1.0,
+     "floors": [
+      5,
+      6
+     ],
+     "floors_median": 5,
+     "coverage": 0.193,
+     "spacing_violations": 0,
+     "buildings": 49
+    },
+    "gh_ok": 0.565,
+    "gap_median_m": 8.751,
+    "violations": 0,
+    "types": {
+     "closed_perimeter_block": 40,
+     "detached_pavilion": 9
+    },
+    "goal_bua": 115765.5,
+    "shortfall": 0.0,
+    "plot_deviation": 0.0,
+    "lost_to_spacing": 0.0,
+    "reshaped": 0,
+    "at_cap": {
+     "typology_character": 2
+    },
+    "previews": {
+     "max_height": {
+      "bua": 116077.9,
+      "fsi": 1.003,
+      "floors": [
+       6,
+       8
+      ],
+      "floors_median": 8,
+      "coverage": 0.135,
+      "spacing_violations": 0,
+      "buildings": 49
+     },
+     "max_footprint": {
+      "bua": 115758.5,
+      "fsi": 1.0,
+      "floors": [
+       5,
+       6
+      ],
+      "floors_median": 5,
+      "coverage": 0.193,
+      "spacing_violations": 0,
+      "buildings": 49
+     }
+    },
+    "height_policy": {
+     "place": {
+      "city": "Site and surroundings near 19.1200, 72.8402",
+      "region": "unknown",
+      "km": 0.0
+     },
+     "gradients": [
+      {
+       "kind": "square",
+       "level": "global",
+       "group": "all",
+       "ratios": [
+        1.065,
+        1.064,
+        1.05,
+        1.048
+       ],
+       "n_places": 12,
+       "applied": true
+      }
+     ],
+     "envelopes": [
+      {
+       "group": "all",
+       "class": "lane",
+       "ratio": 1.282,
+       "source": "data"
+      },
+      {
+       "group": "all",
+       "class": "local",
+       "ratio": 1.136,
+       "source": "data"
+      },
+      {
+       "group": "typology:closed_perimeter_block",
+       "class": "all",
+       "ratio": 1.45,
+       "source": "data"
+      },
+      {
+       "group": "typology:closed_perimeter_block",
+       "class": "lane",
+       "ratio": 1.971,
+       "source": "data"
+      },
+      {
+       "group": "typology:closed_perimeter_block",
+       "class": "local",
+       "ratio": 1.474,
+       "source": "data"
+      }
+     ]
+    },
+    "why": "Heights follow measured places: slightly taller next to squares (1.06x within 25 m), as the measured places build up along it (no step-down is measured). A model-suggested height policy (not a statutory limit), measured on real places with official building heights. Near squares: heights within 25 m are 1.06x those 150-250 m away, stepping down 0.1 floors per 50 m away from it (median of 12 places across all measured places, 5,629 official measured buildings). Daylight to the street: buildings stay under 1.45 x the street's face-to-face width on all streets, 1.28 x the street's face-to-face width on lane streets, 1.14 x the street's face-to-face width on local streets (the measured upper quartile 1.45 (2,706 fronting buildings, typology:closed_perimeter_block)). Terrain not considered: no terrain data (no elevation model collected).",
+    "seed": 1,
+    "fsi_target": 1.0
+   },
+   {
+    "kernel": "0.8.0",
+    "designed": {
+     "bua": 115761.8,
+     "fsi": 1.0,
+     "floors": [
+      4,
+      6
+     ],
+     "floors_median": 5.0,
+     "coverage": 0.188,
+     "spacing_violations": 0,
+     "buildings": 46
+    },
+    "gh_ok": 0.384,
+    "gap_median_m": 8.964,
+    "violations": 0,
+    "types": {
+     "closed_perimeter_block": 34,
+     "detached_pavilion": 9,
+     "terrace_row": 3
+    },
+    "goal_bua": 115765.5,
+    "shortfall": 0.0,
+    "plot_deviation": 0.0,
+    "lost_to_spacing": 0.0,
+    "reshaped": 0,
+    "at_cap": {
+     "plate_shrinks_with_height": 1,
+     "plot_size": 1,
+     "street_envelope": 3,
+     "typology_character": 2
+    },
+    "previews": {
+     "max_height": {
+      "bua": 117344.7,
+      "fsi": 1.014,
+      "floors": [
+       4,
+       8
+      ],
+      "floors_median": 8.0,
+      "coverage": 0.144,
+      "spacing_violations": 0,
+      "buildings": 46
+     },
+     "max_footprint": {
+      "bua": 115758.6,
+      "fsi": 1.0,
+      "floors": [
+       4,
+       6
+      ],
+      "floors_median": 5.0,
+      "coverage": 0.188,
+      "spacing_violations": 0,
+      "buildings": 46
+     }
+    },
+    "height_policy": {
+     "place": {
+      "city": "Site and surroundings near 19.1200, 72.8402",
+      "region": "unknown",
+      "km": 0.0
+     },
+     "gradients": [
+      {
+       "kind": "square",
+       "level": "global",
+       "group": "all",
+       "ratios": [
+        1.065,
+        1.064,
+        1.05,
+        1.048
+       ],
+       "n_places": 12,
+       "applied": true
+      }
+     ],
+     "envelopes": [
+      {
+       "group": "all",
+       "class": "local",
+       "ratio": 1.136,
+       "source": "data"
+      },
+      {
+       "group": "all",
+       "class": "pedestrian",
+       "ratio": 1.418,
+       "source": "data"
+      },
+      {
+       "group": "typology:closed_perimeter_block",
+       "class": "all",
+       "ratio": 1.45,
+       "source": "data"
+      },
+      {
+       "group": "typology:closed_perimeter_block",
+       "class": "local",
+       "ratio": 1.474,
+       "source": "data"
+      },
+      {
+       "group": "typology:terrace_row",
+       "class": "all",
+       "ratio": 0.99,
+       "source": "data"
+      },
+      {
+       "group": "typology:terrace_row",
+       "class": "collector",
+       "ratio": 0.629,
+       "source": "data"
+      },
+      {
+       "group": "typology:terrace_row",
+       "class": "local",
+       "ratio": 1.025,
+       "source": "data"
+      }
+     ]
+    },
+    "why": "Heights follow measured places: slightly taller next to squares (1.06x within 25 m), as the measured places build up along it (no step-down is measured). A model-suggested height policy (not a statutory limit), measured on real places with official building heights. Near squares: heights within 25 m are 1.06x those 150-250 m away, stepping down 0.1 floors per 50 m away from it (median of 12 places across all measured places, 5,629 official measured buildings). Daylight to the street: buildings stay under 0.99 x the street's face-to-face width on all streets, 0.63 x the street's face-to-face width on collector streets, 1.02 x the street's face-to-face width on local streets, 1.42 x the street's face-to-face width on pedestrian streets (the measured upper quartile 0.99 (3,002 fronting buildings, typology:terrace_row)). Terrain not considered: no terrain data (no elevation model collected).",
+    "seed": 7,
+    "fsi_target": 1.0
+   },
+   {
+    "kernel": "0.8.0",
+    "designed": {
+     "bua": 115743.0,
+     "fsi": 1.0,
+     "floors": [
+      4,
+      8
+     ],
+     "floors_median": 6,
+     "coverage": 0.165,
+     "spacing_violations": 0,
+     "buildings": 47
+    },
+    "gh_ok": 0.545,
+    "gap_median_m": 9.767,
+    "violations": 0,
+    "types": {
+     "closed_perimeter_block": 36,
+     "detached_pavilion": 9,
+     "terrace_row": 2
+    },
+    "goal_bua": 115765.5,
+    "shortfall": 0.0,
+    "plot_deviation": 0.005,
+    "lost_to_spacing": 0.0,
+    "reshaped": 0,
+    "at_cap": {
+     "intent_height": 4,
+     "plate_shrinks_with_height": 5,
+     "street_envelope": 2,
+     "typology_character": 9
+    },
+    "previews": {
+     "max_height": {
+      "bua": 115674.9,
+      "fsi": 0.999,
+      "floors": [
+       4,
+       8
+      ],
+      "floors_median": 8,
+      "coverage": 0.138,
+      "spacing_violations": 0,
+      "buildings": 47
+     },
+     "max_footprint": {
+      "bua": 115740.7,
+      "fsi": 1.0,
+      "floors": [
+       4,
+       8
+      ],
+      "floors_median": 6,
+      "coverage": 0.165,
+      "spacing_violations": 0,
+      "buildings": 47
+     }
+    },
+    "height_policy": {
+     "place": {
+      "city": "Site and surroundings near 19.1200, 72.8402",
+      "region": "unknown",
+      "km": 0.0
+     },
+     "gradients": [
+      {
+       "kind": "square",
+       "level": "global",
+       "group": "all",
+       "ratios": [
+        1.065,
+        1.064,
+        1.05,
+        1.048
+       ],
+       "n_places": 12,
+       "applied": true
+      }
+     ],
+     "envelopes": [
+      {
+       "group": "all",
+       "class": "lane",
+       "ratio": 1.282,
+       "source": "data"
+      },
+      {
+       "group": "all",
+       "class": "local",
+       "ratio": 1.136,
+       "source": "data"
+      },
+      {
+       "group": "typology:closed_perimeter_block",
+       "class": "all",
+       "ratio": 1.45,
+       "source": "data"
+      },
+      {
+       "group": "typology:closed_perimeter_block",
+       "class": "lane",
+       "ratio": 1.971,
+       "source": "data"
+      },
+      {
+       "group": "typology:closed_perimeter_block",
+       "class": "local",
+       "ratio": 1.474,
+       "source": "data"
+      },
+      {
+       "group": "typology:terrace_row",
+       "class": "collector",
+       "ratio": 0.629,
+       "source": "data"
+      },
+      {
+       "group": "typology:terrace_row",
+       "class": "local",
+       "ratio": 1.025,
+       "source": "data"
+      }
+     ]
+    },
+    "why": "Heights follow measured places: slightly taller next to squares (1.06x within 25 m), as the measured places build up along it (no step-down is measured). A model-suggested height policy (not a statutory limit), measured on real places with official building heights. Near squares: heights within 25 m are 1.06x those 150-250 m away, stepping down 0.1 floors per 50 m away from it (median of 12 places across all measured places, 5,629 official measured buildings). Daylight to the street: buildings stay under 1.45 x the street's face-to-face width on all streets, 0.63 x the street's face-to-face width on collector streets, 1.28 x the street's face-to-face width on lane streets, 1.02 x the street's face-to-face width on local streets (the measured upper quartile 1.45 (2,706 fronting buildings, typology:closed_perimeter_block)). Terrain not considered: no terrain data (no elevation model collected).",
+    "seed": 42,
+    "fsi_target": 1.0
+   }
+  ],
+  "mumbai-demo/courtyard": [
+   {
+    "kernel": "0.8.0",
+    "designed": {
+     "bua": 130677.1,
+     "fsi": 1.129,
+     "floors": [
+      3,
+      3
+     ],
+     "floors_median": 3,
+     "coverage": 0.376,
+     "spacing_violations": 0,
+     "buildings": 15
+    },
+    "gh_ok": 1.0,
+    "gap_median_m": 7.336,
+    "violations": 0,
+    "types": {
+     "courtyard_house": 15
+    },
+    "goal_bua": 135445.6,
+    "shortfall": 4768.5,
+    "plot_deviation": 0.0,
+    "lost_to_spacing": 0.0,
+    "reshaped": 0,
+    "at_cap": {
+     "brief_height": 15
+    },
+    "previews": {
+     "max_height": {
+      "bua": 130677.1,
+      "fsi": 1.129,
+      "floors": [
+       3,
+       3
+      ],
+      "floors_median": 3,
+      "coverage": 0.376,
+      "spacing_violations": 0,
+      "buildings": 15
+     },
+     "max_footprint": {
+      "bua": 130677.1,
+      "fsi": 1.129,
+      "floors": [
+       3,
+       3
+      ],
+      "floors_median": 3,
+      "coverage": 0.376,
+      "spacing_violations": 0,
+      "buildings": 15
+     }
+    },
+    "height_policy": {
+     "place": {
+      "city": "Site and surroundings near 19.1200, 72.8402",
+      "region": "unknown",
+      "km": 0.0
+     },
+     "gradients": [
+      {
+       "kind": "square",
+       "level": "global",
+       "group": "all",
+       "ratios": [
+        1.065,
+        1.064,
+        1.05,
+        1.048
+       ],
+       "n_places": 12,
+       "applied": true
+      }
+     ],
+     "envelopes": [
+      {
+       "group": "all",
+       "class": "lane",
+       "ratio": 2.156,
+       "source": "data"
+      }
+     ]
+    },
+    "why": "Heights follow measured places: slightly taller next to squares (1.06x within 25 m), as the measured places build up along it (no step-down is measured). A model-suggested height policy (not a statutory limit), measured on real places with official building heights. Near squares: heights within 25 m are 1.06x those 150-250 m away, stepping down 0.1 floors per 50 m away from it (median of 12 places across all measured places, 5,629 official measured buildings). Daylight to the street: buildings stay under 2.16 x the street's face-to-face width on lane streets (the precedents' street height-to-width 1.27 scaled to its measured upper quartile (1.28 / median 0.76, 1,293 fronting buildings, all (lane streets))). Terrain not considered: no terrain data (no elevation model collected). The brief sets the maximum height, so these suggestions shape heights within it but do not cap it.",
+    "seed": 1,
+    "fsi_target": 1.17
+   },
+   {
+    "kernel": "0.8.0",
+    "designed": {
+     "bua": 134168.8,
+     "fsi": 1.159,
+     "floors": [
+      3,
+      3
+     ],
+     "floors_median": 3,
+     "coverage": 0.386,
+     "spacing_violations": 0,
+     "buildings": 13
+    },
+    "gh_ok": 1.0,
+    "gap_median_m": 9.144,
+    "violations": 0,
+    "types": {
+     "courtyard_house": 13
+    },
+    "goal_bua": 135445.6,
+    "shortfall": 0.0,
+    "plot_deviation": 0.0,
+    "lost_to_spacing": 0.0,
+    "reshaped": 0,
+    "at_cap": {
+     "brief_height": 13
+    },
+    "previews": {
+     "max_height": {
+      "bua": 134168.8,
+      "fsi": 1.159,
+      "floors": [
+       3,
+       3
+      ],
+      "floors_median": 3,
+      "coverage": 0.386,
+      "spacing_violations": 0,
+      "buildings": 13
+     },
+     "max_footprint": {
+      "bua": 134168.8,
+      "fsi": 1.159,
+      "floors": [
+       3,
+       3
+      ],
+      "floors_median": 3,
+      "coverage": 0.386,
+      "spacing_violations": 0,
+      "buildings": 13
+     }
+    },
+    "height_policy": {
+     "place": {
+      "city": "Site and surroundings near 19.1200, 72.8402",
+      "region": "unknown",
+      "km": 0.0
+     },
+     "gradients": [
+      {
+       "kind": "square",
+       "level": "global",
+       "group": "all",
+       "ratios": [
+        1.065,
+        1.064,
+        1.05,
+        1.048
+       ],
+       "n_places": 12,
+       "applied": true
+      }
+     ],
+     "envelopes": [
+      {
+       "group": "all",
+       "class": "lane",
+       "ratio": 2.156,
+       "source": "data"
+      },
+      {
+       "group": "all",
+       "class": "pedestrian",
+       "ratio": 1.762,
+       "source": "data"
+      }
+     ]
+    },
+    "why": "Heights follow measured places: slightly taller next to squares (1.06x within 25 m), as the measured places build up along it (no step-down is measured). A model-suggested height policy (not a statutory limit), measured on real places with official building heights. Near squares: heights within 25 m are 1.06x those 150-250 m away, stepping down 0.1 floors per 50 m away from it (median of 12 places across all measured places, 5,629 official measured buildings). Daylight to the street: buildings stay under 2.16 x the street's face-to-face width on lane streets, 1.76 x the street's face-to-face width on pedestrian streets (the precedents' street height-to-width 1.27 scaled to its measured upper quartile (1.28 / median 0.76, 1,293 fronting buildings, all (lane streets))). Terrain not considered: no terrain data (no elevation model collected). The brief sets the maximum height, so these suggestions shape heights within it but do not cap it.",
+    "seed": 7,
+    "fsi_target": 1.17
+   },
+   {
+    "kernel": "0.8.0",
+    "designed": {
+     "bua": 132736.7,
+     "fsi": 1.147,
+     "floors": [
+      3,
+      3
+     ],
+     "floors_median": 3,
+     "coverage": 0.382,
+     "spacing_violations": 0,
+     "buildings": 15
+    },
+    "gh_ok": 1.0,
+    "gap_median_m": 9.145,
+    "violations": 0,
+    "types": {
+     "courtyard_house": 15
+    },
+    "goal_bua": 135445.6,
+    "shortfall": 2708.9,
+    "plot_deviation": 0.0,
+    "lost_to_spacing": 0.0,
+    "reshaped": 0,
+    "at_cap": {
+     "brief_height": 15
+    },
+    "previews": {
+     "max_height": {
+      "bua": 132736.7,
+      "fsi": 1.147,
+      "floors": [
+       3,
+       3
+      ],
+      "floors_median": 3,
+      "coverage": 0.382,
+      "spacing_violations": 0,
+      "buildings": 15
+     },
+     "max_footprint": {
+      "bua": 132736.7,
+      "fsi": 1.147,
+      "floors": [
+       3,
+       3
+      ],
+      "floors_median": 3,
+      "coverage": 0.382,
+      "spacing_violations": 0,
+      "buildings": 15
+     }
+    },
+    "height_policy": {
+     "place": {
+      "city": "Site and surroundings near 19.1200, 72.8402",
+      "region": "unknown",
+      "km": 0.0
+     },
+     "gradients": [
+      {
+       "kind": "square",
+       "level": "global",
+       "group": "all",
+       "ratios": [
+        1.065,
+        1.064,
+        1.05,
+        1.048
+       ],
+       "n_places": 12,
+       "applied": true
+      }
+     ],
+     "envelopes": [
+      {
+       "group": "all",
+       "class": "lane",
+       "ratio": 2.156,
+       "source": "data"
+      }
+     ]
+    },
+    "why": "Heights follow measured places: slightly taller next to squares (1.06x within 25 m), as the measured places build up along it (no step-down is measured). A model-suggested height policy (not a statutory limit), measured on real places with official building heights. Near squares: heights within 25 m are 1.06x those 150-250 m away, stepping down 0.1 floors per 50 m away from it (median of 12 places across all measured places, 5,629 official measured buildings). Daylight to the street: buildings stay under 2.16 x the street's face-to-face width on lane streets (the precedents' street height-to-width 1.27 scaled to its measured upper quartile (1.28 / median 0.76, 1,293 fronting buildings, all (lane streets))). Terrain not considered: no terrain data (no elevation model collected). The brief sets the maximum height, so these suggestions shape heights within it but do not cap it.",
+    "seed": 42,
+    "fsi_target": 1.17
+   }
+  ],
+  "mumbai-demo/medieval": [
+   {
+    "kernel": "0.8.0",
+    "designed": {
+     "bua": 137349.0,
+     "fsi": 1.186,
+     "floors": [
+      6,
+      6
+     ],
+     "floors_median": 6.0,
+     "coverage": 0.198,
+     "spacing_violations": 0,
+     "buildings": 18
+    },
+    "gh_ok": 0.976,
+    "gap_median_m": 19.946,
+    "violations": 0,
+    "types": {
+     "informal_organic": 18
+    },
+    "goal_bua": 260472.3,
+    "shortfall": 123123.3,
+    "plot_deviation": 0.009,
+    "lost_to_spacing": 0.0,
+    "reshaped": 0,
+    "at_cap": {
+     "typology_character": 18
+    },
+    "previews": {
+     "max_height": {
+      "bua": 137349.0,
+      "fsi": 1.186,
+      "floors": [
+       6,
+       6
+      ],
+      "floors_median": 6.0,
+      "coverage": 0.198,
+      "spacing_violations": 0,
+      "buildings": 18
+     },
+     "max_footprint": {
+      "bua": 137349.0,
+      "fsi": 1.186,
+      "floors": [
+       6,
+       6
+      ],
+      "floors_median": 6.0,
+      "coverage": 0.198,
+      "spacing_violations": 0,
+      "buildings": 18
+     }
+    },
+    "height_policy": {
+     "place": {
+      "city": "Site and surroundings near 19.1200, 72.8402",
+      "region": "unknown",
+      "km": 0.0
+     },
+     "gradients": [
+      {
+       "kind": "square",
+       "level": "global",
+       "group": "all",
+       "ratios": [
+        1.065,
+        1.064,
+        1.05,
+        1.048
+       ],
+       "n_places": 12,
+       "applied": true
+      }
+     ],
+     "envelopes": [
+      {
+       "group": "all",
+       "class": "collector",
+       "ratio": 2.654,
+       "source": "data"
+      },
+      {
+       "group": "all",
+       "class": "local",
+       "ratio": 3.109,
+       "source": "data"
+      }
+     ]
+    },
+    "why": "Heights follow measured places: slightly taller next to squares (1.06x within 25 m), as the measured places build up along it (no step-down is measured). A model-suggested height policy (not a statutory limit), measured on real places with official building heights. Near squares: heights within 25 m are 1.06x those 150-250 m away, stepping down 0.1 floors per 50 m away from it (median of 12 places across all measured places, 5,629 official measured buildings). Daylight to the street: buildings stay under 2.65 x the street's face-to-face width on collector streets, 3.11 x the street's face-to-face width on local streets (the precedents' street height-to-width 2.17 scaled to its measured upper quartile (0.64 / median 0.53, 1,419 fronting buildings, all (collector streets))). Terrain not considered: no terrain data (no elevation model collected).",
+    "seed": 1,
+    "fsi_target": 2.25
+   },
+   {
+    "kernel": "0.8.0",
+    "designed": {
+     "bua": 128481.3,
+     "fsi": 1.11,
+     "floors": [
+      6,
+      6
+     ],
+     "floors_median": 6,
+     "coverage": 0.185,
+     "spacing_violations": 0,
+     "buildings": 19
+    },
+    "gh_ok": 0.978,
+    "gap_median_m": 19.946,
+    "violations": 0,
+    "types": {
+     "informal_organic": 19
+    },
+    "goal_bua": 260472.3,
+    "shortfall": 131991.0,
+    "plot_deviation": 0.0,
+    "lost_to_spacing": 0.0,
+    "reshaped": 0,
+    "at_cap": {
+     "typology_character": 19
+    },
+    "previews": {
+     "max_height": {
+      "bua": 128481.3,
+      "fsi": 1.11,
+      "floors": [
+       6,
+       6
+      ],
+      "floors_median": 6,
+      "coverage": 0.185,
+      "spacing_violations": 0,
+      "buildings": 19
+     },
+     "max_footprint": {
+      "bua": 128481.3,
+      "fsi": 1.11,
+      "floors": [
+       6,
+       6
+      ],
+      "floors_median": 6,
+      "coverage": 0.185,
+      "spacing_violations": 0,
+      "buildings": 19
+     }
+    },
+    "height_policy": {
+     "place": {
+      "city": "Site and surroundings near 19.1200, 72.8402",
+      "region": "unknown",
+      "km": 0.0
+     },
+     "gradients": [
+      {
+       "kind": "square",
+       "level": "global",
+       "group": "all",
+       "ratios": [
+        1.065,
+        1.064,
+        1.05,
+        1.048
+       ],
+       "n_places": 12,
+       "applied": true
+      }
+     ],
+     "envelopes": [
+      {
+       "group": "all",
+       "class": "collector",
+       "ratio": 2.654,
+       "source": "data"
+      },
+      {
+       "group": "all",
+       "class": "local",
+       "ratio": 3.109,
+       "source": "data"
+      }
+     ]
+    },
+    "why": "Heights follow measured places: slightly taller next to squares (1.06x within 25 m), as the measured places build up along it (no step-down is measured). A model-suggested height policy (not a statutory limit), measured on real places with official building heights. Near squares: heights within 25 m are 1.06x those 150-250 m away, stepping down 0.1 floors per 50 m away from it (median of 12 places across all measured places, 5,629 official measured buildings). Daylight to the street: buildings stay under 2.65 x the street's face-to-face width on collector streets, 3.11 x the street's face-to-face width on local streets (the precedents' street height-to-width 2.17 scaled to its measured upper quartile (0.64 / median 0.53, 1,419 fronting buildings, all (collector streets))). Terrain not considered: no terrain data (no elevation model collected).",
+    "seed": 7,
+    "fsi_target": 2.25
+   },
+   {
+    "kernel": "0.8.0",
+    "designed": {
+     "bua": 135182.2,
+     "fsi": 1.168,
+     "floors": [
+      5,
+      6
+     ],
+     "floors_median": 6,
+     "coverage": 0.195,
+     "spacing_violations": 0,
+     "buildings": 19
+    },
+    "gh_ok": 0.986,
+    "gap_median_m": 20.248,
+    "violations": 0,
+    "types": {
+     "informal_organic": 19
+    },
+    "goal_bua": 260472.3,
+    "shortfall": 125290.1,
+    "plot_deviation": 0.009,
+    "lost_to_spacing": 0.0,
+    "reshaped": 0,
+    "at_cap": {
+     "plate_shrinks_with_height": 1,
+     "typology_character": 18
+    },
+    "previews": {
+     "max_height": {
+      "bua": 135182.2,
+      "fsi": 1.168,
+      "floors": [
+       5,
+       6
+      ],
+      "floors_median": 6,
+      "coverage": 0.195,
+      "spacing_violations": 0,
+      "buildings": 19
+     },
+     "max_footprint": {
+      "bua": 135181.9,
+      "fsi": 1.168,
+      "floors": [
+       5,
+       6
+      ],
+      "floors_median": 6,
+      "coverage": 0.195,
+      "spacing_violations": 0,
+      "buildings": 19
+     }
+    },
+    "height_policy": {
+     "place": {
+      "city": "Site and surroundings near 19.1200, 72.8402",
+      "region": "unknown",
+      "km": 0.0
+     },
+     "gradients": [
+      {
+       "kind": "square",
+       "level": "global",
+       "group": "all",
+       "ratios": [
+        1.065,
+        1.064,
+        1.05,
+        1.048
+       ],
+       "n_places": 12,
+       "applied": true
+      }
+     ],
+     "envelopes": [
+      {
+       "group": "all",
+       "class": "collector",
+       "ratio": 2.654,
+       "source": "data"
+      },
+      {
+       "group": "all",
+       "class": "local",
+       "ratio": 3.109,
+       "source": "data"
+      }
+     ]
+    },
+    "why": "Heights follow measured places: slightly taller next to squares (1.06x within 25 m), as the measured places build up along it (no step-down is measured). A model-suggested height policy (not a statutory limit), measured on real places with official building heights. Near squares: heights within 25 m are 1.06x those 150-250 m away, stepping down 0.1 floors per 50 m away from it (median of 12 places across all measured places, 5,629 official measured buildings). Daylight to the street: buildings stay under 2.65 x the street's face-to-face width on collector streets, 3.11 x the street's face-to-face width on local streets (the precedents' street height-to-width 2.17 scaled to its measured upper quartile (0.64 / median 0.53, 1,419 fronting buildings, all (collector streets))). Terrain not considered: no terrain data (no elevation model collected).",
+    "seed": 42,
+    "fsi_target": 2.25
+   }
+  ],
+  "mumbai-demo/towers": [
+   {
+    "kernel": "0.8.0",
+    "designed": {
+     "bua": 236335.0,
+     "fsi": 2.041,
+     "floors": [
+      5,
+      21
+     ],
+     "floors_median": 13.0,
+     "coverage": 0.143,
+     "spacing_violations": 0,
+     "buildings": 24
+    },
+    "gh_ok": 0.364,
+    "gap_median_m": 22.209,
+    "violations": 0,
+    "types": {
+     "tower_in_park": 20,
+     "slab": 4
+    },
+    "goal_bua": 277837.2,
+    "shortfall": 41502.2,
+    "plot_deviation": 0.008,
+    "lost_to_spacing": 0.0,
+    "reshaped": 0,
+    "at_cap": {
+     "plate_shrinks_with_height": 4,
+     "plot_size": 18,
+     "typology_character": 2
+    },
+    "previews": {
+     "max_height": {
+      "bua": 235699.2,
+      "fsi": 2.036,
+      "floors": [
+       5,
+       22
+      ],
+      "floors_median": 13.5,
+      "coverage": 0.141,
+      "spacing_violations": 0,
+      "buildings": 24
+     },
+     "max_footprint": {
+      "bua": 235660.9,
+      "fsi": 2.036,
+      "floors": [
+       5,
+       17
+      ],
+      "floors_median": 12.0,
+      "coverage": 0.161,
+      "spacing_violations": 0,
+      "buildings": 24
+     }
+    },
+    "height_policy": {
+     "place": {
+      "city": "Site and surroundings near 19.1200, 72.8402",
+      "region": "unknown",
+      "km": 0.0
+     },
+     "gradients": [
+      {
+       "kind": "park",
+       "level": "global",
+       "group": "all",
+       "ratios": [
+        1.055,
+        1.085,
+        0.995,
+        0.997
+       ],
+       "n_places": 20,
+       "applied": false
+      },
+      {
+       "kind": "square",
+       "level": "global",
+       "group": "all",
+       "ratios": [
+        1.065,
+        1.064,
+        1.05,
+        1.048
+       ],
+       "n_places": 12,
+       "applied": true
+      }
+     ],
+     "envelopes": []
+    },
+    "why": "Heights follow measured places: slightly taller next to squares (1.06x within 25 m), as the measured places build up along it (no step-down is measured). A model-suggested height policy (not a statutory limit), measured on real places with official building heights. Near squares: heights within 25 m are 1.06x those 150-250 m away, stepping down 0.1 floors per 50 m away from it (median of 12 places across all measured places, 5,629 official measured buildings). Near parks: not applied, the places disagree (heights within 25 m are 1.05x those 150-250 m away, interquartile range 0.99-1.29; median of 20 places across all measured places, 6,106 official measured buildings). Daylight to the street: not considered, no measured street envelope. Terrain not considered: no terrain data (no elevation model collected). The brief sets the maximum height, so these suggestions shape heights within it but do not cap it.",
+    "seed": 1,
+    "fsi_target": 2.4
+   },
+   {
+    "kernel": "0.8.0",
+    "designed": {
+     "bua": 269593.1,
+     "fsi": 2.329,
+     "floors": [
+      10,
+      22
+     ],
+     "floors_median": 13,
+     "coverage": 0.156,
+     "spacing_violations": 0,
+     "buildings": 19
+    },
+    "gh_ok": 0.138,
+    "gap_median_m": 21.003,
+    "violations": 0,
+    "types": {
+     "tower_in_park": 19
+    },
+    "goal_bua": 277837.2,
+    "shortfall": 8244.1,
+    "plot_deviation": 0.008,
+    "lost_to_spacing": 0.0,
+    "reshaped": 0,
+    "at_cap": {
+     "plate_shrinks_with_height": 8,
+     "plot_size": 11
+    },
+    "previews": {
+     "max_height": {
+      "bua": 268685.5,
+      "fsi": 2.321,
+      "floors": [
+       10,
+       23
+      ],
+      "floors_median": 13,
+      "coverage": 0.153,
+      "spacing_violations": 0,
+      "buildings": 19
+     },
+     "max_footprint": {
+      "bua": 268701.8,
+      "fsi": 2.321,
+      "floors": [
+       9,
+       18
+      ],
+      "floors_median": 12,
+      "coverage": 0.179,
+      "spacing_violations": 0,
+      "buildings": 19
+     }
+    },
+    "height_policy": {
+     "place": {
+      "city": "Site and surroundings near 19.1200, 72.8402",
+      "region": "unknown",
+      "km": 0.0
+     },
+     "gradients": [
+      {
+       "kind": "park",
+       "level": "global",
+       "group": "all",
+       "ratios": [
+        1.055,
+        1.085,
+        0.995,
+        0.997
+       ],
+       "n_places": 20,
+       "applied": false
+      },
+      {
+       "kind": "square",
+       "level": "global",
+       "group": "all",
+       "ratios": [
+        1.065,
+        1.064,
+        1.05,
+        1.048
+       ],
+       "n_places": 12,
+       "applied": true
+      }
+     ],
+     "envelopes": []
+    },
+    "why": "Heights follow measured places: slightly taller next to squares (1.06x within 25 m), as the measured places build up along it (no step-down is measured). A model-suggested height policy (not a statutory limit), measured on real places with official building heights. Near squares: heights within 25 m are 1.06x those 150-250 m away, stepping down 0.1 floors per 50 m away from it (median of 12 places across all measured places, 5,629 official measured buildings). Near parks: not applied, the places disagree (heights within 25 m are 1.05x those 150-250 m away, interquartile range 0.99-1.29; median of 20 places across all measured places, 6,106 official measured buildings). Daylight to the street: not considered, no measured street envelope. Terrain not considered: no terrain data (no elevation model collected). The brief sets the maximum height, so these suggestions shape heights within it but do not cap it.",
+    "seed": 7,
+    "fsi_target": 2.4
+   },
+   {
+    "kernel": "0.8.0",
+    "designed": {
+     "bua": 277244.4,
+     "fsi": 2.395,
+     "floors": [
+      6,
+      30
+     ],
+     "floors_median": 13,
+     "coverage": 0.148,
+     "spacing_violations": 0,
+     "buildings": 17
+    },
+    "gh_ok": 0.345,
+    "gap_median_m": 21.003,
+    "violations": 0,
+    "types": {
+     "tower_in_park": 16,
+     "slab": 1
+    },
+    "goal_bua": 277837.2,
+    "shortfall": 0.0,
+    "plot_deviation": 0.01,
+    "lost_to_spacing": 0.0,
+    "reshaped": 0,
+    "at_cap": {
+     "plate_shrinks_with_height": 5,
+     "plot_size": 9
+    },
+    "previews": {
+     "max_height": {
+      "bua": 276795.4,
+      "fsi": 2.391,
+      "floors": [
+       7,
+       30
+      ],
+      "floors_median": 14,
+      "coverage": 0.142,
+      "spacing_violations": 0,
+      "buildings": 17
+     },
+     "max_footprint": {
+      "bua": 276564.3,
+      "fsi": 2.389,
+      "floors": [
+       6,
+       20
+      ],
+      "floors_median": 12,
+      "coverage": 0.2,
+      "spacing_violations": 0,
+      "buildings": 17
+     }
+    },
+    "height_policy": {
+     "place": {
+      "city": "Site and surroundings near 19.1200, 72.8402",
+      "region": "unknown",
+      "km": 0.0
+     },
+     "gradients": [
+      {
+       "kind": "park",
+       "level": "global",
+       "group": "all",
+       "ratios": [
+        1.055,
+        1.085,
+        0.995,
+        0.997
+       ],
+       "n_places": 20,
+       "applied": false
+      },
+      {
+       "kind": "square",
+       "level": "global",
+       "group": "all",
+       "ratios": [
+        1.065,
+        1.064,
+        1.05,
+        1.048
+       ],
+       "n_places": 12,
+       "applied": true
+      }
+     ],
+     "envelopes": []
+    },
+    "why": "Heights follow measured places: slightly taller next to squares (1.06x within 25 m), as the measured places build up along it (no step-down is measured). A model-suggested height policy (not a statutory limit), measured on real places with official building heights. Near squares: heights within 25 m are 1.06x those 150-250 m away, stepping down 0.1 floors per 50 m away from it (median of 12 places across all measured places, 5,629 official measured buildings). Near parks: not applied, the places disagree (heights within 25 m are 1.05x those 150-250 m away, interquartile range 0.99-1.29; median of 20 places across all measured places, 6,106 official measured buildings). Daylight to the street: not considered, no measured street envelope. Terrain not considered: no terrain data (no elevation model collected). The brief sets the maximum height, so these suggestions shape heights within it but do not cap it.",
+    "seed": 42,
+    "fsi_target": 2.4
+   }
+  ],
+  "amsterdam-canals/demo": [
+   {
+    "kernel": "0.8.0",
+    "designed": {
+     "bua": 51002.9,
+     "fsi": 0.885,
+     "floors": [
+      2,
+      8
+     ],
+     "floors_median": 5.0,
+     "coverage": 0.175,
+     "spacing_violations": 0,
+     "buildings": 92
+    },
+    "gh_ok": 0.238,
+    "gap_median_m": 0.1,
+    "violations": 0,
+    "types": {
+     "closed_perimeter_block": 37,
+     "terrace_row": 55
+    },
+    "goal_bua": 134784.0,
+    "shortfall": 83781.1,
+    "plot_deviation": 0.001,
+    "lost_to_spacing": 0.0,
+    "reshaped": 0,
+    "at_cap": {
+     "intent_height": 12,
+     "street_envelope": 34,
+     "typology_character": 22
+    },
+    "previews": {
+     "max_height": {
+      "bua": 51002.9,
+      "fsi": 0.885,
+      "floors": [
+       2,
+       8
+      ],
+      "floors_median": 5.0,
+      "coverage": 0.175,
+      "spacing_violations": 0,
+      "buildings": 92
+     },
+     "max_footprint": {
+      "bua": 50197.6,
+      "fsi": 0.871,
+      "floors": [
+       2,
+       8
+      ],
+      "floors_median": 5.0,
+      "coverage": 0.171,
+      "spacing_violations": 0,
+      "buildings": 92
+     }
+    },
+    "height_policy": {
+     "place": {
+      "city": "Amsterdam",
+      "region": "europe",
+      "km": 0.0
+     },
+     "gradients": [
+      {
+       "kind": "square",
+       "level": "local",
+       "group": "city:Amsterdam",
+       "ratios": [
+        1.061,
+        1.056,
+        1.044,
+        1.048
+       ],
+       "n_places": 5,
+       "applied": true
+      },
+      {
+       "kind": "water",
+       "level": "local",
+       "group": "city:Amsterdam",
+       "ratios": [
+        1.113,
+        1.048,
+        1.019,
+        1.006
+       ],
+       "n_places": 6,
+       "applied": true
+      }
+     ],
+     "envelopes": [
+      {
+       "group": "typology:closed_perimeter_block|region:europe",
+       "class": "all",
+       "ratio": 1.639,
+       "source": "data"
+      },
+      {
+       "group": "typology:closed_perimeter_block|region:europe",
+       "class": "local",
+       "ratio": 1.645,
+       "source": "data"
+      },
+      {
+       "group": "typology:terrace_row|region:europe",
+       "class": "all",
+       "ratio": 1.098,
+       "source": "data"
+      },
+      {
+       "group": "typology:terrace_row|region:europe",
+       "class": "collector",
+       "ratio": 0.711,
+       "source": "data"
+      },
+      {
+       "group": "typology:terrace_row|region:europe",
+       "class": "local",
+       "ratio": 1.167,
+       "source": "data"
+      }
+     ]
+    },
+    "why": "Heights follow measured places: slightly taller next to squares (1.06x within 25 m), as the measured places build up along it (no step-down is measured); slightly taller next to water (1.11x within 25 m), as the measured places build up along it (no step-down is measured). A model-suggested height policy (not a statutory limit), measured on real places with official building heights. Near squares: heights within 25 m are 1.06x those 150-250 m away (median of 5 places in Amsterdam, 3,775 official measured buildings). Near water: heights within 25 m are 1.11x those 150-250 m away, stepping down 0.1 floors per 50 m away from it (median of 6 places in Amsterdam, 5,675 official measured buildings). Daylight to the street: buildings stay under 1.10 x the street's face-to-face width on all streets, 0.71 x the street's face-to-face width on collector streets, 1.17 x the street's face-to-face width on local streets (the measured upper quartile 1.10 (1,409 fronting buildings, typology:terrace_row|region:europe)). Terrain not considered: no terrain data (no elevation model collected).",
+    "seed": 1,
+    "fsi_target": 2.34
+   },
+   {
+    "kernel": "0.8.0",
+    "designed": {
+     "bua": 48968.5,
+     "fsi": 0.85,
+     "floors": [
+      2,
+      8
+     ],
+     "floors_median": 4,
+     "coverage": 0.182,
+     "spacing_violations": 0,
+     "buildings": 93
+    },
+    "gh_ok": 0.227,
+    "gap_median_m": 0.1,
+    "violations": 0,
+    "types": {
+     "closed_perimeter_block": 30,
+     "terrace_row": 63
+    },
+    "goal_bua": 134784.0,
+    "shortfall": 85815.5,
+    "plot_deviation": 0.0,
+    "lost_to_spacing": 0.0,
+    "reshaped": 0,
+    "at_cap": {
+     "intent_height": 14,
+     "plate_shrinks_with_height": 4,
+     "street_envelope": 35,
+     "typology_character": 15
+    },
+    "previews": {
+     "max_height": {
+      "bua": 48968.2,
+      "fsi": 0.85,
+      "floors": [
+       2,
+       8
+      ],
+      "floors_median": 4,
+      "coverage": 0.182,
+      "spacing_violations": 0,
+      "buildings": 93
+     },
+     "max_footprint": {
+      "bua": 48966.5,
+      "fsi": 0.85,
+      "floors": [
+       2,
+       8
+      ],
+      "floors_median": 4,
+      "coverage": 0.182,
+      "spacing_violations": 0,
+      "buildings": 93
+     }
+    },
+    "height_policy": {
+     "place": {
+      "city": "Amsterdam",
+      "region": "europe",
+      "km": 0.0
+     },
+     "gradients": [
+      {
+       "kind": "square",
+       "level": "local",
+       "group": "city:Amsterdam",
+       "ratios": [
+        1.061,
+        1.056,
+        1.044,
+        1.048
+       ],
+       "n_places": 5,
+       "applied": true
+      },
+      {
+       "kind": "water",
+       "level": "local",
+       "group": "city:Amsterdam",
+       "ratios": [
+        1.113,
+        1.048,
+        1.019,
+        1.006
+       ],
+       "n_places": 6,
+       "applied": true
+      }
+     ],
+     "envelopes": [
+      {
+       "group": "typology:closed_perimeter_block|region:europe",
+       "class": "all",
+       "ratio": 1.639,
+       "source": "data"
+      },
+      {
+       "group": "typology:closed_perimeter_block|region:europe",
+       "class": "local",
+       "ratio": 1.645,
+       "source": "data"
+      },
+      {
+       "group": "typology:terrace_row|region:europe",
+       "class": "all",
+       "ratio": 1.098,
+       "source": "data"
+      },
+      {
+       "group": "typology:terrace_row|region:europe",
+       "class": "collector",
+       "ratio": 0.711,
+       "source": "data"
+      },
+      {
+       "group": "typology:terrace_row|region:europe",
+       "class": "local",
+       "ratio": 1.167,
+       "source": "data"
+      }
+     ]
+    },
+    "why": "Heights follow measured places: slightly taller next to squares (1.06x within 25 m), as the measured places build up along it (no step-down is measured); slightly taller next to water (1.11x within 25 m), as the measured places build up along it (no step-down is measured). A model-suggested height policy (not a statutory limit), measured on real places with official building heights. Near squares: heights within 25 m are 1.06x those 150-250 m away (median of 5 places in Amsterdam, 3,775 official measured buildings). Near water: heights within 25 m are 1.11x those 150-250 m away, stepping down 0.1 floors per 50 m away from it (median of 6 places in Amsterdam, 5,675 official measured buildings). Daylight to the street: buildings stay under 1.10 x the street's face-to-face width on all streets, 0.71 x the street's face-to-face width on collector streets, 1.17 x the street's face-to-face width on local streets (the measured upper quartile 1.10 (1,409 fronting buildings, typology:terrace_row|region:europe)). Terrain not considered: no terrain data (no elevation model collected).",
+    "seed": 7,
+    "fsi_target": 2.34
+   },
+   {
+    "kernel": "0.8.0",
+    "designed": {
+     "bua": 43767.7,
+     "fsi": 0.76,
+     "floors": [
+      3,
+      8
+     ],
+     "floors_median": 5,
+     "coverage": 0.141,
+     "spacing_violations": 0,
+     "buildings": 73
+    },
+    "gh_ok": 0.333,
+    "gap_median_m": 0.1,
+    "violations": 0,
+    "types": {
+     "terrace_row": 41,
+     "closed_perimeter_block": 32
+    },
+    "goal_bua": 134784.0,
+    "shortfall": 91016.3,
+    "plot_deviation": 0.001,
+    "lost_to_spacing": 0.0,
+    "reshaped": 0,
+    "at_cap": {
+     "intent_height": 17,
+     "street_envelope": 41,
+     "typology_character": 11
+    },
+    "previews": {
+     "max_height": {
+      "bua": 43767.7,
+      "fsi": 0.76,
+      "floors": [
+       3,
+       8
+      ],
+      "floors_median": 5,
+      "coverage": 0.141,
+      "spacing_violations": 0,
+      "buildings": 73
+     },
+     "max_footprint": {
+      "bua": 43759.6,
+      "fsi": 0.76,
+      "floors": [
+       3,
+       8
+      ],
+      "floors_median": 5,
+      "coverage": 0.141,
+      "spacing_violations": 0,
+      "buildings": 73
+     }
+    },
+    "height_policy": {
+     "place": {
+      "city": "Amsterdam",
+      "region": "europe",
+      "km": 0.0
+     },
+     "gradients": [
+      {
+       "kind": "square",
+       "level": "local",
+       "group": "city:Amsterdam",
+       "ratios": [
+        1.061,
+        1.056,
+        1.044,
+        1.048
+       ],
+       "n_places": 5,
+       "applied": true
+      },
+      {
+       "kind": "water",
+       "level": "local",
+       "group": "city:Amsterdam",
+       "ratios": [
+        1.113,
+        1.048,
+        1.019,
+        1.006
+       ],
+       "n_places": 6,
+       "applied": true
+      }
+     ],
+     "envelopes": [
+      {
+       "group": "typology:closed_perimeter_block|region:europe",
+       "class": "all",
+       "ratio": 1.639,
+       "source": "data"
+      },
+      {
+       "group": "typology:closed_perimeter_block|region:europe",
+       "class": "local",
+       "ratio": 1.645,
+       "source": "data"
+      },
+      {
+       "group": "typology:terrace_row|region:europe",
+       "class": "collector",
+       "ratio": 0.711,
+       "source": "data"
+      },
+      {
+       "group": "typology:terrace_row|region:europe",
+       "class": "local",
+       "ratio": 1.167,
+       "source": "data"
+      }
+     ]
+    },
+    "why": "Heights follow measured places: slightly taller next to squares (1.06x within 25 m), as the measured places build up along it (no step-down is measured); slightly taller next to water (1.11x within 25 m), as the measured places build up along it (no step-down is measured). A model-suggested height policy (not a statutory limit), measured on real places with official building heights. Near squares: heights within 25 m are 1.06x those 150-250 m away (median of 5 places in Amsterdam, 3,775 official measured buildings). Near water: heights within 25 m are 1.11x those 150-250 m away, stepping down 0.1 floors per 50 m away from it (median of 6 places in Amsterdam, 5,675 official measured buildings). Daylight to the street: buildings stay under 1.64 x the street's face-to-face width on all streets, 0.71 x the street's face-to-face width on collector streets, 1.17 x the street's face-to-face width on local streets (the measured upper quartile 1.64 (1,289 fronting buildings, typology:closed_perimeter_block|region:europe)). Terrain not considered: no terrain data (no elevation model collected).",
+    "seed": 42,
+    "fsi_target": 2.34
+   }
+  ],
+  "amsterdam-canals/demo-fsi1": [
+   {
+    "kernel": "0.8.0",
+    "designed": {
+     "bua": 47066.3,
+     "fsi": 0.817,
+     "floors": [
+      2,
+      8
+     ],
+     "floors_median": 5,
+     "coverage": 0.164,
+     "spacing_violations": 0,
+     "buildings": 89
+    },
+    "gh_ok": 0.269,
+    "gap_median_m": 0.1,
+    "violations": 0,
+    "types": {
+     "closed_perimeter_block": 37,
+     "terrace_row": 52
+    },
+    "goal_bua": 57600.0,
+    "shortfall": 10533.7,
+    "plot_deviation": 0.008,
+    "lost_to_spacing": 0.0,
+    "reshaped": 0,
+    "at_cap": {
+     "intent_height": 10,
+     "street_envelope": 36,
+     "typology_character": 18
+    },
+    "previews": {
+     "max_height": {
+      "bua": 45257.9,
+      "fsi": 0.786,
+      "floors": [
+       2,
+       8
+      ],
+      "floors_median": 5.0,
+      "coverage": 0.157,
+      "spacing_violations": 0,
+      "buildings": 86
+     },
+     "max_footprint": {
+      "bua": 45197.6,
+      "fsi": 0.785,
+      "floors": [
+       2,
+       8
+      ],
+      "floors_median": 4.0,
+      "coverage": 0.159,
+      "spacing_violations": 0,
+      "buildings": 88
+     }
+    },
+    "height_policy": {
+     "place": {
+      "city": "Amsterdam",
+      "region": "europe",
+      "km": 0.0
+     },
+     "gradients": [
+      {
+       "kind": "square",
+       "level": "local",
+       "group": "city:Amsterdam",
+       "ratios": [
+        1.061,
+        1.056,
+        1.044,
+        1.048
+       ],
+       "n_places": 5,
+       "applied": true
+      },
+      {
+       "kind": "water",
+       "level": "local",
+       "group": "city:Amsterdam",
+       "ratios": [
+        1.113,
+        1.048,
+        1.019,
+        1.006
+       ],
+       "n_places": 6,
+       "applied": true
+      }
+     ],
+     "envelopes": [
+      {
+       "group": "typology:closed_perimeter_block|region:europe",
+       "class": "all",
+       "ratio": 1.639,
+       "source": "data"
+      },
+      {
+       "group": "typology:closed_perimeter_block|region:europe",
+       "class": "local",
+       "ratio": 1.645,
+       "source": "data"
+      },
+      {
+       "group": "typology:terrace_row|region:europe",
+       "class": "all",
+       "ratio": 1.098,
+       "source": "data"
+      },
+      {
+       "group": "typology:terrace_row|region:europe",
+       "class": "collector",
+       "ratio": 0.711,
+       "source": "data"
+      },
+      {
+       "group": "typology:terrace_row|region:europe",
+       "class": "local",
+       "ratio": 1.167,
+       "source": "data"
+      }
+     ]
+    },
+    "why": "Heights follow measured places: slightly taller next to squares (1.06x within 25 m), as the measured places build up along it (no step-down is measured); slightly taller next to water (1.11x within 25 m), as the measured places build up along it (no step-down is measured). A model-suggested height policy (not a statutory limit), measured on real places with official building heights. Near squares: heights within 25 m are 1.06x those 150-250 m away (median of 5 places in Amsterdam, 3,775 official measured buildings). Near water: heights within 25 m are 1.11x those 150-250 m away, stepping down 0.1 floors per 50 m away from it (median of 6 places in Amsterdam, 5,675 official measured buildings). Daylight to the street: buildings stay under 1.10 x the street's face-to-face width on all streets, 0.71 x the street's face-to-face width on collector streets, 1.17 x the street's face-to-face width on local streets (the measured upper quartile 1.10 (1,409 fronting buildings, typology:terrace_row|region:europe)). Terrain not considered: no terrain data (no elevation model collected).",
+    "seed": 1,
+    "fsi_target": 1.0
+   },
+   {
+    "kernel": "0.8.0",
+    "designed": {
+     "bua": 48692.1,
+     "fsi": 0.845,
+     "floors": [
+      2,
+      8
+     ],
+     "floors_median": 4,
+     "coverage": 0.182,
+     "spacing_violations": 0,
+     "buildings": 93
+    },
+    "gh_ok": 0.262,
+    "gap_median_m": 0.1,
+    "violations": 0,
+    "types": {
+     "closed_perimeter_block": 34,
+     "terrace_row": 59
+    },
+    "goal_bua": 57600.0,
+    "shortfall": 8907.9,
+    "plot_deviation": 0.0,
+    "lost_to_spacing": 0.0,
+    "reshaped": 0,
+    "at_cap": {
+     "intent_height": 9,
+     "plate_shrinks_with_height": 4,
+     "street_envelope": 32,
+     "typology_character": 12
+    },
+    "previews": {
+     "max_height": {
+      "bua": 45885.9,
+      "fsi": 0.797,
+      "floors": [
+       2,
+       8
+      ],
+      "floors_median": 4.0,
+      "coverage": 0.172,
+      "spacing_violations": 0,
+      "buildings": 90
+     },
+     "max_footprint": {
+      "bua": 48243.9,
+      "fsi": 0.838,
+      "floors": [
+       2,
+       8
+      ],
+      "floors_median": 4.0,
+      "coverage": 0.182,
+      "spacing_violations": 0,
+      "buildings": 92
+     }
+    },
+    "height_policy": {
+     "place": {
+      "city": "Amsterdam",
+      "region": "europe",
+      "km": 0.0
+     },
+     "gradients": [
+      {
+       "kind": "square",
+       "level": "local",
+       "group": "city:Amsterdam",
+       "ratios": [
+        1.061,
+        1.056,
+        1.044,
+        1.048
+       ],
+       "n_places": 5,
+       "applied": true
+      },
+      {
+       "kind": "water",
+       "level": "local",
+       "group": "city:Amsterdam",
+       "ratios": [
+        1.113,
+        1.048,
+        1.019,
+        1.006
+       ],
+       "n_places": 6,
+       "applied": true
+      }
+     ],
+     "envelopes": [
+      {
+       "group": "typology:closed_perimeter_block|region:europe",
+       "class": "all",
+       "ratio": 1.639,
+       "source": "data"
+      },
+      {
+       "group": "typology:closed_perimeter_block|region:europe",
+       "class": "local",
+       "ratio": 1.645,
+       "source": "data"
+      },
+      {
+       "group": "typology:terrace_row|region:europe",
+       "class": "all",
+       "ratio": 1.098,
+       "source": "data"
+      },
+      {
+       "group": "typology:terrace_row|region:europe",
+       "class": "collector",
+       "ratio": 0.711,
+       "source": "data"
+      },
+      {
+       "group": "typology:terrace_row|region:europe",
+       "class": "local",
+       "ratio": 1.167,
+       "source": "data"
+      }
+     ]
+    },
+    "why": "Heights follow measured places: slightly taller next to squares (1.06x within 25 m), as the measured places build up along it (no step-down is measured); slightly taller next to water (1.11x within 25 m), as the measured places build up along it (no step-down is measured). A model-suggested height policy (not a statutory limit), measured on real places with official building heights. Near squares: heights within 25 m are 1.06x those 150-250 m away (median of 5 places in Amsterdam, 3,775 official measured buildings). Near water: heights within 25 m are 1.11x those 150-250 m away, stepping down 0.1 floors per 50 m away from it (median of 6 places in Amsterdam, 5,675 official measured buildings). Daylight to the street: buildings stay under 1.10 x the street's face-to-face width on all streets, 0.71 x the street's face-to-face width on collector streets, 1.17 x the street's face-to-face width on local streets (the measured upper quartile 1.10 (1,409 fronting buildings, typology:terrace_row|region:europe)). Terrain not considered: no terrain data (no elevation model collected).",
+    "seed": 7,
+    "fsi_target": 1.0
+   },
+   {
+    "kernel": "0.8.0",
+    "designed": {
+     "bua": 43870.1,
+     "fsi": 0.762,
+     "floors": [
+      3,
+      8
+     ],
+     "floors_median": 5,
+     "coverage": 0.142,
+     "spacing_violations": 0,
+     "buildings": 75
+    },
+    "gh_ok": 0.332,
+    "gap_median_m": 0.1,
+    "violations": 0,
+    "types": {
+     "terrace_row": 39,
+     "closed_perimeter_block": 36
+    },
+    "goal_bua": 57600.0,
+    "shortfall": 13729.9,
+    "plot_deviation": 0.001,
+    "lost_to_spacing": 0.0,
+    "reshaped": 0,
+    "at_cap": {
+     "intent_height": 15,
+     "street_envelope": 42,
+     "typology_character": 9
+    },
+    "previews": {
+     "max_height": {
+      "bua": 43326.5,
+      "fsi": 0.752,
+      "floors": [
+       3,
+       8
+      ],
+      "floors_median": 5,
+      "coverage": 0.139,
+      "spacing_violations": 0,
+      "buildings": 73
+     },
+     "max_footprint": {
+      "bua": 43407.6,
+      "fsi": 0.754,
+      "floors": [
+       3,
+       8
+      ],
+      "floors_median": 5,
+      "coverage": 0.14,
+      "spacing_violations": 0,
+      "buildings": 73
+     }
+    },
+    "height_policy": {
+     "place": {
+      "city": "Amsterdam",
+      "region": "europe",
+      "km": 0.0
+     },
+     "gradients": [
+      {
+       "kind": "square",
+       "level": "local",
+       "group": "city:Amsterdam",
+       "ratios": [
+        1.061,
+        1.056,
+        1.044,
+        1.048
+       ],
+       "n_places": 5,
+       "applied": true
+      },
+      {
+       "kind": "water",
+       "level": "local",
+       "group": "city:Amsterdam",
+       "ratios": [
+        1.113,
+        1.048,
+        1.019,
+        1.006
+       ],
+       "n_places": 6,
+       "applied": true
+      }
+     ],
+     "envelopes": [
+      {
+       "group": "typology:closed_perimeter_block|region:europe",
+       "class": "all",
+       "ratio": 1.639,
+       "source": "data"
+      },
+      {
+       "group": "typology:closed_perimeter_block|region:europe",
+       "class": "local",
+       "ratio": 1.645,
+       "source": "data"
+      },
+      {
+       "group": "typology:terrace_row|region:europe",
+       "class": "collector",
+       "ratio": 0.711,
+       "source": "data"
+      },
+      {
+       "group": "typology:terrace_row|region:europe",
+       "class": "local",
+       "ratio": 1.167,
+       "source": "data"
+      }
+     ]
+    },
+    "why": "Heights follow measured places: slightly taller next to squares (1.06x within 25 m), as the measured places build up along it (no step-down is measured); slightly taller next to water (1.11x within 25 m), as the measured places build up along it (no step-down is measured). A model-suggested height policy (not a statutory limit), measured on real places with official building heights. Near squares: heights within 25 m are 1.06x those 150-250 m away (median of 5 places in Amsterdam, 3,775 official measured buildings). Near water: heights within 25 m are 1.11x those 150-250 m away, stepping down 0.1 floors per 50 m away from it (median of 6 places in Amsterdam, 5,675 official measured buildings). Daylight to the street: buildings stay under 1.64 x the street's face-to-face width on all streets, 0.71 x the street's face-to-face width on collector streets, 1.17 x the street's face-to-face width on local streets (the measured upper quartile 1.64 (1,289 fronting buildings, typology:closed_perimeter_block|region:europe)). Terrain not considered: no terrain data (no elevation model collected).",
+    "seed": 42,
+    "fsi_target": 1.0
+   }
+  ],
+  "amsterdam-canals/courtyard": [
+   {
+    "kernel": "0.8.0",
+    "designed": {
+     "bua": 43183.2,
+     "fsi": 0.75,
+     "floors": [
+      2,
+      3
+     ],
+     "floors_median": 3,
+     "coverage": 0.25,
+     "spacing_violations": 0,
+     "buildings": 61
+    },
+    "gh_ok": 0.587,
+    "gap_median_m": 0.1,
+    "violations": 0,
+    "types": {
+     "courtyard_house": 61
+    },
+    "goal_bua": 67392.0,
+    "shortfall": 24208.8,
+    "plot_deviation": 0.008,
+    "lost_to_spacing": 0.0,
+    "reshaped": 0,
+    "at_cap": {
+     "brief_height": 60
+    },
+    "previews": {
+     "max_height": {
+      "bua": 43183.2,
+      "fsi": 0.75,
+      "floors": [
+       2,
+       3
+      ],
+      "floors_median": 3,
+      "coverage": 0.25,
+      "spacing_violations": 0,
+      "buildings": 61
+     },
+     "max_footprint": {
+      "bua": 43183.2,
+      "fsi": 0.75,
+      "floors": [
+       2,
+       3
+      ],
+      "floors_median": 3,
+      "coverage": 0.25,
+      "spacing_violations": 0,
+      "buildings": 61
+     }
+    },
+    "height_policy": {
+     "place": {
+      "city": "Amsterdam",
+      "region": "europe",
+      "km": 0.0
+     },
+     "gradients": [
+      {
+       "kind": "square",
+       "level": "local",
+       "group": "city:Amsterdam",
+       "ratios": [
+        1.061,
+        1.056,
+        1.044,
+        1.048
+       ],
+       "n_places": 5,
+       "applied": true
+      },
+      {
+       "kind": "water",
+       "level": "local",
+       "group": "city:Amsterdam",
+       "ratios": [
+        1.113,
+        1.048,
+        1.019,
+        1.006
+       ],
+       "n_places": 6,
+       "applied": true
+      }
+     ],
+     "envelopes": [
+      {
+       "group": "city:Amsterdam",
+       "class": "lane",
+       "ratio": 2.354,
+       "source": "data"
+      }
+     ]
+    },
+    "why": "Heights follow measured places: slightly taller next to squares (1.06x within 25 m), as the measured places build up along it (no step-down is measured); slightly taller next to water (1.11x within 25 m), as the measured places build up along it (no step-down is measured). A model-suggested height policy (not a statutory limit), measured on real places with official building heights. Near squares: heights within 25 m are 1.06x those 150-250 m away (median of 5 places in Amsterdam, 3,775 official measured buildings). Near water: heights within 25 m are 1.11x those 150-250 m away, stepping down 0.1 floors per 50 m away from it (median of 6 places in Amsterdam, 5,675 official measured buildings). Daylight to the street: buildings stay under 2.35 x the street's face-to-face width on lane streets (the precedents' street height-to-width 1.27 scaled to its measured upper quartile (0.86 / median 0.46, 160 fronting buildings, city:Amsterdam (lane streets))). Terrain not considered: no terrain data (no elevation model collected). The brief sets the maximum height, so these suggestions shape heights within it but do not cap it.",
+    "seed": 1,
+    "fsi_target": 1.17
+   },
+   {
+    "kernel": "0.8.0",
+    "designed": {
+     "bua": 29370.6,
+     "fsi": 0.51,
+     "floors": [
+      3,
+      3
+     ],
+     "floors_median": 3,
+     "coverage": 0.17,
+     "spacing_violations": 0,
+     "buildings": 43
+    },
+    "gh_ok": 0.649,
+    "gap_median_m": 0.1,
+    "violations": 0,
+    "types": {
+     "courtyard_house": 43
+    },
+    "goal_bua": 67392.0,
+    "shortfall": 38021.4,
+    "plot_deviation": 0.0,
+    "lost_to_spacing": 0.0,
+    "reshaped": 0,
+    "at_cap": {
+     "brief_height": 43
+    },
+    "previews": {
+     "max_height": {
+      "bua": 29370.6,
+      "fsi": 0.51,
+      "floors": [
+       3,
+       3
+      ],
+      "floors_median": 3,
+      "coverage": 0.17,
+      "spacing_violations": 0,
+      "buildings": 43
+     },
+     "max_footprint": {
+      "bua": 29286.8,
+      "fsi": 0.508,
+      "floors": [
+       3,
+       3
+      ],
+      "floors_median": 3,
+      "coverage": 0.169,
+      "spacing_violations": 0,
+      "buildings": 43
+     }
+    },
+    "height_policy": {
+     "place": {
+      "city": "Amsterdam",
+      "region": "europe",
+      "km": 0.0
+     },
+     "gradients": [
+      {
+       "kind": "square",
+       "level": "local",
+       "group": "city:Amsterdam",
+       "ratios": [
+        1.061,
+        1.056,
+        1.044,
+        1.048
+       ],
+       "n_places": 5,
+       "applied": true
+      },
+      {
+       "kind": "water",
+       "level": "local",
+       "group": "city:Amsterdam",
+       "ratios": [
+        1.113,
+        1.048,
+        1.019,
+        1.006
+       ],
+       "n_places": 6,
+       "applied": true
+      }
+     ],
+     "envelopes": [
+      {
+       "group": "city:Amsterdam",
+       "class": "lane",
+       "ratio": 2.354,
+       "source": "data"
+      }
+     ]
+    },
+    "why": "Heights follow measured places: slightly taller next to squares (1.06x within 25 m), as the measured places build up along it (no step-down is measured); slightly taller next to water (1.11x within 25 m), as the measured places build up along it (no step-down is measured). A model-suggested height policy (not a statutory limit), measured on real places with official building heights. Near squares: heights within 25 m are 1.06x those 150-250 m away (median of 5 places in Amsterdam, 3,775 official measured buildings). Near water: heights within 25 m are 1.11x those 150-250 m away, stepping down 0.1 floors per 50 m away from it (median of 6 places in Amsterdam, 5,675 official measured buildings). Daylight to the street: buildings stay under 2.35 x the street's face-to-face width on lane streets (the precedents' street height-to-width 1.27 scaled to its measured upper quartile (0.86 / median 0.46, 160 fronting buildings, city:Amsterdam (lane streets))). Terrain not considered: no terrain data (no elevation model collected). The brief sets the maximum height, so these suggestions shape heights within it but do not cap it.",
+    "seed": 7,
+    "fsi_target": 1.17
+   },
+   {
+    "kernel": "0.8.0",
+    "designed": {
+     "bua": 32601.8,
+     "fsi": 0.566,
+     "floors": [
+      3,
+      3
+     ],
+     "floors_median": 3.0,
+     "coverage": 0.189,
+     "spacing_violations": 0,
+     "buildings": 44
+    },
+    "gh_ok": 0.472,
+    "gap_median_m": 0.1,
+    "violations": 0,
+    "types": {
+     "courtyard_house": 44
+    },
+    "goal_bua": 67392.0,
+    "shortfall": 34790.2,
+    "plot_deviation": 0.007,
+    "lost_to_spacing": 0.0,
+    "reshaped": 0,
+    "at_cap": {
+     "brief_height": 44
+    },
+    "previews": {
+     "max_height": {
+      "bua": 32601.8,
+      "fsi": 0.566,
+      "floors": [
+       3,
+       3
+      ],
+      "floors_median": 3.0,
+      "coverage": 0.189,
+      "spacing_violations": 0,
+      "buildings": 44
+     },
+     "max_footprint": {
+      "bua": 32601.7,
+      "fsi": 0.566,
+      "floors": [
+       3,
+       3
+      ],
+      "floors_median": 3.0,
+      "coverage": 0.189,
+      "spacing_violations": 0,
+      "buildings": 44
+     }
+    },
+    "height_policy": {
+     "place": {
+      "city": "Amsterdam",
+      "region": "europe",
+      "km": 0.0
+     },
+     "gradients": [
+      {
+       "kind": "square",
+       "level": "local",
+       "group": "city:Amsterdam",
+       "ratios": [
+        1.061,
+        1.056,
+        1.044,
+        1.048
+       ],
+       "n_places": 5,
+       "applied": true
+      },
+      {
+       "kind": "water",
+       "level": "local",
+       "group": "city:Amsterdam",
+       "ratios": [
+        1.113,
+        1.048,
+        1.019,
+        1.006
+       ],
+       "n_places": 6,
+       "applied": true
+      }
+     ],
+     "envelopes": [
+      {
+       "group": "city:Amsterdam",
+       "class": "lane",
+       "ratio": 2.354,
+       "source": "data"
+      }
+     ]
+    },
+    "why": "Heights follow measured places: slightly taller next to squares (1.06x within 25 m), as the measured places build up along it (no step-down is measured); slightly taller next to water (1.11x within 25 m), as the measured places build up along it (no step-down is measured). A model-suggested height policy (not a statutory limit), measured on real places with official building heights. Near squares: heights within 25 m are 1.06x those 150-250 m away (median of 5 places in Amsterdam, 3,775 official measured buildings). Near water: heights within 25 m are 1.11x those 150-250 m away, stepping down 0.1 floors per 50 m away from it (median of 6 places in Amsterdam, 5,675 official measured buildings). Daylight to the street: buildings stay under 2.35 x the street's face-to-face width on lane streets (the precedents' street height-to-width 1.27 scaled to its measured upper quartile (0.86 / median 0.46, 160 fronting buildings, city:Amsterdam (lane streets))). Terrain not considered: no terrain data (no elevation model collected). The brief sets the maximum height, so these suggestions shape heights within it but do not cap it.",
+    "seed": 42,
+    "fsi_target": 1.17
+   }
+  ],
+  "amsterdam-canals/medieval": [
+   {
+    "kernel": "0.8.0",
+    "designed": {
+     "bua": 89966.9,
+     "fsi": 1.562,
+     "floors": [
+      5,
+      6
+     ],
+     "floors_median": 6.0,
+     "coverage": 0.264,
+     "spacing_violations": 0,
+     "buildings": 78
+    },
+    "gh_ok": 0.097,
+    "gap_median_m": 0.1,
+    "violations": 0,
+    "types": {
+     "informal_organic": 52,
+     "terrace_row": 26
+    },
+    "goal_bua": 129600.0,
+    "shortfall": 39633.1,
+    "plot_deviation": 0.001,
+    "lost_to_spacing": 0.0,
+    "reshaped": 0,
+    "at_cap": {
+     "typology_character": 75
+    },
+    "previews": {
+     "max_height": {
+      "bua": 89966.9,
+      "fsi": 1.562,
+      "floors": [
+       5,
+       6
+      ],
+      "floors_median": 6.0,
+      "coverage": 0.264,
+      "spacing_violations": 0,
+      "buildings": 78
+     },
+     "max_footprint": {
+      "bua": 89966.3,
+      "fsi": 1.562,
+      "floors": [
+       5,
+       6
+      ],
+      "floors_median": 6.0,
+      "coverage": 0.264,
+      "spacing_violations": 0,
+      "buildings": 78
+     }
+    },
+    "height_policy": {
+     "place": {
+      "city": "Amsterdam",
+      "region": "europe",
+      "km": 0.0
+     },
+     "gradients": [
+      {
+       "kind": "square",
+       "level": "local",
+       "group": "city:Amsterdam",
+       "ratios": [
+        1.061,
+        1.056,
+        1.044,
+        1.048
+       ],
+       "n_places": 5,
+       "applied": true
+      },
+      {
+       "kind": "water",
+       "level": "local",
+       "group": "city:Amsterdam",
+       "ratios": [
+        1.113,
+        1.048,
+        1.019,
+        1.006
+       ],
+       "n_places": 6,
+       "applied": true
+      }
+     ],
+     "envelopes": [
+      {
+       "group": "city:Amsterdam",
+       "class": "collector",
+       "ratio": 2.88,
+       "source": "data"
+      },
+      {
+       "group": "city:Amsterdam",
+       "class": "local",
+       "ratio": 2.875,
+       "source": "data"
+      },
+      {
+       "group": "typology:terrace_row|region:europe",
+       "class": "collector",
+       "ratio": 2.805,
+       "source": "data"
+      },
+      {
+       "group": "typology:terrace_row|region:europe",
+       "class": "local",
+       "ratio": 2.55,
+       "source": "data"
+      }
+     ]
+    },
+    "why": "Heights follow measured places: slightly taller next to squares (1.06x within 25 m), as the measured places build up along it (no step-down is measured); slightly taller next to water (1.11x within 25 m), as the measured places build up along it (no step-down is measured). A model-suggested height policy (not a statutory limit), measured on real places with official building heights. Near squares: heights within 25 m are 1.06x those 150-250 m away (median of 5 places in Amsterdam, 3,775 official measured buildings). Near water: heights within 25 m are 1.11x those 150-250 m away, stepping down 0.1 floors per 50 m away from it (median of 6 places in Amsterdam, 5,675 official measured buildings). Daylight to the street: buildings stay under 2.81 x the street's face-to-face width on collector streets, 2.55 x the street's face-to-face width on local streets (the precedents' street height-to-width 2.17 scaled to its measured upper quartile (0.71 / median 0.55, 203 fronting buildings, typology:terrace_row|region:europe (collector streets))). Terrain not considered: no terrain data (no elevation model collected).",
+    "seed": 1,
+    "fsi_target": 2.25
+   },
+   {
+    "kernel": "0.8.0",
+    "designed": {
+     "bua": 98610.7,
+     "fsi": 1.712,
+     "floors": [
+      5,
+      6
+     ],
+     "floors_median": 6,
+     "coverage": 0.286,
+     "spacing_violations": 0,
+     "buildings": 65
+    },
+    "gh_ok": 0.118,
+    "gap_median_m": 0.1,
+    "violations": 0,
+    "types": {
+     "informal_organic": 36,
+     "terrace_row": 29
+    },
+    "goal_bua": 129600.0,
+    "shortfall": 30989.3,
+    "plot_deviation": 0.01,
+    "lost_to_spacing": 0.0,
+    "reshaped": 0,
+    "at_cap": {
+     "typology_character": 64
+    },
+    "previews": {
+     "max_height": {
+      "bua": 98610.7,
+      "fsi": 1.712,
+      "floors": [
+       5,
+       6
+      ],
+      "floors_median": 6,
+      "coverage": 0.286,
+      "spacing_violations": 0,
+      "buildings": 65
+     },
+     "max_footprint": {
+      "bua": 98609.6,
+      "fsi": 1.712,
+      "floors": [
+       5,
+       6
+      ],
+      "floors_median": 6,
+      "coverage": 0.286,
+      "spacing_violations": 0,
+      "buildings": 65
+     }
+    },
+    "height_policy": {
+     "place": {
+      "city": "Amsterdam",
+      "region": "europe",
+      "km": 0.0
+     },
+     "gradients": [
+      {
+       "kind": "square",
+       "level": "local",
+       "group": "city:Amsterdam",
+       "ratios": [
+        1.061,
+        1.056,
+        1.044,
+        1.048
+       ],
+       "n_places": 5,
+       "applied": true
+      },
+      {
+       "kind": "water",
+       "level": "local",
+       "group": "city:Amsterdam",
+       "ratios": [
+        1.113,
+        1.048,
+        1.019,
+        1.006
+       ],
+       "n_places": 6,
+       "applied": true
+      }
+     ],
+     "envelopes": [
+      {
+       "group": "city:Amsterdam",
+       "class": "collector",
+       "ratio": 2.88,
+       "source": "data"
+      },
+      {
+       "group": "city:Amsterdam",
+       "class": "local",
+       "ratio": 2.875,
+       "source": "data"
+      },
+      {
+       "group": "typology:terrace_row|region:europe",
+       "class": "collector",
+       "ratio": 2.805,
+       "source": "data"
+      },
+      {
+       "group": "typology:terrace_row|region:europe",
+       "class": "local",
+       "ratio": 2.55,
+       "source": "data"
+      }
+     ]
+    },
+    "why": "Heights follow measured places: slightly taller next to squares (1.06x within 25 m), as the measured places build up along it (no step-down is measured); slightly taller next to water (1.11x within 25 m), as the measured places build up along it (no step-down is measured). A model-suggested height policy (not a statutory limit), measured on real places with official building heights. Near squares: heights within 25 m are 1.06x those 150-250 m away (median of 5 places in Amsterdam, 3,775 official measured buildings). Near water: heights within 25 m are 1.11x those 150-250 m away, stepping down 0.1 floors per 50 m away from it (median of 6 places in Amsterdam, 5,675 official measured buildings). Daylight to the street: buildings stay under 2.81 x the street's face-to-face width on collector streets, 2.55 x the street's face-to-face width on local streets (the precedents' street height-to-width 2.17 scaled to its measured upper quartile (0.71 / median 0.55, 203 fronting buildings, typology:terrace_row|region:europe (collector streets))). Terrain not considered: no terrain data (no elevation model collected).",
+    "seed": 7,
+    "fsi_target": 2.25
+   },
+   {
+    "kernel": "0.8.0",
+    "designed": {
+     "bua": 100100.4,
+     "fsi": 1.738,
+     "floors": [
+      5,
+      6
+     ],
+     "floors_median": 6,
+     "coverage": 0.29,
+     "spacing_violations": 0,
+     "buildings": 79
+    },
+    "gh_ok": 0.111,
+    "gap_median_m": 0.1,
+    "violations": 0,
+    "types": {
+     "informal_organic": 38,
+     "terrace_row": 41
+    },
+    "goal_bua": 129600.0,
+    "shortfall": 29499.6,
+    "plot_deviation": 0.0,
+    "lost_to_spacing": 0.0,
+    "reshaped": 0,
+    "at_cap": {
+     "typology_character": 78
+    },
+    "previews": {
+     "max_height": {
+      "bua": 100100.3,
+      "fsi": 1.738,
+      "floors": [
+       5,
+       6
+      ],
+      "floors_median": 6,
+      "coverage": 0.29,
+      "spacing_violations": 0,
+      "buildings": 79
+     },
+     "max_footprint": {
+      "bua": 100099.2,
+      "fsi": 1.738,
+      "floors": [
+       5,
+       6
+      ],
+      "floors_median": 6,
+      "coverage": 0.29,
+      "spacing_violations": 0,
+      "buildings": 79
+     }
+    },
+    "height_policy": {
+     "place": {
+      "city": "Amsterdam",
+      "region": "europe",
+      "km": 0.0
+     },
+     "gradients": [
+      {
+       "kind": "square",
+       "level": "local",
+       "group": "city:Amsterdam",
+       "ratios": [
+        1.061,
+        1.056,
+        1.044,
+        1.048
+       ],
+       "n_places": 5,
+       "applied": true
+      },
+      {
+       "kind": "water",
+       "level": "local",
+       "group": "city:Amsterdam",
+       "ratios": [
+        1.113,
+        1.048,
+        1.019,
+        1.006
+       ],
+       "n_places": 6,
+       "applied": true
+      }
+     ],
+     "envelopes": [
+      {
+       "group": "city:Amsterdam",
+       "class": "collector",
+       "ratio": 2.88,
+       "source": "data"
+      },
+      {
+       "group": "city:Amsterdam",
+       "class": "local",
+       "ratio": 2.875,
+       "source": "data"
+      },
+      {
+       "group": "typology:terrace_row|region:europe",
+       "class": "collector",
+       "ratio": 2.805,
+       "source": "data"
+      },
+      {
+       "group": "typology:terrace_row|region:europe",
+       "class": "local",
+       "ratio": 2.55,
+       "source": "data"
+      }
+     ]
+    },
+    "why": "Heights follow measured places: slightly taller next to squares (1.06x within 25 m), as the measured places build up along it (no step-down is measured); slightly taller next to water (1.11x within 25 m), as the measured places build up along it (no step-down is measured). A model-suggested height policy (not a statutory limit), measured on real places with official building heights. Near squares: heights within 25 m are 1.06x those 150-250 m away (median of 5 places in Amsterdam, 3,775 official measured buildings). Near water: heights within 25 m are 1.11x those 150-250 m away, stepping down 0.1 floors per 50 m away from it (median of 6 places in Amsterdam, 5,675 official measured buildings). Daylight to the street: buildings stay under 2.81 x the street's face-to-face width on collector streets, 2.55 x the street's face-to-face width on local streets (the precedents' street height-to-width 2.17 scaled to its measured upper quartile (0.71 / median 0.55, 203 fronting buildings, typology:terrace_row|region:europe (collector streets))). Terrain not considered: no terrain data (no elevation model collected).",
+    "seed": 42,
+    "fsi_target": 2.25
+   }
+  ],
+  "amsterdam-canals/towers": [
+   {
+    "kernel": "0.8.0",
+    "designed": {
+     "bua": 63735.2,
+     "fsi": 1.107,
+     "floors": [
+      4,
+      18
+     ],
+     "floors_median": 11.5,
+     "coverage": 0.085,
+     "spacing_violations": 0,
+     "buildings": 8
+    },
+    "gh_ok": 0.0,
+    "gap_median_m": 15.658,
+    "violations": 0,
+    "types": {
+     "slab": 3,
+     "tower_in_park": 5
+    },
+    "goal_bua": 221760.0,
+    "shortfall": 158024.8,
+    "plot_deviation": 0.005,
+    "lost_to_spacing": 0.0,
+    "reshaped": 0,
+    "at_cap": {
+     "plate_shrinks_with_height": 2,
+     "plot_size": 5,
+     "typology_character": 1
+    },
+    "previews": {
+     "max_height": {
+      "bua": 63717.0,
+      "fsi": 1.106,
+      "floors": [
+       4,
+       18
+      ],
+      "floors_median": 12.0,
+      "coverage": 0.084,
+      "spacing_violations": 0,
+      "buildings": 8
+     },
+     "max_footprint": {
+      "bua": 63528.1,
+      "fsi": 1.103,
+      "floors": [
+       4,
+       17
+      ],
+      "floors_median": 11.0,
+      "coverage": 0.093,
+      "spacing_violations": 0,
+      "buildings": 8
+     }
+    },
+    "height_policy": {
+     "place": {
+      "city": "Amsterdam",
+      "region": "europe",
+      "km": 0.0
+     },
+     "gradients": [
+      {
+       "kind": "park",
+       "level": "local",
+       "group": "city:Amsterdam",
+       "ratios": [
+        1.402,
+        1.162,
+        1.108,
+        1.011
+       ],
+       "n_places": 5,
+       "applied": true
+      },
+      {
+       "kind": "square",
+       "level": "local",
+       "group": "city:Amsterdam",
+       "ratios": [
+        1.061,
+        1.056,
+        1.044,
+        1.048
+       ],
+       "n_places": 5,
+       "applied": true
+      },
+      {
+       "kind": "water",
+       "level": "local",
+       "group": "city:Amsterdam",
+       "ratios": [
+        1.113,
+        1.048,
+        1.019,
+        1.006
+       ],
+       "n_places": 6,
+       "applied": true
+      }
+     ],
+     "envelopes": []
+    },
+    "why": "Heights follow measured places: slightly taller next to parks (1.40x within 25 m), as the measured places build up along it (no step-down is measured); slightly taller next to squares (1.06x within 25 m), as the measured places build up along it (no step-down is measured); slightly taller next to water (1.11x within 25 m), as the measured places build up along it (no step-down is measured). A model-suggested height policy (not a statutory limit), measured on real places with official building heights. Near parks: heights within 25 m are 1.40x those 150-250 m away, stepping down 0.2 floors per 50 m away from it (median of 5 places in Amsterdam, 2,291 official measured buildings). Near squares: heights within 25 m are 1.06x those 150-250 m away (median of 5 places in Amsterdam, 3,775 official measured buildings). Near water: heights within 25 m are 1.11x those 150-250 m away, stepping down 0.1 floors per 50 m away from it (median of 6 places in Amsterdam, 5,675 official measured buildings). Daylight to the street: not considered, no measured street envelope. Terrain not considered: no terrain data (no elevation model collected). The brief sets the maximum height, so these suggestions shape heights within it but do not cap it.",
+    "seed": 1,
+    "fsi_target": 3.85
+   },
+   {
+    "kernel": "0.8.0",
+    "designed": {
+     "bua": 60864.5,
+     "fsi": 1.057,
+     "floors": [
+      4,
+      16
+     ],
+     "floors_median": 12.5,
+     "coverage": 0.081,
+     "spacing_violations": 0,
+     "buildings": 8
+    },
+    "gh_ok": 0.251,
+    "gap_median_m": 17.286,
+    "violations": 0,
+    "types": {
+     "tower_in_park": 6,
+     "slab": 2
+    },
+    "goal_bua": 221760.0,
+    "shortfall": 160895.5,
+    "plot_deviation": 0.009,
+    "lost_to_spacing": 0.0,
+    "reshaped": 0,
+    "at_cap": {
+     "plate_shrinks_with_height": 2,
+     "plot_size": 6
+    },
+    "previews": {
+     "max_height": {
+      "bua": 60764.1,
+      "fsi": 1.055,
+      "floors": [
+       4,
+       17
+      ],
+      "floors_median": 13.5,
+      "coverage": 0.079,
+      "spacing_violations": 0,
+      "buildings": 8
+     },
+     "max_footprint": {
+      "bua": 60708.1,
+      "fsi": 1.054,
+      "floors": [
+       4,
+       14
+      ],
+      "floors_median": 11.5,
+      "coverage": 0.092,
+      "spacing_violations": 0,
+      "buildings": 8
+     }
+    },
+    "height_policy": {
+     "place": {
+      "city": "Amsterdam",
+      "region": "europe",
+      "km": 0.0
+     },
+     "gradients": [
+      {
+       "kind": "park",
+       "level": "local",
+       "group": "city:Amsterdam",
+       "ratios": [
+        1.402,
+        1.162,
+        1.108,
+        1.011
+       ],
+       "n_places": 5,
+       "applied": true
+      },
+      {
+       "kind": "square",
+       "level": "local",
+       "group": "city:Amsterdam",
+       "ratios": [
+        1.061,
+        1.056,
+        1.044,
+        1.048
+       ],
+       "n_places": 5,
+       "applied": true
+      },
+      {
+       "kind": "water",
+       "level": "local",
+       "group": "city:Amsterdam",
+       "ratios": [
+        1.113,
+        1.048,
+        1.019,
+        1.006
+       ],
+       "n_places": 6,
+       "applied": true
+      }
+     ],
+     "envelopes": []
+    },
+    "why": "Heights follow measured places: slightly taller next to parks (1.40x within 25 m), as the measured places build up along it (no step-down is measured); slightly taller next to squares (1.06x within 25 m), as the measured places build up along it (no step-down is measured); slightly taller next to water (1.11x within 25 m), as the measured places build up along it (no step-down is measured). A model-suggested height policy (not a statutory limit), measured on real places with official building heights. Near parks: heights within 25 m are 1.40x those 150-250 m away, stepping down 0.2 floors per 50 m away from it (median of 5 places in Amsterdam, 2,291 official measured buildings). Near squares: heights within 25 m are 1.06x those 150-250 m away (median of 5 places in Amsterdam, 3,775 official measured buildings). Near water: heights within 25 m are 1.11x those 150-250 m away, stepping down 0.1 floors per 50 m away from it (median of 6 places in Amsterdam, 5,675 official measured buildings). Daylight to the street: not considered, no measured street envelope. Terrain not considered: no terrain data (no elevation model collected). The brief sets the maximum height, so these suggestions shape heights within it but do not cap it.",
+    "seed": 7,
+    "fsi_target": 3.85
+   },
+   {
+    "kernel": "0.8.0",
+    "designed": {
+     "bua": 62991.4,
+     "fsi": 1.094,
+     "floors": [
+      5,
+      16
+     ],
+     "floors_median": 13.0,
+     "coverage": 0.086,
+     "spacing_violations": 0,
+     "buildings": 8
+    },
+    "gh_ok": 0.186,
+    "gap_median_m": 18.191,
+    "violations": 0,
+    "types": {
+     "tower_in_park": 6,
+     "slab": 2
+    },
+    "goal_bua": 221760.0,
+    "shortfall": 158768.6,
+    "plot_deviation": 0.008,
+    "lost_to_spacing": 0.0,
+    "reshaped": 0,
+    "at_cap": {
+     "plate_shrinks_with_height": 1,
+     "plot_size": 7
+    },
+    "previews": {
+     "max_height": {
+      "bua": 62988.4,
+      "fsi": 1.094,
+      "floors": [
+       6,
+       16
+      ],
+      "floors_median": 13.0,
+      "coverage": 0.084,
+      "spacing_violations": 0,
+      "buildings": 8
+     },
+     "max_footprint": {
+      "bua": 62827.7,
+      "fsi": 1.091,
+      "floors": [
+       5,
+       14
+      ],
+      "floors_median": 11.0,
+      "coverage": 0.098,
+      "spacing_violations": 0,
+      "buildings": 8
+     }
+    },
+    "height_policy": {
+     "place": {
+      "city": "Amsterdam",
+      "region": "europe",
+      "km": 0.0
+     },
+     "gradients": [
+      {
+       "kind": "park",
+       "level": "local",
+       "group": "city:Amsterdam",
+       "ratios": [
+        1.402,
+        1.162,
+        1.108,
+        1.011
+       ],
+       "n_places": 5,
+       "applied": true
+      },
+      {
+       "kind": "square",
+       "level": "local",
+       "group": "city:Amsterdam",
+       "ratios": [
+        1.061,
+        1.056,
+        1.044,
+        1.048
+       ],
+       "n_places": 5,
+       "applied": true
+      },
+      {
+       "kind": "water",
+       "level": "local",
+       "group": "city:Amsterdam",
+       "ratios": [
+        1.113,
+        1.048,
+        1.019,
+        1.006
+       ],
+       "n_places": 6,
+       "applied": true
+      }
+     ],
+     "envelopes": []
+    },
+    "why": "Heights follow measured places: slightly taller next to parks (1.40x within 25 m), as the measured places build up along it (no step-down is measured); slightly taller next to squares (1.06x within 25 m), as the measured places build up along it (no step-down is measured); slightly taller next to water (1.11x within 25 m), as the measured places build up along it (no step-down is measured). A model-suggested height policy (not a statutory limit), measured on real places with official building heights. Near parks: heights within 25 m are 1.40x those 150-250 m away, stepping down 0.2 floors per 50 m away from it (median of 5 places in Amsterdam, 2,291 official measured buildings). Near squares: heights within 25 m are 1.06x those 150-250 m away (median of 5 places in Amsterdam, 3,775 official measured buildings). Near water: heights within 25 m are 1.11x those 150-250 m away, stepping down 0.1 floors per 50 m away from it (median of 6 places in Amsterdam, 5,675 official measured buildings). Daylight to the street: not considered, no measured street envelope. Terrain not considered: no terrain data (no elevation model collected). The brief sets the maximum height, so these suggestions shape heights within it but do not cap it.",
+    "seed": 42,
+    "fsi_target": 3.85
+   }
+  ],
+  "amsterdam-de-pijp/demo": [
+   {
+    "kernel": "0.8.0",
+    "designed": {
+     "bua": 49581.0,
+     "fsi": 0.861,
+     "floors": [
+      2,
+      8
+     ],
+     "floors_median": 5.0,
+     "coverage": 0.154,
+     "spacing_violations": 0,
+     "buildings": 80
+    },
+    "gh_ok": 0.239,
+    "gap_median_m": 0.1,
+    "violations": 0,
+    "types": {
+     "closed_perimeter_block": 43,
+     "terrace_row": 37
+    },
+    "goal_bua": 134784.0,
+    "shortfall": 85203.0,
+    "plot_deviation": 0.002,
+    "lost_to_spacing": 0.0,
+    "reshaped": 0,
+    "at_cap": {
+     "intent_height": 13,
+     "plate_shrinks_with_height": 2,
+     "street_envelope": 13,
+     "typology_character": 23
+    },
+    "previews": {
+     "max_height": {
+      "bua": 49563.1,
+      "fsi": 0.86,
+      "floors": [
+       2,
+       8
+      ],
+      "floors_median": 5.0,
+      "coverage": 0.153,
+      "spacing_violations": 0,
+      "buildings": 80
+     },
+     "max_footprint": {
+      "bua": 49577.3,
+      "fsi": 0.861,
+      "floors": [
+       2,
+       8
+      ],
+      "floors_median": 5.0,
+      "coverage": 0.154,
+      "spacing_violations": 0,
+      "buildings": 80
+     }
+    },
+    "height_policy": {
+     "place": {
+      "city": "Amsterdam",
+      "region": "europe",
+      "km": 0.0
+     },
+     "gradients": [
+      {
+       "kind": "park",
+       "level": "local",
+       "group": "city:Amsterdam",
+       "ratios": [
+        1.402,
+        1.162,
+        1.108,
+        1.011
+       ],
+       "n_places": 5,
+       "applied": true
+      },
+      {
+       "kind": "square",
+       "level": "local",
+       "group": "city:Amsterdam",
+       "ratios": [
+        1.061,
+        1.056,
+        1.044,
+        1.048
+       ],
+       "n_places": 5,
+       "applied": true
+      },
+      {
+       "kind": "water",
+       "level": "local",
+       "group": "city:Amsterdam",
+       "ratios": [
+        1.113,
+        1.048,
+        1.019,
+        1.006
+       ],
+       "n_places": 6,
+       "applied": true
+      }
+     ],
+     "envelopes": [
+      {
+       "group": "typology:closed_perimeter_block|region:europe",
+       "class": "all",
+       "ratio": 1.639,
+       "source": "data"
+      },
+      {
+       "group": "typology:closed_perimeter_block|region:europe",
+       "class": "local",
+       "ratio": 1.645,
+       "source": "data"
+      },
+      {
+       "group": "typology:terrace_row|region:europe",
+       "class": "collector",
+       "ratio": 0.711,
+       "source": "data"
+      },
+      {
+       "group": "typology:terrace_row|region:europe",
+       "class": "local",
+       "ratio": 1.167,
+       "source": "data"
+      }
+     ]
+    },
+    "why": "Heights follow measured places: slightly taller next to parks (1.40x within 25 m), as the measured places build up along it (no step-down is measured); slightly taller next to squares (1.06x within 25 m), as the measured places build up along it (no step-down is measured); slightly taller next to water (1.11x within 25 m), as the measured places build up along it (no step-down is measured). A model-suggested height policy (not a statutory limit), measured on real places with official building heights. Near parks: heights within 25 m are 1.40x those 150-250 m away, stepping down 0.2 floors per 50 m away from it (median of 5 places in Amsterdam, 2,291 official measured buildings). Near squares: heights within 25 m are 1.06x those 150-250 m away (median of 5 places in Amsterdam, 3,775 official measured buildings). Near water: heights within 25 m are 1.11x those 150-250 m away, stepping down 0.1 floors per 50 m away from it (median of 6 places in Amsterdam, 5,675 official measured buildings). Daylight to the street: buildings stay under 1.64 x the street's face-to-face width on all streets, 0.71 x the street's face-to-face width on collector streets, 1.17 x the street's face-to-face width on local streets (the measured upper quartile 1.64 (1,289 fronting buildings, typology:closed_perimeter_block|region:europe)). Terrain not considered: no terrain data (no elevation model collected).",
+    "seed": 1,
+    "fsi_target": 2.34
+   },
+   {
+    "kernel": "0.8.0",
+    "designed": {
+     "bua": 52079.0,
+     "fsi": 0.904,
+     "floors": [
+      3,
+      8
+     ],
+     "floors_median": 5,
+     "coverage": 0.175,
+     "spacing_violations": 0,
+     "buildings": 83
+    },
+    "gh_ok": 0.284,
+    "gap_median_m": 0.1,
+    "violations": 0,
+    "types": {
+     "closed_perimeter_block": 43,
+     "terrace_row": 40
+    },
+    "goal_bua": 134784.0,
+    "shortfall": 82705.0,
+    "plot_deviation": 0.0,
+    "lost_to_spacing": 0.0,
+    "reshaped": 0,
+    "at_cap": {
+     "intent_height": 9,
+     "plate_shrinks_with_height": 3,
+     "plot_size": 1,
+     "street_envelope": 27,
+     "typology_character": 14
+    },
+    "previews": {
+     "max_height": {
+      "bua": 52081.0,
+      "fsi": 0.904,
+      "floors": [
+       3,
+       8
+      ],
+      "floors_median": 5,
+      "coverage": 0.175,
+      "spacing_violations": 0,
+      "buildings": 83
+     },
+     "max_footprint": {
+      "bua": 52078.3,
+      "fsi": 0.904,
+      "floors": [
+       3,
+       8
+      ],
+      "floors_median": 5,
+      "coverage": 0.175,
+      "spacing_violations": 0,
+      "buildings": 83
+     }
+    },
+    "height_policy": {
+     "place": {
+      "city": "Amsterdam",
+      "region": "europe",
+      "km": 0.0
+     },
+     "gradients": [
+      {
+       "kind": "park",
+       "level": "local",
+       "group": "city:Amsterdam",
+       "ratios": [
+        1.402,
+        1.162,
+        1.108,
+        1.011
+       ],
+       "n_places": 5,
+       "applied": true
+      },
+      {
+       "kind": "square",
+       "level": "local",
+       "group": "city:Amsterdam",
+       "ratios": [
+        1.061,
+        1.056,
+        1.044,
+        1.048
+       ],
+       "n_places": 5,
+       "applied": true
+      },
+      {
+       "kind": "water",
+       "level": "local",
+       "group": "city:Amsterdam",
+       "ratios": [
+        1.113,
+        1.048,
+        1.019,
+        1.006
+       ],
+       "n_places": 6,
+       "applied": true
+      }
+     ],
+     "envelopes": [
+      {
+       "group": "typology:closed_perimeter_block|region:europe",
+       "class": "all",
+       "ratio": 1.639,
+       "source": "data"
+      },
+      {
+       "group": "typology:closed_perimeter_block|region:europe",
+       "class": "local",
+       "ratio": 1.645,
+       "source": "data"
+      },
+      {
+       "group": "typology:terrace_row|region:europe",
+       "class": "collector",
+       "ratio": 0.711,
+       "source": "data"
+      },
+      {
+       "group": "typology:terrace_row|region:europe",
+       "class": "local",
+       "ratio": 1.167,
+       "source": "data"
+      }
+     ]
+    },
+    "why": "Heights follow measured places: slightly taller next to parks (1.40x within 25 m), as the measured places build up along it (no step-down is measured); slightly taller next to squares (1.06x within 25 m), as the measured places build up along it (no step-down is measured); slightly taller next to water (1.11x within 25 m), as the measured places build up along it (no step-down is measured). A model-suggested height policy (not a statutory limit), measured on real places with official building heights. Near parks: heights within 25 m are 1.40x those 150-250 m away, stepping down 0.2 floors per 50 m away from it (median of 5 places in Amsterdam, 2,291 official measured buildings). Near squares: heights within 25 m are 1.06x those 150-250 m away (median of 5 places in Amsterdam, 3,775 official measured buildings). Near water: heights within 25 m are 1.11x those 150-250 m away, stepping down 0.1 floors per 50 m away from it (median of 6 places in Amsterdam, 5,675 official measured buildings). Daylight to the street: buildings stay under 1.64 x the street's face-to-face width on all streets, 0.71 x the street's face-to-face width on collector streets, 1.17 x the street's face-to-face width on local streets (the measured upper quartile 1.64 (1,289 fronting buildings, typology:closed_perimeter_block|region:europe)). Terrain not considered: no terrain data (no elevation model collected).",
+    "seed": 7,
+    "fsi_target": 2.34
+   },
+   {
+    "kernel": "0.8.0",
+    "designed": {
+     "bua": 50122.9,
+     "fsi": 0.87,
+     "floors": [
+      3,
+      8
+     ],
+     "floors_median": 5.0,
+     "coverage": 0.167,
+     "spacing_violations": 0,
+     "buildings": 88
+    },
+    "gh_ok": 0.114,
+    "gap_median_m": 0.1,
+    "violations": 1,
+    "types": {
+     "terrace_row": 48,
+     "closed_perimeter_block": 40
+    },
+    "goal_bua": 134784.0,
+    "shortfall": 84661.1,
+    "plot_deviation": 0.007,
+    "lost_to_spacing": 0.0,
+    "reshaped": 0,
+    "at_cap": {
+     "intent_height": 12,
+     "plot_size": 1,
+     "street_envelope": 26,
+     "typology_character": 15
+    },
+    "previews": {
+     "max_height": {
+      "bua": 50121.2,
+      "fsi": 0.87,
+      "floors": [
+       3,
+       8
+      ],
+      "floors_median": 5.0,
+      "coverage": 0.167,
+      "spacing_violations": 0,
+      "buildings": 88
+     },
+     "max_footprint": {
+      "bua": 49986.4,
+      "fsi": 0.868,
+      "floors": [
+       3,
+       8
+      ],
+      "floors_median": 5.0,
+      "coverage": 0.166,
+      "spacing_violations": 0,
+      "buildings": 88
+     }
+    },
+    "height_policy": {
+     "place": {
+      "city": "Amsterdam",
+      "region": "europe",
+      "km": 0.0
+     },
+     "gradients": [
+      {
+       "kind": "park",
+       "level": "local",
+       "group": "city:Amsterdam",
+       "ratios": [
+        1.402,
+        1.162,
+        1.108,
+        1.011
+       ],
+       "n_places": 5,
+       "applied": true
+      },
+      {
+       "kind": "square",
+       "level": "local",
+       "group": "city:Amsterdam",
+       "ratios": [
+        1.061,
+        1.056,
+        1.044,
+        1.048
+       ],
+       "n_places": 5,
+       "applied": true
+      },
+      {
+       "kind": "water",
+       "level": "local",
+       "group": "city:Amsterdam",
+       "ratios": [
+        1.113,
+        1.048,
+        1.019,
+        1.006
+       ],
+       "n_places": 6,
+       "applied": true
+      }
+     ],
+     "envelopes": [
+      {
+       "group": "typology:closed_perimeter_block|region:europe",
+       "class": "all",
+       "ratio": 1.639,
+       "source": "data"
+      },
+      {
+       "group": "typology:closed_perimeter_block|region:europe",
+       "class": "local",
+       "ratio": 1.645,
+       "source": "data"
+      },
+      {
+       "group": "typology:terrace_row|region:europe",
+       "class": "collector",
+       "ratio": 0.711,
+       "source": "data"
+      },
+      {
+       "group": "typology:terrace_row|region:europe",
+       "class": "lane",
+       "ratio": 1.023,
+       "source": "data"
+      },
+      {
+       "group": "typology:terrace_row|region:europe",
+       "class": "local",
+       "ratio": 1.167,
+       "source": "data"
+      }
+     ]
+    },
+    "why": "Heights follow measured places: slightly taller next to parks (1.40x within 25 m), as the measured places build up along it (no step-down is measured); slightly taller next to squares (1.06x within 25 m), as the measured places build up along it (no step-down is measured); slightly taller next to water (1.11x within 25 m), as the measured places build up along it (no step-down is measured). A model-suggested height policy (not a statutory limit), measured on real places with official building heights. Near parks: heights within 25 m are 1.40x those 150-250 m away, stepping down 0.2 floors per 50 m away from it (median of 5 places in Amsterdam, 2,291 official measured buildings). Near squares: heights within 25 m are 1.06x those 150-250 m away (median of 5 places in Amsterdam, 3,775 official measured buildings). Near water: heights within 25 m are 1.11x those 150-250 m away, stepping down 0.1 floors per 50 m away from it (median of 6 places in Amsterdam, 5,675 official measured buildings). Daylight to the street: buildings stay under 1.64 x the street's face-to-face width on all streets, 0.71 x the street's face-to-face width on collector streets, 1.02 x the street's face-to-face width on lane streets, 1.17 x the street's face-to-face width on local streets (the measured upper quartile 1.64 (1,289 fronting buildings, typology:closed_perimeter_block|region:europe)). Terrain not considered: no terrain data (no elevation model collected).",
+    "seed": 42,
+    "fsi_target": 2.34
+   }
+  ],
+  "amsterdam-de-pijp/demo-fsi1": [
+   {
+    "kernel": "0.8.0",
+    "designed": {
+     "bua": 54937.0,
+     "fsi": 0.954,
+     "floors": [
+      2,
+      8
+     ],
+     "floors_median": 5,
+     "coverage": 0.175,
+     "spacing_violations": 0,
+     "buildings": 87
+    },
+    "gh_ok": 0.218,
+    "gap_median_m": 0.1,
+    "violations": 0,
+    "types": {
+     "closed_perimeter_block": 53,
+     "terrace_row": 34
+    },
+    "goal_bua": 57600.0,
+    "shortfall": 2663.0,
+    "plot_deviation": 0.008,
+    "lost_to_spacing": 0.0,
+    "reshaped": 0,
+    "at_cap": {
+     "intent_height": 3,
+     "plate_shrinks_with_height": 2,
+     "plot_size": 1,
+     "street_envelope": 27,
+     "typology_character": 10
+    },
+    "previews": {
+     "max_height": {
+      "bua": 50022.5,
+      "fsi": 0.868,
+      "floors": [
+       2,
+       8
+      ],
+      "floors_median": 5.0,
+      "coverage": 0.157,
+      "spacing_violations": 0,
+      "buildings": 80
+     },
+     "max_footprint": {
+      "bua": 54532.4,
+      "fsi": 0.947,
+      "floors": [
+       2,
+       8
+      ],
+      "floors_median": 5,
+      "coverage": 0.173,
+      "spacing_violations": 0,
+      "buildings": 85
+     }
+    },
+    "height_policy": {
+     "place": {
+      "city": "Amsterdam",
+      "region": "europe",
+      "km": 0.0
+     },
+     "gradients": [
+      {
+       "kind": "park",
+       "level": "local",
+       "group": "city:Amsterdam",
+       "ratios": [
+        1.402,
+        1.162,
+        1.108,
+        1.011
+       ],
+       "n_places": 5,
+       "applied": true
+      },
+      {
+       "kind": "square",
+       "level": "local",
+       "group": "city:Amsterdam",
+       "ratios": [
+        1.061,
+        1.056,
+        1.044,
+        1.048
+       ],
+       "n_places": 5,
+       "applied": true
+      },
+      {
+       "kind": "water",
+       "level": "local",
+       "group": "city:Amsterdam",
+       "ratios": [
+        1.113,
+        1.048,
+        1.019,
+        1.006
+       ],
+       "n_places": 6,
+       "applied": true
+      }
+     ],
+     "envelopes": [
+      {
+       "group": "typology:closed_perimeter_block|region:europe",
+       "class": "all",
+       "ratio": 1.639,
+       "source": "data"
+      },
+      {
+       "group": "typology:closed_perimeter_block|region:europe",
+       "class": "local",
+       "ratio": 1.645,
+       "source": "data"
+      },
+      {
+       "group": "typology:terrace_row|region:europe",
+       "class": "collector",
+       "ratio": 0.711,
+       "source": "data"
+      },
+      {
+       "group": "typology:terrace_row|region:europe",
+       "class": "local",
+       "ratio": 1.167,
+       "source": "data"
+      }
+     ]
+    },
+    "why": "Heights follow measured places: slightly taller next to parks (1.40x within 25 m), as the measured places build up along it (no step-down is measured); slightly taller next to squares (1.06x within 25 m), as the measured places build up along it (no step-down is measured); slightly taller next to water (1.11x within 25 m), as the measured places build up along it (no step-down is measured). A model-suggested height policy (not a statutory limit), measured on real places with official building heights. Near parks: heights within 25 m are 1.40x those 150-250 m away, stepping down 0.2 floors per 50 m away from it (median of 5 places in Amsterdam, 2,291 official measured buildings). Near squares: heights within 25 m are 1.06x those 150-250 m away (median of 5 places in Amsterdam, 3,775 official measured buildings). Near water: heights within 25 m are 1.11x those 150-250 m away, stepping down 0.1 floors per 50 m away from it (median of 6 places in Amsterdam, 5,675 official measured buildings). Daylight to the street: buildings stay under 1.64 x the street's face-to-face width on all streets, 0.71 x the street's face-to-face width on collector streets, 1.17 x the street's face-to-face width on local streets (the measured upper quartile 1.64 (1,289 fronting buildings, typology:closed_perimeter_block|region:europe)). Terrain not considered: no terrain data (no elevation model collected).",
+    "seed": 1,
+    "fsi_target": 1.0
+   },
+   {
+    "kernel": "0.8.0",
+    "designed": {
+     "bua": 55059.9,
+     "fsi": 0.956,
+     "floors": [
+      4,
+      8
+     ],
+     "floors_median": 5.0,
+     "coverage": 0.186,
+     "spacing_violations": 0,
+     "buildings": 88
+    },
+    "gh_ok": 0.329,
+    "gap_median_m": 0.1,
+    "violations": 0,
+    "types": {
+     "terrace_row": 40,
+     "closed_perimeter_block": 48
+    },
+    "goal_bua": 57600.0,
+    "shortfall": 2540.1,
+    "plot_deviation": 0.004,
+    "lost_to_spacing": 0.0,
+    "reshaped": 0,
+    "at_cap": {
+     "intent_height": 2,
+     "plate_shrinks_with_height": 3,
+     "street_envelope": 38,
+     "typology_character": 12
+    },
+    "previews": {
+     "max_height": {
+      "bua": 52426.7,
+      "fsi": 0.91,
+      "floors": [
+       4,
+       8
+      ],
+      "floors_median": 5,
+      "coverage": 0.177,
+      "spacing_violations": 0,
+      "buildings": 83
+     },
+     "max_footprint": {
+      "bua": 53711.8,
+      "fsi": 0.932,
+      "floors": [
+       4,
+       8
+      ],
+      "floors_median": 5.0,
+      "coverage": 0.181,
+      "spacing_violations": 0,
+      "buildings": 86
+     }
+    },
+    "height_policy": {
+     "place": {
+      "city": "Amsterdam",
+      "region": "europe",
+      "km": 0.0
+     },
+     "gradients": [
+      {
+       "kind": "park",
+       "level": "local",
+       "group": "city:Amsterdam",
+       "ratios": [
+        1.402,
+        1.162,
+        1.108,
+        1.011
+       ],
+       "n_places": 5,
+       "applied": true
+      },
+      {
+       "kind": "square",
+       "level": "local",
+       "group": "city:Amsterdam",
+       "ratios": [
+        1.061,
+        1.056,
+        1.044,
+        1.048
+       ],
+       "n_places": 5,
+       "applied": true
+      },
+      {
+       "kind": "water",
+       "level": "local",
+       "group": "city:Amsterdam",
+       "ratios": [
+        1.113,
+        1.048,
+        1.019,
+        1.006
+       ],
+       "n_places": 6,
+       "applied": true
+      }
+     ],
+     "envelopes": [
+      {
+       "group": "typology:closed_perimeter_block|region:europe",
+       "class": "all",
+       "ratio": 1.639,
+       "source": "data"
+      },
+      {
+       "group": "typology:closed_perimeter_block|region:europe",
+       "class": "local",
+       "ratio": 1.645,
+       "source": "data"
+      },
+      {
+       "group": "typology:terrace_row|region:europe",
+       "class": "collector",
+       "ratio": 0.711,
+       "source": "data"
+      },
+      {
+       "group": "typology:terrace_row|region:europe",
+       "class": "local",
+       "ratio": 1.167,
+       "source": "data"
+      }
+     ]
+    },
+    "why": "Heights follow measured places: slightly taller next to parks (1.40x within 25 m), as the measured places build up along it (no step-down is measured); slightly taller next to squares (1.06x within 25 m), as the measured places build up along it (no step-down is measured); slightly taller next to water (1.11x within 25 m), as the measured places build up along it (no step-down is measured). A model-suggested height policy (not a statutory limit), measured on real places with official building heights. Near parks: heights within 25 m are 1.40x those 150-250 m away, stepping down 0.2 floors per 50 m away from it (median of 5 places in Amsterdam, 2,291 official measured buildings). Near squares: heights within 25 m are 1.06x those 150-250 m away (median of 5 places in Amsterdam, 3,775 official measured buildings). Near water: heights within 25 m are 1.11x those 150-250 m away, stepping down 0.1 floors per 50 m away from it (median of 6 places in Amsterdam, 5,675 official measured buildings). Daylight to the street: buildings stay under 1.64 x the street's face-to-face width on all streets, 0.71 x the street's face-to-face width on collector streets, 1.17 x the street's face-to-face width on local streets (the measured upper quartile 1.64 (1,289 fronting buildings, typology:closed_perimeter_block|region:europe)). Terrain not considered: no terrain data (no elevation model collected).",
+    "seed": 7,
+    "fsi_target": 1.0
+   },
+   {
+    "kernel": "0.8.0",
+    "designed": {
+     "bua": 55405.4,
+     "fsi": 0.962,
+     "floors": [
+      3,
+      8
+     ],
+     "floors_median": 5.0,
+     "coverage": 0.18,
+     "spacing_violations": 0,
+     "buildings": 84
+    },
+    "gh_ok": 0.149,
+    "gap_median_m": 0.1,
+    "violations": 1,
+    "types": {
+     "terrace_row": 40,
+     "closed_perimeter_block": 44
+    },
+    "goal_bua": 57600.0,
+    "shortfall": 2194.6,
+    "plot_deviation": 0.008,
+    "lost_to_spacing": 0.0,
+    "reshaped": 0,
+    "at_cap": {
+     "intent_height": 8,
+     "plot_size": 1,
+     "street_envelope": 24,
+     "typology_character": 10
+    },
+    "previews": {
+     "max_height": {
+      "bua": 49632.1,
+      "fsi": 0.862,
+      "floors": [
+       3,
+       8
+      ],
+      "floors_median": 5.0,
+      "coverage": 0.16,
+      "spacing_violations": 0,
+      "buildings": 78
+     },
+     "max_footprint": {
+      "bua": 52821.6,
+      "fsi": 0.917,
+      "floors": [
+       3,
+       8
+      ],
+      "floors_median": 5.0,
+      "coverage": 0.173,
+      "spacing_violations": 0,
+      "buildings": 84
+     }
+    },
+    "height_policy": {
+     "place": {
+      "city": "Amsterdam",
+      "region": "europe",
+      "km": 0.0
+     },
+     "gradients": [
+      {
+       "kind": "park",
+       "level": "local",
+       "group": "city:Amsterdam",
+       "ratios": [
+        1.402,
+        1.162,
+        1.108,
+        1.011
+       ],
+       "n_places": 5,
+       "applied": true
+      },
+      {
+       "kind": "square",
+       "level": "local",
+       "group": "city:Amsterdam",
+       "ratios": [
+        1.061,
+        1.056,
+        1.044,
+        1.048
+       ],
+       "n_places": 5,
+       "applied": true
+      },
+      {
+       "kind": "water",
+       "level": "local",
+       "group": "city:Amsterdam",
+       "ratios": [
+        1.113,
+        1.048,
+        1.019,
+        1.006
+       ],
+       "n_places": 6,
+       "applied": true
+      }
+     ],
+     "envelopes": [
+      {
+       "group": "typology:closed_perimeter_block|region:europe",
+       "class": "all",
+       "ratio": 1.639,
+       "source": "data"
+      },
+      {
+       "group": "typology:closed_perimeter_block|region:europe",
+       "class": "local",
+       "ratio": 1.645,
+       "source": "data"
+      },
+      {
+       "group": "typology:terrace_row|region:europe",
+       "class": "collector",
+       "ratio": 0.711,
+       "source": "data"
+      },
+      {
+       "group": "typology:terrace_row|region:europe",
+       "class": "lane",
+       "ratio": 1.023,
+       "source": "data"
+      },
+      {
+       "group": "typology:terrace_row|region:europe",
+       "class": "local",
+       "ratio": 1.167,
+       "source": "data"
+      }
+     ]
+    },
+    "why": "Heights follow measured places: slightly taller next to parks (1.40x within 25 m), as the measured places build up along it (no step-down is measured); slightly taller next to squares (1.06x within 25 m), as the measured places build up along it (no step-down is measured); slightly taller next to water (1.11x within 25 m), as the measured places build up along it (no step-down is measured). A model-suggested height policy (not a statutory limit), measured on real places with official building heights. Near parks: heights within 25 m are 1.40x those 150-250 m away, stepping down 0.2 floors per 50 m away from it (median of 5 places in Amsterdam, 2,291 official measured buildings). Near squares: heights within 25 m are 1.06x those 150-250 m away (median of 5 places in Amsterdam, 3,775 official measured buildings). Near water: heights within 25 m are 1.11x those 150-250 m away, stepping down 0.1 floors per 50 m away from it (median of 6 places in Amsterdam, 5,675 official measured buildings). Daylight to the street: buildings stay under 1.64 x the street's face-to-face width on all streets, 0.71 x the street's face-to-face width on collector streets, 1.02 x the street's face-to-face width on lane streets, 1.17 x the street's face-to-face width on local streets (the measured upper quartile 1.64 (1,289 fronting buildings, typology:closed_perimeter_block|region:europe)). Terrain not considered: no terrain data (no elevation model collected).",
+    "seed": 42,
+    "fsi_target": 1.0
+   }
+  ],
+  "amsterdam-de-pijp/courtyard": [
+   {
+    "kernel": "0.8.0",
+    "designed": {
+     "bua": 56879.3,
+     "fsi": 0.987,
+     "floors": [
+      3,
+      3
+     ],
+     "floors_median": 3.0,
+     "coverage": 0.329,
+     "spacing_violations": 0,
+     "buildings": 72
+    },
+    "gh_ok": 0.549,
+    "gap_median_m": 0.1,
+    "violations": 0,
+    "types": {
+     "courtyard_house": 72
+    },
+    "goal_bua": 67392.0,
+    "shortfall": 10512.7,
+    "plot_deviation": 0.006,
+    "lost_to_spacing": 0.0,
+    "reshaped": 0,
+    "at_cap": {
+     "brief_height": 72
+    },
+    "previews": {
+     "max_height": {
+      "bua": 56879.3,
+      "fsi": 0.987,
+      "floors": [
+       3,
+       3
+      ],
+      "floors_median": 3.0,
+      "coverage": 0.329,
+      "spacing_violations": 0,
+      "buildings": 72
+     },
+     "max_footprint": {
+      "bua": 56736.0,
+      "fsi": 0.985,
+      "floors": [
+       3,
+       3
+      ],
+      "floors_median": 3.0,
+      "coverage": 0.328,
+      "spacing_violations": 0,
+      "buildings": 72
+     }
+    },
+    "height_policy": {
+     "place": {
+      "city": "Amsterdam",
+      "region": "europe",
+      "km": 0.0
+     },
+     "gradients": [
+      {
+       "kind": "park",
+       "level": "local",
+       "group": "city:Amsterdam",
+       "ratios": [
+        1.402,
+        1.162,
+        1.108,
+        1.011
+       ],
+       "n_places": 5,
+       "applied": true
+      },
+      {
+       "kind": "square",
+       "level": "local",
+       "group": "city:Amsterdam",
+       "ratios": [
+        1.061,
+        1.056,
+        1.044,
+        1.048
+       ],
+       "n_places": 5,
+       "applied": true
+      },
+      {
+       "kind": "water",
+       "level": "local",
+       "group": "city:Amsterdam",
+       "ratios": [
+        1.113,
+        1.048,
+        1.019,
+        1.006
+       ],
+       "n_places": 6,
+       "applied": true
+      }
+     ],
+     "envelopes": [
+      {
+       "group": "city:Amsterdam",
+       "class": "lane",
+       "ratio": 2.354,
+       "source": "data"
+      }
+     ]
+    },
+    "why": "Heights follow measured places: slightly taller next to parks (1.40x within 25 m), as the measured places build up along it (no step-down is measured); slightly taller next to squares (1.06x within 25 m), as the measured places build up along it (no step-down is measured); slightly taller next to water (1.11x within 25 m), as the measured places build up along it (no step-down is measured). A model-suggested height policy (not a statutory limit), measured on real places with official building heights. Near parks: heights within 25 m are 1.40x those 150-250 m away, stepping down 0.2 floors per 50 m away from it (median of 5 places in Amsterdam, 2,291 official measured buildings). Near squares: heights within 25 m are 1.06x those 150-250 m away (median of 5 places in Amsterdam, 3,775 official measured buildings). Near water: heights within 25 m are 1.11x those 150-250 m away, stepping down 0.1 floors per 50 m away from it (median of 6 places in Amsterdam, 5,675 official measured buildings). Daylight to the street: buildings stay under 2.35 x the street's face-to-face width on lane streets (the precedents' street height-to-width 1.27 scaled to its measured upper quartile (0.86 / median 0.46, 160 fronting buildings, city:Amsterdam (lane streets))). Terrain not considered: no terrain data (no elevation model collected). The brief sets the maximum height, so these suggestions shape heights within it but do not cap it.",
+    "seed": 1,
+    "fsi_target": 1.17
+   },
+   {
+    "kernel": "0.8.0",
+    "designed": {
+     "bua": 56521.0,
+     "fsi": 0.981,
+     "floors": [
+      3,
+      3
+     ],
+     "floors_median": 3,
+     "coverage": 0.327,
+     "spacing_violations": 0,
+     "buildings": 83
+    },
+    "gh_ok": 0.339,
+    "gap_median_m": 0.1,
+    "violations": 0,
+    "types": {
+     "courtyard_house": 83
+    },
+    "goal_bua": 67392.0,
+    "shortfall": 10871.0,
+    "plot_deviation": 0.003,
+    "lost_to_spacing": 0.0,
+    "reshaped": 0,
+    "at_cap": {
+     "brief_height": 83
+    },
+    "previews": {
+     "max_height": {
+      "bua": 56521.0,
+      "fsi": 0.981,
+      "floors": [
+       3,
+       3
+      ],
+      "floors_median": 3,
+      "coverage": 0.327,
+      "spacing_violations": 0,
+      "buildings": 83
+     },
+     "max_footprint": {
+      "bua": 56521.0,
+      "fsi": 0.981,
+      "floors": [
+       3,
+       3
+      ],
+      "floors_median": 3,
+      "coverage": 0.327,
+      "spacing_violations": 0,
+      "buildings": 83
+     }
+    },
+    "height_policy": {
+     "place": {
+      "city": "Amsterdam",
+      "region": "europe",
+      "km": 0.0
+     },
+     "gradients": [
+      {
+       "kind": "park",
+       "level": "local",
+       "group": "city:Amsterdam",
+       "ratios": [
+        1.402,
+        1.162,
+        1.108,
+        1.011
+       ],
+       "n_places": 5,
+       "applied": true
+      },
+      {
+       "kind": "square",
+       "level": "local",
+       "group": "city:Amsterdam",
+       "ratios": [
+        1.061,
+        1.056,
+        1.044,
+        1.048
+       ],
+       "n_places": 5,
+       "applied": true
+      },
+      {
+       "kind": "water",
+       "level": "local",
+       "group": "city:Amsterdam",
+       "ratios": [
+        1.113,
+        1.048,
+        1.019,
+        1.006
+       ],
+       "n_places": 6,
+       "applied": true
+      }
+     ],
+     "envelopes": [
+      {
+       "group": "city:Amsterdam",
+       "class": "lane",
+       "ratio": 2.354,
+       "source": "data"
+      },
+      {
+       "group": "city:Amsterdam",
+       "class": "pedestrian",
+       "ratio": 1.75,
+       "source": "data"
+      }
+     ]
+    },
+    "why": "Heights follow measured places: slightly taller next to parks (1.40x within 25 m), as the measured places build up along it (no step-down is measured); slightly taller next to squares (1.06x within 25 m), as the measured places build up along it (no step-down is measured); slightly taller next to water (1.11x within 25 m), as the measured places build up along it (no step-down is measured). A model-suggested height policy (not a statutory limit), measured on real places with official building heights. Near parks: heights within 25 m are 1.40x those 150-250 m away, stepping down 0.2 floors per 50 m away from it (median of 5 places in Amsterdam, 2,291 official measured buildings). Near squares: heights within 25 m are 1.06x those 150-250 m away (median of 5 places in Amsterdam, 3,775 official measured buildings). Near water: heights within 25 m are 1.11x those 150-250 m away, stepping down 0.1 floors per 50 m away from it (median of 6 places in Amsterdam, 5,675 official measured buildings). Daylight to the street: buildings stay under 2.35 x the street's face-to-face width on lane streets, 1.75 x the street's face-to-face width on pedestrian streets (the precedents' street height-to-width 1.27 scaled to its measured upper quartile (0.86 / median 0.46, 160 fronting buildings, city:Amsterdam (lane streets))). Terrain not considered: no terrain data (no elevation model collected). The brief sets the maximum height, so these suggestions shape heights within it but do not cap it.",
+    "seed": 7,
+    "fsi_target": 1.17
+   },
+   {
+    "kernel": "0.8.0",
+    "designed": {
+     "bua": 63314.9,
+     "fsi": 1.099,
+     "floors": [
+      2,
+      3
+     ],
+     "floors_median": 3.0,
+     "coverage": 0.367,
+     "spacing_violations": 0,
+     "buildings": 92
+    },
+    "gh_ok": 0.235,
+    "gap_median_m": 0.1,
+    "violations": 0,
+    "types": {
+     "courtyard_house": 92
+    },
+    "goal_bua": 67392.0,
+    "shortfall": 4077.1,
+    "plot_deviation": 0.005,
+    "lost_to_spacing": 0.0,
+    "reshaped": 0,
+    "at_cap": {
+     "brief_height": 91
+    },
+    "previews": {
+     "max_height": {
+      "bua": 63314.9,
+      "fsi": 1.099,
+      "floors": [
+       2,
+       3
+      ],
+      "floors_median": 3.0,
+      "coverage": 0.367,
+      "spacing_violations": 0,
+      "buildings": 92
+     },
+     "max_footprint": {
+      "bua": 63148.6,
+      "fsi": 1.096,
+      "floors": [
+       2,
+       3
+      ],
+      "floors_median": 3,
+      "coverage": 0.366,
+      "spacing_violations": 0,
+      "buildings": 91
+     }
+    },
+    "height_policy": {
+     "place": {
+      "city": "Amsterdam",
+      "region": "europe",
+      "km": 0.0
+     },
+     "gradients": [
+      {
+       "kind": "park",
+       "level": "local",
+       "group": "city:Amsterdam",
+       "ratios": [
+        1.402,
+        1.162,
+        1.108,
+        1.011
+       ],
+       "n_places": 5,
+       "applied": true
+      },
+      {
+       "kind": "square",
+       "level": "local",
+       "group": "city:Amsterdam",
+       "ratios": [
+        1.061,
+        1.056,
+        1.044,
+        1.048
+       ],
+       "n_places": 5,
+       "applied": true
+      },
+      {
+       "kind": "water",
+       "level": "local",
+       "group": "city:Amsterdam",
+       "ratios": [
+        1.113,
+        1.048,
+        1.019,
+        1.006
+       ],
+       "n_places": 6,
+       "applied": true
+      }
+     ],
+     "envelopes": [
+      {
+       "group": "city:Amsterdam",
+       "class": "lane",
+       "ratio": 2.354,
+       "source": "data"
+      },
+      {
+       "group": "city:Amsterdam",
+       "class": "pedestrian",
+       "ratio": 1.75,
+       "source": "data"
+      }
+     ]
+    },
+    "why": "Heights follow measured places: slightly taller next to parks (1.40x within 25 m), as the measured places build up along it (no step-down is measured); slightly taller next to squares (1.06x within 25 m), as the measured places build up along it (no step-down is measured); slightly taller next to water (1.11x within 25 m), as the measured places build up along it (no step-down is measured). A model-suggested height policy (not a statutory limit), measured on real places with official building heights. Near parks: heights within 25 m are 1.40x those 150-250 m away, stepping down 0.2 floors per 50 m away from it (median of 5 places in Amsterdam, 2,291 official measured buildings). Near squares: heights within 25 m are 1.06x those 150-250 m away (median of 5 places in Amsterdam, 3,775 official measured buildings). Near water: heights within 25 m are 1.11x those 150-250 m away, stepping down 0.1 floors per 50 m away from it (median of 6 places in Amsterdam, 5,675 official measured buildings). Daylight to the street: buildings stay under 2.35 x the street's face-to-face width on lane streets, 1.75 x the street's face-to-face width on pedestrian streets (the precedents' street height-to-width 1.27 scaled to its measured upper quartile (0.86 / median 0.46, 160 fronting buildings, city:Amsterdam (lane streets))). Terrain not considered: no terrain data (no elevation model collected). The brief sets the maximum height, so these suggestions shape heights within it but do not cap it.",
+    "seed": 42,
+    "fsi_target": 1.17
+   }
+  ],
+  "amsterdam-de-pijp/medieval": [
+   {
+    "kernel": "0.8.0",
+    "designed": {
+     "bua": 61827.1,
+     "fsi": 1.073,
+     "floors": [
+      4,
+      6
+     ],
+     "floors_median": 6,
+     "coverage": 0.18,
+     "spacing_violations": 0,
+     "buildings": 101
+    },
+    "gh_ok": 0.104,
+    "gap_median_m": 0.1,
+    "violations": 0,
+    "types": {
+     "informal_organic": 65,
+     "terrace_row": 36
+    },
+    "goal_bua": 129600.0,
+    "shortfall": 67772.9,
+    "plot_deviation": 0.009,
+    "lost_to_spacing": 0.0,
+    "reshaped": 0,
+    "at_cap": {
+     "plate_shrinks_with_height": 1,
+     "typology_character": 98
+    },
+    "previews": {
+     "max_height": {
+      "bua": 61827.1,
+      "fsi": 1.073,
+      "floors": [
+       4,
+       6
+      ],
+      "floors_median": 6,
+      "coverage": 0.18,
+      "spacing_violations": 0,
+      "buildings": 101
+     },
+     "max_footprint": {
+      "bua": 61825.9,
+      "fsi": 1.073,
+      "floors": [
+       4,
+       6
+      ],
+      "floors_median": 6,
+      "coverage": 0.18,
+      "spacing_violations": 0,
+      "buildings": 101
+     }
+    },
+    "height_policy": {
+     "place": {
+      "city": "Amsterdam",
+      "region": "europe",
+      "km": 0.0
+     },
+     "gradients": [
+      {
+       "kind": "park",
+       "level": "local",
+       "group": "city:Amsterdam",
+       "ratios": [
+        1.402,
+        1.162,
+        1.108,
+        1.011
+       ],
+       "n_places": 5,
+       "applied": true
+      },
+      {
+       "kind": "square",
+       "level": "local",
+       "group": "city:Amsterdam",
+       "ratios": [
+        1.061,
+        1.056,
+        1.044,
+        1.048
+       ],
+       "n_places": 5,
+       "applied": true
+      },
+      {
+       "kind": "water",
+       "level": "local",
+       "group": "city:Amsterdam",
+       "ratios": [
+        1.113,
+        1.048,
+        1.019,
+        1.006
+       ],
+       "n_places": 6,
+       "applied": true
+      }
+     ],
+     "envelopes": [
+      {
+       "group": "city:Amsterdam",
+       "class": "collector",
+       "ratio": 2.88,
+       "source": "data"
+      },
+      {
+       "group": "city:Amsterdam",
+       "class": "local",
+       "ratio": 2.875,
+       "source": "data"
+      },
+      {
+       "group": "typology:terrace_row|region:europe",
+       "class": "collector",
+       "ratio": 2.805,
+       "source": "data"
+      },
+      {
+       "group": "typology:terrace_row|region:europe",
+       "class": "local",
+       "ratio": 2.55,
+       "source": "data"
+      }
+     ]
+    },
+    "why": "Heights follow measured places: slightly taller next to parks (1.40x within 25 m), as the measured places build up along it (no step-down is measured); slightly taller next to squares (1.06x within 25 m), as the measured places build up along it (no step-down is measured); slightly taller next to water (1.11x within 25 m), as the measured places build up along it (no step-down is measured). A model-suggested height policy (not a statutory limit), measured on real places with official building heights. Near parks: heights within 25 m are 1.40x those 150-250 m away, stepping down 0.2 floors per 50 m away from it (median of 5 places in Amsterdam, 2,291 official measured buildings). Near squares: heights within 25 m are 1.06x those 150-250 m away (median of 5 places in Amsterdam, 3,775 official measured buildings). Near water: heights within 25 m are 1.11x those 150-250 m away, stepping down 0.1 floors per 50 m away from it (median of 6 places in Amsterdam, 5,675 official measured buildings). Daylight to the street: buildings stay under 2.81 x the street's face-to-face width on collector streets, 2.55 x the street's face-to-face width on local streets (the precedents' street height-to-width 2.17 scaled to its measured upper quartile (0.71 / median 0.55, 203 fronting buildings, typology:terrace_row|region:europe (collector streets))). Terrain not considered: no terrain data (no elevation model collected).",
+    "seed": 1,
+    "fsi_target": 2.25
+   },
+   {
+    "kernel": "0.8.0",
+    "designed": {
+     "bua": 83581.3,
+     "fsi": 1.451,
+     "floors": [
+      4,
+      6
+     ],
+     "floors_median": 6.0,
+     "coverage": 0.242,
+     "spacing_violations": 0,
+     "buildings": 116
+    },
+    "gh_ok": 0.148,
+    "gap_median_m": 0.1,
+    "violations": 0,
+    "types": {
+     "terrace_row": 47,
+     "informal_organic": 69
+    },
+    "goal_bua": 129600.0,
+    "shortfall": 46018.7,
+    "plot_deviation": 0.007,
+    "lost_to_spacing": 0.0,
+    "reshaped": 0,
+    "at_cap": {
+     "plot_size": 1,
+     "typology_character": 115
+    },
+    "previews": {
+     "max_height": {
+      "bua": 83581.3,
+      "fsi": 1.451,
+      "floors": [
+       4,
+       6
+      ],
+      "floors_median": 6.0,
+      "coverage": 0.242,
+      "spacing_violations": 0,
+      "buildings": 116
+     },
+     "max_footprint": {
+      "bua": 83578.3,
+      "fsi": 1.451,
+      "floors": [
+       4,
+       6
+      ],
+      "floors_median": 6.0,
+      "coverage": 0.242,
+      "spacing_violations": 0,
+      "buildings": 116
+     }
+    },
+    "height_policy": {
+     "place": {
+      "city": "Amsterdam",
+      "region": "europe",
+      "km": 0.0
+     },
+     "gradients": [
+      {
+       "kind": "park",
+       "level": "local",
+       "group": "city:Amsterdam",
+       "ratios": [
+        1.402,
+        1.162,
+        1.108,
+        1.011
+       ],
+       "n_places": 5,
+       "applied": true
+      },
+      {
+       "kind": "square",
+       "level": "local",
+       "group": "city:Amsterdam",
+       "ratios": [
+        1.061,
+        1.056,
+        1.044,
+        1.048
+       ],
+       "n_places": 5,
+       "applied": true
+      },
+      {
+       "kind": "water",
+       "level": "local",
+       "group": "city:Amsterdam",
+       "ratios": [
+        1.113,
+        1.048,
+        1.019,
+        1.006
+       ],
+       "n_places": 6,
+       "applied": true
+      }
+     ],
+     "envelopes": [
+      {
+       "group": "city:Amsterdam",
+       "class": "collector",
+       "ratio": 2.88,
+       "source": "data"
+      },
+      {
+       "group": "city:Amsterdam",
+       "class": "local",
+       "ratio": 2.875,
+       "source": "data"
+      },
+      {
+       "group": "typology:terrace_row|region:europe",
+       "class": "collector",
+       "ratio": 2.805,
+       "source": "data"
+      },
+      {
+       "group": "typology:terrace_row|region:europe",
+       "class": "local",
+       "ratio": 2.55,
+       "source": "data"
+      }
+     ]
+    },
+    "why": "Heights follow measured places: slightly taller next to parks (1.40x within 25 m), as the measured places build up along it (no step-down is measured); slightly taller next to squares (1.06x within 25 m), as the measured places build up along it (no step-down is measured); slightly taller next to water (1.11x within 25 m), as the measured places build up along it (no step-down is measured). A model-suggested height policy (not a statutory limit), measured on real places with official building heights. Near parks: heights within 25 m are 1.40x those 150-250 m away, stepping down 0.2 floors per 50 m away from it (median of 5 places in Amsterdam, 2,291 official measured buildings). Near squares: heights within 25 m are 1.06x those 150-250 m away (median of 5 places in Amsterdam, 3,775 official measured buildings). Near water: heights within 25 m are 1.11x those 150-250 m away, stepping down 0.1 floors per 50 m away from it (median of 6 places in Amsterdam, 5,675 official measured buildings). Daylight to the street: buildings stay under 2.81 x the street's face-to-face width on collector streets, 2.55 x the street's face-to-face width on local streets (the precedents' street height-to-width 2.17 scaled to its measured upper quartile (0.71 / median 0.55, 203 fronting buildings, typology:terrace_row|region:europe (collector streets))). Terrain not considered: no terrain data (no elevation model collected).",
+    "seed": 7,
+    "fsi_target": 2.25
+   },
+   {
+    "kernel": "0.8.0",
+    "designed": {
+     "bua": 69931.2,
+     "fsi": 1.214,
+     "floors": [
+      3,
+      6
+     ],
+     "floors_median": 6,
+     "coverage": 0.204,
+     "spacing_violations": 0,
+     "buildings": 105
+    },
+    "gh_ok": 0.306,
+    "gap_median_m": 0.1,
+    "violations": 0,
+    "types": {
+     "informal_organic": 63,
+     "terrace_row": 42
+    },
+    "goal_bua": 129600.0,
+    "shortfall": 59668.8,
+    "plot_deviation": 0.009,
+    "lost_to_spacing": 0.0,
+    "reshaped": 0,
+    "at_cap": {
+     "plate_shrinks_with_height": 1,
+     "typology_character": 98
+    },
+    "previews": {
+     "max_height": {
+      "bua": 69931.2,
+      "fsi": 1.214,
+      "floors": [
+       3,
+       6
+      ],
+      "floors_median": 6,
+      "coverage": 0.204,
+      "spacing_violations": 0,
+      "buildings": 105
+     },
+     "max_footprint": {
+      "bua": 69930.5,
+      "fsi": 1.214,
+      "floors": [
+       3,
+       6
+      ],
+      "floors_median": 6,
+      "coverage": 0.204,
+      "spacing_violations": 0,
+      "buildings": 105
+     }
+    },
+    "height_policy": {
+     "place": {
+      "city": "Amsterdam",
+      "region": "europe",
+      "km": 0.0
+     },
+     "gradients": [
+      {
+       "kind": "park",
+       "level": "local",
+       "group": "city:Amsterdam",
+       "ratios": [
+        1.402,
+        1.162,
+        1.108,
+        1.011
+       ],
+       "n_places": 5,
+       "applied": true
+      },
+      {
+       "kind": "square",
+       "level": "local",
+       "group": "city:Amsterdam",
+       "ratios": [
+        1.061,
+        1.056,
+        1.044,
+        1.048
+       ],
+       "n_places": 5,
+       "applied": true
+      },
+      {
+       "kind": "water",
+       "level": "local",
+       "group": "city:Amsterdam",
+       "ratios": [
+        1.113,
+        1.048,
+        1.019,
+        1.006
+       ],
+       "n_places": 6,
+       "applied": true
+      }
+     ],
+     "envelopes": [
+      {
+       "group": "city:Amsterdam",
+       "class": "collector",
+       "ratio": 2.88,
+       "source": "data"
+      },
+      {
+       "group": "city:Amsterdam",
+       "class": "local",
+       "ratio": 2.875,
+       "source": "data"
+      },
+      {
+       "group": "typology:terrace_row|region:europe",
+       "class": "collector",
+       "ratio": 2.805,
+       "source": "data"
+      },
+      {
+       "group": "typology:terrace_row|region:europe",
+       "class": "local",
+       "ratio": 2.55,
+       "source": "data"
+      }
+     ]
+    },
+    "why": "Heights follow measured places: slightly taller next to parks (1.40x within 25 m), as the measured places build up along it (no step-down is measured); slightly taller next to squares (1.06x within 25 m), as the measured places build up along it (no step-down is measured); slightly taller next to water (1.11x within 25 m), as the measured places build up along it (no step-down is measured). A model-suggested height policy (not a statutory limit), measured on real places with official building heights. Near parks: heights within 25 m are 1.40x those 150-250 m away, stepping down 0.2 floors per 50 m away from it (median of 5 places in Amsterdam, 2,291 official measured buildings). Near squares: heights within 25 m are 1.06x those 150-250 m away (median of 5 places in Amsterdam, 3,775 official measured buildings). Near water: heights within 25 m are 1.11x those 150-250 m away, stepping down 0.1 floors per 50 m away from it (median of 6 places in Amsterdam, 5,675 official measured buildings). Daylight to the street: buildings stay under 2.81 x the street's face-to-face width on collector streets, 2.55 x the street's face-to-face width on local streets (the precedents' street height-to-width 2.17 scaled to its measured upper quartile (0.71 / median 0.55, 203 fronting buildings, typology:terrace_row|region:europe (collector streets))). Terrain not considered: no terrain data (no elevation model collected).",
+    "seed": 42,
+    "fsi_target": 2.25
+   }
+  ],
+  "amsterdam-de-pijp/towers": [
+   {
+    "kernel": "0.8.0",
+    "designed": {
+     "bua": 36563.0,
+     "fsi": 0.635,
+     "floors": [
+      3,
+      21
+     ],
+     "floors_median": 8,
+     "coverage": 0.05,
+     "spacing_violations": 0,
+     "buildings": 11
+    },
+    "gh_ok": 0.77,
+    "gap_median_m": 14.572,
+    "violations": 0,
+    "types": {
+     "open_perimeter_block": 4,
+     "slab": 3,
+     "tower_in_park": 4
+    },
+    "goal_bua": 221760.0,
+    "shortfall": 185197.0,
+    "plot_deviation": 0.009,
+    "lost_to_spacing": 0.0,
+    "reshaped": 0,
+    "at_cap": {
+     "plate_shrinks_with_height": 3,
+     "plot_size": 7,
+     "typology_character": 1
+    },
+    "previews": {
+     "max_height": {
+      "bua": 36559.5,
+      "fsi": 0.635,
+      "floors": [
+       3,
+       21
+      ],
+      "floors_median": 8,
+      "coverage": 0.049,
+      "spacing_violations": 0,
+      "buildings": 11
+     },
+     "max_footprint": {
+      "bua": 36557.0,
+      "fsi": 0.635,
+      "floors": [
+       3,
+       17
+      ],
+      "floors_median": 8,
+      "coverage": 0.054,
+      "spacing_violations": 0,
+      "buildings": 11
+     }
+    },
+    "height_policy": {
+     "place": {
+      "city": "Amsterdam",
+      "region": "europe",
+      "km": 0.0
+     },
+     "gradients": [
+      {
+       "kind": "park",
+       "level": "local",
+       "group": "city:Amsterdam",
+       "ratios": [
+        1.402,
+        1.162,
+        1.108,
+        1.011
+       ],
+       "n_places": 5,
+       "applied": true
+      },
+      {
+       "kind": "square",
+       "level": "local",
+       "group": "city:Amsterdam",
+       "ratios": [
+        1.061,
+        1.056,
+        1.044,
+        1.048
+       ],
+       "n_places": 5,
+       "applied": true
+      },
+      {
+       "kind": "water",
+       "level": "local",
+       "group": "city:Amsterdam",
+       "ratios": [
+        1.113,
+        1.048,
+        1.019,
+        1.006
+       ],
+       "n_places": 6,
+       "applied": true
+      }
+     ],
+     "envelopes": [
+      {
+       "group": "typology:open_perimeter_block",
+       "class": "all",
+       "ratio": 2.968,
+       "source": "data"
+      }
+     ]
+    },
+    "why": "Heights follow measured places: slightly taller next to parks (1.40x within 25 m), as the measured places build up along it (no step-down is measured); slightly taller next to squares (1.06x within 25 m), as the measured places build up along it (no step-down is measured); slightly taller next to water (1.11x within 25 m), as the measured places build up along it (no step-down is measured). A model-suggested height policy (not a statutory limit), measured on real places with official building heights. Near parks: heights within 25 m are 1.40x those 150-250 m away, stepping down 0.2 floors per 50 m away from it (median of 5 places in Amsterdam, 2,291 official measured buildings). Near squares: heights within 25 m are 1.06x those 150-250 m away (median of 5 places in Amsterdam, 3,775 official measured buildings). Near water: heights within 25 m are 1.11x those 150-250 m away, stepping down 0.1 floors per 50 m away from it (median of 6 places in Amsterdam, 5,675 official measured buildings). Daylight to the street: buildings stay under 2.97 x the street's face-to-face width on all streets (the precedents' street height-to-width 2.15 scaled to its measured upper quartile (1.10 / median 0.79, 141 fronting buildings, typology:open_perimeter_block)). Terrain not considered: no terrain data (no elevation model collected). The brief sets the maximum height, so these suggestions shape heights within it but do not cap it.",
+    "seed": 1,
+    "fsi_target": 3.85
+   },
+   {
+    "kernel": "0.8.0",
+    "designed": {
+     "bua": 34205.1,
+     "fsi": 0.594,
+     "floors": [
+      3,
+      16
+     ],
+     "floors_median": 6.0,
+     "coverage": 0.055,
+     "spacing_violations": 0,
+     "buildings": 12
+    },
+    "gh_ok": 0.697,
+    "gap_median_m": 12.401,
+    "violations": 0,
+    "types": {
+     "slab": 4,
+     "open_perimeter_block": 4,
+     "tower_in_park": 4
+    },
+    "goal_bua": 221760.0,
+    "shortfall": 187554.9,
+    "plot_deviation": 0.01,
+    "lost_to_spacing": 0.0,
+    "reshaped": 0,
+    "at_cap": {
+     "plate_shrinks_with_height": 6,
+     "plot_size": 6
+    },
+    "previews": {
+     "max_height": {
+      "bua": 33783.2,
+      "fsi": 0.587,
+      "floors": [
+       3,
+       16
+      ],
+      "floors_median": 7,
+      "coverage": 0.052,
+      "spacing_violations": 0,
+      "buildings": 11
+     },
+     "max_footprint": {
+      "bua": 34180.6,
+      "fsi": 0.593,
+      "floors": [
+       3,
+       16
+      ],
+      "floors_median": 6.0,
+      "coverage": 0.059,
+      "spacing_violations": 0,
+      "buildings": 12
+     }
+    },
+    "height_policy": {
+     "place": {
+      "city": "Amsterdam",
+      "region": "europe",
+      "km": 0.0
+     },
+     "gradients": [
+      {
+       "kind": "park",
+       "level": "local",
+       "group": "city:Amsterdam",
+       "ratios": [
+        1.402,
+        1.162,
+        1.108,
+        1.011
+       ],
+       "n_places": 5,
+       "applied": true
+      },
+      {
+       "kind": "square",
+       "level": "local",
+       "group": "city:Amsterdam",
+       "ratios": [
+        1.061,
+        1.056,
+        1.044,
+        1.048
+       ],
+       "n_places": 5,
+       "applied": true
+      },
+      {
+       "kind": "water",
+       "level": "local",
+       "group": "city:Amsterdam",
+       "ratios": [
+        1.113,
+        1.048,
+        1.019,
+        1.006
+       ],
+       "n_places": 6,
+       "applied": true
+      }
+     ],
+     "envelopes": [
+      {
+       "group": "typology:open_perimeter_block",
+       "class": "all",
+       "ratio": 2.968,
+       "source": "data"
+      }
+     ]
+    },
+    "why": "Heights follow measured places: slightly taller next to parks (1.40x within 25 m), as the measured places build up along it (no step-down is measured); slightly taller next to squares (1.06x within 25 m), as the measured places build up along it (no step-down is measured); slightly taller next to water (1.11x within 25 m), as the measured places build up along it (no step-down is measured). A model-suggested height policy (not a statutory limit), measured on real places with official building heights. Near parks: heights within 25 m are 1.40x those 150-250 m away, stepping down 0.2 floors per 50 m away from it (median of 5 places in Amsterdam, 2,291 official measured buildings). Near squares: heights within 25 m are 1.06x those 150-250 m away (median of 5 places in Amsterdam, 3,775 official measured buildings). Near water: heights within 25 m are 1.11x those 150-250 m away, stepping down 0.1 floors per 50 m away from it (median of 6 places in Amsterdam, 5,675 official measured buildings). Daylight to the street: buildings stay under 2.97 x the street's face-to-face width on all streets (the precedents' street height-to-width 2.15 scaled to its measured upper quartile (1.10 / median 0.79, 141 fronting buildings, typology:open_perimeter_block)). Terrain not considered: no terrain data (no elevation model collected). The brief sets the maximum height, so these suggestions shape heights within it but do not cap it.",
+    "seed": 7,
+    "fsi_target": 3.85
+   },
+   {
+    "kernel": "0.8.0",
+    "designed": {
+     "bua": 38515.3,
+     "fsi": 0.669,
+     "floors": [
+      3,
+      26
+     ],
+     "floors_median": 7,
+     "coverage": 0.047,
+     "spacing_violations": 0,
+     "buildings": 11
+    },
+    "gh_ok": 0.785,
+    "gap_median_m": 15.296,
+    "violations": 0,
+    "types": {
+     "open_perimeter_block": 3,
+     "slab": 3,
+     "tower_in_park": 5
+    },
+    "goal_bua": 221760.0,
+    "shortfall": 183244.7,
+    "plot_deviation": 0.01,
+    "lost_to_spacing": 0.0,
+    "reshaped": 0,
+    "at_cap": {
+     "plate_shrinks_with_height": 4,
+     "plot_size": 7
+    },
+    "previews": {
+     "max_height": {
+      "bua": 38266.7,
+      "fsi": 0.664,
+      "floors": [
+       3,
+       26
+      ],
+      "floors_median": 8.0,
+      "coverage": 0.045,
+      "spacing_violations": 0,
+      "buildings": 10
+     },
+     "max_footprint": {
+      "bua": 38446.9,
+      "fsi": 0.667,
+      "floors": [
+       3,
+       22
+      ],
+      "floors_median": 7,
+      "coverage": 0.054,
+      "spacing_violations": 0,
+      "buildings": 11
+     }
+    },
+    "height_policy": {
+     "place": {
+      "city": "Amsterdam",
+      "region": "europe",
+      "km": 0.0
+     },
+     "gradients": [
+      {
+       "kind": "park",
+       "level": "local",
+       "group": "city:Amsterdam",
+       "ratios": [
+        1.402,
+        1.162,
+        1.108,
+        1.011
+       ],
+       "n_places": 5,
+       "applied": true
+      },
+      {
+       "kind": "square",
+       "level": "local",
+       "group": "city:Amsterdam",
+       "ratios": [
+        1.061,
+        1.056,
+        1.044,
+        1.048
+       ],
+       "n_places": 5,
+       "applied": true
+      },
+      {
+       "kind": "water",
+       "level": "local",
+       "group": "city:Amsterdam",
+       "ratios": [
+        1.113,
+        1.048,
+        1.019,
+        1.006
+       ],
+       "n_places": 6,
+       "applied": true
+      }
+     ],
+     "envelopes": [
+      {
+       "group": "typology:open_perimeter_block",
+       "class": "all",
+       "ratio": 2.968,
+       "source": "data"
+      }
+     ]
+    },
+    "why": "Heights follow measured places: slightly taller next to parks (1.40x within 25 m), as the measured places build up along it (no step-down is measured); slightly taller next to squares (1.06x within 25 m), as the measured places build up along it (no step-down is measured); slightly taller next to water (1.11x within 25 m), as the measured places build up along it (no step-down is measured). A model-suggested height policy (not a statutory limit), measured on real places with official building heights. Near parks: heights within 25 m are 1.40x those 150-250 m away, stepping down 0.2 floors per 50 m away from it (median of 5 places in Amsterdam, 2,291 official measured buildings). Near squares: heights within 25 m are 1.06x those 150-250 m away (median of 5 places in Amsterdam, 3,775 official measured buildings). Near water: heights within 25 m are 1.11x those 150-250 m away, stepping down 0.1 floors per 50 m away from it (median of 6 places in Amsterdam, 5,675 official measured buildings). Daylight to the street: buildings stay under 2.97 x the street's face-to-face width on all streets (the precedents' street height-to-width 2.15 scaled to its measured upper quartile (1.10 / median 0.79, 141 fronting buildings, typology:open_perimeter_block)). Terrain not considered: no terrain data (no elevation model collected). The brief sets the maximum height, so these suggestions shape heights within it but do not cap it.",
+    "seed": 42,
+    "fsi_target": 3.85
+   }
+  ]
+ }
+}

@@ -231,7 +231,16 @@ def test_courtyard_houses_have_a_chowk(intent: dict, site: dict) -> None:
         hole = shape({"type": "Polygon", "coordinates": [b["footprint"]["coordinates"][1]]})
         side = math.sqrt(hole.area)
         assert typ.COURT_SIDE_M[0] - 0.01 <= side <= typ.COURT_SIDE_M[1] + 0.01
-        assert b["typology"] == "courtyard_house" and b["floors"] <= 4
+        assert b["typology"] == "courtyard_house"
+    # kernel 0.8.0: the character height (4 floors) is what the design suggests; buildings rise
+    # above it only to hold the built-up area, and say so
+    vol = v["metrics"]["block_metrics"]["volume"]
+    above = [b for b in v["buildings"] if b["floors"] > 4]
+    assert len(above) == vol["above_character_height"]
+    if above:
+        assert vol["above_character_typologies"] == ["courtyard_house"]
+        rule = next(r for r in v["rules"] if r["id"] == "R-MAS-VOLUME")
+        assert "character height" in rule["statement"]
     bm = v["metrics"]["buildable"]
     assert bm["courtyard_share"] > 0 and bm["light_well_needed"] >= len(courts)
 
@@ -280,8 +289,10 @@ def test_fsi_shortfall_is_reported(intent: dict, site: dict) -> None:
     it["massing"]["fsi_target"]["value"] = 4.0
     v = generate(prefer(it, "courtyard_house"), site, seed=3)
     short = v["metrics"]["block_metrics"]["fsi_shortfall"]
-    assert short["typologies"] == ["courtyard_house"] and "4 floors" in short["text"]
+    # kernel 0.8.0: courtyard houses share party walls, which stop at 24 m (a safety cap)
+    assert "height caps bind" in short["text"] and "party-wall height" in short["text"]
     assert short["achieved_fsi"] == v["metrics"]["fsi_achieved"]
+    assert max(b["height_m"] for b in v["buildings"]) <= 24.0 + 1e-6
 
 
 def test_tall_typologies_take_the_floor_area(intent: dict, site: dict) -> None:
@@ -335,6 +346,11 @@ def test_semi_detached_pairs(intent: dict, site: dict) -> None:
 
 
 def test_floors_follow_the_typology_character(intent: dict, site: dict) -> None:
-    v = generate(prefer(intent, "semi_detached"), site, seed=1)
+    """Kernel 0.8.0: the character height (semi-detached: 4 floors) is the suggested height;
+    with a target the character holds, no building rises above it."""
+    it = copy.deepcopy(intent)
+    it["massing"]["fsi_target"]["value"] = 0.3
+    v = generate(prefer(it, "semi_detached"), site, seed=1)
     assert max(b["floors"] for b in v["buildings"]) <= typ.SPECS["semi_detached"].floors_max
     assert max(b["height_m"] for b in v["buildings"]) <= 4 * FLOOR_HEIGHT_M + 1e-6
+    assert v["metrics"]["block_metrics"]["volume"]["above_character_height"] == 0

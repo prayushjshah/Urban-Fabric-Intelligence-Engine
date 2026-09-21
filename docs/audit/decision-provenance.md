@@ -477,7 +477,7 @@ geometry. **Verdict: MISSING (dead parameters).**
 | 13 | Plot frontage/depth | preset | presets | 7–20 m × 18–35 m | HARD-CODED |
 | 14 | Footprint in plot | depth, coverage, code | DCPR if zoned | 0.05 m wall gap | PARTLY / HARD-CODED |
 | 15 | Distance between buildings | none (code indirect) | DCPR Table A if zoned | 0.1 m otherwise | **MISSING** |
-| 16 | Which building gets which height | attractor/uniform field | none | Gaussian σ 60 m, noise 0.35·var | HARD-CODED |
+| 16 | Which building gets which height | data-backed height policy + volume conservation (kernel 0.8.0) | height_context snapshot (official measured heights, 29 places), precedents (mean, variance), brief | none (safety floors: spacing, 24 m party wall) | DATA (was HARD-CODED) |
 | 17 | Use per building | street class | none | mixed on collector/arterial | **MISSING** |
 | 18 | Open space location | target ratio | none (+code min) | 60% central park; smallest blocks | HARD-CODED |
 | 19 | Trees | cover target | none | spacing ladder, 4,000 cap | HARD-CODED |

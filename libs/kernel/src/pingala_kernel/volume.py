@@ -70,6 +70,8 @@ class Slot:
     weight: float = 0.0
     capacity: float = 0.0
     capacity_floors: int = 0
+    #: the most floor area at or below the typology's character height (kernel 0.8.0)
+    capacity_character: float = 0.0
     least: float = 0.0
     alloc: float = 0.0
     alloc_initial: float = 0.0
@@ -182,18 +184,36 @@ class Volume:
 
     # -------------------------------------------------------------------------- allocation
 
+    def _character(self, slot: Slot) -> int:
+        plan = slot.plan
+        return int(
+            min(
+                plan.cap_floors,
+                max(plan.min_floors, getattr(plan, "character_floors", plan.cap_floors)),
+            )
+        )
+
     def allocate(self) -> None:
-        """Water-fill the goal over the plots (module doc)."""
+        """Water-fill the goal over the plots (module doc): first within each typology's
+        character height, above it only for what the character heights cannot hold."""
         for s in self.slots.values():
             plan = s.plan
             best, best_n = 0.0, 0
+            char = self._character(s)
+            best_char = 0.0
             for n in range(plan.cap_floors, plan.min_floors - 1, -1):
-                if best > 0 and n * plan.base.area <= best + 1e-6:
+                if best > 0 and n * plan.base.area <= best_char + 1e-6 and n <= char:
                     break
                 fp = self.full(s, n, True)
-                if fp is not None and n * fp.area > best + 1e-6:
-                    best, best_n = n * float(fp.area), n
+                if fp is None:
+                    continue
+                gross = n * float(fp.area)
+                if gross > best + 1e-6:
+                    best, best_n = gross, n
+                if n <= char and gross > best_char:
+                    best_char = gross
             s.capacity, s.capacity_floors = best, best_n
+            s.capacity_character = min(best_char, best)
             want = min(max(s.desired, plan.min_floors), plan.cap_floors)
             fp = self.full(s, want, False)
             if fp is None:
@@ -209,29 +229,52 @@ class Volume:
             s.least = min(best, plan.min_floors * self._least(s))
         live = [s for s in self.slots.values() if s.capacity > 0]
         total_cap = sum(s.capacity for s in live)
+        char_cap = sum(max(s.capacity_character, min(s.least, s.capacity)) for s in live)
         if total_cap <= self.goal:
             for s in live:
                 s.alloc = s.capacity
-        else:
+        elif char_cap >= self.goal:  # the character heights hold the goal
 
             def fill(lam: float) -> float:
-                return sum(min(s.capacity, max(s.least, lam * s.weight)) for s in live)
+                return sum(
+                    min(max(s.capacity_character, s.least), max(s.least, lam * s.weight))
+                    for s in live
+                )
 
-            hi = max((s.capacity / s.weight for s in live if s.weight > 0), default=1.0) + 1.0
-            lo = 0.0
-            for _ in range(80):
-                mid = (lo + hi) / 2
-                if fill(mid) >= self.goal:
-                    hi = mid
-                else:
-                    lo = mid
+            lam = self._solve_fill(fill, live)
             for s in live:
-                s.alloc = min(s.capacity, max(s.least, hi * s.weight))
+                s.alloc = min(
+                    s.capacity,
+                    min(max(s.capacity_character, s.least), max(s.least, lam * s.weight)),
+                )
+        else:  # above the character heights only for what they cannot hold
+
+            def fill(lam: float) -> float:
+                return sum(
+                    min(s.capacity, max(s.capacity_character, s.least) + lam * s.weight)
+                    for s in live
+                )
+
+            lam = self._solve_fill(fill, live)
+            for s in live:
+                s.alloc = min(s.capacity, max(s.capacity_character, s.least) + lam * s.weight)
         for s in self.slots.values():
             s.alloc_initial = s.alloc
         self.order = sorted(
             (s.pid for s in live), key=lambda p: (-round(self.slots[p].alloc, 3), p)
         )
+
+    def _solve_fill(self, fill: Any, live: list[Slot]) -> float:
+        """The least multiplier at which ``fill`` reaches the goal (bisection)."""
+        hi = max((s.capacity / s.weight for s in live if s.weight > 0), default=1.0) + 1.0
+        lo = 0.0
+        for _ in range(80):
+            mid = (lo + hi) / 2
+            if fill(mid) >= self.goal:
+                hi = mid
+            else:
+                lo = mid
+        return hi
 
     # -------------------------------------------------------------------------- solving
 
@@ -334,6 +377,7 @@ class Volume:
         mode: str,
         base: float = 0.0,
         fallback: Placed | None = None,
+        ceiling: int | None = None,
     ) -> Placed | None:
         """The plot's building consuming ``target`` m2 in ``mode``, or its most floor area when
         it cannot hold ``target`` (the caller hands the rest on); None when nothing fits.
@@ -341,6 +385,8 @@ class Volume:
         finds no shape of its own that holds ``target`` and it still keeps the spacing."""
         plan = slot.plan
         lo_n, hi_n = plan.min_floors, plan.cap_floors
+        if ceiling is not None:
+            hi_n = min(hi_n, ceiling)
         if hi_n < lo_n:
             return None
         least = self._least(slot)
@@ -390,17 +436,21 @@ class Volume:
                         return got
                     n = max(n + 1, jump[0])
             else:
-                jump[0] = 0
-                n = start
-                while n <= hi_n:
-                    got = exact(n, False)
-                    if got is not None:
-                        return got
-                    n = max(n + 1, jump[0])
-                for n in range(hi_n, lo_n - 1, -1):  # at the cap: the plate grows instead
-                    got = exact(n, True)
-                    if got is not None:
-                        return got
+                # the typology's plate up to its character height, then a plate grown into the
+                # buildable region at that height; above the character only when it must
+                char = max(lo_n, min(hi_n, self._character(slot)))
+                for top, bottom in ((char, start), (hi_n, char + 1)):
+                    jump[0] = 0
+                    n = max(bottom, start)
+                    while n <= top:
+                        got = exact(n, False)
+                        if got is not None:
+                            return got
+                        n = max(n + 1, jump[0])
+                    for n in range(top, max(bottom, lo_n) - 1, -1):  # the plate grows instead
+                        got = exact(n, True)
+                        if got is not None:
+                            return got
             return None
 
         if plan.design is not None and plan.design.plate_m is not None and mode == "as_designed":
@@ -436,7 +486,11 @@ class Volume:
         for ``max_height``, at its typology's least floors for ``max_footprint``."""
         if mode == "max_height":
             return bool(got.floors >= slot.plan.cap_floors)
-        return bool(got.floors <= slot.plan.min_floors)  # max_footprint: as low as it goes
+        # max_footprint: already as low as it goes, or at the plot's capacity (the most floor
+        # area the plot holds; fewer floors cannot hold it)
+        return bool(
+            got.floors <= slot.plan.min_floors or got.gross >= slot.capacity * (1 - TOL)
+        )
 
     def solve(
         self,
@@ -479,17 +533,25 @@ class Volume:
             if gross < res.alloc[pid] * (1 - TOL):
                 res.alloc[pid] = gross
         full = res.full
-        for _ in range(TOP_UP_ROUNDS):
+        # first within the typologies' character heights, then above them
+        rounds = [True] * TOP_UP_ROUNDS + [False] * TOP_UP_ROUNDS
+        tried: set[tuple[str, bool]] = set()
+        for within in rounds:
             need = goal - sum(res.alloc.values())
             if need <= goal * 1e-4 + 1.0:
                 break
+            def spare_of(p: str, within: bool = within) -> float:
+                s = self.slots[p]
+                top = s.capacity_character if within else s.capacity
+                return float(top - res.placed[p].gross)
+
             room = sorted(
                 (
-                    (self.slots[p].capacity - res.placed[p].gross, p)
+                    (spare_of(p), p)
                     for p in res.placed
                     if p not in full
-                    and self.slots[p].capacity - res.placed[p].gross
-                    > max(1.0, TOL * res.placed[p].gross)
+                    and (p, within) not in tried
+                    and spare_of(p) > max(1.0, TOL * res.placed[p].gross)
                 ),
                 key=lambda x: (-round(x[0], 3), x[1]),
             )
@@ -500,18 +562,26 @@ class Volume:
                 cur = res.placed[pid]
                 target = cur.gross + min(need, spare)
                 keep = res.placed.pop(pid)
+                ceiling = self._character(self.slots[pid]) if within else None
                 got = self.solve_plot(
-                    res, self.slots[pid], target, res.mode, bases.get(pid, keep.base_m)
+                    res,
+                    self.slots[pid],
+                    target,
+                    res.mode,
+                    bases.get(pid, keep.base_m),
+                    ceiling=ceiling,
                 )
                 if got is None or got.gross <= cur.gross + 1.0:
                     res.placed[pid] = keep
-                    full.add(pid)
+                    tried.add((pid, within))
+                    if not within:
+                        full.add(pid)
                     continue
                 res.placed[pid] = got
                 need -= got.gross - cur.gross
                 res.alloc[pid] = got.gross
                 moved = True
-            if not moved:
+            if not moved and not within:
                 break
         res.shortfall_m2 = max(0.0, goal - sum(res.alloc.values()))
 

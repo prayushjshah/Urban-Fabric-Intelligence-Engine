@@ -43,6 +43,7 @@
 | W3 | Done (`docs/research/w3/README.md`, judge 0.2.0, no schema change): option ranking (#23) positions each design among comparable real places from the analysed library (city -> region / climate -> all; FSI, junction density, block size, open share, typicality), character match = brief fidelity on the measured form, weights from the brief with `brief` / `default` provenance in `block_metrics.ranking`; judge v2 checks fidelity on the measured form (organic -> grid scores ~0, towers without towers 0), typology-matched realism, unchecked rules cost a little. Demo briefs: the new best option is more brief-faithful on courtyard (0.74 -> 0.83) and medieval (0.88 -> 0.93), the same on towers. Still partial: light and air has no measured distribution (kernel breathability used as is); Mumbai junction density sits far above the kernel's, so walkability positions are near 0 on the demo site |
 
 | Density + modes | Done (UPS 1.9.0 / RFC-0018, constitution 2.2.0, `docs/research/density-hierarchy/README.md`): FSI target from the data-driven hierarchy (stated amounts converted with CEPT floor-area factors → named place / character → feel words, numbers from matching measured places → surroundings and local data → the code last), the chain in `massing.fsi_basis` and "Why?"; Explore (default for new projects: DCPR reported as a baseline delta, never compliant when beyond it) vs Comply (today's behaviour), recorded on project, intent and variant; the code's FSI only through `pingala_codepacks.baseline.baseline_fsi` (base Table 12; schemes not evaluated, said); option yield = closeness to the target. Still partial: in Explore the kernel's typology character heights and code-gated FSI moves (courtyard rings, amalgamation, podiums) keep achieved FSI far below the targets (volume conservation / height policy, items 2-4 below); sale rates and population layers have no data |
+| Volume + height + previews | Done (kernel 0.8.0, UPS 1.10.0 / RFC-0019, `docs/research/volume-height/README.md`): items 2-4 below. Built-up area is conserved (plate x floors = the plot's allocation, spacing resolved by reshaping, never by removing floors); heights follow a model-suggested policy measured on official heights (water, parks, squares, transit, street H/W envelope); three previews of the same BUA in Refine. Replaces the attractor Gaussian (#16) |
 
 ## Added to this package (owner, 2026-09-22)
 
@@ -56,11 +57,34 @@
    - lower height → larger footprint, or more buildings.
 
    FSI is lost only when a height cap binds, and that loss is reported. This replaces W0's "remove floors" fix for spacing.
+
+   Status: **done** (kernel 0.8.0, `libs/kernel/src/pingala_kernel/volume.py`). The goal
+   BUA = min(FSI target, FSI cap) x site area is water-filled over the plots by the height
+   policy's suggested floors x the typology's plate, each plot consumes its allocation (plate x
+   floors, within 1%), what a plot cannot hold moves to plots with room, and the shortfall names
+   the caps that bind (`block_metrics.volume`, rule R-MAS-VOLUME). Spacing is resolved by
+   reshaping; floor area lost to spacing is 0 on every study run (0.7.0: up to 23,168 m2).
+   Typology character heights are now what the design suggests, not a cap; the party-wall
+   height (24 m) is a safety cap for attached typologies. Explore mode also amalgamates plots
+   without a code pack.
 3. **Model-suggested height policy from data.** A maximum-height field per block or plot responds to context: water and parks (step up away from them), daylight to the street (a height-to-width envelope measured from real places), terrain (once there is data). Gradients are measured from our library, not assumed. It can be uniform or vary within a block.
+
+   Status: **done** (`heightpolicy.py`, snapshot `data/height_context.json` from
+   `pingala typology export-height-context`, 26,738 official measured buildings in 29 places).
+   The measured places do NOT step down at water or parks: Amsterdam is 1.11x taller within
+   25 m of water (6 places) and 1.40x next to parks (5 places); globally parks and transit are
+   inconsistent (not applied), squares 1.06x. The policy follows the data and says so. The
+   street envelope (upper quartile of measured H/W by typology, region and street class)
+   binds on row typologies; `hw_ratio` is wired. Terrain: "not considered, no terrain data".
 4. **Three previews of the same built-up area:**
    - **As designed**;
    - **Max height** (smallest footprints, tallest within the caps);
    - **Max footprint** (full buildable area, lowest heights).
+
+   Status: **done** (`variant.previews`, RFC-0019 for sign-off; Refine: one "Massing preview"
+   radio group over the model, counted as 1 control). The previews hold the design's BUA within
+   1%; where every plot is at its cap (most demo briefs: their FSI targets exceed the caps) the
+   three coincide and the UI says so.
 
 ## Package model (owner, 2026-09-22)
 

@@ -214,6 +214,11 @@ def height_policy_rules(ctx: Ctx, policy: Any) -> list[dict[str, Any]]:
                 f"{k.replace('_', ' ')} on {n}" for k, n in sorted(vol["plots_at_cap"].items())
             )
             statement += f" {short:,.0f} m2 cannot be placed: the height caps bind ({caps})."
+        if vol.get("above_character_height"):
+            statement += (
+                f" {vol['above_character_height']} buildings rise above their typology's "
+                "character height to hold it."
+            )
         out.append(
             {
                 "id": "R-MAS-VOLUME",

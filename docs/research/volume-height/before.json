@@ -1,0 +1,1155 @@
+{
+ "kernel": "0.7.0",
+ "tag": "before",
+ "runs": {
+  "mumbai-demo/demo": [
+   {
+    "kernel": "0.7.0",
+    "designed": {
+     "bua": 139597.3,
+     "fsi": 1.206,
+     "floors": [
+      5,
+      8
+     ],
+     "floors_median": 6,
+     "coverage": 0.196,
+     "spacing_violations": 0,
+     "buildings": 49
+    },
+    "gh_ok": 0.287,
+    "gap_median_m": 9.467,
+    "violations": 0,
+    "types": {
+     "closed_perimeter_block": 40,
+     "detached_pavilion": 9
+    },
+    "lost_to_spacing": 0.0,
+    "seed": 1,
+    "fsi_target": 2.34
+   },
+   {
+    "kernel": "0.7.0",
+    "designed": {
+     "bua": 127816.3,
+     "fsi": 1.104,
+     "floors": [
+      4,
+      8
+     ],
+     "floors_median": 6.0,
+     "coverage": 0.178,
+     "spacing_violations": 0,
+     "buildings": 46
+    },
+    "gh_ok": 0.417,
+    "gap_median_m": 9.768,
+    "violations": 0,
+    "types": {
+     "closed_perimeter_block": 34,
+     "detached_pavilion": 9,
+     "terrace_row": 3
+    },
+    "lost_to_spacing": 0.0,
+    "seed": 7,
+    "fsi_target": 2.34
+   },
+   {
+    "kernel": "0.7.0",
+    "designed": {
+     "bua": 121025.9,
+     "fsi": 1.045,
+     "floors": [
+      5,
+      8
+     ],
+     "floors_median": 6,
+     "coverage": 0.168,
+     "spacing_violations": 0,
+     "buildings": 47
+    },
+    "gh_ok": 0.432,
+    "gap_median_m": 10.411,
+    "violations": 0,
+    "types": {
+     "closed_perimeter_block": 36,
+     "detached_pavilion": 9,
+     "terrace_row": 2
+    },
+    "lost_to_spacing": 0.0,
+    "seed": 42,
+    "fsi_target": 2.34
+   }
+  ],
+  "mumbai-demo/demo-fsi1": [
+   {
+    "kernel": "0.7.0",
+    "designed": {
+     "bua": 116328.1,
+     "fsi": 1.005,
+     "floors": [
+      3,
+      8
+     ],
+     "floors_median": 5,
+     "coverage": 0.203,
+     "spacing_violations": 0,
+     "buildings": 49
+    },
+    "gh_ok": 0.594,
+    "gap_median_m": 8.261,
+    "violations": 0,
+    "types": {
+     "closed_perimeter_block": 40,
+     "detached_pavilion": 9
+    },
+    "lost_to_spacing": 0.0,
+    "seed": 1,
+    "fsi_target": 1.0
+   },
+   {
+    "kernel": "0.7.0",
+    "designed": {
+     "bua": 116827.5,
+     "fsi": 1.009,
+     "floors": [
+      4,
+      8
+     ],
+     "floors_median": 5.0,
+     "coverage": 0.184,
+     "spacing_violations": 0,
+     "buildings": 46
+    },
+    "gh_ok": 0.633,
+    "gap_median_m": 9.597,
+    "violations": 0,
+    "types": {
+     "closed_perimeter_block": 34,
+     "detached_pavilion": 9,
+     "terrace_row": 3
+    },
+    "lost_to_spacing": 0.0,
+    "seed": 7,
+    "fsi_target": 1.0
+   },
+   {
+    "kernel": "0.7.0",
+    "designed": {
+     "bua": 115977.3,
+     "fsi": 1.002,
+     "floors": [
+      4,
+      8
+     ],
+     "floors_median": 6,
+     "coverage": 0.172,
+     "spacing_violations": 0,
+     "buildings": 47
+    },
+    "gh_ok": 0.595,
+    "gap_median_m": 9.747,
+    "violations": 0,
+    "types": {
+     "closed_perimeter_block": 36,
+     "detached_pavilion": 9,
+     "terrace_row": 2
+    },
+    "lost_to_spacing": 0.0,
+    "seed": 42,
+    "fsi_target": 1.0
+   }
+  ],
+  "mumbai-demo/courtyard": [
+   {
+    "kernel": "0.7.0",
+    "designed": {
+     "bua": 130677.4,
+     "fsi": 1.129,
+     "floors": [
+      3,
+      3
+     ],
+     "floors_median": 3,
+     "coverage": 0.376,
+     "spacing_violations": 0,
+     "buildings": 15
+    },
+    "gh_ok": 1.0,
+    "gap_median_m": 7.336,
+    "violations": 0,
+    "types": {
+     "courtyard_house": 15
+    },
+    "lost_to_spacing": 0.0,
+    "seed": 1,
+    "fsi_target": 1.17
+   },
+   {
+    "kernel": "0.7.0",
+    "designed": {
+     "bua": 134168.8,
+     "fsi": 1.159,
+     "floors": [
+      3,
+      3
+     ],
+     "floors_median": 3,
+     "coverage": 0.386,
+     "spacing_violations": 0,
+     "buildings": 13
+    },
+    "gh_ok": 1.0,
+    "gap_median_m": 9.144,
+    "violations": 0,
+    "types": {
+     "courtyard_house": 13
+    },
+    "lost_to_spacing": 0.0,
+    "seed": 7,
+    "fsi_target": 1.17
+   },
+   {
+    "kernel": "0.7.0",
+    "designed": {
+     "bua": 132737.0,
+     "fsi": 1.147,
+     "floors": [
+      3,
+      3
+     ],
+     "floors_median": 3,
+     "coverage": 0.382,
+     "spacing_violations": 0,
+     "buildings": 15
+    },
+    "gh_ok": 1.0,
+    "gap_median_m": 9.145,
+    "violations": 0,
+    "types": {
+     "courtyard_house": 15
+    },
+    "lost_to_spacing": 0.0,
+    "seed": 42,
+    "fsi_target": 1.17
+   }
+  ],
+  "mumbai-demo/medieval": [
+   {
+    "kernel": "0.7.0",
+    "designed": {
+     "bua": 137001.9,
+     "fsi": 1.183,
+     "floors": [
+      6,
+      6
+     ],
+     "floors_median": 6.0,
+     "coverage": 0.197,
+     "spacing_violations": 0,
+     "buildings": 18
+    },
+    "gh_ok": 0.976,
+    "gap_median_m": 19.946,
+    "violations": 0,
+    "types": {
+     "informal_organic": 18
+    },
+    "lost_to_spacing": 0.0,
+    "seed": 1,
+    "fsi_target": 2.25
+   },
+   {
+    "kernel": "0.7.0",
+    "designed": {
+     "bua": 127883.6,
+     "fsi": 1.105,
+     "floors": [
+      6,
+      6
+     ],
+     "floors_median": 6,
+     "coverage": 0.184,
+     "spacing_violations": 0,
+     "buildings": 19
+    },
+    "gh_ok": 0.978,
+    "gap_median_m": 19.946,
+    "violations": 0,
+    "types": {
+     "informal_organic": 19
+    },
+    "lost_to_spacing": 0.0,
+    "seed": 7,
+    "fsi_target": 2.25
+   },
+   {
+    "kernel": "0.7.0",
+    "designed": {
+     "bua": 134771.9,
+     "fsi": 1.164,
+     "floors": [
+      5,
+      6
+     ],
+     "floors_median": 6,
+     "coverage": 0.194,
+     "spacing_violations": 0,
+     "buildings": 19
+    },
+    "gh_ok": 0.986,
+    "gap_median_m": 20.248,
+    "violations": 0,
+    "types": {
+     "informal_organic": 19
+    },
+    "lost_to_spacing": 0.0,
+    "seed": 42,
+    "fsi_target": 2.25
+   }
+  ],
+  "mumbai-demo/towers": [
+   {
+    "kernel": "0.7.0",
+    "designed": {
+     "bua": 127120.0,
+     "fsi": 1.098,
+     "floors": [
+      5,
+      30
+     ],
+     "floors_median": 12.5,
+     "coverage": 0.084,
+     "spacing_violations": 0,
+     "buildings": 24
+    },
+    "gh_ok": 0.93,
+    "gap_median_m": 22.307,
+    "violations": 0,
+    "types": {
+     "tower_in_park": 20,
+     "slab": 4
+    },
+    "lost_to_spacing": 0.0,
+    "seed": 1,
+    "fsi_target": 2.4
+   },
+   {
+    "kernel": "0.7.0",
+    "designed": {
+     "bua": 124847.2,
+     "fsi": 1.078,
+     "floors": [
+      8,
+      22
+     ],
+     "floors_median": 13.5,
+     "coverage": 0.075,
+     "spacing_violations": 0,
+     "buildings": 18
+    },
+    "gh_ok": 1.0,
+    "gap_median_m": 25.562,
+    "violations": 0,
+    "types": {
+     "tower_in_park": 18
+    },
+    "lost_to_spacing": 0.0,
+    "seed": 7,
+    "fsi_target": 2.4
+   },
+   {
+    "kernel": "0.7.0",
+    "designed": {
+     "bua": 126528.4,
+     "fsi": 1.093,
+     "floors": [
+      6,
+      30
+     ],
+     "floors_median": 12,
+     "coverage": 0.076,
+     "spacing_violations": 0,
+     "buildings": 17
+    },
+    "gh_ok": 1.0,
+    "gap_median_m": 22.762,
+    "violations": 0,
+    "types": {
+     "tower_in_park": 16,
+     "slab": 1
+    },
+    "lost_to_spacing": 0.0,
+    "seed": 42,
+    "fsi_target": 2.4
+   }
+  ],
+  "amsterdam-canals/demo": [
+   {
+    "kernel": "0.7.0",
+    "designed": {
+     "bua": 49359.1,
+     "fsi": 0.857,
+     "floors": [
+      4,
+      8
+     ],
+     "floors_median": 4.0,
+     "coverage": 0.164,
+     "spacing_violations": 0,
+     "buildings": 98
+    },
+    "gh_ok": 0.191,
+    "gap_median_m": 0.1,
+    "violations": 0,
+    "types": {
+     "closed_perimeter_block": 45,
+     "terrace_row": 53
+    },
+    "lost_to_spacing": 21637.106266568167,
+    "seed": 1,
+    "fsi_target": 2.34
+   },
+   {
+    "kernel": "0.7.0",
+    "designed": {
+     "bua": 55899.4,
+     "fsi": 0.97,
+     "floors": [
+      2,
+      8
+     ],
+     "floors_median": 5,
+     "coverage": 0.176,
+     "spacing_violations": 0,
+     "buildings": 101
+    },
+    "gh_ok": 0.244,
+    "gap_median_m": 0.1,
+    "violations": 0,
+    "types": {
+     "closed_perimeter_block": 41,
+     "terrace_row": 60
+    },
+    "lost_to_spacing": 18129.111737418607,
+    "seed": 7,
+    "fsi_target": 2.34
+   },
+   {
+    "kernel": "0.7.0",
+    "designed": {
+     "bua": 50609.9,
+     "fsi": 0.879,
+     "floors": [
+      4,
+      7
+     ],
+     "floors_median": 5.0,
+     "coverage": 0.158,
+     "spacing_violations": 0,
+     "buildings": 90
+    },
+    "gh_ok": 0.324,
+    "gap_median_m": 0.1,
+    "violations": 0,
+    "types": {
+     "terrace_row": 40,
+     "closed_perimeter_block": 50
+    },
+    "lost_to_spacing": 12064.929125125389,
+    "seed": 42,
+    "fsi_target": 2.34
+   }
+  ],
+  "amsterdam-canals/demo-fsi1": [
+   {
+    "kernel": "0.7.0",
+    "designed": {
+     "bua": 46705.6,
+     "fsi": 0.811,
+     "floors": [
+      2,
+      7
+     ],
+     "floors_median": 4.0,
+     "coverage": 0.183,
+     "spacing_violations": 0,
+     "buildings": 106
+    },
+    "gh_ok": 0.185,
+    "gap_median_m": 0.1,
+    "violations": 0,
+    "types": {
+     "closed_perimeter_block": 48,
+     "terrace_row": 58
+    },
+    "lost_to_spacing": 10951.188963536057,
+    "seed": 1,
+    "fsi_target": 1.0
+   },
+   {
+    "kernel": "0.7.0",
+    "designed": {
+     "bua": 49454.5,
+     "fsi": 0.859,
+     "floors": [
+      2,
+      7
+     ],
+     "floors_median": 5.0,
+     "coverage": 0.186,
+     "spacing_violations": 0,
+     "buildings": 104
+    },
+    "gh_ok": 0.296,
+    "gap_median_m": 0.1,
+    "violations": 0,
+    "types": {
+     "closed_perimeter_block": 43,
+     "terrace_row": 61
+    },
+    "lost_to_spacing": 8177.35735356676,
+    "seed": 7,
+    "fsi_target": 1.0
+   },
+   {
+    "kernel": "0.7.0",
+    "designed": {
+     "bua": 48569.5,
+     "fsi": 0.843,
+     "floors": [
+      4,
+      7
+     ],
+     "floors_median": 5.0,
+     "coverage": 0.16,
+     "spacing_violations": 0,
+     "buildings": 90
+    },
+    "gh_ok": 0.331,
+    "gap_median_m": 0.1,
+    "violations": 0,
+    "types": {
+     "terrace_row": 40,
+     "closed_perimeter_block": 50
+    },
+    "lost_to_spacing": 9066.604545546928,
+    "seed": 42,
+    "fsi_target": 1.0
+   }
+  ],
+  "amsterdam-canals/courtyard": [
+   {
+    "kernel": "0.7.0",
+    "designed": {
+     "bua": 31149.8,
+     "fsi": 0.541,
+     "floors": [
+      3,
+      3
+     ],
+     "floors_median": 3,
+     "coverage": 0.18,
+     "spacing_violations": 0,
+     "buildings": 61
+    },
+    "gh_ok": 0.303,
+    "gap_median_m": 0.1,
+    "violations": 0,
+    "types": {
+     "courtyard_house": 61
+    },
+    "lost_to_spacing": 96.87049799276065,
+    "seed": 1,
+    "fsi_target": 1.17
+   },
+   {
+    "kernel": "0.7.0",
+    "designed": {
+     "bua": 23440.9,
+     "fsi": 0.407,
+     "floors": [
+      3,
+      3
+     ],
+     "floors_median": 3,
+     "coverage": 0.136,
+     "spacing_violations": 0,
+     "buildings": 43
+    },
+    "gh_ok": 0.16,
+    "gap_median_m": 3.026,
+    "violations": 0,
+    "types": {
+     "courtyard_house": 43
+    },
+    "lost_to_spacing": 445.10469602749436,
+    "seed": 7,
+    "fsi_target": 1.17
+   },
+   {
+    "kernel": "0.7.0",
+    "designed": {
+     "bua": 24313.6,
+     "fsi": 0.422,
+     "floors": [
+      3,
+      3
+     ],
+     "floors_median": 3.0,
+     "coverage": 0.141,
+     "spacing_violations": 0,
+     "buildings": 44
+    },
+    "gh_ok": 0.129,
+    "gap_median_m": 1.598,
+    "violations": 0,
+    "types": {
+     "courtyard_house": 44
+    },
+    "lost_to_spacing": 181.910792938761,
+    "seed": 42,
+    "fsi_target": 1.17
+   }
+  ],
+  "amsterdam-canals/medieval": [
+   {
+    "kernel": "0.7.0",
+    "designed": {
+     "bua": 48718.8,
+     "fsi": 0.846,
+     "floors": [
+      3,
+      6
+     ],
+     "floors_median": 6.0,
+     "coverage": 0.187,
+     "spacing_violations": 0,
+     "buildings": 84
+    },
+    "gh_ok": 0.145,
+    "gap_median_m": 0.1,
+    "violations": 0,
+    "types": {
+     "informal_organic": 52,
+     "terrace_row": 32
+    },
+    "lost_to_spacing": 22224.027414764918,
+    "seed": 1,
+    "fsi_target": 2.25
+   },
+   {
+    "kernel": "0.7.0",
+    "designed": {
+     "bua": 61079.4,
+     "fsi": 1.06,
+     "floors": [
+      3,
+      6
+     ],
+     "floors_median": 4,
+     "coverage": 0.226,
+     "spacing_violations": 0,
+     "buildings": 71
+    },
+    "gh_ok": 0.131,
+    "gap_median_m": 0.1,
+    "violations": 0,
+    "types": {
+     "informal_organic": 39,
+     "terrace_row": 32
+    },
+    "lost_to_spacing": 22963.25494219263,
+    "seed": 7,
+    "fsi_target": 2.25
+   },
+   {
+    "kernel": "0.7.0",
+    "designed": {
+     "bua": 56006.6,
+     "fsi": 0.972,
+     "floors": [
+      3,
+      6
+     ],
+     "floors_median": 6.0,
+     "coverage": 0.208,
+     "spacing_violations": 0,
+     "buildings": 72
+    },
+    "gh_ok": 0.098,
+    "gap_median_m": 0.1,
+    "violations": 0,
+    "types": {
+     "informal_organic": 32,
+     "terrace_row": 40
+    },
+    "lost_to_spacing": 24315.52983672051,
+    "seed": 42,
+    "fsi_target": 2.25
+   }
+  ],
+  "amsterdam-canals/towers": [
+   {
+    "kernel": "0.7.0",
+    "designed": {
+     "bua": 32190.1,
+     "fsi": 0.559,
+     "floors": [
+      4,
+      13
+     ],
+     "floors_median": 9.0,
+     "coverage": 0.062,
+     "spacing_violations": 0,
+     "buildings": 8
+    },
+    "gh_ok": 1.0,
+    "gap_median_m": 14.101,
+    "violations": 0,
+    "types": {
+     "slab": 3,
+     "tower_in_park": 5
+    },
+    "lost_to_spacing": 0.0,
+    "seed": 1,
+    "fsi_target": 3.85
+   },
+   {
+    "kernel": "0.7.0",
+    "designed": {
+     "bua": 28504.0,
+     "fsi": 0.495,
+     "floors": [
+      4,
+      13
+     ],
+     "floors_median": 8.0,
+     "coverage": 0.061,
+     "spacing_violations": 0,
+     "buildings": 8
+    },
+    "gh_ok": 1.0,
+    "gap_median_m": 12.995,
+    "violations": 0,
+    "types": {
+     "tower_in_park": 6,
+     "slab": 2
+    },
+    "lost_to_spacing": 0.0,
+    "seed": 7,
+    "fsi_target": 3.85
+   },
+   {
+    "kernel": "0.7.0",
+    "designed": {
+     "bua": 31087.0,
+     "fsi": 0.54,
+     "floors": [
+      6,
+      11
+     ],
+     "floors_median": 10.5,
+     "coverage": 0.054,
+     "spacing_violations": 0,
+     "buildings": 8
+    },
+    "gh_ok": 1.0,
+    "gap_median_m": 16.547,
+    "violations": 0,
+    "types": {
+     "tower_in_park": 6,
+     "slab": 2
+    },
+    "lost_to_spacing": 0.0,
+    "seed": 42,
+    "fsi_target": 3.85
+   }
+  ],
+  "amsterdam-de-pijp/demo": [
+   {
+    "kernel": "0.7.0",
+    "designed": {
+     "bua": 45411.7,
+     "fsi": 0.788,
+     "floors": [
+      2,
+      8
+     ],
+     "floors_median": 5.0,
+     "coverage": 0.15,
+     "spacing_violations": 0,
+     "buildings": 90
+    },
+    "gh_ok": 0.119,
+    "gap_median_m": 0.1,
+    "violations": 0,
+    "types": {
+     "closed_perimeter_block": 51,
+     "terrace_row": 39
+    },
+    "lost_to_spacing": 18037.564233019642,
+    "seed": 1,
+    "fsi_target": 2.34
+   },
+   {
+    "kernel": "0.7.0",
+    "designed": {
+     "bua": 50132.2,
+     "fsi": 0.87,
+     "floors": [
+      3,
+      8
+     ],
+     "floors_median": 5.0,
+     "coverage": 0.165,
+     "spacing_violations": 0,
+     "buildings": 86
+    },
+    "gh_ok": 0.332,
+    "gap_median_m": 0.1,
+    "violations": 0,
+    "types": {
+     "closed_perimeter_block": 49,
+     "terrace_row": 37
+    },
+    "lost_to_spacing": 17610.195629975293,
+    "seed": 7,
+    "fsi_target": 2.34
+   },
+   {
+    "kernel": "0.7.0",
+    "designed": {
+     "bua": 47867.2,
+     "fsi": 0.831,
+     "floors": [
+      3,
+      8
+     ],
+     "floors_median": 4.0,
+     "coverage": 0.159,
+     "spacing_violations": 0,
+     "buildings": 94
+    },
+    "gh_ok": 0.173,
+    "gap_median_m": 0.1,
+    "violations": 1,
+    "types": {
+     "terrace_row": 50,
+     "closed_perimeter_block": 44
+    },
+    "lost_to_spacing": 20678.872038348563,
+    "seed": 42,
+    "fsi_target": 2.34
+   }
+  ],
+  "amsterdam-de-pijp/demo-fsi1": [
+   {
+    "kernel": "0.7.0",
+    "designed": {
+     "bua": 45168.6,
+     "fsi": 0.784,
+     "floors": [
+      3,
+      7
+     ],
+     "floors_median": 4,
+     "coverage": 0.167,
+     "spacing_violations": 0,
+     "buildings": 87
+    },
+    "gh_ok": 0.177,
+    "gap_median_m": 0.1,
+    "violations": 0,
+    "types": {
+     "closed_perimeter_block": 53,
+     "terrace_row": 34
+    },
+    "lost_to_spacing": 12474.526964959114,
+    "seed": 1,
+    "fsi_target": 1.0
+   },
+   {
+    "kernel": "0.7.0",
+    "designed": {
+     "bua": 50496.4,
+     "fsi": 0.877,
+     "floors": [
+      2,
+      7
+     ],
+     "floors_median": 4.0,
+     "coverage": 0.186,
+     "spacing_violations": 0,
+     "buildings": 94
+    },
+    "gh_ok": 0.323,
+    "gap_median_m": 0.1,
+    "violations": 0,
+    "types": {
+     "terrace_row": 45,
+     "closed_perimeter_block": 49
+    },
+    "lost_to_spacing": 7216.505195373458,
+    "seed": 7,
+    "fsi_target": 1.0
+   },
+   {
+    "kernel": "0.7.0",
+    "designed": {
+     "bua": 45362.1,
+     "fsi": 0.788,
+     "floors": [
+      3,
+      7
+     ],
+     "floors_median": 4.0,
+     "coverage": 0.177,
+     "spacing_violations": 0,
+     "buildings": 90
+    },
+    "gh_ok": 0.252,
+    "gap_median_m": 0.1,
+    "violations": 1,
+    "types": {
+     "terrace_row": 42,
+     "closed_perimeter_block": 48
+    },
+    "lost_to_spacing": 12265.04986554246,
+    "seed": 42,
+    "fsi_target": 1.0
+   }
+  ],
+  "amsterdam-de-pijp/courtyard": [
+   {
+    "kernel": "0.7.0",
+    "designed": {
+     "bua": 42177.3,
+     "fsi": 0.732,
+     "floors": [
+      3,
+      3
+     ],
+     "floors_median": 3.0,
+     "coverage": 0.244,
+     "spacing_violations": 0,
+     "buildings": 72
+    },
+    "gh_ok": 0.487,
+    "gap_median_m": 0.1,
+    "violations": 0,
+    "types": {
+     "courtyard_house": 72
+    },
+    "lost_to_spacing": 997.8173759819183,
+    "seed": 1,
+    "fsi_target": 1.17
+   },
+   {
+    "kernel": "0.7.0",
+    "designed": {
+     "bua": 42809.7,
+     "fsi": 0.743,
+     "floors": [
+      3,
+      3
+     ],
+     "floors_median": 3,
+     "coverage": 0.248,
+     "spacing_violations": 0,
+     "buildings": 81
+    },
+    "gh_ok": 0.269,
+    "gap_median_m": 0.1,
+    "violations": 0,
+    "types": {
+     "courtyard_house": 81
+    },
+    "lost_to_spacing": 1426.2792269626734,
+    "seed": 7,
+    "fsi_target": 1.17
+   },
+   {
+    "kernel": "0.7.0",
+    "designed": {
+     "bua": 47345.5,
+     "fsi": 0.822,
+     "floors": [
+      3,
+      3
+     ],
+     "floors_median": 3,
+     "coverage": 0.274,
+     "spacing_violations": 0,
+     "buildings": 93
+    },
+    "gh_ok": 0.251,
+    "gap_median_m": 0.1,
+    "violations": 0,
+    "types": {
+     "courtyard_house": 93
+    },
+    "lost_to_spacing": 1336.336894614462,
+    "seed": 42,
+    "fsi_target": 1.17
+   }
+  ],
+  "amsterdam-de-pijp/medieval": [
+   {
+    "kernel": "0.7.0",
+    "designed": {
+     "bua": 38619.9,
+     "fsi": 0.67,
+     "floors": [
+      2,
+      6
+     ],
+     "floors_median": 6.0,
+     "coverage": 0.137,
+     "spacing_violations": 0,
+     "buildings": 96
+    },
+    "gh_ok": 0.189,
+    "gap_median_m": 0.1,
+    "violations": 0,
+    "types": {
+     "informal_organic": 59,
+     "terrace_row": 37
+    },
+    "lost_to_spacing": 19959.24638566495,
+    "seed": 1,
+    "fsi_target": 2.25
+   },
+   {
+    "kernel": "0.7.0",
+    "designed": {
+     "bua": 54900.9,
+     "fsi": 0.953,
+     "floors": [
+      2,
+      6
+     ],
+     "floors_median": 6,
+     "coverage": 0.191,
+     "spacing_violations": 0,
+     "buildings": 115
+    },
+    "gh_ok": 0.155,
+    "gap_median_m": 0.1,
+    "violations": 0,
+    "types": {
+     "terrace_row": 48,
+     "informal_organic": 67
+    },
+    "lost_to_spacing": 22589.82325292167,
+    "seed": 7,
+    "fsi_target": 2.25
+   },
+   {
+    "kernel": "0.7.0",
+    "designed": {
+     "bua": 44997.7,
+     "fsi": 0.781,
+     "floors": [
+      3,
+      6
+     ],
+     "floors_median": 6,
+     "coverage": 0.154,
+     "spacing_violations": 0,
+     "buildings": 101
+    },
+    "gh_ok": 0.298,
+    "gap_median_m": 0.1,
+    "violations": 0,
+    "types": {
+     "informal_organic": 55,
+     "terrace_row": 46
+    },
+    "lost_to_spacing": 20819.01393550715,
+    "seed": 42,
+    "fsi_target": 2.25
+   }
+  ],
+  "amsterdam-de-pijp/towers": [
+   {
+    "kernel": "0.7.0",
+    "designed": {
+     "bua": 24749.2,
+     "fsi": 0.43,
+     "floors": [
+      3,
+      22
+     ],
+     "floors_median": 8,
+     "coverage": 0.038,
+     "spacing_violations": 0,
+     "buildings": 11
+    },
+    "gh_ok": 0.676,
+    "gap_median_m": 17.467,
+    "violations": 0,
+    "types": {
+     "open_perimeter_block": 4,
+     "slab": 3,
+     "tower_in_park": 4
+    },
+    "lost_to_spacing": 0.0,
+    "seed": 1,
+    "fsi_target": 3.85
+   },
+   {
+    "kernel": "0.7.0",
+    "designed": {
+     "bua": 18836.0,
+     "fsi": 0.327,
+     "floors": [
+      3,
+      22
+     ],
+     "floors_median": 6.5,
+     "coverage": 0.037,
+     "spacing_violations": 0,
+     "buildings": 12
+    },
+    "gh_ok": 0.889,
+    "gap_median_m": 11.604,
+    "violations": 0,
+    "types": {
+     "slab": 4,
+     "open_perimeter_block": 4,
+     "tower_in_park": 4
+    },
+    "lost_to_spacing": 282.89648800138457,
+    "seed": 7,
+    "fsi_target": 3.85
+   },
+   {
+    "kernel": "0.7.0",
+    "designed": {
+     "bua": 27635.6,
+     "fsi": 0.48,
+     "floors": [
+      3,
+      30
+     ],
+     "floors_median": 7,
+     "coverage": 0.034,
+     "spacing_violations": 0,
+     "buildings": 11
+    },
+    "gh_ok": 0.927,
+    "gap_median_m": 16.036,
+    "violations": 0,
+    "types": {
+     "open_perimeter_block": 3,
+     "slab": 3,
+     "tower_in_park": 5
+    },
+    "lost_to_spacing": 270.1823200061408,
+    "seed": 42,
+    "fsi_target": 3.85
+   }
+  ]
+ }
+}
