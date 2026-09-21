@@ -56,6 +56,8 @@ def metrics(ctx: Ctx) -> dict[str, Any]:
             # stage 7 planting (UPS has no tree layer yet; positions are in R-OS-TREES)
             "tree_count": len(ctx.state.get("trees", [])),
             "tree_cover_ratio": r3(ctx.state.get("tree_cover_ratio", 0.0)),
+            # share of large parks left open (lawns, clearings, paths), not under a crown
+            "park_open_ratio": r3(ctx.state.get("park_open_ratio", 0.0)),
             "central_park_m2": round(ctx.state.get("central_park_m2", 0.0), 1),
             **_height_limit(ctx),
         },

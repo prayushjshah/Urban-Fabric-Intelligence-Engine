@@ -7,8 +7,9 @@ Pipeline for ``POST /intents``:
    (``quota`` | ``unavailable`` | ``not_configured``) is returned in the
    ``X-Pingala-Reading-Fallback`` response header so the designer can be told (UPS has no field for
    it yet: RFC needed for ``BriefReading.fallback_reason``).
-2. Retrieve the top precedents from the knowledge library (the live in-process index the knowledge
-   service also serves) and weight them by similarity.
+2. Rank the knowledge library (the live in-process index the knowledge service also serves)
+   against the brief's explicit form (heights, density, grid vs winding, cues; measured metrics
+   first, see ``precedents.py``) and weight the top matches by score.
 3. Build the DesignIntent from archetype presets blended by weight, overridden by brief signals,
    and record the reading on it (``brief_reading``, RFC-0003).
 4. Apply hard limits (site constraints incl. DCPR code packs, user limits) and report conflicts.
@@ -25,7 +26,6 @@ from fastapi import FastAPI
 from pingala_common.config import get_settings
 from pingala_knowledge.analysed import default_library_dir
 from pingala_knowledge.live import LiveLibrary
-from pingala_knowledge.search import search
 from pingala_knowledge.store import Filters, VectorStore
 from pingala_schema.factories import fid
 
@@ -34,7 +34,8 @@ from pingala_intent.conflicts import add_code_conflicts, apply_limits, collect_l
 from pingala_intent.gemini_llm import FallbackReason, GeminiIntentModel, IntentModelSettings
 from pingala_intent.local_llm import LocalIntentModel, LocalModelConfig
 from pingala_intent.mock import CreateIntentRequest, Interpreted, build_app
-from pingala_intent.signals import BriefSignals, SignalView, merge_signals, read_brief_rules
+from pingala_intent.precedents import display_name, rank_precedents
+from pingala_intent.signals import BriefSignals, merge_signals, read_brief_rules
 
 RULES_MODEL_ID = "rules:brief-reader-v1"
 TOP_K = 3
@@ -52,19 +53,13 @@ def knowledge_store() -> VectorStore:
     return _library().current().store
 
 
-def query_text(brief: str, signals: BriefSignals) -> str:
-    view = SignalView(signals)
-    extra = " ".join([*view.style_keywords, *view.precedent_places])
-    return f"{brief} {extra}".strip() or "mixed-use walkable neighbourhood"
-
-
 def retrieve(store: VectorStore, brief: str, signals: BriefSignals) -> list[Precedent]:
-    matches = search(store, query_text=query_text(brief, signals), k=TOP_K)
-    precedents = []
-    for m in matches:
-        record = store.get(m["sample_id"])
-        tags = tuple(record.style_tags) if record else ()
-        precedents.append(Precedent(m["sample_id"], m["name"], float(m["similarity"]), 0.0, tags))
+    """Top precedents for the brief, ranked on its explicit form (``precedents.rank_precedents``)
+    and weighted by score."""
+    precedents = [
+        Precedent(r.record.id, r.record.name, r.score, 0.0, tuple(r.record.style_tags))
+        for r in rank_precedents(store, brief, signals, k=TOP_K)
+    ]
     return normalise_weights(precedents) if precedents else []
 
 
@@ -137,7 +132,9 @@ def create_app() -> FastAPI:
         return Interpreted(intent, read.fallback_reason)
 
     store = knowledge_store()
-    names = {sid: rec.name for sid in store.list_ids(Filters()) if (rec := store.get(sid))}
+    names = {
+        sid: display_name(rec.name) for sid in store.list_ids(Filters()) if (rec := store.get(sid))
+    }
     return build_app(
         mock=False,
         interpret=interpret,

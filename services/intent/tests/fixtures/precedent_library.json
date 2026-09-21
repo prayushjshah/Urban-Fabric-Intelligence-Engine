@@ -1,0 +1,745 @@
+{
+ "note": "Fixture precedent library for the intent ranking tests: 15 Data Hub samples with their real measured metrics ({analysis_id: [value, confidence]}) copied from a local `pingala library build --include-provisional` run (2026-09-18). Derived metrics only; source data: OpenStreetMap (ODbL) and official building heights, see each sample's description.",
+ "samples": [
+  {
+   "key": "dh-new-york-hudson-yards-chelsea",
+   "name": "New York — Hudson Yards / Chelsea",
+   "city": "New York",
+   "country": "US",
+   "region": "north_america",
+   "climate_zone": "Cfa",
+   "style_tags": [
+    "towers",
+    "grid",
+    "mid-rise"
+   ],
+   "era_tags": [],
+   "description": "Hudson Yards / Chelsea, New York: street network, blocks and buildings measured from the Data Hub's provisional local data (162 buildings, 98% with measured heights, official heights from nyc_building_footprints). Provisional data: not yet checked by a professional. Street-level character has not been perceived yet.",
+   "data_status": "provisional",
+   "metrics": {
+    "form.building.coverage": [
+     0.405,
+     1.0
+    ],
+    "form.fsi": [
+     4.857,
+     0.578
+    ],
+    "form.height.max": [
+     274.93,
+     0.723
+    ],
+    "form.height.mean": [
+     29.761,
+     0.723
+    ],
+    "form.network.intersection_density": [
+     98.159,
+     1.0
+    ],
+    "form.network.orientation_entropy": [
+     0.465,
+     1.0
+    ],
+    "form.open_space.ratio": [
+     0.164,
+     1.0
+    ]
+   }
+  },
+  {
+   "key": "dh-new-york-upper-west-side-grid",
+   "name": "New York — Upper West Side grid",
+   "city": "New York",
+   "country": "US",
+   "region": "north_america",
+   "climate_zone": "Cfa",
+   "style_tags": [
+    "grid",
+    "mid-rise"
+   ],
+   "era_tags": [],
+   "description": "Upper West Side grid, New York: street network, blocks and buildings measured from the Data Hub's provisional local data (428 buildings, 99% with measured heights, official heights from nyc_building_footprints). Provisional data: not yet checked by a professional. Street-level character has not been perceived yet.",
+   "data_status": "provisional",
+   "metrics": {
+    "form.building.coverage": [
+     0.457,
+     1.0
+    ],
+    "form.fsi": [
+     3.691,
+     0.515
+    ],
+    "form.height.max": [
+     115.21,
+     1.0
+    ],
+    "form.height.mean": [
+     27.795,
+     1.0
+    ],
+    "form.network.intersection_density": [
+     72.59,
+     1.0
+    ],
+    "form.network.orientation_entropy": [
+     0.377,
+     1.0
+    ],
+    "form.open_space.ratio": [
+     0.043,
+     1.0
+    ]
+   }
+  },
+  {
+   "key": "dh-singapore-punggol",
+   "name": "Singapore — Punggol",
+   "city": "Singapore",
+   "country": "SG",
+   "region": "southeast_asia",
+   "climate_zone": "Af",
+   "style_tags": [
+    "hdb",
+    "high-rise"
+   ],
+   "era_tags": [],
+   "description": "Punggol, Singapore: street network, blocks and buildings measured from the Data Hub's provisional local data (130 buildings, 58% with measured heights). Provisional data: not yet checked by a professional. Street-level character has not been perceived yet.",
+   "data_status": "provisional",
+   "metrics": {
+    "form.building.coverage": [
+     0.223,
+     1.0
+    ],
+    "form.fsi": [
+     2.557,
+     0.924
+    ],
+    "form.height.max": [
+     54.4,
+     0.924
+    ],
+    "form.height.mean": [
+     34.246,
+     0.924
+    ],
+    "form.network.intersection_density": [
+     117.071,
+     1.0
+    ],
+    "form.network.orientation_entropy": [
+     0.766,
+     1.0
+    ],
+    "form.open_space.ratio": [
+     0.043,
+     1.0
+    ]
+   }
+  },
+  {
+   "key": "dh-rotterdam-kop-van-zuid",
+   "name": "Rotterdam — Kop van Zuid",
+   "city": "Rotterdam",
+   "country": "NL",
+   "region": "europe",
+   "climate_zone": "Cfb",
+   "style_tags": [
+    "towers",
+    "high-rise"
+   ],
+   "era_tags": [],
+   "description": "Kop van Zuid, Rotterdam: street network, blocks and buildings measured from the Data Hub's provisional local data (25 buildings, 60% with measured heights, official heights from nl_3dbag). Provisional data: not yet checked by a professional. Street-level character has not been perceived yet.",
+   "data_status": "provisional",
+   "metrics": {
+    "form.building.coverage": [
+     0.183,
+     1.0
+    ],
+    "form.fsi": [
+     2.859,
+     0.635
+    ],
+    "form.height.max": [
+     145.17,
+     0.947
+    ],
+    "form.height.mean": [
+     40.803,
+     0.947
+    ],
+    "form.network.intersection_density": [
+     88.848,
+     1.0
+    ],
+    "form.network.orientation_entropy": [
+     0.663,
+     1.0
+    ],
+    "form.open_space.ratio": [
+     0.01,
+     1.0
+    ]
+   }
+  },
+  {
+   "key": "dh-barcelona-eixample",
+   "name": "Barcelona — Eixample",
+   "city": "Barcelona",
+   "country": "ES",
+   "region": "europe",
+   "climate_zone": "Csa",
+   "style_tags": [
+    "grid",
+    "perimeter-block",
+    "chamfered",
+    "boulevard",
+    "mid-rise",
+    "high-density",
+    "superblock"
+   ],
+   "era_tags": [
+    "19th-century",
+    "modernisme"
+   ],
+   "description": "Cerdà's uniform grid of 113 m chamfered perimeter blocks with continuous six- to eight-storey street walls around interior courtyards, crossed by wide avenues. Legible, dense and mixed; traffic noise on the grid is being addressed through superilla street calming. Eixample, Barcelona: street network, blocks and buildings measured from the Data Hub's provisional local data (328 buildings, 46% with measured heights). Provisional data: not yet checked by a professional. Street-level character has not been perceived yet.",
+   "data_status": "provisional",
+   "metrics": {
+    "form.building.coverage": [
+     0.616,
+     1.0
+    ],
+    "form.fsi": [
+     4.324,
+     0.687
+    ],
+    "form.height.max": [
+     38.4,
+     0.716
+    ],
+    "form.height.mean": [
+     22.369,
+     0.716
+    ],
+    "form.network.intersection_density": [
+     103.423,
+     1.0
+    ],
+    "form.network.orientation_entropy": [
+     0.397,
+     1.0
+    ],
+    "form.open_space.ratio": [
+     0.033,
+     1.0
+    ]
+   }
+  },
+  {
+   "key": "dh-berlin-prenzlauer-berg",
+   "name": "Berlin — Prenzlauer Berg",
+   "city": "Berlin",
+   "country": "DE",
+   "region": "europe",
+   "climate_zone": "Cfb",
+   "style_tags": [
+    "perimeter-block",
+    "mid-rise"
+   ],
+   "era_tags": [],
+   "description": "Prenzlauer Berg, Berlin: street network, blocks and buildings measured from the Data Hub's provisional local data (174 buildings, 93% with measured heights, official heights from berlin_building_heights). Provisional data: not yet checked by a professional. Street-level character has not been perceived yet.",
+   "data_status": "provisional",
+   "metrics": {
+    "form.building.coverage": [
+     0.333,
+     1.0
+    ],
+    "form.fsi": [
+     1.541,
+     0.912
+    ],
+    "form.height.max": [
+     25.97,
+     0.914
+    ],
+    "form.height.mean": [
+     18.306,
+     0.914
+    ],
+    "form.network.intersection_density": [
+     37.103,
+     1.0
+    ],
+    "form.network.orientation_entropy": [
+     0.746,
+     1.0
+    ],
+    "form.open_space.ratio": [
+     0.095,
+     1.0
+    ]
+   }
+  },
+  {
+   "key": "dh-paris-haussmannian-9th-arrondissement",
+   "name": "Paris — Haussmannian 9th arrondissement",
+   "city": "Paris",
+   "country": "FR",
+   "region": "europe",
+   "climate_zone": "Cfb",
+   "style_tags": [
+    "boulevard",
+    "perimeter-block",
+    "mid-rise",
+    "radial",
+    "high-density",
+    "shopfronts"
+   ],
+   "era_tags": [
+    "second-empire",
+    "19th-century"
+   ],
+   "description": "Wide tree-lined boulevards cut through older fabric, framed by uniform six- to seven-storey stone apartment buildings with shops at ground level and continuous balconies. Grand, legible and lively at street level; the uniform cornice line can feel monotonous away from the boulevards. Haussmannian 9th arrondissement, Paris: street network, blocks and buildings measured from the Data Hub's provisional local data (204 buildings, 3% with measured heights, official heights from fr_ign_bdtopo). Provisional data: not yet checked by a professional. Street-level character has not been perceived yet.",
+   "data_status": "provisional",
+   "metrics": {
+    "form.building.coverage": [
+     0.604,
+     1.0
+    ],
+    "form.fsi": [
+     3.477,
+     0.912
+    ],
+    "form.height.max": [
+     32.0,
+     0.523
+    ],
+    "form.height.mean": [
+     23.031,
+     0.523
+    ],
+    "form.network.intersection_density": [
+     166.834,
+     1.0
+    ],
+    "form.network.orientation_entropy": [
+     0.781,
+     1.0
+    ],
+    "form.open_space.ratio": [
+     0.017,
+     1.0
+    ]
+   }
+  },
+  {
+   "key": "dh-kochi-fort-kochi",
+   "name": "Kochi — Fort Kochi",
+   "city": "Kochi",
+   "country": "IN",
+   "region": "south_asia",
+   "climate_zone": "Am",
+   "style_tags": [
+    "colonial",
+    "waterfront",
+    "grid",
+    "low-rise",
+    "trees",
+    "fine-grain",
+    "courtyard"
+   ],
+   "era_tags": [
+    "portuguese",
+    "dutch",
+    "colonial"
+   ],
+   "description": "A low-rise waterfront quarter of Portuguese, Dutch and British-era houses, warehouses and churches along a loose grid of tree-shaded streets. Human in scale and relaxed, with a strong seaside edge; it is increasingly tourist-oriented and some warehouses sit vacant. Fort Kochi, Kochi: street network, blocks and buildings measured from the Data Hub's provisional local data (385 buildings, 1% with measured heights). Provisional data: not yet checked by a professional. Street-level character has not been perceived yet.",
+   "data_status": "provisional",
+   "metrics": {
+    "form.building.coverage": [
+     0.205,
+     1.0
+    ],
+    "form.fsi": [
+     0.616,
+     0.522
+    ],
+    "form.height.max": [
+     16.0,
+     0.522
+    ],
+    "form.height.mean": [
+     9.602,
+     0.522
+    ],
+    "form.network.intersection_density": [
+     171.56,
+     1.0
+    ],
+    "form.network.orientation_entropy": [
+     0.849,
+     1.0
+    ],
+    "form.open_space.ratio": [
+     0.118,
+     1.0
+    ]
+   }
+  },
+  {
+   "key": "dh-marrakech-medina",
+   "name": "Marrakech — Medina",
+   "city": "Marrakech",
+   "country": "MA",
+   "region": "africa",
+   "climate_zone": "BSh",
+   "style_tags": [
+    "medina",
+    "courtyard",
+    "organic",
+    "souk",
+    "market",
+    "dead-end-lanes",
+    "narrow-lanes",
+    "fortified",
+    "low-rise"
+   ],
+   "era_tags": [
+    "medieval",
+    "almoravid"
+   ],
+   "description": "Inward-looking riad houses along winding derbs and dead-end lanes, feeding covered souks and the great open square of Jemaa el-Fnaa. Deeply enclosed and full of sensory complexity; disorienting for visitors, with motorbikes squeezing through lanes meant for pedestrians. Medina, Marrakech: street network, blocks and buildings measured from the Data Hub's provisional local data (1127 buildings, 0% with measured heights). Provisional data: not yet checked by a professional. Street-level character has not been perceived yet.",
+   "data_status": "provisional",
+   "metrics": {
+    "form.building.coverage": [
+     0.321,
+     1.0
+    ],
+    "form.fsi": [
+     0.963,
+     0.502
+    ],
+    "form.height.max": [
+     12.8,
+     0.502
+    ],
+    "form.height.mean": [
+     9.587,
+     0.502
+    ],
+    "form.network.intersection_density": [
+     578.313,
+     1.0
+    ],
+    "form.network.orientation_entropy": [
+     0.967,
+     1.0
+    ],
+    "form.open_space.ratio": [
+     0.029,
+     1.0
+    ]
+   }
+  },
+  {
+   "key": "dh-ahmedabad-khadia-pols",
+   "name": "Ahmedabad — Khadia pols",
+   "city": "Ahmedabad",
+   "country": "IN",
+   "region": "south_asia",
+   "climate_zone": "BSh",
+   "style_tags": [
+    "pol"
+   ],
+   "era_tags": [],
+   "description": "Khadia pols, Ahmedabad: street network, blocks and buildings measured from the Data Hub's provisional local data (994 buildings, 0% with measured heights). Provisional data: not yet checked by a professional. Street-level character has not been perceived yet.",
+   "data_status": "provisional",
+   "metrics": {
+    "form.building.coverage": [
+     0.506,
+     1.0
+    ],
+    "form.fsi": [
+     1.519,
+     0.5
+    ],
+    "form.height.max": [
+     9.6,
+     0.5
+    ],
+    "form.height.mean": [
+     9.6,
+     0.5
+    ],
+    "form.network.intersection_density": [
+     158.451,
+     1.0
+    ],
+    "form.network.orientation_entropy": [
+     0.916,
+     1.0
+    ],
+    "form.open_space.ratio": [
+     0.0,
+     1.0
+    ]
+   }
+  },
+  {
+   "key": "dh-yazd-old-city",
+   "name": "Yazd — Old City",
+   "city": "Yazd",
+   "country": "IR",
+   "region": "west_asia",
+   "climate_zone": "BWh",
+   "style_tags": [
+    "courtyard",
+    "organic",
+    "narrow-lanes",
+    "dead-end-lanes",
+    "earthen",
+    "wind-catcher",
+    "low-rise",
+    "covered-lanes"
+   ],
+   "era_tags": [
+    "medieval",
+    "qajar"
+   ],
+   "description": "A compact desert city of mud-brick courtyard houses, covered lanes (sabats) and wind-catchers, with streets narrow and deep enough to stay shaded. Climatically intelligent and very enclosed; the blank earthen walls make wayfinding difficult and many houses have been abandoned. Old City, Yazd: street network, blocks and buildings measured from the Data Hub's provisional local data (45 buildings, 0% with measured heights). Provisional data: not yet checked by a professional. Street-level character has not been perceived yet.",
+   "data_status": "provisional",
+   "metrics": {
+    "form.building.coverage": [
+     0.094,
+     1.0
+    ],
+    "form.fsi": [
+     0.279,
+     0.5
+    ],
+    "form.height.max": [
+     9.6,
+     0.5
+    ],
+    "form.height.mean": [
+     9.534,
+     0.5
+    ],
+    "form.network.intersection_density": [
+     335.348,
+     1.0
+    ],
+    "form.network.orientation_entropy": [
+     0.88,
+     1.0
+    ],
+    "form.open_space.ratio": [
+     0.001,
+     1.0
+    ]
+   }
+  },
+  {
+   "key": "dh-siena-terzo-di-citta",
+   "name": "Siena — Terzo di Città",
+   "city": "Siena",
+   "country": "IT",
+   "region": "europe",
+   "climate_zone": "Csa",
+   "style_tags": [
+    "medieval",
+    "organic",
+    "hill-town",
+    "narrow-lanes",
+    "squares",
+    "mid-rise",
+    "brick"
+   ],
+   "era_tags": [
+    "medieval"
+   ],
+   "description": "Brick palazzi and houses of four to six storeys line narrow streets that follow the ridgelines and converge on the shell-shaped Piazza del Campo. Highly enclosed and imageable with strong civic identity; largely car-free inside the walls but crowded with visitors in season. Terzo di Città, Siena: street network, blocks and buildings measured from the Data Hub's provisional local data (324 buildings, 4% with measured heights). Provisional data: not yet checked by a professional. Street-level character has not been perceived yet.",
+   "data_status": "provisional",
+   "metrics": {
+    "form.building.coverage": [
+     0.603,
+     1.0
+    ],
+    "form.fsi": [
+     1.982,
+     0.535
+    ],
+    "form.height.max": [
+     88.0,
+     0.555
+    ],
+    "form.height.mean": [
+     10.571,
+     0.555
+    ],
+    "form.network.intersection_density": [
+     536.998,
+     1.0
+    ],
+    "form.network.orientation_entropy": [
+     0.987,
+     1.0
+    ],
+    "form.open_space.ratio": [
+     0.129,
+     1.0
+    ]
+   }
+  },
+  {
+   "key": "dh-zurich-altstadt",
+   "name": "Zurich — Altstadt",
+   "city": "Zurich",
+   "country": "CH",
+   "region": "europe",
+   "climate_zone": "Cfb",
+   "style_tags": [],
+   "era_tags": [
+    "medieval"
+   ],
+   "description": "Altstadt, Zurich: street network, blocks and buildings measured from the Data Hub's provisional local data (530 buildings, 9% with measured heights). Provisional data: not yet checked by a professional. Street-level character has not been perceived yet.",
+   "data_status": "provisional",
+   "metrics": {
+    "form.building.coverage": [
+     0.407,
+     1.0
+    ],
+    "form.fsi": [
+     2.159,
+     0.568
+    ],
+    "form.height.max": [
+     64.0,
+     0.594
+    ],
+    "form.height.mean": [
+     17.06,
+     0.594
+    ],
+    "form.network.intersection_density": [
+     443.359,
+     1.0
+    ],
+    "form.network.orientation_entropy": [
+     0.929,
+     1.0
+    ],
+    "form.open_space.ratio": [
+     0.106,
+     1.0
+    ]
+   }
+  },
+  {
+   "key": "dh-tokyo-yanaka",
+   "name": "Tokyo — Yanaka",
+   "city": "Tokyo",
+   "country": "JP",
+   "region": "east_asia",
+   "climate_zone": "Cfa",
+   "style_tags": [
+    "organic",
+    "fine-grain",
+    "narrow-lanes",
+    "low-rise",
+    "temples",
+    "shophouse",
+    "pedestrian"
+   ],
+   "era_tags": [
+    "edo",
+    "showa"
+   ],
+   "description": "A pre-war neighbourhood of small wooden houses, temples and a shopping street on winding lanes that escaped wartime bombing. Quiet, green in pockets and extremely human-scaled; fire risk from narrow lanes and old timber is a planning concern. Yanaka, Tokyo: street network, blocks and buildings measured from the Data Hub's provisional local data (1351 buildings, 2% with measured heights). Provisional data: not yet checked by a professional. Street-level character has not been perceived yet.",
+   "data_status": "provisional",
+   "metrics": {
+    "form.building.coverage": [
+     0.397,
+     1.0
+    ],
+    "form.fsi": [
+     1.211,
+     0.52
+    ],
+    "form.height.max": [
+     26.1,
+     0.521
+    ],
+    "form.height.mean": [
+     9.762,
+     0.521
+    ],
+    "form.network.intersection_density": [
+     338.863,
+     1.0
+    ],
+    "form.network.orientation_entropy": [
+     0.86,
+     1.0
+    ],
+    "form.open_space.ratio": [
+     0.167,
+     1.0
+    ]
+   }
+  },
+  {
+   "key": "dh-lalitpur-patan-durbar-and-bahals",
+   "name": "Lalitpur — Patan Durbar and bahals",
+   "city": "Lalitpur",
+   "country": "NP",
+   "region": "south_asia",
+   "climate_zone": "Cwb",
+   "style_tags": [
+    "courtyard",
+    "squares",
+    "religious-core",
+    "fine-grain",
+    "organic",
+    "low-rise",
+    "pedestrian"
+   ],
+   "era_tags": [
+    "malla",
+    "medieval"
+   ],
+   "description": "Newar brick-and-timber houses arranged around a hierarchy of courtyards (bahals) linked by passages to a palace square of pagoda temples. Richly layered and walkable with strong civic focus; post-2015 earthquake reconstruction is visible and some courts are cut off by new building. Patan Durbar and bahals, Lalitpur: street network, blocks and buildings measured from the Data Hub's provisional local data (1563 buildings, 4% with measured heights). Provisional data: not yet checked by a professional. Street-level character has not been perceived yet.",
+   "data_status": "provisional",
+   "metrics": {
+    "form.building.coverage": [
+     0.369,
+     1.0
+    ],
+    "form.fsi": [
+     1.168,
+     0.52
+    ],
+    "form.height.max": [
+     22.0,
+     0.54
+    ],
+    "form.height.mean": [
+     10.122,
+     0.54
+    ],
+    "form.network.intersection_density": [
+     146.369,
+     1.0
+    ],
+    "form.network.orientation_entropy": [
+     0.793,
+     1.0
+    ],
+    "form.open_space.ratio": [
+     0.045,
+     1.0
+    ]
+   }
+  }
+ ]
+}

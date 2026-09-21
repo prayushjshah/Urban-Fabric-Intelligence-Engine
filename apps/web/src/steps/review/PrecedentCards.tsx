@@ -3,7 +3,7 @@ import type { DesignIntent } from '@pingala/schema';
 import type { PrecedentMatch } from '@/api';
 import { RovingGroup } from '@/design-system/components';
 import { FabricThumb } from '../shared/FabricThumb';
-import { feelEstimated, headlineFacts } from './precedentFacts';
+import { feelEstimated, headlineFacts, placeName } from './precedentFacts';
 
 type Precedent = DesignIntent['precedents'][number];
 
@@ -74,55 +74,61 @@ export function PrecedentCards({
         <p className="section-hint">No close match in the library — these are the nearest.</p>
       ) : null}
       <RovingGroup label="Closest real places" role="toolbar" className="precedent-grid">
-        {top.map((p: Precedent) => (
-          <Menu.Root key={p.sample_id} modal={false}>
-            <Menu.Trigger className="precedent-card" data-roving-item="">
-              <FabricThumb
-                seed={p.sample_id}
-                grain={1 - p.similarity}
-                className="precedent-card__thumb"
-              />
-              <span className="precedent-card__body">
-                <span className="precedent-card__name">{p.name ?? 'Unnamed place'}</span>
-                <span className="precedent-card__meta">
-                  <strong>{Math.round(p.similarity * 100)}%</strong> match
-                  {p.weight > 0
-                    ? ` · ${Math.round(p.weight * 100)}% of the blend`
-                    : ' · not in the blend'}
+        {top.map((p: Precedent) => {
+          const place = placeName(p.name);
+          return (
+            <Menu.Root key={p.sample_id} modal={false}>
+              <Menu.Trigger className="precedent-card" data-roving-item="">
+                <FabricThumb
+                  seed={p.sample_id}
+                  grain={1 - p.similarity}
+                  className="precedent-card__thumb"
+                />
+                <span className="precedent-card__body">
+                  <span className="precedent-card__name">{place.name}</span>
+                  {place.provisional ? (
+                    <span className="precedent-card__label">Provisional data</span>
+                  ) : null}
+                  <span className="precedent-card__meta">
+                    <strong>{Math.round(p.similarity * 100)}%</strong> match
+                    {p.weight > 0
+                      ? ` · ${Math.round(p.weight * 100)}% of the blend`
+                      : ' · not in the blend'}
+                  </span>
                 </span>
-              </span>
-            </Menu.Trigger>
-            <Menu.Portal>
-              <Menu.Content className="menu" sideOffset={6} align="start">
-                <PlaceFacts match={facts[p.sample_id]} />
-                <Menu.Label className="menu__label">How much to borrow</Menu.Label>
-                <Menu.RadioGroup
-                  value={nearestWeight(p.weight)}
-                  onValueChange={(v) => onWeight(p.sample_id, Number(v))}
-                >
-                  {WEIGHTS.map((w) => (
-                    <Menu.RadioItem
-                      key={w.value}
-                      value={w.value}
-                      className="menu__item menu__item--radio"
-                    >
-                      <Menu.ItemIndicator className="menu__check">●</Menu.ItemIndicator>
-                      {w.label}
-                    </Menu.RadioItem>
-                  ))}
-                </Menu.RadioGroup>
-                <Menu.Separator className="menu__separator" />
-                <Menu.Item
-                  className="menu__item menu__item--danger"
-                  disabled={precedents.length <= 1}
-                  onSelect={() => onRemove(p.sample_id)}
-                >
-                  Remove from the blend
-                </Menu.Item>
-              </Menu.Content>
-            </Menu.Portal>
-          </Menu.Root>
-        ))}
+              </Menu.Trigger>
+              <Menu.Portal>
+                <Menu.Content className="menu" sideOffset={6} align="start">
+                  <PlaceFacts match={facts[p.sample_id]} />
+                  <Menu.Label className="menu__label">How much to borrow</Menu.Label>
+                  <Menu.RadioGroup
+                    value={nearestWeight(p.weight)}
+                    onValueChange={(v) => onWeight(p.sample_id, Number(v))}
+                  >
+                    {WEIGHTS.map((w) => (
+                      <Menu.RadioItem
+                        key={w.value}
+                        value={w.value}
+                        className="menu__item menu__item--radio"
+                      >
+                        <Menu.ItemIndicator className="menu__check">●</Menu.ItemIndicator>
+                        {w.label}
+                      </Menu.RadioItem>
+                    ))}
+                  </Menu.RadioGroup>
+                  <Menu.Separator className="menu__separator" />
+                  <Menu.Item
+                    className="menu__item menu__item--danger"
+                    disabled={precedents.length <= 1}
+                    onSelect={() => onRemove(p.sample_id)}
+                  >
+                    Remove from the blend
+                  </Menu.Item>
+                </Menu.Content>
+              </Menu.Portal>
+            </Menu.Root>
+          );
+        })}
       </RovingGroup>
     </section>
   );

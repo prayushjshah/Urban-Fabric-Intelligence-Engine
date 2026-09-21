@@ -48,3 +48,17 @@ export function headlineFacts(match: PrecedentMatch | undefined): string[] {
 export function feelEstimated(match: PrecedentMatch | undefined): boolean {
   return match?.vector_origins?.feel === 'synthetic-seed';
 }
+
+/** Suffix the library adds to the name of a place built from data no professional has checked. */
+export const PROVISIONAL_SUFFIX = ' (provisional data)';
+
+/**
+ * A place name for display: the provisional suffix comes off the name and becomes a quiet label
+ * on the card (data status never goes into prose).
+ */
+export function placeName(name: string | undefined): { name: string; provisional: boolean } {
+  const raw = name ?? 'Unnamed place';
+  return raw.endsWith(PROVISIONAL_SUFFIX)
+    ? { name: raw.slice(0, -PROVISIONAL_SUFFIX.length), provisional: true }
+    : { name: raw, provisional: false };
+}
