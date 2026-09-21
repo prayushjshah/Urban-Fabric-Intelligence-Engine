@@ -7,6 +7,11 @@ and for one release also in ``metrics.block_metrics.option``.
 
 Compliance is a gate, never a weight (Constitution V): a variant whose constraint report has
 violations is never ``passed`` and always ranks after every compliant option, whatever its score.
+
+Context fit (RFC-0012): when the site carries surrounding streets, the share of them the design
+continues (the kernel's ``street_continuity``) is a fifth objective and takes ``CONTEXT_WEIGHT`` of
+the overall score (the other weights are scaled down by the same share). Sites without context
+streets score exactly as before.
 """
 
 from __future__ import annotations
@@ -16,6 +21,7 @@ from typing import Any
 from pingala_generator.scoring.character import METHOD as CHARACTER_METHOD
 from pingala_generator.scoring.character import character_match
 from pingala_generator.scoring.objectives import (
+    context_fit,
     daylight,
     open_space_score,
     open_space_target,
@@ -35,6 +41,10 @@ WEIGHTS: dict[str, float] = {
 }
 #: Objectives the optimiser maximises (all 0-1).
 OBJECTIVES: tuple[str, ...] = ("yield", "character_match", "walkability", "open_space")
+#: RFC-0012: share of the overall score given to context fit when the site has context streets,
+#: and the objective the optimiser adds for such sites.
+CONTEXT_WEIGHT = 0.15
+CONTEXT_OBJECTIVE = "context_fit"
 
 
 def score_option(
@@ -49,6 +59,9 @@ def score_option(
         "open_space": open_space_score(variant, intent, site),
     }
     overall = sum(WEIGHTS[k] * parts[k] for k in WEIGHTS)
+    fit = context_fit(variant)
+    if fit is not None:
+        overall = (1 - CONTEXT_WEIGHT) * overall + CONTEXT_WEIGHT * fit
     report = variant["constraint_report"]
     permissible = permissible_fsi(site)
     return {
@@ -68,13 +81,16 @@ def score_option(
         "passed": bool(report["passed"]),
         "violations": len(report["violations"]),
         "character_method": CHARACTER_METHOD,
+        "context_fit": r3(fit) if fit is not None else None,
     }
 
 
 def objectives(scored: dict[str, Any]) -> tuple[float, ...]:
     """The optimiser's objective vector (maximise every entry)."""
     s = scored["scores"]
-    return (s["yield"], s["character_match"], s["walkability"], scored["open_space_score"])
+    base = (s["yield"], s["character_match"], s["walkability"], scored["open_space_score"])
+    fit = scored.get("context_fit")
+    return base if fit is None else (*base, float(fit))
 
 
 def rank_key(scored: dict[str, Any], seed: int) -> tuple[Any, ...]:
@@ -82,4 +98,12 @@ def rank_key(scored: dict[str, Any], seed: int) -> tuple[Any, ...]:
     return (not scored["passed"], scored["violations"], -scored["scores"]["overall"], seed)
 
 
-__all__ = ["OBJECTIVES", "WEIGHTS", "objectives", "rank_key", "score_option"]
+__all__ = [
+    "CONTEXT_OBJECTIVE",
+    "CONTEXT_WEIGHT",
+    "OBJECTIVES",
+    "WEIGHTS",
+    "objectives",
+    "rank_key",
+    "score_option",
+]

@@ -1,0 +1,363 @@
+{
+  "id": "578YRJA95775CP6BGQV4NS0GC5",
+  "project_id": "1AFPPM38182SX2RS76QGAGZDPD",
+  "source_file": {
+    "format": "dxf",
+    "uri": "s3://pingala/uploads/GS-07/boundary.dxf",
+    "checksum": "sha256:d4c91627121705d170bf71f8a4ecb7da62133e6787a3b215720b5d74f2988f2d"
+  },
+  "boundary": {
+    "type": "Polygon",
+    "coordinates": [
+      [
+        [
+          373000.0,
+          2046000.0
+        ],
+        [
+          373400.0,
+          2046000.0
+        ],
+        [
+          373400.0,
+          2046300.0
+        ],
+        [
+          373000.0,
+          2046300.0
+        ],
+        [
+          373000.0,
+          2046000.0
+        ]
+      ]
+    ]
+  },
+  "crs": "EPSG:32643",
+  "area_ha": 12.0,
+  "repairs": [
+    {
+      "type": "closed_ring",
+      "description": "Closed a 0.4 m gap at the north-east corner."
+    }
+  ],
+  "confirmed_by_user": true,
+  "context": {
+    "adjacent_roads": [
+      {
+        "geometry": {
+          "type": "LineString",
+          "coordinates": [
+            [
+              372950.0,
+              2045991.0
+            ],
+            [
+              373450.0,
+              2045991.0
+            ]
+          ]
+        },
+        "width_m": 18.0,
+        "width_estimated": false,
+        "class": "arterial",
+        "name": "Bajirao Road"
+      },
+      {
+        "geometry": {
+          "type": "LineString",
+          "coordinates": [
+            [
+              372994.0,
+              2046000.0
+            ],
+            [
+              372994.0,
+              2046300.0
+            ]
+          ]
+        },
+        "width_m": 12.0,
+        "width_estimated": true,
+        "class": "collector"
+      }
+    ],
+    "access_points": [
+      {
+        "type": "Point",
+        "coordinates": [
+          373200.0,
+          2046000.0
+        ]
+      },
+      {
+        "type": "Point",
+        "coordinates": [
+          373000.0,
+          2046150.0
+        ]
+      }
+    ],
+    "neighbours": [],
+    "trees": [],
+    "easements": [],
+    "streets": [
+      {
+        "geometry": {
+          "type": "LineString",
+          "coordinates": [
+            [
+              373150.0,
+              2046520.0
+            ],
+            [
+              373150.0,
+              2046300.0
+            ]
+          ]
+        },
+        "class": "local",
+        "width_m": 9.0,
+        "source": "osm_overpass",
+        "width_estimated": true
+      },
+      {
+        "geometry": {
+          "type": "LineString",
+          "coordinates": [
+            [
+              373158.0,
+              2045770.0
+            ],
+            [
+              373158.0,
+              2045982.0
+            ]
+          ]
+        },
+        "class": "local",
+        "width_m": 9.0,
+        "source": "osm_overpass",
+        "width_estimated": true
+      },
+      {
+        "geometry": {
+          "type": "LineString",
+          "coordinates": [
+            [
+              372740.0,
+              2046140.0
+            ],
+            [
+              372988.0,
+              2046142.0
+            ]
+          ]
+        },
+        "class": "collector",
+        "width_m": 15.0,
+        "name": "Shaniwar Road",
+        "source": "osm_overpass",
+        "width_estimated": true
+      },
+      {
+        "geometry": {
+          "type": "LineString",
+          "coordinates": [
+            [
+              373640.0,
+              2046200.0
+            ],
+            [
+              373406.0,
+              2046196.0
+            ]
+          ]
+        },
+        "class": "local",
+        "width_m": 8.0,
+        "source": "osm_overpass",
+        "width_estimated": true
+      },
+      {
+        "geometry": {
+          "type": "LineString",
+          "coordinates": [
+            [
+              372950.0,
+              2045991.0
+            ],
+            [
+              373450.0,
+              2045991.0
+            ]
+          ]
+        },
+        "class": "arterial",
+        "width_m": 18.0,
+        "name": "Bajirao Road",
+        "source": "osm_overpass",
+        "width_estimated": false
+      }
+    ],
+    "features": [
+      {
+        "kind": "water",
+        "geometry": {
+          "type": "Polygon",
+          "coordinates": [
+            [
+              [
+                373440.0,
+                2046340.0
+              ],
+              [
+                373560.0,
+                2046340.0
+              ],
+              [
+                373560.0,
+                2046420.0
+              ],
+              [
+                373440.0,
+                2046420.0
+              ],
+              [
+                373440.0,
+                2046340.0
+              ]
+            ]
+          ]
+        },
+        "source": "osm_overpass",
+        "name": "Tank"
+      },
+      {
+        "kind": "rail",
+        "geometry": {
+          "type": "LineString",
+          "coordinates": [
+            [
+              373700.0,
+              2045700.0
+            ],
+            [
+              373700.0,
+              2046600.0
+            ]
+          ]
+        },
+        "source": "osm_overpass"
+      },
+      {
+        "kind": "protected_tree",
+        "geometry": {
+          "type": "Point",
+          "coordinates": [
+            373060.0,
+            2046250.0
+          ]
+        },
+        "source": "user"
+      }
+    ]
+  },
+  "code_pack": {
+    "id": "udcpr",
+    "version": "2020.1",
+    "zone": "residential",
+    "inputs": {
+      "road_width_m": 18
+    }
+  },
+  "user_limits": {
+    "height_max_m": 45
+  },
+  "hard_constraints": [
+    {
+      "id": "1CJ3WFRCPCRT3N4G26VT1NDSEK",
+      "kind": "fsi_max",
+      "value": 2.5,
+      "unit": "ratio",
+      "applies_to": {
+        "scope": "site"
+      },
+      "provenance": {
+        "source": "code",
+        "code_ref": {
+          "pack": "udcpr",
+          "clause": "Table 6-G (road width 18–24 m)"
+        }
+      }
+    },
+    {
+      "id": "5PZAGM2XKRK8CHEE5C9422H086",
+      "kind": "height_max",
+      "value": 45,
+      "unit": "m",
+      "applies_to": {
+        "scope": "site"
+      },
+      "provenance": {
+        "source": "user",
+        "user_ref": {
+          "user_id": "7GCZD241GGKYMG7QS5X4FNKHC1"
+        }
+      },
+      "strictest_of": [
+        "5TZ4W0XVK2K3C0KQTCZV0899WN"
+      ]
+    },
+    {
+      "id": "7DN0KX0ZYBX6KNXEGA0ETG2CW2",
+      "kind": "setback_front",
+      "value": 3.0,
+      "unit": "m",
+      "applies_to": {
+        "scope": "road_class",
+        "road_class": "arterial"
+      },
+      "provenance": {
+        "source": "code",
+        "code_ref": {
+          "pack": "udcpr",
+          "clause": "Reg. 6.4.1"
+        }
+      }
+    }
+  ],
+  "buildable_envelope": {
+    "footprint": {
+      "type": "MultiPolygon",
+      "coordinates": [
+        [
+          [
+            [
+              373003.0,
+              2046003.0
+            ],
+            [
+              373397.0,
+              2046003.0
+            ],
+            [
+              373397.0,
+              2046297.0
+            ],
+            [
+              373003.0,
+              2046297.0
+            ],
+            [
+              373003.0,
+              2046003.0
+            ]
+          ]
+        ]
+      ]
+    },
+    "height_cap_m": 45
+  },
+  "status": "constrained"
+}

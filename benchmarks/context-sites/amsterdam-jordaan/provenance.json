@@ -1,0 +1,32 @@
+[
+ {
+  "layer": "land_use",
+  "source_id": "osm_overpass",
+  "licence": "ODbL-1.0",
+  "terms_url": "https://www.openstreetmap.org/copyright",
+  "attribution": "\u00a9 OpenStreetMap contributors",
+  "collected_at": "2026-09-18 05:16:50",
+  "cells": [
+   "g5:10474:975",
+   "g5:10474:976",
+   "g5:10474:977",
+   "g5:10475:975",
+   "g5:10475:976"
+  ]
+ },
+ {
+  "layer": "streets",
+  "source_id": "osm_overpass",
+  "licence": "ODbL-1.0",
+  "terms_url": "https://www.openstreetmap.org/copyright",
+  "attribution": "\u00a9 OpenStreetMap contributors",
+  "collected_at": "2026-09-18 05:52:43",
+  "cells": [
+   "g5:10474:975",
+   "g5:10474:976",
+   "g5:10474:977",
+   "g5:10475:975",
+   "g5:10475:976"
+  ]
+ }
+]

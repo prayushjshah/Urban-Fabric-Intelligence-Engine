@@ -1,0 +1,3415 @@
+{
+ "id": "01M2Q9C2FASEP8H4W55V9CQ7QB",
+ "project_id": "1AFPPM38182SX2RS76QGAGZDPD",
+ "source_file": {
+  "format": "map_pick",
+  "uri": "memory://uploads/4904a5191de102e8/map-pick.geojson",
+  "checksum": "sha256:4904a5191de102e81dca8e1f74e026d0c3d511c4c03913922e1961159919aa73"
+ },
+ "boundary": {
+  "type": "Polygon",
+  "coordinates": [
+   [
+    [
+     272614.676,
+     2115665.698
+    ],
+    [
+     272621.23,
+     2115344.505
+    ],
+    [
+     272968.23,
+     2115318.073
+    ],
+    [
+     272991.873,
+     2115528.164
+    ],
+    [
+     272835.938,
+     2115685.109
+    ],
+    [
+     272614.676,
+     2115665.698
+    ]
+   ]
+  ]
+ },
+ "crs": "EPSG:32643",
+ "area_ha": 11.577,
+ "repairs": [
+  {
+   "type": "reprojected",
+   "description": "Converted longitude/latitude to metres (UTM, EPSG:32643)."
+  }
+ ],
+ "confirmed_by_user": true,
+ "context": {
+  "adjacent_roads": [
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       272604.676,
+       2115309.073
+      ],
+      [
+       273001.873,
+       2115309.073
+      ]
+     ]
+    },
+    "width_m": 18.0,
+    "width_estimated": false,
+    "class": "collector"
+   }
+  ],
+  "access_points": [
+   {
+    "type": "Point",
+    "coordinates": [
+     272804.908,
+     2115330.514
+    ]
+   }
+  ],
+  "neighbours": [],
+  "trees": [],
+  "easements": [],
+  "streets": [
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       272817.819,
+       2115329.53
+      ],
+      [
+       272821.263,
+       2115322.711
+      ],
+      [
+       272821.227,
+       2115319.81
+      ],
+      [
+       272818.706,
+       2115315.113
+      ],
+      [
+       272786.945,
+       2115294.113
+      ],
+      [
+       272783.394,
+       2115292.939
+      ],
+      [
+       272775.123,
+       2115294.724
+      ],
+      [
+       272755.593,
+       2115318.949
+      ],
+      [
+       272754.705,
+       2115321.241
+      ],
+      [
+       272755.296,
+       2115329.029
+      ],
+      [
+       272756.841,
+       2115332.221
+      ],
+      [
+       272758.964,
+       2115334.013
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 8.0,
+    "width_estimated": true,
+    "source": "osm_overpass"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       272617.924,
+       2115506.52
+      ],
+      [
+       272616.05,
+       2115505.302
+      ],
+      [
+       272610.52,
+       2115490.466
+      ],
+      [
+       272611.089,
+       2115489.673
+      ],
+      [
+       272618.31,
+       2115487.628
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 8.0,
+    "width_estimated": true,
+    "source": "osm_overpass"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       272997.916,
+       2115546.216
+      ],
+      [
+       272991.467,
+       2115504.695
+      ],
+      [
+       272988.817,
+       2115501.007
+      ]
+     ]
+    },
+    "class": "lane",
+    "width_m": 5.0,
+    "width_estimated": true,
+    "source": "osm_overpass"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       272722.296,
+       2115300.57
+      ],
+      [
+       272712.716,
+       2115313.178
+      ],
+      [
+       272711.944,
+       2115317.13
+      ],
+      [
+       272725.222,
+       2115336.584
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 8.0,
+    "width_estimated": true,
+    "source": "osm_overpass"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       272803.728,
+       2115096.056
+      ],
+      [
+       272794.939,
+       2115109.607
+      ],
+      [
+       272791.693,
+       2115111.829
+      ],
+      [
+       272777.858,
+       2115117.381
+      ],
+      [
+       272762.221,
+       2115143.252
+      ],
+      [
+       272753.701,
+       2115150.51
+      ],
+      [
+       272747.903,
+       2115157.436
+      ],
+      [
+       272748.669,
+       2115188.741
+      ],
+      [
+       272746.538,
+       2115203.715
+      ],
+      [
+       272738.694,
+       2115227.298
+      ],
+      [
+       272728.482,
+       2115244.974
+      ],
+      [
+       272691.8,
+       2115293.406
+      ],
+      [
+       272679.184,
+       2115322.606
+      ],
+      [
+       272673.252,
+       2115340.542
+      ]
+     ]
+    },
+    "class": "lane",
+    "width_m": 5.0,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Gilbert Hill Road"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       272619.507,
+       2115428.965
+      ],
+      [
+       272586.443,
+       2115436.286
+      ],
+      [
+       272548.774,
+       2115449.917
+      ],
+      [
+       272527.055,
+       2115456.265
+      ]
+     ]
+    },
+    "class": "lane",
+    "width_m": 5.0,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Gilbert Hill Road"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       272930.701,
+       2115589.732
+      ],
+      [
+       272952.192,
+       2115617.503
+      ],
+      [
+       272967.135,
+       2115638.644
+      ],
+      [
+       272977.608,
+       2115664.326
+      ],
+      [
+       272971.116,
+       2115684.946
+      ],
+      [
+       272955.182,
+       2115725.913
+      ],
+      [
+       272938.75,
+       2115729.094
+      ],
+      [
+       272927.109,
+       2115773.297
+      ],
+      [
+       272909.304,
+       2115794.843
+      ],
+      [
+       272901.331,
+       2115810.565
+      ],
+      [
+       272893.009,
+       2115846.677
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 8.0,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Gaondevi Road"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       272618.42,
+       2115482.214
+      ],
+      [
+       272608.603,
+       2115485.208
+      ],
+      [
+       272591.105,
+       2115466.922
+      ],
+      [
+       272536.119,
+       2115491.331
+      ]
+     ]
+    },
+    "class": "collector",
+    "width_m": 12.0,
+    "width_estimated": true,
+    "source": "osm_overpass"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       272536.119,
+       2115491.331
+      ],
+      [
+       272538.486,
+       2115504.822
+      ],
+      [
+       272596.059,
+       2115596.867
+      ],
+      [
+       272615.361,
+       2115632.125
+      ]
+     ]
+    },
+    "class": "collector",
+    "width_m": 12.0,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Dadabhai Cross Road No 2"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       273275.072,
+       2115362.046
+      ],
+      [
+       273141.743,
+       2115370.764
+      ],
+      [
+       273128.525,
+       2115373.474
+      ],
+      [
+       273081.162,
+       2115378.543
+      ],
+      [
+       273031.509,
+       2115381.403
+      ],
+      [
+       272979.703,
+       2115377.005
+      ],
+      [
+       272974.729,
+       2115375.826
+      ]
+     ]
+    },
+    "class": "collector",
+    "width_m": 12.0,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Vithalbhai Patel Marg"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       272785.153,
+       2115332.019
+      ],
+      [
+       272779.194,
+       2115327.804
+      ],
+      [
+       272777.162,
+       2115324.363
+      ],
+      [
+       272777.461,
+       2115322.134
+      ],
+      [
+       272781.371,
+       2115315.729
+      ],
+      [
+       272783.017,
+       2115315.211
+      ],
+      [
+       272787.02,
+       2115316.402
+      ],
+      [
+       272806.033,
+       2115330.428
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 8.0,
+    "width_estimated": true,
+    "source": "osm_overpass"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       272804.23,
+       2115238.934
+      ],
+      [
+       272829.534,
+       2115312.4
+      ],
+      [
+       272835.641,
+       2115328.173
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 8.0,
+    "width_estimated": true,
+    "source": "osm_overpass"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       272641.29,
+       2115668.033
+      ],
+      [
+       272694.141,
+       2115735.704
+      ],
+      [
+       272698.964,
+       2115752.098
+      ],
+      [
+       272691.359,
+       2115766.941
+      ],
+      [
+       272689.532,
+       2115774.106
+      ],
+      [
+       272695.898,
+       2115798.698
+      ],
+      [
+       272701.972,
+       2115818.332
+      ],
+      [
+       272697.061,
+       2115834.836
+      ],
+      [
+       272669.545,
+       2115854.1
+      ],
+      [
+       272607.839,
+       2115893.285
+      ]
+     ]
+    },
+    "class": "collector",
+    "width_m": 12.0,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Dadabhai Cross Road No 2"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       272648.672,
+       2115668.68
+      ],
+      [
+       272643.205,
+       2115670.539
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 8.0,
+    "width_estimated": true,
+    "source": "osm_overpass"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       272989.318,
+       2115477.217
+      ],
+      [
+       273112.246,
+       2115494.889
+      ],
+      [
+       273145.283,
+       2115505.089
+      ],
+      [
+       273160.356,
+       2115513.706
+      ],
+      [
+       273206.61,
+       2115554.437
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 8.0,
+    "width_estimated": true,
+    "source": "osm_overpass"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       272946.086,
+       2115110.919
+      ],
+      [
+       272945.707,
+       2115182.554
+      ],
+      [
+       272942.981,
+       2115253.365
+      ],
+      [
+       272943.726,
+       2115269.323
+      ],
+      [
+       272958.223,
+       2115275.666
+      ],
+      [
+       272972.221,
+       2115311.413
+      ],
+      [
+       272979.703,
+       2115377.005
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 8.0,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Upashrey Lane"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       272821.065,
+       2115319.513
+      ],
+      [
+       272829.534,
+       2115312.4
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 8.0,
+    "width_estimated": true,
+    "source": "osm_overpass"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       273011.73,
+       2115486.142
+      ],
+      [
+       273012.937,
+       2115480.69
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 8.0,
+    "width_estimated": true,
+    "source": "osm_overpass"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       273032.693,
+       2115504.673
+      ],
+      [
+       273037.536,
+       2115484.317
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 8.0,
+    "width_estimated": true,
+    "source": "osm_overpass"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       272943.726,
+       2115269.323
+      ],
+      [
+       272941.227,
+       2115273.218
+      ],
+      [
+       272936.125,
+       2115276.049
+      ],
+      [
+       272912.007,
+       2115278.207
+      ],
+      [
+       272896.118,
+       2115271.671
+      ],
+      [
+       272882.985,
+       2115250.507
+      ],
+      [
+       272876.028,
+       2115222.379
+      ],
+      [
+       272868.156,
+       2115219.919
+      ],
+      [
+       272804.23,
+       2115238.934
+      ],
+      [
+       272777.633,
+       2115244.068
+      ],
+      [
+       272769.849,
+       2115246.988
+      ],
+      [
+       272769.859,
+       2115249.501
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 8.0,
+    "width_estimated": true,
+    "source": "osm_overpass"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       272928.043,
+       2115270.181
+      ],
+      [
+       272928.587,
+       2115276.674
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 8.0,
+    "width_estimated": true,
+    "source": "osm_overpass"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       272934.811,
+       2115269.355
+      ],
+      [
+       272936.125,
+       2115276.049
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 8.0,
+    "width_estimated": true,
+    "source": "osm_overpass"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       272921.244,
+       2115271.017
+      ],
+      [
+       272923.17,
+       2115276.973
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 8.0,
+    "width_estimated": true,
+    "source": "osm_overpass"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       272527.055,
+       2115456.265
+      ],
+      [
+       272529.008,
+       2115434.593
+      ],
+      [
+       272530.644,
+       2115432.425
+      ],
+      [
+       272569.976,
+       2115399.24
+      ]
+     ]
+    },
+    "class": "lane",
+    "width_m": 5.0,
+    "width_estimated": true,
+    "source": "osm_overpass"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       272906.351,
+       2115223.3
+      ],
+      [
+       272921.244,
+       2115271.017
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 8.0,
+    "width_estimated": true,
+    "source": "osm_overpass"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       272921.244,
+       2115271.017
+      ],
+      [
+       272934.811,
+       2115269.355
+      ],
+      [
+       272937.062,
+       2115267.5
+      ],
+      [
+       272937.172,
+       2115221.89
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 8.0,
+    "width_estimated": true,
+    "source": "osm_overpass"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       272810.118,
+       2115760.735
+      ],
+      [
+       272821.2,
+       2115753.888
+      ],
+      [
+       272825.024,
+       2115743.133
+      ],
+      [
+       272833.826,
+       2115738.252
+      ],
+      [
+       272847.454,
+       2115735.592
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 8.0,
+    "width_estimated": true,
+    "source": "osm_overpass"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       272774.972,
+       2115256.945
+      ],
+      [
+       272785.583,
+       2115254.578
+      ],
+      [
+       272788.299,
+       2115255.441
+      ],
+      [
+       272795.67,
+       2115274.484
+      ],
+      [
+       272795.422,
+       2115275.683
+      ],
+      [
+       272793.079,
+       2115276.907
+      ],
+      [
+       272785.626,
+       2115278.505
+      ],
+      [
+       272782.434,
+       2115278.235
+      ],
+      [
+       272780.801,
+       2115277.269
+      ],
+      [
+       272778.039,
+       2115273.506
+      ],
+      [
+       272774.972,
+       2115256.945
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 8.0,
+    "width_estimated": true,
+    "source": "osm_overpass"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       272937.233,
+       2115263.479
+      ],
+      [
+       272943.493,
+       2115263.302
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 8.0,
+    "width_estimated": true,
+    "source": "osm_overpass"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       272805.077,
+       2115775.291
+      ],
+      [
+       272809.556,
+       2115773.21
+      ],
+      [
+       272812.5,
+       2115767.017
+      ],
+      [
+       272810.118,
+       2115760.735
+      ],
+      [
+       272797.354,
+       2115754.16
+      ],
+      [
+       272776.685,
+       2115737.23
+      ],
+      [
+       272749.468,
+       2115738.995
+      ],
+      [
+       272723.787,
+       2115746.587
+      ],
+      [
+       272708.203,
+       2115753.7
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 8.0,
+    "width_estimated": true,
+    "source": "osm_overpass"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       272607.839,
+       2115893.285
+      ],
+      [
+       272597.344,
+       2115878.677
+      ],
+      [
+       272595.5,
+       2115836.823
+      ],
+      [
+       272581.631,
+       2115785.937
+      ],
+      [
+       272567.735,
+       2115740.577
+      ],
+      [
+       272553.036,
+       2115656.694
+      ],
+      [
+       272529.122,
+       2115602.954
+      ],
+      [
+       272517.476,
+       2115554.832
+      ],
+      [
+       272516.176,
+       2115506.747
+      ],
+      [
+       272519.364,
+       2115491.372
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 8.0,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Gilbert Hill Road"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       272761.68,
+       2115787.742
+      ],
+      [
+       272754.841,
+       2115764.119
+      ],
+      [
+       272756.777,
+       2115738.517
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 8.0,
+    "width_estimated": true,
+    "source": "osm_overpass"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       272796.04,
+       2115263.572
+      ],
+      [
+       272811.064,
+       2115258.792
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 8.0,
+    "width_estimated": true,
+    "source": "osm_overpass"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       273291.514,
+       2115533.391
+      ],
+      [
+       273275.056,
+       2115539.276
+      ],
+      [
+       273233.089,
+       2115537.214
+      ],
+      [
+       273206.61,
+       2115554.437
+      ],
+      [
+       273188.812,
+       2115575.706
+      ],
+      [
+       273174.102,
+       2115607.6
+      ],
+      [
+       273167.747,
+       2115618.895
+      ],
+      [
+       273158.807,
+       2115626.17
+      ],
+      [
+       273057.205,
+       2115617.181
+      ],
+      [
+       273048.375,
+       2115610.414
+      ],
+      [
+       273047.279,
+       2115601.724
+      ],
+      [
+       273049.552,
+       2115568.444
+      ],
+      [
+       273055.565,
+       2115552.514
+      ],
+      [
+       273069.769,
+       2115524.822
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 8.0,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Cama Road"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       272769.859,
+       2115249.501
+      ],
+      [
+       272771.879,
+       2115256.22
+      ],
+      [
+       272774.972,
+       2115256.945
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 8.0,
+    "width_estimated": true,
+    "source": "osm_overpass"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       272812.5,
+       2115767.017
+      ],
+      [
+       272825.518,
+       2115765.162
+      ],
+      [
+       272837.407,
+       2115767.396
+      ],
+      [
+       272850.414,
+       2115763.072
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 8.0,
+    "width_estimated": true,
+    "source": "osm_overpass"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       272536.119,
+       2115491.331
+      ],
+      [
+       272519.364,
+       2115491.372
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 8.0,
+    "width_estimated": true,
+    "source": "osm_overpass"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       272579.635,
+       2115779.429
+      ],
+      [
+       272649.229,
+       2115758.482
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 8.0,
+    "width_estimated": true,
+    "source": "osm_overpass"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       272519.364,
+       2115491.372
+      ],
+      [
+       272527.055,
+       2115456.265
+      ]
+     ]
+    },
+    "class": "lane",
+    "width_m": 5.0,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Gilbert Hill Road"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       273133.008,
+       2115372.555
+      ],
+      [
+       273117.061,
+       2115316.092
+      ],
+      [
+       273101.174,
+       2115302.071
+      ],
+      [
+       273052.291,
+       2115280.351
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 8.0,
+    "width_estimated": true,
+    "source": "osm_overpass"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       272698.135,
+       2115805.978
+      ],
+      [
+       272805.077,
+       2115775.291
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 8.0,
+    "width_estimated": true,
+    "source": "osm_overpass"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       272689.532,
+       2115774.106
+      ],
+      [
+       272674.119,
+       2115780.542
+      ],
+      [
+       272671.169,
+       2115773.447
+      ],
+      [
+       272668.13,
+       2115772.865
+      ],
+      [
+       272663.473,
+       2115774.14
+      ],
+      [
+       272662.026,
+       2115772.84
+      ],
+      [
+       272657.985,
+       2115765.261
+      ],
+      [
+       272655.741,
+       2115764.204
+      ],
+      [
+       272631.438,
+       2115771.779
+      ],
+      [
+       272629.369,
+       2115772.956
+      ],
+      [
+       272628.562,
+       2115775.845
+      ],
+      [
+       272641.186,
+       2115812.794
+      ],
+      [
+       272643.391,
+       2115814.915
+      ],
+      [
+       272646.554,
+       2115815.363
+      ],
+      [
+       272695.898,
+       2115798.698
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 8.0,
+    "width_estimated": true,
+    "source": "osm_overpass"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       272935.826,
+       2115221.918
+      ],
+      [
+       272944.19,
+       2115221.715
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 8.0,
+    "width_estimated": true,
+    "source": "osm_overpass"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       272680.236,
+       2115781.584
+      ],
+      [
+       272690.306,
+       2115777.097
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 8.0,
+    "width_estimated": true,
+    "source": "osm_overpass"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       273069.488,
+       2115287.99
+      ],
+      [
+       273080.792,
+       2115262.372
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 8.0,
+    "width_estimated": true,
+    "source": "osm_overpass"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       272674.119,
+       2115780.542
+      ],
+      [
+       272680.468,
+       2115796.043
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 8.0,
+    "width_estimated": true,
+    "source": "osm_overpass"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       272944.861,
+       2115204.411
+      ],
+      [
+       272970.11,
+       2115205.184
+      ],
+      [
+       273009.726,
+       2115211.992
+      ],
+      [
+       273122.938,
+       2115240.492
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 8.0,
+    "width_estimated": true,
+    "source": "osm_overpass"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       273054.455,
+       2115204.088
+      ],
+      [
+       273050.178,
+       2115221.725
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 8.0,
+    "width_estimated": true,
+    "source": "osm_overpass"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       272522.799,
+       2115124.841
+      ],
+      [
+       272531.82,
+       2115157.25
+      ],
+      [
+       272536.835,
+       2115185.811
+      ],
+      [
+       272541.543,
+       2115201.333
+      ],
+      [
+       272548.978,
+       2115209.379
+      ],
+      [
+       272561.585,
+       2115212.589
+      ],
+      [
+       272605.515,
+       2115214.992
+      ],
+      [
+       272661.26,
+       2115213.594
+      ],
+      [
+       272704.122,
+       2115209.698
+      ],
+      [
+       272724.402,
+       2115206.081
+      ],
+      [
+       272746.538,
+       2115203.715
+      ]
+     ]
+    },
+    "class": "lane",
+    "width_m": 5.0,
+    "width_estimated": true,
+    "source": "osm_overpass"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       273260.645,
+       2115251.849
+      ],
+      [
+       273217.704,
+       2115274.535
+      ],
+      [
+       273203.353,
+       2115278.355
+      ],
+      [
+       273185.278,
+       2115278.024
+      ],
+      [
+       273169.693,
+       2115273.156
+      ],
+      [
+       273135.872,
+       2115253.199
+      ],
+      [
+       273122.938,
+       2115240.492
+      ],
+      [
+       273105.082,
+       2115219.575
+      ],
+      [
+       273054.455,
+       2115204.088
+      ],
+      [
+       272988.717,
+       2115188.002
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 8.0,
+    "width_estimated": true,
+    "source": "osm_overpass"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       273145.283,
+       2115505.089
+      ],
+      [
+       273163.543,
+       2115462.3
+      ],
+      [
+       273173.55,
+       2115449.366
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 8.0,
+    "width_estimated": true,
+    "source": "osm_overpass"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       272791.693,
+       2115111.829
+      ],
+      [
+       272806.273,
+       2115164.067
+      ],
+      [
+       272804.251,
+       2115169.086
+      ],
+      [
+       272793.592,
+       2115174.433
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 8.0,
+    "width_estimated": true,
+    "source": "osm_overpass"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       272697.061,
+       2115834.836
+      ],
+      [
+       272788.74,
+       2115894.349
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 8.0,
+    "width_estimated": true,
+    "source": "osm_overpass"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       272747.903,
+       2115157.436
+      ],
+      [
+       272717.188,
+       2115160.595
+      ],
+      [
+       272704.884,
+       2115167.413
+      ],
+      [
+       272681.421,
+       2115176.594
+      ],
+      [
+       272664.036,
+       2115175.956
+      ],
+      [
+       272630.72,
+       2115167.133
+      ],
+      [
+       272628.87,
+       2115157.069
+      ],
+      [
+       272620.941,
+       2115155.96
+      ],
+      [
+       272612.649,
+       2115153.505
+      ],
+      [
+       272610.396,
+       2115151.816
+      ],
+      [
+       272554.154,
+       2115153.884
+      ]
+     ]
+    },
+    "class": "lane",
+    "width_m": 5.0,
+    "width_estimated": true,
+    "source": "osm_overpass"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       273286.216,
+       2115461.065
+      ],
+      [
+       273218.166,
+       2115476.752
+      ],
+      [
+       273192.222,
+       2115479.309
+      ],
+      [
+       273184.181,
+       2115468.191
+      ],
+      [
+       273170.333,
+       2115443.658
+      ],
+      [
+       273156.433,
+       2115415.771
+      ],
+      [
+       273141.743,
+       2115370.764
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 8.0,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Paliram Road"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       272648.599,
+       2115171.973
+      ],
+      [
+       272649.21,
+       2115160.062
+      ],
+      [
+       272647.761,
+       2115154.433
+      ],
+      [
+       272642.607,
+       2115154.673
+      ],
+      [
+       272642.133,
+       2115144.437
+      ],
+      [
+       272639.346,
+       2115141.194
+      ],
+      [
+       272639.285,
+       2115136.234
+      ],
+      [
+       272630.464,
+       2115132.755
+      ],
+      [
+       272616.435,
+       2115125.233
+      ],
+      [
+       272553.503,
+       2115129.255
+      ]
+     ]
+    },
+    "class": "lane",
+    "width_m": 5.0,
+    "width_estimated": true,
+    "source": "osm_overpass"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       272893.009,
+       2115846.677
+      ],
+      [
+       272875.33,
+       2115880.08
+      ],
+      [
+       272864.463,
+       2115905.239
+      ],
+      [
+       272872.509,
+       2115948.191
+      ],
+      [
+       272879.706,
+       2115981.553
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 8.0,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Gaondevi Road"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       272617.085,
+       2115154.823
+      ],
+      [
+       272616.435,
+       2115125.233
+      ]
+     ]
+    },
+    "class": "lane",
+    "width_m": 5.0,
+    "width_estimated": true,
+    "source": "osm_overpass"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       273123.231,
+       2115112.31
+      ],
+      [
+       273118.902,
+       2115114.677
+      ],
+      [
+       273095.643,
+       2115135.228
+      ],
+      [
+       273088.221,
+       2115144.521
+      ],
+      [
+       273086.961,
+       2115157.58
+      ],
+      [
+       273092.211,
+       2115170.991
+      ],
+      [
+       273104.67,
+       2115185.287
+      ],
+      [
+       273120.465,
+       2115195.335
+      ],
+      [
+       273145.806,
+       2115197.58
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 8.0,
+    "width_estimated": true,
+    "source": "osm_overpass"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       273062.755,
+       2115148.301
+      ],
+      [
+       273067.532,
+       2115125.155
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 8.0,
+    "width_estimated": true,
+    "source": "osm_overpass"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       272840.818,
+       2115105.353
+      ],
+      [
+       272843.1,
+       2115123.097
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 8.0,
+    "width_estimated": true,
+    "source": "osm_overpass"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       273047.105,
+       2115127.909
+      ],
+      [
+       273057.71,
+       2115127.535
+      ],
+      [
+       273064.154,
+       2115125.174
+      ],
+      [
+       273067.532,
+       2115125.155
+      ],
+      [
+       273069.226,
+       2115109.776
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 8.0,
+    "width_estimated": true,
+    "source": "osm_overpass"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       272521.813,
+       2115950.651
+      ],
+      [
+       272520.231,
+       2115926.48
+      ],
+      [
+       272511.787,
+       2115882.814
+      ],
+      [
+       272496.469,
+       2115835.678
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 8.0,
+    "width_estimated": true,
+    "source": "osm_overpass"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       272809.771,
+       2115096.137
+      ],
+      [
+       272824.753,
+       2115105.098
+      ],
+      [
+       272851.315,
+       2115105.633
+      ],
+      [
+       272946.086,
+       2115110.919
+      ],
+      [
+       273031.428,
+       2115111.294
+      ],
+      [
+       273093.464,
+       2115108.802
+      ],
+      [
+       273134.971,
+       2115105.876
+      ],
+      [
+       273159.316,
+       2115105.93
+      ]
+     ]
+    },
+    "class": "collector",
+    "width_m": 16.0,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "CD Barfiwala Road"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       272576.559,
+       2115878.801
+      ],
+      [
+       272559.684,
+       2115869.986
+      ],
+      [
+       272500.014,
+       2115846.585
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 8.0,
+    "width_estimated": true,
+    "source": "osm_overpass"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       273177.996,
+       2115272.157
+      ],
+      [
+       273189.102,
+       2115270.625
+      ],
+      [
+       273258.017,
+       2115241.804
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 8.0,
+    "width_estimated": true,
+    "source": "osm_overpass"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       272834.298,
+       2115096.454
+      ],
+      [
+       272944.435,
+       2115099.988
+      ],
+      [
+       272982.13,
+       2115099.512
+      ]
+     ]
+    },
+    "class": "arterial",
+    "width_m": 20.0,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Barfiwala Flyover"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       272982.13,
+       2115099.512
+      ],
+      [
+       273115.772,
+       2115096.402
+      ],
+      [
+       273155.966,
+       2115096.305
+      ],
+      [
+       273171.656,
+       2115098.038
+      ]
+     ]
+    },
+    "class": "arterial",
+    "width_m": 20.0,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Barfiwala Flyover"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       272673.556,
+       2115972.016
+      ],
+      [
+       272667.094,
+       2115960.584
+      ],
+      [
+       272640.216,
+       2115920.744
+      ],
+      [
+       272639.418,
+       2115914.985
+      ],
+      [
+       272644.86,
+       2115909.049
+      ],
+      [
+       272673.787,
+       2115892.492
+      ],
+      [
+       272679.48,
+       2115892.389
+      ],
+      [
+       272683.509,
+       2115895.594
+      ],
+      [
+       272721.389,
+       2115962.183
+      ],
+      [
+       272722.294,
+       2115965.549
+      ],
+      [
+       272720.085,
+       2115969.031
+      ],
+      [
+       272710.933,
+       2115975.295
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 8.0,
+    "width_estimated": true,
+    "source": "osm_overpass"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       273156.854,
+       2115084.971
+      ],
+      [
+       273121.705,
+       2115090.161
+      ],
+      [
+       272947.546,
+       2115091.933
+      ],
+      [
+       272907.002,
+       2115091.027
+      ],
+      [
+       272834.867,
+       2115087.112
+      ]
+     ]
+    },
+    "class": "arterial",
+    "width_m": 11.5,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "CD Barfiwala Road"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       272607.839,
+       2115893.285
+      ],
+      [
+       272591.85,
+       2115906.771
+      ],
+      [
+       272594.785,
+       2115965.105
+      ]
+     ]
+    },
+    "class": "collector",
+    "width_m": 12.0,
+    "width_estimated": true,
+    "source": "osm_overpass"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       272812.613,
+       2115096.168
+      ],
+      [
+       272834.298,
+       2115096.454
+      ]
+     ]
+    },
+    "class": "arterial",
+    "width_m": 20.0,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "CD Barfiwala Road"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       273143.875,
+       2115082.823
+      ],
+      [
+       273099.127,
+       2115082.345
+      ],
+      [
+       273031.388,
+       2115084.964
+      ],
+      [
+       272981.218,
+       2115085.284
+      ],
+      [
+       272869.506,
+       2115083.728
+      ],
+      [
+       272824.74,
+       2115081.015
+      ],
+      [
+       272811.37,
+       2115085.841
+      ]
+     ]
+    },
+    "class": "collector",
+    "width_m": 16.0,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "CD Barfiwala Road"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       272803.728,
+       2115096.056
+      ],
+      [
+       272809.771,
+       2115096.137
+      ]
+     ]
+    },
+    "class": "arterial",
+    "width_m": 20.0,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "CD Barfiwala Road"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       272480.395,
+       2115079.882
+      ],
+      [
+       272598.211,
+       2115085.663
+      ],
+      [
+       272623.499,
+       2115095.526
+      ],
+      [
+       272724.848,
+       2115098.227
+      ],
+      [
+       272787.96,
+       2115097.646
+      ],
+      [
+       272803.728,
+       2115096.056
+      ]
+     ]
+    },
+    "class": "arterial",
+    "width_m": 20.0,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "CD Barfiwala Road"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       272788.499,
+       2115030.895
+      ],
+      [
+       272793.147,
+       2115045.462
+      ],
+      [
+       272803.133,
+       2115085.389
+      ],
+      [
+       272803.728,
+       2115096.056
+      ]
+     ]
+    },
+    "class": "collector",
+    "width_m": 12.0,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Juhu Lane"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       272904.269,
+       2115052.041
+      ],
+      [
+       272897.383,
+       2115084.27
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 8.0,
+    "width_estimated": true,
+    "source": "osm_overpass"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       272834.867,
+       2115087.112
+      ],
+      [
+       272814.498,
+       2115086.002
+      ]
+     ]
+    },
+    "class": "arterial",
+    "width_m": 20.0,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "CD Barfiwala Road"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       272412.729,
+       2115128.892
+      ],
+      [
+       272487.516,
+       2115124.679
+      ],
+      [
+       272522.799,
+       2115124.841
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 8.0,
+    "width_estimated": true,
+    "source": "osm_overpass"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       272811.37,
+       2115085.841
+      ],
+      [
+       272803.133,
+       2115085.389
+      ]
+     ]
+    },
+    "class": "arterial",
+    "width_m": 20.0,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "CD Barfiwala Road"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       272803.133,
+       2115085.389
+      ],
+      [
+       272788.753,
+       2115082.588
+      ],
+      [
+       272723.223,
+       2115081.759
+      ],
+      [
+       272628.16,
+       2115079.224
+      ],
+      [
+       272604.975,
+       2115071.749
+      ],
+      [
+       272513.313,
+       2115064.631
+      ]
+     ]
+    },
+    "class": "arterial",
+    "width_m": 20.0,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "CD Barfiwala Road"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       272986.023,
+       2115944.532
+      ],
+      [
+       272971.866,
+       2115915.285
+      ],
+      [
+       272968.59,
+       2115913.376
+      ],
+      [
+       272922.934,
+       2115914.261
+      ],
+      [
+       272919.183,
+       2115915.592
+      ],
+      [
+       272917.679,
+       2115919.098
+      ],
+      [
+       272917.729,
+       2115932.485
+      ],
+      [
+       272919.248,
+       2115936.198
+      ],
+      [
+       272923.302,
+       2115937.222
+      ],
+      [
+       272958.095,
+       2115937.966
+      ],
+      [
+       272961.961,
+       2115939.092
+      ],
+      [
+       272964.582,
+       2115943.356
+      ],
+      [
+       272965.191,
+       2115955.444
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 8.0,
+    "width_estimated": true,
+    "source": "osm_overpass"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       273221.994,
+       2115365.523
+      ],
+      [
+       273222.178,
+       2115342.855
+      ],
+      [
+       273223.049,
+       2115340.076
+      ],
+      [
+       273225.148,
+       2115339.618
+      ],
+      [
+       273253.216,
+       2115339.438
+      ],
+      [
+       273255.821,
+       2115340.724
+      ],
+      [
+       273256.748,
+       2115341.631
+      ],
+      [
+       273257.95,
+       2115363.164
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 8.0,
+    "width_estimated": true,
+    "source": "osm_overpass"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       273100.952,
+       2115108.277
+      ],
+      [
+       273099.127,
+       2115082.345
+      ]
+     ]
+    },
+    "class": "collector",
+    "width_m": 16.0,
+    "width_estimated": true,
+    "source": "osm_overpass"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       273222.904,
+       2115719.357
+      ],
+      [
+       273218.87,
+       2115704.555
+      ],
+      [
+       273211.296,
+       2115667.278
+      ],
+      [
+       273211.467,
+       2115654.73
+      ],
+      [
+       273215.038,
+       2115644.699
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 8.0,
+    "width_estimated": true,
+    "source": "osm_overpass"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       272686.947,
+       2115937.097
+      ],
+      [
+       272701.854,
+       2115927.169
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 8.0,
+    "width_estimated": true,
+    "source": "osm_overpass"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       272677.742,
+       2115944.209
+      ],
+      [
+       272682.1,
+       2115950.201
+      ],
+      [
+       272686.8,
+       2115951.527
+      ],
+      [
+       272690.467,
+       2115950.197
+      ],
+      [
+       272691.609,
+       2115946.418
+      ],
+      [
+       272683.256,
+       2115930.488
+      ],
+      [
+       272679.717,
+       2115926.866
+      ],
+      [
+       272676.231,
+       2115926.71
+      ],
+      [
+       272672.483,
+       2115929.137
+      ],
+      [
+       272672.123,
+       2115932.408
+      ],
+      [
+       272673.572,
+       2115937.24
+      ],
+      [
+       272677.742,
+       2115944.209
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 8.0,
+    "width_estimated": true,
+    "source": "osm_overpass"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       273248.597,
+       2115620.379
+      ],
+      [
+       273236.37,
+       2115620.64
+      ],
+      [
+       273230.83,
+       2115623.742
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 8.0,
+    "width_estimated": true,
+    "source": "osm_overpass"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       273146.994,
+       2115109.536
+      ],
+      [
+       273134.067,
+       2115110.227
+      ],
+      [
+       273123.231,
+       2115112.31
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 8.0,
+    "width_estimated": true,
+    "source": "osm_overpass"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       273204.303,
+       2115133.369
+      ],
+      [
+       273201.775,
+       2115134.993
+      ],
+      [
+       273189.733,
+       2115135.706
+      ],
+      [
+       273142.685,
+       2115121.205
+      ],
+      [
+       273142.166,
+       2115118.355
+      ],
+      [
+       273144.683,
+       2115112.521
+      ],
+      [
+       273146.994,
+       2115109.536
+      ],
+      [
+       273159.316,
+       2115105.93
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 8.0,
+    "width_estimated": true,
+    "source": "osm_overpass"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       272904.269,
+       2115052.041
+      ],
+      [
+       272894.195,
+       2115054.512
+      ],
+      [
+       272887.718,
+       2115050.816
+      ],
+      [
+       272878.626,
+       2115024.029
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 8.0,
+    "width_estimated": true,
+    "source": "osm_overpass"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       272906.635,
+       2115021.896
+      ],
+      [
+       272916.634,
+       2115045.931
+      ],
+      [
+       272904.269,
+       2115052.041
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 8.0,
+    "width_estimated": true,
+    "source": "osm_overpass"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       272676.667,
+       2115942.406
+      ],
+      [
+       272661.862,
+       2115952.821
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 8.0,
+    "width_estimated": true,
+    "source": "osm_overpass"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       273248.597,
+       2115620.379
+      ],
+      [
+       273266.484,
+       2115624.222
+      ],
+      [
+       273275.491,
+       2115624.822
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 8.0,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Humayun Abubaker"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       272689.51,
+       2115038.435
+      ],
+      [
+       272691.943,
+       2115051.95
+      ],
+      [
+       272693.361,
+       2115054.335
+      ],
+      [
+       272696.088,
+       2115055.198
+      ],
+      [
+       272718.697,
+       2115052.771
+      ],
+      [
+       272720.834,
+       2115051.925
+      ],
+      [
+       272721.455,
+       2115041.686
+      ],
+      [
+       272722.94,
+       2115040.926
+      ],
+      [
+       272733.515,
+       2115039.832
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 8.0,
+    "width_estimated": true,
+    "source": "osm_overpass"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       272733.515,
+       2115039.832
+      ],
+      [
+       272736.945,
+       2115039.768
+      ],
+      [
+       272737.954,
+       2115040.497
+      ],
+      [
+       272739.231,
+       2115050.137
+      ],
+      [
+       272740.658,
+       2115051.514
+      ],
+      [
+       272743.164,
+       2115051.561
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 8.0,
+    "width_estimated": true,
+    "source": "osm_overpass"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       272743.164,
+       2115051.561
+      ],
+      [
+       272793.147,
+       2115045.462
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 8.0,
+    "width_estimated": true,
+    "source": "osm_overpass"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       272778.929,
+       2115047.343
+      ],
+      [
+       272774.051,
+       2115031.995
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 8.0,
+    "width_estimated": true,
+    "source": "osm_overpass"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       273159.316,
+       2115105.93
+      ],
+      [
+       273176.438,
+       2115102.398
+      ]
+     ]
+    },
+    "class": "collector",
+    "width_m": 16.0,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "CD Barfiwala Road"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       273159.316,
+       2115105.93
+      ],
+      [
+       273180.723,
+       2115111.767
+      ],
+      [
+       273189.512,
+       2115116.011
+      ]
+     ]
+    },
+    "class": "collector",
+    "width_m": 16.0,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "CD Barfiwala Road"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       272496.209,
+       2115080.335
+      ],
+      [
+       272496.645,
+       2115071.983
+      ]
+     ]
+    },
+    "class": "collector",
+    "width_m": 12.0,
+    "width_estimated": true,
+    "source": "osm_overpass"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       273146.484,
+       2115077.195
+      ],
+      [
+       273143.875,
+       2115082.823
+      ]
+     ]
+    },
+    "class": "collector",
+    "width_m": 16.0,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "CD Barfiwala Road"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       273157.729,
+       2115085.627
+      ],
+      [
+       273143.875,
+       2115082.823
+      ]
+     ]
+    },
+    "class": "arterial",
+    "width_m": 20.0,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Swami Vivekanand Road"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       272565.733,
+       2115049.839
+      ],
+      [
+       272564.787,
+       2115053.621
+      ],
+      [
+       272559.943,
+       2115056.837
+      ],
+      [
+       272539.768,
+       2115055.813
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 8.0,
+    "width_estimated": true,
+    "source": "osm_overpass"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       273098.902,
+       2115048.41
+      ],
+      [
+       273094.949,
+       2115049.09
+      ],
+      [
+       273090.472,
+       2115044.322
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 8.0,
+    "width_estimated": true,
+    "source": "osm_overpass"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       273194.791,
+       2115749.572
+      ],
+      [
+       273191.747,
+       2115751.418
+      ],
+      [
+       273181.035,
+       2115761.814
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 8.0,
+    "width_estimated": true,
+    "source": "osm_overpass"
+   }
+  ]
+ },
+ "hard_constraints": [
+  {
+   "id": "0S3WQPATPQ7VTHV9B5GQGYSS07",
+   "kind": "fsi_max",
+   "value": 2.4,
+   "unit": "ratio",
+   "applies_to": {
+    "scope": "site"
+   },
+   "provenance": {
+    "source": "code",
+    "code_ref": {
+     "pack": "dcpr",
+     "clause": "Reg. 30(A), Table 12, column 7"
+    },
+    "note": "Permissible FSI is 2.4 (zonal basic + premium FSI + admissible TDR), on plot area net of DP roads and reservations."
+   }
+  },
+  {
+   "id": "43907V5XZ0AMDE9CK7QNM6MAJ9",
+   "kind": "open_space_min",
+   "value": 0.25,
+   "unit": "share",
+   "applies_to": {
+    "scope": "site"
+   },
+   "provenance": {
+    "source": "code",
+    "code_ref": {
+     "pack": "dcpr",
+     "clause": "Reg. 27(1)(a) and 27(2)"
+    },
+    "note": "Keep at least 0.25 of the plot area as recreational open space (LOS), net of roads, road widening and reservations."
+   }
+  }
+ ],
+ "status": "constrained",
+ "buildable_envelope": {
+  "footprint": {
+   "type": "MultiPolygon",
+   "coordinates": [
+    [
+     [
+      [
+       272835.938,
+       2115685.109
+      ],
+      [
+       272614.676,
+       2115665.698
+      ],
+      [
+       272621.23,
+       2115344.505
+      ],
+      [
+       272968.23,
+       2115318.073
+      ],
+      [
+       272991.873,
+       2115528.164
+      ],
+      [
+       272835.938,
+       2115685.109
+      ]
+     ]
+    ]
+   ]
+  },
+  "height_cap_m": 300.0
+ },
+ "code_pack": {
+  "id": "dcpr",
+  "version": "2034.2026-05",
+  "inputs": {
+   "area_type": "suburbs",
+   "zone": "residential",
+   "plot_area_m2": 115770.0,
+   "road_width_m": 18.0
+  }
+ }
+}

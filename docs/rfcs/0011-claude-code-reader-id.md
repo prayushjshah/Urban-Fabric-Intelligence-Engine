@@ -6,7 +6,7 @@
 | Author(s) | Pingala engineering (for @Prayush) |
 | Schema owner reviewer | @Prayush |
 | Created | 2026-09-21 |
-| Target UPS version | Next MINOR (1.4.0, together with RFC-0010) — `UPS_VERSION` is not bumped by this change on its own |
+| Target UPS version | 1.4.0 — folded into the 1.4.0 bump with RFC-0012 (`UPS_VERSION = "1.4.0"`); it was first implemented without a bump |
 | Implementation PR | `feat(intent): Claude Code CLI as local brief reader (constitution 2.1.0)` |
 
 ## 1. Motivation

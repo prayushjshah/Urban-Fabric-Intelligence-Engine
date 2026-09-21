@@ -769,3 +769,49 @@ def podium_variant(label: str = "GS-01", seed: int = 42) -> dict[str, Any]:
     variant["version_stamp"]["kernel_options"] = {"amalgamate": True, "podium": True}
     variant["content_hash"] = content_hash(variant)
     return variant
+
+
+# ---------------------------------------------------------------------------------------------
+# UPS 1.4.0 (RFC-0012): surrounding context streets and features
+
+
+def context_streets(label: str = "GS-01") -> list[dict[str, Any]]:
+    """``SiteContext.context.streets`` around the 400 x 300 m factory site: a north/south pair that
+    lines up across the site, a collector from the west, a local street from the east and the
+    arterial along the south edge (all outside the boundary, as the site service supplies them)."""
+    x0, y0 = ORIGIN
+    osm = {"source": "osm_overpass", "width_estimated": True}
+    return [
+        {"geometry": _line((x0 + 150, y0 + SITE_H + 220), (x0 + 150, y0 + SITE_H)), "class": "local",
+         "width_m": 9.0, **osm},
+        {"geometry": _line((x0 + 158, y0 - 230), (x0 + 158, y0 - 18)), "class": "local", "width_m": 9.0, **osm},
+        {"geometry": _line((x0 - 260, y0 + 140), (x0 - 12, y0 + 142)), "class": "collector", "width_m": 15.0,
+         "name": "Shaniwar Road", **osm},
+        {"geometry": _line((x0 + SITE_W + 240, y0 + 200), (x0 + SITE_W + 6, y0 + 196)), "class": "local",
+         "width_m": 8.0, **osm},
+        {"geometry": _line((x0 - 50, y0 - 9), (x0 + SITE_W + 50, y0 - 9)), "class": "arterial", "width_m": 18.0,
+         "name": "Bajirao Road", "source": "osm_overpass", "width_estimated": False},
+    ]
+
+
+def context_features(label: str = "GS-01") -> list[dict[str, Any]]:
+    x0, y0 = ORIGIN
+    return [
+        {"kind": "water", "geometry": _rect(x0 + SITE_W + 40, y0 + SITE_H + 40, 120, 80), "source": "osm_overpass",
+         "name": "Tank"},
+        {"kind": "rail", "geometry": _line((x0 + SITE_W + 300, y0 - 300), (x0 + SITE_W + 300, y0 + SITE_H + 300)),
+         "source": "osm_overpass"},
+        {"kind": "protected_tree", "geometry": {"type": "Point", "coordinates": [x0 + 60.0, y0 + 250.0]},
+         "source": "user"},
+    ]
+
+
+def site_with_context_streets(
+    label: str = "GS-01", status: str = "constrained", features: bool = False
+) -> dict[str, Any]:
+    """RFC-0012: a site whose context carries the surrounding streets (and optionally features)."""
+    site = site_context(label, status)
+    site["context"]["streets"] = context_streets(label)
+    if features:
+        site["context"]["features"] = context_features(label)
+    return site

@@ -36,6 +36,8 @@ TOP_LEVEL = [
     # UPS 1.3.0 (RFC-0003..0008)
     "Brief", "BriefSignals", "BriefReading", "PrecedentMatch", "PrecedentSearchResult", "BlendResult",
     "HeadlineMetric", "FeelScores", "CodeRef", "LayerManifest", "DesignOption",
+    # UPS 1.4.0 (RFC-0011, RFC-0012)
+    "ContextStreet", "ContextFeature",
 ]
 
 

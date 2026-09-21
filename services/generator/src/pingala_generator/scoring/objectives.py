@@ -12,6 +12,8 @@ the optimiser score options the same way.
   intent, so it is taken from the kernel's own score.
 - **Open space**: provided public open space against the larger of the code minimum and the
   intent's target.
+- **Context fit** (RFC-0012): the share of the surrounding streets reaching the site that the
+  design continues (``street_continuity``); only when the site carries context streets.
 """
 
 from __future__ import annotations
@@ -89,8 +91,17 @@ def open_space_score(
     return clamp(ratio / target) if target > 0 else 1.0
 
 
+def context_fit(variant: dict[str, Any]) -> float | None:
+    """Context fit (RFC-0012): the kernel's ``street_continuity``, the share of surrounding street
+    ends at the boundary the design continues. None when the site carries no context streets
+    reaching it (the objective then does not apply)."""
+    value = (variant["metrics"].get("block_metrics") or {}).get("street_continuity")
+    return clamp(float(value)) if isinstance(value, int | float) else None
+
+
 __all__ = [
     "clamp",
+    "context_fit",
     "daylight",
     "fsi_goal",
     "open_space_score",

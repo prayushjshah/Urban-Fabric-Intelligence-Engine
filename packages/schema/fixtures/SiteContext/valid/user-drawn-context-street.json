@@ -1,0 +1,140 @@
+{
+  "id": "66Y7FZBTV9729K5GS0AJPB41V2",
+  "project_id": "1AFPPM38182SX2RS76QGAGZDPD",
+  "source_file": {
+    "format": "dxf",
+    "uri": "s3://pingala/uploads/GS-08/boundary.dxf",
+    "checksum": "sha256:48cee0c59040155e1b86b45cf9534d7d4499f61102469eec514025dd8136b679"
+  },
+  "boundary": {
+    "type": "Polygon",
+    "coordinates": [
+      [
+        [
+          373000.0,
+          2046000.0
+        ],
+        [
+          373400.0,
+          2046000.0
+        ],
+        [
+          373400.0,
+          2046300.0
+        ],
+        [
+          373000.0,
+          2046300.0
+        ],
+        [
+          373000.0,
+          2046000.0
+        ]
+      ]
+    ]
+  },
+  "crs": "EPSG:32643",
+  "area_ha": 12.0,
+  "repairs": [
+    {
+      "type": "closed_ring",
+      "description": "Closed a 0.4 m gap at the north-east corner."
+    }
+  ],
+  "confirmed_by_user": true,
+  "context": {
+    "adjacent_roads": [
+      {
+        "geometry": {
+          "type": "LineString",
+          "coordinates": [
+            [
+              372950.0,
+              2045991.0
+            ],
+            [
+              373450.0,
+              2045991.0
+            ]
+          ]
+        },
+        "width_m": 18.0,
+        "width_estimated": false,
+        "class": "arterial",
+        "name": "Bajirao Road"
+      },
+      {
+        "geometry": {
+          "type": "LineString",
+          "coordinates": [
+            [
+              372994.0,
+              2046000.0
+            ],
+            [
+              372994.0,
+              2046300.0
+            ]
+          ]
+        },
+        "width_m": 12.0,
+        "width_estimated": true,
+        "class": "collector"
+      }
+    ],
+    "access_points": [
+      {
+        "type": "Point",
+        "coordinates": [
+          373200.0,
+          2046000.0
+        ]
+      },
+      {
+        "type": "Point",
+        "coordinates": [
+          373000.0,
+          2046150.0
+        ]
+      }
+    ],
+    "neighbours": [],
+    "trees": [],
+    "easements": [],
+    "streets": [
+      {
+        "geometry": {
+          "type": "LineString",
+          "coordinates": [
+            [
+              372740.0,
+              2046140.0
+            ],
+            [
+              372988.0,
+              2046142.0
+            ]
+          ]
+        },
+        "class": "collector",
+        "width_m": 15.0,
+        "name": "Shaniwar Road",
+        "source": "user",
+        "width_estimated": false
+      }
+    ]
+  },
+  "code_pack": {
+    "id": "udcpr",
+    "version": "2020.1",
+    "zone": "residential",
+    "inputs": {
+      "road_width_m": 18
+    }
+  },
+  "user_limits": {
+    "height_max_m": 45
+  },
+  "hard_constraints": [],
+  "status": "confirmed"
+}

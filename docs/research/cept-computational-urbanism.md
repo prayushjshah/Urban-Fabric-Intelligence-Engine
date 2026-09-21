@@ -162,6 +162,10 @@ return Pareto set; the UI shows 3 labelled options (Principle I: one primary act
 
 ## 5. Kernel changes, in priority order for the investor demo
 
+Status 2026-09-21: items 1-3 are implemented (RFC-0012, UPS 1.4.0 `context.streets`, kernel 0.5.0
+`stages/context_net.py`); Mumbai demo continuity 0.25 -> 0.69, see
+`benchmarks/reports/context-continuity-latest.md`.
+
 1. **Pass context streets into the kernel.** Today `ctx.site["context"]` carries only
    `access_points` (`stages/s1_network.py::run`). The site service must also supply the
    surrounding street segments with class and width from the data hub. This needs an Urban

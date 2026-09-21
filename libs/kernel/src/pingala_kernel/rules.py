@@ -8,7 +8,8 @@ from typing import Any
 
 from pingala_kernel import codecheck
 from pingala_kernel.core import FLOOR_HEIGHT_M, Ctx, pval, r3
-from pingala_kernel.stages.s1_network import DEFAULT_ROW
+from pingala_kernel.stages import context_net
+from pingala_kernel.stages.s1_network import CONTEXT_RULE, DEFAULT_ROW
 
 DEFAULT_PROV = {"source": "default", "note": "Pingala default"}
 #: Appended to every rule's provenance note when the site's local data isn't professionally
@@ -70,6 +71,35 @@ def _fmt(x: float) -> str:
     return f"{x:.1f}".rstrip("0").rstrip(".")
 
 
+def _context_rule(ctx: Ctx) -> dict[str, Any] | None:
+    """R-NET-CONTEXT (RFC-0012): the streets that continue the surrounding streets."""
+    continued = [e for e in ctx.state["edges"] if e.context]
+    if not continued:
+        return None
+    c = context_net.street_continuity(
+        ctx.state.get("context_stubs") or [], [e.geom for e in ctx.state["edges"]]
+    )
+    return {
+        "id": CONTEXT_RULE,
+        "group": "network",
+        "statement": (
+            f"{_count(len(continued), 'street continues', 'streets continue')} the surrounding "
+            f"streets into the site; {c['continued']} of {c['stubs']} street ends around the site "
+            "are joined."
+        ),
+        "rationale": (
+            "The surrounding streets are carried into the site first and keep their class and "
+            "width (within the code minimum and the brief's widest street), so the new district "
+            "joins the city's network; the rest of the streets fill in around them."
+        ),
+        "provenance": {
+            "source": "default",
+            "note": "Surrounding streets from the site's context data (RFC-0012).",
+        },
+        "applies_to": sorted(e.id for e in continued),
+    }
+
+
 def build(ctx: Ctx) -> list[dict[str, Any]]:
     i = ctx.intent
     net, m, edge, fac = i["network"], i["massing"], i["street_edge"], i["facade"]
@@ -80,7 +110,11 @@ def build(ctx: Ctx) -> list[dict[str, Any]]:
         key=lambda c: ["arterial", "collector", "local", "lane", "pedestrian"].index(c),
     )
     for cls in classes:
-        e = next(x for x in ctx.state["edges"] if x.cls == cls)
+        # the class's own width (continued context streets keep theirs, see R-NET-CONTEXT)
+        e = min(
+            (x for x in ctx.state["edges"] if x.cls == cls),
+            key=lambda x: (bool(x.context), ctx.state["edges"].index(x)),
+        )
         widened = ctx.limits.road_width_min_m > float(pval(rows.get(cls), 0.0))
         street_min = ctx.state.get("code_street_min")
         code_widened = street_min is not None and street_min.value > max(
@@ -124,6 +158,10 @@ def build(ctx: Ctx) -> list[dict[str, Any]]:
                 "applies_to": sorted(x.id for x in ctx.state["edges"] if x.cls == cls),
             }
         )
+
+    context_rule = _context_rule(ctx)
+    if context_rule is not None:
+        rules.append(context_rule)
 
     everything = ctx.state["buildings"]
     buildings = [b for b in everything if b.counts_in_fsi]  # parking podiums are listed apart

@@ -255,6 +255,8 @@ export interface UPS {
   CodeRef?: CodeRef;
   LayerManifest?: LayerManifest;
   DesignOption?: DesignOption;
+  ContextStreet?: ContextStreet;
+  ContextFeature?: ContextFeature;
 }
 /**
  * This interface was referenced by `UPS`'s JSON-Schema
@@ -677,6 +679,18 @@ export interface SiteContext {
     }[];
     trees?: Point[];
     easements?: Geometry[];
+    /**
+     * Surrounding street centrelines outside the site, within the 300 m context band (RFC-0012, UPS 1.4.0). The kernel continues the ones that reach the boundary into the site. Absent or empty = no context streets known
+     *
+     * @maxItems 2000
+     */
+    streets?: ContextStreet[];
+    /**
+     * Key context features the network must respect: water, rail, protected trees (RFC-0012, UPS 1.4.0)
+     *
+     * @maxItems 500
+     */
+    features?: ContextFeature[];
   };
   code_pack?: {
     id: "dcpr" | "udcpr" | "gdcr" | "generic";
@@ -731,6 +745,37 @@ export interface LineString {
 export interface Point {
   type: "Point";
   coordinates: Position;
+}
+/**
+ * One surrounding street centreline (RFC-0012). Provenance: source names the dataset (a Data Hub source id such as osm_overpass, or user); version_id pins the Data Hub version it came from
+ *
+ * This interface was referenced by `UPS`'s JSON-Schema
+ * via the `definition` "ContextStreet".
+ */
+export interface ContextStreet {
+  geometry: LineString;
+  class: "arterial" | "collector" | "local" | "lane" | "pedestrian";
+  /**
+   * Right-of-way width in metres
+   */
+  width_m: number;
+  width_estimated?: boolean;
+  name?: string;
+  source: string;
+  version_id?: DataVersionId;
+}
+/**
+ * A context feature new streets must not cross or remove (RFC-0012): water bodies, rail corridors, protected trees
+ *
+ * This interface was referenced by `UPS`'s JSON-Schema
+ * via the `definition` "ContextFeature".
+ */
+export interface ContextFeature {
+  kind: "water" | "rail" | "protected_tree";
+  geometry: Geometry;
+  name?: string;
+  source: string;
+  version_id?: DataVersionId;
 }
 /**
  * This interface was referenced by `UPS`'s JSON-Schema
