@@ -42,6 +42,8 @@ TOP_LEVEL = [
     "BuildableMetrics",
     # UPS 1.6.0 (RFC-0014, data provenance)
     "DataRef",
+    # UPS 1.9.0 (RFC-0018, massing previews)
+    "PreviewMetrics", "PreviewBuilding", "MassingPreview",
 ]
 
 

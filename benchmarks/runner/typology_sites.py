@@ -10,7 +10,12 @@ surroundings:
 - ``mumbai-demo``: the context-continuity Mumbai demo site (fictitious boundary, DCPR 2034, real
   Andheri West streets) plus its neighbouring buildings;
 - ``jakarta-centre``: a hot-humid site with no code pack, a 240 m square at the centre of the
-  Data Hub's "Jakarta - centre (OpenGen)" area, with its streets and buildings.
+  Data Hub's "Jakarta - centre (OpenGen)" area, with its streets and buildings;
+- ``amsterdam-canals`` (kernel 0.8.0, height policy): a 240 m square at the centre of the Data
+  Hub's "Amsterdam - Canal Ring" area, no code pack, with its canals (``natural=water`` from the
+  open-space layer) and parks (``leisure=park``, ``leisure=garden`` >= 5,000 m2,
+  ``landuse=recreation_ground``, ``leisure=common``, ``landuse=village_green``; >= 2,000 m2) as
+  ``context.features`` (RFC-0018 adds ``park``; the site service does not emit parks yet).
 
 The database is opened read-only (``mode=ro``); never point this at the live ``datahub.db``.
 Data: OpenStreetMap contributors (ODbL 1.0) and the other sources the Data Hub records per
@@ -45,7 +50,21 @@ OUT = REPO / "benchmarks" / "typology-sites"
 CONTEXT_SITES = REPO / "benchmarks" / "context-sites"
 SQUARE_M = 240.0
 #: name -> (Data Hub area, UTM CRS)
-SQUARES = {"jakarta-centre": ("Jakarta - centre (OpenGen)", "EPSG:32748")}
+SQUARES = {
+    "jakarta-centre": ("Jakarta - centre (OpenGen)", "EPSG:32748"),
+    "amsterdam-canals": ("Amsterdam - Canal Ring", "EPSG:32631"),
+    "amsterdam-de-pijp": ("Amsterdam - De Pijp", "EPSG:32631"),
+}
+#: sites whose water and parks come from the open-space layer too (the height policy's context)
+WITH_OPEN_SPACE = frozenset({"amsterdam-canals", "amsterdam-de-pijp"})
+#: open-space kinds counted as parks (the height-context extraction's definition), least m2
+PARK_KINDS = {
+    "leisure=park": 2000.0,
+    "leisure=garden": 5000.0,
+    "landuse=recreation_ground": 2000.0,
+    "leisure=common": 2000.0,
+    "landuse=village_green": 2000.0,
+}
 LIVE_DB = Path("D:/pingala-data/datahub.db")
 
 
@@ -168,31 +187,73 @@ def square(db: str, name: str) -> tuple[dict[str, Any], list[dict]]:
     site["area_ha"] = round(boundary.area / 10_000, 3)
     site["repairs"] = []
     site["source_file"]["format"] = "map_pick"
-    items, prov = _items(
-        db, site_bbox_wgs84(boundary.buffer(CONTEXT_BAND_M), crs), ("streets", "land_use")
-    )
+    layers: tuple[str, ...] = ("streets", "land_use")
+    if name in WITH_OPEN_SPACE:
+        layers = (*layers, "open_space")
+    items, prov = _items(db, site_bbox_wgs84(boundary.buffer(CONTEXT_BAND_M), crs), layers)
     near, _ = _items(db, site_bbox_wgs84(boundary.buffer(80.0), crs), ("streets",))
     roads = roads_from_streets(near["streets"], boundary, crs)
     site["context"] = build_context(boundary, crs, "declared_crs", roads)
     tagged = [(s, None) for s in items["streets"]]
     site["context"]["streets"] = context_streets_from(tagged, boundary, crs)
     features = context_features_from([(x, None) for x in items["land_use"]], boundary, crs)
+    if name in WITH_OPEN_SPACE:
+        water = [x for x in items["open_space"] if x["properties"].get("kind") == "natural=water"]
+        features += context_features_from([(x, None) for x in water], boundary, crs)
+        features += park_features(items["open_space"], boundary, crs)
     if features:
         site["context"]["features"] = features
     out, bprov = with_neighbours(site, db)
     return out, prov + bprov
 
 
+def park_features(
+    open_space: list[dict[str, Any]], boundary: Any, crs: str
+) -> list[dict[str, Any]]:
+    """``context.features`` of kind ``park`` (RFC-0018) from the open-space layer."""
+    from pingala_site.localdata import _to_site_crs, to_geojson
+
+    band = boundary.buffer(CONTEXT_BAND_M)
+    out: list[tuple[float, str, dict[str, Any]]] = []
+    for x in open_space:
+        props = x.get("properties") or {}
+        least = PARK_KINDS.get(str(props.get("kind") or ""))
+        geom = x.get("geometry") or {}
+        if least is None or geom.get("type") not in ("Polygon", "MultiPolygon"):
+            continue
+        g = _to_site_crs(geom, crs)
+        g = g if g.is_valid else g.buffer(0)
+        if g.area < least:
+            continue
+        clipped = g.intersection(band)
+        for k, poly in enumerate(getattr(clipped, "geoms", [clipped])):
+            if poly.is_empty or poly.geom_type != "Polygon" or poly.area < 20:
+                continue
+            rec: dict[str, Any] = {
+                "kind": "park",
+                "geometry": to_geojson(poly.simplify(0.5), ndigits=3),
+                "source": str(props.get("source_id") or "datahub").lower(),
+            }
+            if props.get("name"):
+                rec["name"] = str(props["name"])[:200]
+            out.append((poly.distance(boundary), f"{x.get('id')}:{k}", rec))
+    out.sort(key=lambda t: (t[0], t[1]))
+    return [r for _, _, r in out]
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--db", required=True, help="a COPY of datahub.db (opened read-only)")
     ap.add_argument("--out", type=Path, default=OUT)
+    ap.add_argument("--only", help="build only this site (e.g. amsterdam-canals)")
     a = ap.parse_args(argv)
     if Path(a.db).resolve() == LIVE_DB.resolve():
         raise SystemExit("refusing the live Data Hub database: pass a copy")
     builders = {"mumbai-demo": lambda: mumbai(a.db)}
     builders.update({name: (lambda n=name: square(a.db, n)) for name in SQUARES})
     for name, build in builders.items():
+        if a.only and name != a.only:
+            continue
         site, prov = build()
         d = a.out / name
         d.mkdir(parents=True, exist_ok=True)

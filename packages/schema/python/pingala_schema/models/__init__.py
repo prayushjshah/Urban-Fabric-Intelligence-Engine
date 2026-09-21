@@ -727,6 +727,57 @@ class Value10(StrEnum):
     continuous = 'continuous'
 
 
+class PreviewMetrics(BaseModel):
+    model_config = ConfigDict(
+        extra='forbid',
+    )
+    fsi: float = Field(..., ge=0.0)
+    built_area_m2: float = Field(..., ge=0.0)
+    goal_built_area_m2: float = Field(
+        ..., description='min(FSI target, FSI cap) x site area', ge=0.0
+    )
+    shortfall_m2: float = Field(..., ge=0.0)
+    buildings: int = Field(..., ge=0)
+    coverage: float = Field(
+        ...,
+        description='Footprints (podiums included) over the site area',
+        ge=0.0,
+        le=1.0,
+    )
+    spacing_violations: int = Field(..., ge=0)
+    height_min_m: float | None = Field(None, ge=0.0)
+    height_max_m: float | None = Field(None, ge=0.0)
+    height_median_m: float | None = Field(None, ge=0.0)
+    floors_min: int | None = Field(None, ge=0)
+    floors_max: int | None = Field(None, ge=0)
+
+
+class Structure(Enum):
+    building = 'building'
+    podium = 'podium'
+
+
+class PreviewBuilding(BaseModel):
+    model_config = ConfigDict(
+        extra='forbid',
+    )
+    id: str
+    parcel_id: str
+    footprint: Polygon
+    height_m: float = Field(..., gt=0.0)
+    floors: int = Field(..., ge=1)
+    base_m: float | None = Field(0, ge=0.0)
+    structure: Structure | None = 'building'
+
+
+class MassingPreview(BaseModel):
+    model_config = ConfigDict(
+        extra='forbid',
+    )
+    metrics: PreviewMetrics
+    buildings: list[PreviewBuilding]
+
+
 class TypologyMix1(RootModel[float]):
     root: float = Field(..., ge=0.0, le=1.0)
 
@@ -978,11 +1029,6 @@ class Facade1(BaseModel):
     roof_form: RoofForm1 | None = None
 
 
-class Structure(Enum):
-    building = 'building'
-    podium = 'podium'
-
-
 class Building(BaseModel):
     model_config = ConfigDict(
         extra='forbid',
@@ -1167,6 +1213,15 @@ class Reanalysis(BaseModel):
     feel_vector_id: str | None = Field(
         None, description='ULID', pattern='^[0-9A-HJKMNP-TV-Z]{26}$'
     )
+
+
+class Previews(BaseModel):
+    model_config = ConfigDict(
+        extra='forbid',
+    )
+    as_designed: PreviewMetrics
+    max_height: MassingPreview
+    max_footprint: MassingPreview
 
 
 class Code(StrEnum):
@@ -1401,6 +1456,7 @@ class Kind5(Enum):
     water = 'water'
     rail = 'rail'
     protected_tree = 'protected_tree'
+    park = 'park'
 
 
 class ContextFeature(BaseModel):
@@ -2654,6 +2710,10 @@ class DesignVariant(BaseModel):
     reanalysis: Reanalysis | None = None
     content_hash: str = Field(..., pattern='^sha256:[0-9a-f]{64}$')
     option: DesignOption | None = None
+    previews: Previews | None = Field(
+        None,
+        description='Three massings of the same built-up area (RFC-0018, UPS 1.9.0), derived deterministically from this design (same seed, same FSI): as_designed = the buildings above (totals only); max_height = every building at its height cap with the smallest plate; max_footprint = plates filling the buildable area after its margins, lowest heights. Absent on variants made before kernel 0.8.0 or with blocks.typology off',
+    )
 
 
 class FeelVector(BaseModel):
@@ -2847,3 +2907,6 @@ class UPS(BaseModel):
     ContextFeature_1: ContextFeature | None = Field(None, alias='ContextFeature')
     BuildableMetrics_1: BuildableMetrics | None = Field(None, alias='BuildableMetrics')
     DataRef_1: DataRef | None = Field(None, alias='DataRef')
+    PreviewMetrics_1: PreviewMetrics | None = Field(None, alias='PreviewMetrics')
+    PreviewBuilding_1: PreviewBuilding | None = Field(None, alias='PreviewBuilding')
+    MassingPreview_1: MassingPreview | None = Field(None, alias='MassingPreview')

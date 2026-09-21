@@ -27,10 +27,11 @@ workable length. Whatever still falls short (a locked road, a width the designer
 **Heights**: every building has a height (floors x 3.2 m above its base); a building without
 floors gets one floor and is counted as estimated.
 
-Massing repairs spacing (typology mode): the taller building of a pair loses floors until the pair
-meets the floor; a pair too close for any height has the smaller footprint cut back (a building
-too small after the cut is dropped); what cannot be repaired is a hard warning in
-``constraint_report`` (``source: default``), never silent.
+Massing resolves spacing by reshaping (typology mode, kernel 0.8.0, :mod:`pingala_kernel.volume`):
+the plot of the pair with the smaller allocation is solved again around its neighbours with the
+same built-up area (a smaller plate and more floors, or the plate moved); floors are never simply
+removed. What still cannot be resolved is a hard warning in ``constraint_report``
+(``source: default``), never silent. This module only checks.
 """
 
 from __future__ import annotations
@@ -40,9 +41,8 @@ from typing import Any
 
 from pingala_schema.factories import fid
 from shapely import STRtree, union_all
-from shapely.geometry import Polygon
 
-from pingala_kernel.core import Ctx, overlay, polygons, r3, snap
+from pingala_kernel.core import Ctx, r3
 
 ATTACHED_M = 0.3
 PARTY_WALL_MAX_M = 24.0
@@ -120,10 +120,8 @@ class Report:
     spacing: list[Pair] = field(default_factory=list)
     streets: list[tuple[str, str]] = field(default_factory=list)  # (edge id, what is short)
     heights_estimated: int = 0
+    #: plots reshaped for spacing (kernel 0.8.0; no floors are removed)
     repaired_pairs: int = 0
-    floors_removed: int = 0
-    footprints_cut: int = 0
-    buildings_removed: int = 0
     pairs_checked: int = 0
 
     def to_json(self) -> dict[str, Any]:
@@ -197,84 +195,12 @@ def fix_heights(buildings: list[Any]) -> int:
     return n
 
 
-def repair(ctx: Ctx, buildings: list[Any], least: dict[str, int], report: Report) -> None:
-    """Lower the taller building of each pair until the pair meets the spacing floor (not below
-    the typology's least floors), else cut the smaller footprint back; drop what vanishes."""
-    for _ in range(REPAIR_PASSES):
-        pairs, _checked = spacing_pairs(buildings)
-        if not pairs:
-            return
-        by_parcel: dict[str, list[Any]] = {}
-        for b in buildings:
-            by_parcel.setdefault(b.parcel_id, []).append(b)
-        for p in sorted(pairs, key=lambda p: (p.distance - p.required, p.a, p.b)):
-            ga, gb = by_parcel.get(p.a), by_parcel.get(p.b)
-            if not ga or not gb:
-                continue
-            fixed = _lower(ga, gb, least, report, p)
-            if not fixed:
-                fixed = _cut(ga, gb, buildings, by_parcel, report)
-            if fixed:
-                report.repaired_pairs += 1
-
-
-def _tallest(group: list[Any]) -> Any:
-    tall = [b for b in group if b.structure == "building"]
-    return max(tall, key=lambda b: (b.height, b.id), default=None)
-
-
-def _lower(ga: list[Any], gb: list[Any], least: dict[str, int], report: Report, p: Pair) -> bool:
-    d = min(a.footprint.distance(b.footprint) for a in ga for b in gb)
-    while True:
-        ha = max(b.height for b in ga)
-        hb = max(b.height for b in gb)
-        attached = d <= ATTACHED_M
-        ok = (
-            max(ha, hb) <= PARTY_WALL_MAX_M + 1e-9 if attached else d >= required_gap(ha, hb) - 0.01
-        )
-        if ok:
-            return True
-        if not attached and d < 3.0 - 0.01:
-            return False  # too close at any height
-        top = _tallest(ga if ha >= hb else gb)
-        if top is None or top.floors <= max(1, least.get(top.id, 1)):
-            return False
-        top.floors -= 1
-        report.floors_removed += 1
-
-
-def _cut(
-    ga: list[Any], gb: list[Any], buildings: list[Any], by_parcel: dict[str, list[Any]], r: Report
-) -> bool:
-    """Cut the smaller plot's buildings back from the other's by the gap the pair needs."""
-    area_a = sum(b.footprint.area for b in ga)
-    area_b = sum(b.footprint.area for b in gb)
-    small, big = (ga, gb) if (area_a, ga[0].id) <= (area_b, gb[0].id) else (gb, ga)
-    other = union_all([b.footprint for b in big])
-    need = required_gap(max(b.height for b in small), max(b.height for b in big))
-    keep = []
-    for b in small:
-        cut = snap(overlay("difference", b.footprint, other.buffer(need + 0.1, quad_segs=16)))
-        part = max(polygons(cut), key=lambda q: (q.area, q.centroid.x, q.centroid.y), default=None)
-        if part is None or part.area < MIN_FOOTPRINT_M2 or not isinstance(part, Polygon):
-            buildings.remove(b)
-            r.buildings_removed += 1
-            continue
-        b.footprint = part
-        keep.append(b)
-        r.footprints_cut += 1
-    by_parcel[small[0].parcel_id] = keep
-    return True
-
-
-def run(ctx: Ctx, repair_spacing: bool) -> Report:
-    """Scan (and in typology mode repair) the massing; the report goes to ``ctx.state``."""
+def run(ctx: Ctx) -> Report:
+    """Scan the massing (spacing was resolved by reshaping in stage 4); the report goes to
+    ``ctx.state``."""
     buildings = ctx.state["buildings"]
     report = Report(heights_estimated=fix_heights(buildings))
-    if repair_spacing:
-        plan_of = ctx.state.get("plan_of") or {}
-        least = {bid: getattr(plan, "min_floors", 1) for bid, plan in plan_of.items()}
-        repair(ctx, buildings, least, report)
+    report.repaired_pairs = int((ctx.state.get("volume") or {}).get("reshaped_for_spacing", 0))
     report.spacing, report.pairs_checked = spacing_pairs(buildings)
     report.streets = street_issues(ctx.state["edges"])
     ctx.state["validation"] = report

@@ -297,6 +297,9 @@ export interface UPS {
   ContextFeature?: ContextFeature;
   BuildableMetrics?: BuildableMetrics;
   DataRef?: DataRef;
+  PreviewMetrics?: PreviewMetrics;
+  PreviewBuilding?: PreviewBuilding;
+  MassingPreview?: MassingPreview;
 }
 /**
  * This interface was referenced by `UPS`'s JSON-Schema
@@ -826,13 +829,13 @@ export interface ContextStreet {
   version_id?: DataVersionId;
 }
 /**
- * A context feature new streets must not cross or remove (RFC-0012): water bodies, rail corridors, protected trees
+ * A context feature new streets must not cross or remove (RFC-0012): water bodies, rail corridors, protected trees; park (RFC-0018, UPS 1.9.0): a mapped park the height policy measures distances from (not a barrier)
  *
  * This interface was referenced by `UPS`'s JSON-Schema
  * via the `definition` "ContextFeature".
  */
 export interface ContextFeature {
-  kind: "water" | "rail" | "protected_tree";
+  kind: "water" | "rail" | "protected_tree" | "park";
   geometry: Geometry;
   name?: string;
   source: string;
@@ -1954,6 +1957,14 @@ export interface DesignVariant {
   };
   content_hash: string;
   option?: DesignOption;
+  /**
+   * Three massings of the same built-up area (RFC-0018, UPS 1.9.0), derived deterministically from this design (same seed, same FSI): as_designed = the buildings above (totals only); max_height = every building at its height cap with the smallest plate; max_footprint = plates filling the buildable area after its margins, lowest heights. Absent on variants made before kernel 0.8.0 or with blocks.typology off
+   */
+  previews?: {
+    as_designed: PreviewMetrics;
+    max_height: MassingPreview;
+    max_footprint: MassingPreview;
+  };
 }
 /**
  * This interface was referenced by `UPS`'s JSON-Schema
@@ -2095,6 +2106,55 @@ export interface DesignOption {
    * e.g. nsga2
    */
   method?: string;
+}
+/**
+ * Totals of one massing preview (RFC-0018). built_area_m2 is the same for every preview of a design unless a height cap binds; shortfall_m2 > 0 then says how much of the goal could not be placed
+ *
+ * This interface was referenced by `UPS`'s JSON-Schema
+ * via the `definition` "PreviewMetrics".
+ */
+export interface PreviewMetrics {
+  fsi: number;
+  built_area_m2: number;
+  /**
+   * min(FSI target, FSI cap) x site area
+   */
+  goal_built_area_m2: number;
+  shortfall_m2: number;
+  buildings: number;
+  /**
+   * Footprints (podiums included) over the site area
+   */
+  coverage: number;
+  spacing_violations: number;
+  height_min_m?: number;
+  height_max_m?: number;
+  height_median_m?: number;
+  floors_min?: number;
+  floors_max?: number;
+}
+/**
+ * This interface was referenced by `UPS`'s JSON-Schema
+ * via the `definition` "MassingPreview".
+ */
+export interface MassingPreview {
+  metrics: PreviewMetrics;
+  buildings: PreviewBuilding[];
+}
+/**
+ * A building of a massing preview (RFC-0018): the same id and plot as in buildings (use and typology are read from there), another footprint and height
+ *
+ * This interface was referenced by `UPS`'s JSON-Schema
+ * via the `definition` "PreviewBuilding".
+ */
+export interface PreviewBuilding {
+  id: string;
+  parcel_id: string;
+  footprint: Polygon;
+  height_m: number;
+  floors: number;
+  base_m?: number;
+  structure?: "building" | "podium";
 }
 /**
  * This interface was referenced by `UPS`'s JSON-Schema

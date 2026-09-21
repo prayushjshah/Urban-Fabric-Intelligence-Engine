@@ -13,7 +13,7 @@ from pingala_schema.factories import fid
 from shapely import union_all
 from shapely.geometry import Point, shape
 
-from pingala_kernel import breathing, codecheck, validation
+from pingala_kernel import breathing, codecheck, heightpolicy, validation
 from pingala_kernel import openspace as osp
 from pingala_kernel.core import Ctx, pval, r3
 from pingala_kernel.stages import context_net
@@ -129,9 +129,6 @@ def typology_notes(ctx: Ctx) -> dict[str, Any]:
         "typology_reason": sel.summary(),
         "climate_group": sel.climate.group,
     }
-    red = ctx.state.get("fsi_redistribution") or {}
-    if red.get("added_floors"):
-        out["fsi_redistributed_floors"] = int(red["added_floors"])
     short = ctx.state.get("fsi_shortfall")
     if short:
         out["fsi_shortfall"] = short
@@ -140,8 +137,13 @@ def typology_notes(ctx: Ctx) -> dict[str, Any]:
     if adapted:  # W2a: brief-named typologies built in the code's form, for the brief gap
         out["typology_adapted"] = dict(sorted(adapted.items()))
     trade = ctx.state.get("tower_trade")
-    if trade:  # W2a: staggered tower plates and floors moved to where there is air
+    if trade:  # W2a: staggered tower plates (kernel 0.8.0: plate area kept)
         out["tower_trade"] = trade
+    if ctx.state.get("volume"):  # kernel 0.8.0: volume conservation (the invariant)
+        out["volume"] = ctx.state["volume"]
+    policy = ctx.state.get("height_policy")
+    if policy is not None:  # kernel 0.8.0: the data-backed height policy (#16)
+        out["height_policy"] = heightpolicy.summary(ctx, policy)
     return out
 
 

@@ -466,6 +466,7 @@ message DesignVariant {
   DesignVariantReanalysis reanalysis = 19;
   string content_hash = 20;
   DesignOption option = 21;
+  DesignVariantPreviews previews = 22;
 }
 
 message DesignVariantAttractors {
@@ -590,6 +591,12 @@ message DesignVariantParking {
   int64 on_street = 1;
   int64 podium = 2;
   int64 basement = 3;
+}
+
+message DesignVariantPreviews {
+  PreviewMetrics as_designed = 1;
+  MassingPreview max_height = 2;
+  MassingPreview max_footprint = 3;
 }
 
 message DesignVariantReanalysis {
@@ -798,6 +805,11 @@ message Lock {
   string created_by = 5;
 }
 
+message MassingPreview {
+  PreviewMetrics metrics = 1;
+  repeated PreviewBuilding buildings = 2;
+}
+
 message MatchComponents {
   double text = 1;
   double feel = 2;
@@ -884,6 +896,31 @@ message PrecedentSearchResult {
   repeated string include = 2;
   repeated PrecedentMatch matches = 3;
   string searched_at = 4;
+}
+
+message PreviewBuilding {
+  string id = 1;
+  string parcel_id = 2;
+  Polygon footprint = 3;
+  double height_m = 4;
+  int64 floors = 5;
+  double base_m = 6;
+  string structure = 7;
+}
+
+message PreviewMetrics {
+  double fsi = 1;
+  double built_area_m2 = 2;
+  double goal_built_area_m2 = 3;
+  double shortfall_m2 = 4;
+  int64 buildings = 5;
+  double coverage = 6;
+  int64 spacing_violations = 7;
+  double height_min_m = 8;
+  double height_max_m = 9;
+  double height_median_m = 10;
+  int64 floors_min = 11;
+  int64 floors_max = 12;
 }
 
 message Problem {

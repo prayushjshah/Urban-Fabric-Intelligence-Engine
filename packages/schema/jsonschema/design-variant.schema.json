@@ -204,9 +204,60 @@
       "properties": { "form_vector_id": { "$ref": "common.schema.json#/$defs/Id" }, "feel_vector_id": { "$ref": "common.schema.json#/$defs/Id" } }
     },
     "content_hash": { "type": "string", "pattern": "^sha256:[0-9a-f]{64}$" },
-    "option": { "$ref": "#/$defs/DesignOption" }
+    "option": { "$ref": "#/$defs/DesignOption" },
+    "previews": {
+      "type": "object", "additionalProperties": false,
+      "required": ["as_designed", "max_height", "max_footprint"],
+      "description": "Three massings of the same built-up area (RFC-0018, UPS 1.9.0), derived deterministically from this design (same seed, same FSI): as_designed = the buildings above (totals only); max_height = every building at its height cap with the smallest plate; max_footprint = plates filling the buildable area after its margins, lowest heights. Absent on variants made before kernel 0.8.0 or with blocks.typology off",
+      "properties": {
+        "as_designed": { "$ref": "#/$defs/PreviewMetrics" },
+        "max_height": { "$ref": "#/$defs/MassingPreview" },
+        "max_footprint": { "$ref": "#/$defs/MassingPreview" }
+      }
+    }
   },
   "$defs": {
+    "PreviewMetrics": {
+      "type": "object", "additionalProperties": false,
+      "required": ["fsi", "built_area_m2", "goal_built_area_m2", "shortfall_m2", "buildings", "coverage", "spacing_violations"],
+      "description": "Totals of one massing preview (RFC-0018). built_area_m2 is the same for every preview of a design unless a height cap binds; shortfall_m2 > 0 then says how much of the goal could not be placed",
+      "properties": {
+        "fsi": { "type": "number", "minimum": 0 },
+        "built_area_m2": { "type": "number", "minimum": 0 },
+        "goal_built_area_m2": { "type": "number", "minimum": 0, "description": "min(FSI target, FSI cap) x site area" },
+        "shortfall_m2": { "type": "number", "minimum": 0 },
+        "buildings": { "type": "integer", "minimum": 0 },
+        "coverage": { "type": "number", "minimum": 0, "maximum": 1, "description": "Footprints (podiums included) over the site area" },
+        "spacing_violations": { "type": "integer", "minimum": 0 },
+        "height_min_m": { "type": "number", "minimum": 0 },
+        "height_max_m": { "type": "number", "minimum": 0 },
+        "height_median_m": { "type": "number", "minimum": 0 },
+        "floors_min": { "type": "integer", "minimum": 0 },
+        "floors_max": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "PreviewBuilding": {
+      "type": "object", "additionalProperties": false,
+      "required": ["id", "parcel_id", "footprint", "height_m", "floors"],
+      "description": "A building of a massing preview (RFC-0018): the same id and plot as in buildings (use and typology are read from there), another footprint and height",
+      "properties": {
+        "id": { "type": "string" },
+        "parcel_id": { "type": "string" },
+        "footprint": { "$ref": "common.schema.json#/$defs/Polygon" },
+        "height_m": { "type": "number", "exclusiveMinimum": 0 },
+        "floors": { "type": "integer", "minimum": 1 },
+        "base_m": { "type": "number", "minimum": 0, "default": 0 },
+        "structure": { "enum": ["building", "podium"], "default": "building" }
+      }
+    },
+    "MassingPreview": {
+      "type": "object", "additionalProperties": false,
+      "required": ["metrics", "buildings"],
+      "properties": {
+        "metrics": { "$ref": "#/$defs/PreviewMetrics" },
+        "buildings": { "type": "array", "items": { "$ref": "#/$defs/PreviewBuilding" } }
+      }
+    },
     "BuildableMetrics": {
       "type": "object", "additionalProperties": false,
       "required": ["coverage", "breathability"],

@@ -110,9 +110,9 @@
     },
     "ContextFeature": {
       "type": "object", "additionalProperties": false, "required": ["kind", "geometry", "source"],
-      "description": "A context feature new streets must not cross or remove (RFC-0012): water bodies, rail corridors, protected trees",
+      "description": "A context feature new streets must not cross or remove (RFC-0012): water bodies, rail corridors, protected trees; park (RFC-0018, UPS 1.9.0): a mapped park the height policy measures distances from (not a barrier)",
       "properties": {
-        "kind": { "enum": ["water", "rail", "protected_tree"] },
+        "kind": { "enum": ["water", "rail", "protected_tree", "park"] },
         "geometry": { "$ref": "common.schema.json#/$defs/Geometry" },
         "name": { "type": "string", "maxLength": 200 },
         "source": { "type": "string", "pattern": "^[a-z0-9_.:-]{1,64}$" },

@@ -1,0 +1,3664 @@
+{
+ "dataset": "pingala-height-context",
+ "extraction_version": "0.1.0",
+ "built_at": "2026-09-21T20:21:48Z",
+ "note": "Measured from Data Hub places (areas) whose cells carry official building footprints with heights. Each place is projected to its local UTM zone; features are loaded from every cell within 260 m of the place, but only buildings whose centroid lies in the place's own cells are counted. Feature gradients compare median building height per distance band from water, parks, squares and transit stations with a 150-250 m reference band; street H/W is the height of a building facing a mapped street over the distance to the first building across that street. Places are aggregated with medians and quartiles, so a few very large places do not dominate.",
+ "height_basis": "heights layer only (sources berlin_building_heights, fr_ign_bdtopo, nl_3dbag, nyc_building_footprints), official records with height_m >= 3 m. Only measured heights (height_estimated false) are used. 26738 buildings counted, 0 of them official estimates.",
+ "sources": [
+  {
+   "layer": "buildings",
+   "source_id": "osm_overpass",
+   "licence": "ODbL-1.0",
+   "terms_url": "https://www.openstreetmap.org/copyright",
+   "attribution": "© OpenStreetMap contributors",
+   "collected_at": "2026-09-18",
+   "cells": 103
+  },
+  {
+   "layer": "heights",
+   "source_id": "berlin_building_heights",
+   "licence": "dl-de/zero-2.0 (Datenlizenz Deutschland - Zero - Version 2.0)",
+   "terms_url": "https://www.govdata.de/dl-de/zero-2-0",
+   "attribution": "Gebäudehöhen (Umweltatlas), Senatsverwaltung für Stadtentwicklung, Bauen und Wohnen Berlin, dl-de/zero-2.0",
+   "collected_at": "2026-09-18",
+   "cells": 20
+  },
+  {
+   "layer": "heights",
+   "source_id": "fr_ign_bdtopo",
+   "licence": "Licence Ouverte / Open Licence 2.0 (Etalab)",
+   "terms_url": "https://www.data.gouv.fr/datasets/bd-topo-r",
+   "attribution": "IGN, BD TOPO® via Géoplateforme, Licence Ouverte 2.0 (Etalab); retrieval date in the dataset record",
+   "collected_at": "2026-09-18",
+   "cells": 24
+  },
+  {
+   "layer": "heights",
+   "source_id": "nl_3dbag",
+   "licence": "CC BY 4.0 (3DBAG)",
+   "terms_url": "https://docs.3dbag.nl/en/copyright/",
+   "attribution": "© 3DBAG by tudelft3d and 3DGI (https://docs.3dbag.nl/en/copyright), CC BY 4.0",
+   "collected_at": "2026-09-18",
+   "cells": 27
+  },
+  {
+   "layer": "heights",
+   "source_id": "nyc_building_footprints",
+   "licence": "NYC Open Data terms (no registration, licence requirement or usage restrictions; NYC.gov Terms of Use apply)",
+   "terms_url": "https://cityofnewyork.github.io/opendatatsm/publicpolicies.html",
+   "attribution": "NYC Open Data: Building Footprints, NYC Office of Technology and Innovation (OTI)",
+   "collected_at": "2026-09-18",
+   "cells": 32
+  },
+  {
+   "layer": "land_use",
+   "source_id": "osm_overpass",
+   "licence": "ODbL-1.0",
+   "terms_url": "https://www.openstreetmap.org/copyright",
+   "attribution": "© OpenStreetMap contributors",
+   "collected_at": "2026-09-18",
+   "cells": 103
+  },
+  {
+   "layer": "open_space",
+   "source_id": "osm_overpass",
+   "licence": "ODbL-1.0",
+   "terms_url": "https://www.openstreetmap.org/copyright",
+   "attribution": "© OpenStreetMap contributors",
+   "collected_at": "2026-09-18",
+   "cells": 103
+  },
+  {
+   "layer": "streets",
+   "source_id": "osm_overpass",
+   "licence": "ODbL-1.0",
+   "terms_url": "https://www.openstreetmap.org/copyright",
+   "attribution": "© OpenStreetMap contributors",
+   "collected_at": "2026-09-17",
+   "cells": 103
+  },
+  {
+   "layer": "transit",
+   "source_id": "osm_overpass",
+   "licence": "ODbL-1.0",
+   "terms_url": "https://www.openstreetmap.org/copyright",
+   "attribution": "© OpenStreetMap contributors",
+   "collected_at": "2026-09-18",
+   "cells": 103
+  }
+ ],
+ "places": [
+  {
+   "name": "Amsterdam - Canal Ring",
+   "city": "Amsterdam",
+   "region": "europe",
+   "lonlat": [
+    4.885,
+    52.37
+   ],
+   "measured_buildings": 2263,
+   "estimated_share": 0.0
+  },
+  {
+   "name": "Amsterdam - De Pijp",
+   "city": "Amsterdam",
+   "region": "europe",
+   "lonlat": [
+    4.895,
+    52.355
+   ],
+   "measured_buildings": 2296,
+   "estimated_share": 0.0
+  },
+  {
+   "name": "Amsterdam - IJburg",
+   "city": "Amsterdam",
+   "region": "europe",
+   "lonlat": [
+    5.0,
+    52.355
+   ],
+   "measured_buildings": 934,
+   "estimated_share": 0.0
+  },
+  {
+   "name": "Amsterdam - Jordaan",
+   "city": "Amsterdam",
+   "region": "europe",
+   "lonlat": [
+    4.88,
+    52.375
+   ],
+   "measured_buildings": 2690,
+   "estimated_share": 0.0
+  },
+  {
+   "name": "Amsterdam - Oostelijk Havengebied",
+   "city": "Amsterdam",
+   "region": "europe",
+   "lonlat": [
+    4.935,
+    52.375
+   ],
+   "measured_buildings": 432,
+   "estimated_share": 0.0
+  },
+  {
+   "name": "Amsterdam - Oud-West",
+   "city": "Amsterdam",
+   "region": "europe",
+   "lonlat": [
+    4.87,
+    52.365
+   ],
+   "measured_buildings": 1856,
+   "estimated_share": 0.0
+  },
+  {
+   "name": "Berlin - Charlottenburg",
+   "city": "Berlin",
+   "region": "europe",
+   "lonlat": [
+    13.305,
+    52.505
+   ],
+   "measured_buildings": 547,
+   "estimated_share": 0.0
+  },
+  {
+   "name": "Berlin - Friedrichshain (Karl-Marx-Allee)",
+   "city": "Berlin",
+   "region": "europe",
+   "lonlat": [
+    13.435,
+    52.515
+   ],
+   "measured_buildings": 234,
+   "estimated_share": 0.0
+  },
+  {
+   "name": "Berlin - Kreuzberg SO36",
+   "city": "Berlin",
+   "region": "europe",
+   "lonlat": [
+    13.425,
+    52.5
+   ],
+   "measured_buildings": 912,
+   "estimated_share": 0.0
+  },
+  {
+   "name": "Berlin - Mitte (Spandauer Vorstadt)",
+   "city": "Berlin",
+   "region": "europe",
+   "lonlat": [
+    13.4,
+    52.525
+   ],
+   "measured_buildings": 974,
+   "estimated_share": 0.0
+  },
+  {
+   "name": "Berlin - Prenzlauer Berg",
+   "city": "Berlin",
+   "region": "europe",
+   "lonlat": [
+    13.415,
+    52.54
+   ],
+   "measured_buildings": 726,
+   "estimated_share": 0.0
+  },
+  {
+   "name": "Berlin - centre (OpenGen)",
+   "city": "Berlin",
+   "region": "europe",
+   "lonlat": [
+    13.403,
+    52.522
+   ],
+   "measured_buildings": 192,
+   "estimated_share": 0.0
+  },
+  {
+   "name": "New York - Greenwich Village",
+   "city": "New York",
+   "region": "north_america",
+   "lonlat": [
+    -74.0,
+    40.735
+   ],
+   "measured_buildings": 1832,
+   "estimated_share": 0.0
+  },
+  {
+   "name": "New York - Harlem (Strivers' Row)",
+   "city": "New York",
+   "region": "north_america",
+   "lonlat": [
+    -73.945,
+    40.815
+   ],
+   "measured_buildings": 1472,
+   "estimated_share": 0.0
+  },
+  {
+   "name": "New York - Hudson Yards / Chelsea",
+   "city": "New York",
+   "region": "north_america",
+   "lonlat": [
+    -74.0,
+    40.75
+   ],
+   "measured_buildings": 608,
+   "estimated_share": 0.0
+  },
+  {
+   "name": "New York - Lower East Side tenements",
+   "city": "New York",
+   "region": "north_america",
+   "lonlat": [
+    -73.99,
+    40.72
+   ],
+   "measured_buildings": 1187,
+   "estimated_share": 0.0
+  },
+  {
+   "name": "New York - Park Slope brownstones",
+   "city": "New York",
+   "region": "north_america",
+   "lonlat": [
+    -73.98,
+    40.67
+   ],
+   "measured_buildings": 2657,
+   "estimated_share": 0.0
+  },
+  {
+   "name": "New York - SoHo cast-iron district",
+   "city": "New York",
+   "region": "north_america",
+   "lonlat": [
+    -74.0,
+    40.725
+   ],
+   "measured_buildings": 1298,
+   "estimated_share": 0.0
+  },
+  {
+   "name": "New York - Upper West Side grid",
+   "city": "New York",
+   "region": "north_america",
+   "lonlat": [
+    -73.975,
+    40.785
+   ],
+   "measured_buildings": 1147,
+   "estimated_share": 0.0
+  },
+  {
+   "name": "New York - Williamsburg",
+   "city": "New York",
+   "region": "north_america",
+   "lonlat": [
+    -73.955,
+    40.715
+   ],
+   "measured_buildings": 1577,
+   "estimated_share": 0.0
+  },
+  {
+   "name": "New York City - 1 km east (OpenGen)",
+   "city": "New York",
+   "region": "north_america",
+   "lonlat": [
+    -73.993,
+    40.717
+   ],
+   "measured_buildings": 382,
+   "estimated_share": 0.0
+  },
+  {
+   "name": "Paris - 1 km east (OpenGen)",
+   "city": "Paris",
+   "region": "europe",
+   "lonlat": [
+    2.36,
+    48.858
+   ],
+   "measured_buildings": 9,
+   "estimated_share": 0.0
+  },
+  {
+   "name": "Paris - Batignolles (Clichy-Batignolles)",
+   "city": "Paris",
+   "region": "europe",
+   "lonlat": [
+    2.315,
+    48.89
+   ],
+   "measured_buildings": 171,
+   "estimated_share": 0.0
+  },
+  {
+   "name": "Paris - Canal Saint-Martin",
+   "city": "Paris",
+   "region": "europe",
+   "lonlat": [
+    2.365,
+    48.87
+   ],
+   "measured_buildings": 29,
+   "estimated_share": 0.0
+  },
+  {
+   "name": "Paris - Haussmannian 9th arrondissement",
+   "city": "Paris",
+   "region": "europe",
+   "lonlat": [
+    2.33,
+    48.875
+   ],
+   "measured_buildings": 25,
+   "estimated_share": 0.0
+  },
+  {
+   "name": "Paris - Le Marais",
+   "city": "Paris",
+   "region": "europe",
+   "lonlat": [
+    2.36,
+    48.86
+   ],
+   "measured_buildings": 26,
+   "estimated_share": 0.0
+  },
+  {
+   "name": "Paris - Montmartre",
+   "city": "Paris",
+   "region": "europe",
+   "lonlat": [
+    2.34,
+    48.885
+   ],
+   "measured_buildings": 22,
+   "estimated_share": 0.0
+  },
+  {
+   "name": "Paris - Saint-Germain-des-Prés",
+   "city": "Paris",
+   "region": "europe",
+   "lonlat": [
+    2.335,
+    48.855
+   ],
+   "measured_buildings": 7,
+   "estimated_share": 0.0
+  },
+  {
+   "name": "Rotterdam - Kop van Zuid",
+   "city": "Rotterdam",
+   "region": "europe",
+   "lonlat": [
+    4.49,
+    51.905
+   ],
+   "measured_buildings": 233,
+   "estimated_share": 0.0
+  }
+ ],
+ "place_index": [
+  [
+   -96.725,
+   17.06,
+   "Oaxaca",
+   "latin_america"
+  ],
+  [
+   -82.35,
+   23.14,
+   "Havana",
+   "latin_america"
+  ],
+  [
+   -81.095,
+   32.075,
+   "Savannah",
+   "north_america"
+  ],
+  [
+   -81.093,
+   32.078,
+   "Savannah",
+   "north_america"
+  ],
+  [
+   -77.045,
+   -12.045,
+   "Lima Callao",
+   "latin_america"
+  ],
+  [
+   -77.035,
+   -12.045,
+   "Lima Callao",
+   "latin_america"
+  ],
+  [
+   -75.55,
+   10.425,
+   "Cartagena",
+   "latin_america"
+  ],
+  [
+   -74.07,
+   4.71,
+   "Bogota",
+   "latin_america"
+  ],
+  [
+   -74.06,
+   4.71,
+   "Bogota",
+   "latin_america"
+  ],
+  [
+   -74.0,
+   40.725,
+   "New York",
+   "north_america"
+  ],
+  [
+   -74.0,
+   40.735,
+   "New York",
+   "north_america"
+  ],
+  [
+   -74.0,
+   40.75,
+   "New York",
+   "north_america"
+  ],
+  [
+   -73.993,
+   40.718,
+   "New York",
+   "north_america"
+  ],
+  [
+   -73.99,
+   40.72,
+   "New York",
+   "north_america"
+  ],
+  [
+   -73.98,
+   40.67,
+   "New York",
+   "north_america"
+  ],
+  [
+   -73.975,
+   40.785,
+   "New York",
+   "north_america"
+  ],
+  [
+   -73.955,
+   40.715,
+   "New York",
+   "north_america"
+  ],
+  [
+   -73.945,
+   40.815,
+   "New York",
+   "north_america"
+  ],
+  [
+   -66.905,
+   10.48,
+   "Caracas",
+   "latin_america"
+  ],
+  [
+   -66.895,
+   10.48,
+   "Caracas",
+   "latin_america"
+  ],
+  [
+   -58.38,
+   -34.605,
+   "Buenos Aires",
+   "latin_america"
+  ],
+  [
+   -58.37,
+   -34.62,
+   "Buenos Aires",
+   "latin_america"
+  ],
+  [
+   -58.37,
+   -34.605,
+   "Buenos Aires",
+   "latin_america"
+  ],
+  [
+   -51.22,
+   -30.035,
+   "Porto Alegre",
+   "latin_america"
+  ],
+  [
+   -43.935,
+   -19.915,
+   "Belo Horizonte",
+   "latin_america"
+  ],
+  [
+   -43.925,
+   -19.915,
+   "Belo Horizonte",
+   "latin_america"
+  ],
+  [
+   -7.99,
+   31.63,
+   "Marrakech",
+   "africa"
+  ],
+  [
+   -4.01,
+   5.36,
+   "Abidjan",
+   "africa"
+  ],
+  [
+   -4.0,
+   5.36,
+   "Abidjan",
+   "africa"
+  ],
+  [
+   -0.2,
+   51.515,
+   "London",
+   "europe"
+  ],
+  [
+   -0.13,
+   51.52,
+   "London",
+   "europe"
+  ],
+  [
+   -0.128,
+   51.508,
+   "London",
+   "europe"
+  ],
+  [
+   -0.125,
+   51.51,
+   "London",
+   "europe"
+  ],
+  [
+   -0.125,
+   51.535,
+   "London",
+   "europe"
+  ],
+  [
+   -0.122,
+   51.508,
+   "London",
+   "europe"
+  ],
+  [
+   -0.095,
+   51.52,
+   "London",
+   "europe"
+  ],
+  [
+   2.155,
+   41.405,
+   "Barcelona",
+   "europe"
+  ],
+  [
+   2.16,
+   41.39,
+   "Barcelona",
+   "europe"
+  ],
+  [
+   2.18,
+   41.385,
+   "Barcelona",
+   "europe"
+  ],
+  [
+   2.2,
+   41.405,
+   "Barcelona",
+   "europe"
+  ],
+  [
+   2.315,
+   48.89,
+   "Paris",
+   "europe"
+  ],
+  [
+   2.33,
+   48.875,
+   "Paris",
+   "europe"
+  ],
+  [
+   2.335,
+   48.855,
+   "Paris",
+   "europe"
+  ],
+  [
+   2.34,
+   48.885,
+   "Paris",
+   "europe"
+  ],
+  [
+   2.36,
+   48.858,
+   "Paris",
+   "europe"
+  ],
+  [
+   2.36,
+   48.86,
+   "Paris",
+   "europe"
+  ],
+  [
+   2.365,
+   48.87,
+   "Paris",
+   "europe"
+  ],
+  [
+   4.49,
+   51.905,
+   "Rotterdam",
+   "europe"
+  ],
+  [
+   4.87,
+   52.365,
+   "Amsterdam",
+   "europe"
+  ],
+  [
+   4.88,
+   52.375,
+   "Amsterdam",
+   "europe"
+  ],
+  [
+   4.885,
+   52.37,
+   "Amsterdam",
+   "europe"
+  ],
+  [
+   4.895,
+   52.355,
+   "Amsterdam",
+   "europe"
+  ],
+  [
+   4.935,
+   52.375,
+   "Amsterdam",
+   "europe"
+  ],
+  [
+   5.0,
+   52.355,
+   "Amsterdam",
+   "europe"
+  ],
+  [
+   8.515,
+   47.39,
+   "Zurich",
+   "europe"
+  ],
+  [
+   8.525,
+   47.375,
+   "Zurich",
+   "europe"
+  ],
+  [
+   8.545,
+   47.37,
+   "Zurich",
+   "europe"
+  ],
+  [
+   11.33,
+   43.32,
+   "Siena",
+   "europe"
+  ],
+  [
+   12.55,
+   55.67,
+   "Copenhagen",
+   "europe"
+  ],
+  [
+   12.55,
+   55.69,
+   "Copenhagen",
+   "europe"
+  ],
+  [
+   12.575,
+   55.63,
+   "Copenhagen",
+   "europe"
+  ],
+  [
+   12.58,
+   55.68,
+   "Copenhagen",
+   "europe"
+  ],
+  [
+   12.595,
+   55.67,
+   "Copenhagen",
+   "europe"
+  ],
+  [
+   13.305,
+   52.505,
+   "Berlin",
+   "europe"
+  ],
+  [
+   13.4,
+   52.525,
+   "Berlin",
+   "europe"
+  ],
+  [
+   13.402,
+   52.523,
+   "Berlin",
+   "europe"
+  ],
+  [
+   13.415,
+   52.54,
+   "Berlin",
+   "europe"
+  ],
+  [
+   13.425,
+   52.5,
+   "Berlin",
+   "europe"
+  ],
+  [
+   13.435,
+   52.515,
+   "Berlin",
+   "europe"
+  ],
+  [
+   18.07,
+   59.315,
+   "Stockholm",
+   "europe"
+  ],
+  [
+   18.07,
+   59.325,
+   "Stockholm",
+   "europe"
+  ],
+  [
+   18.07,
+   59.328,
+   "Stockholm",
+   "europe"
+  ],
+  [
+   18.1,
+   59.305,
+   "Stockholm",
+   "europe"
+  ],
+  [
+   23.73,
+   37.985,
+   "Athens",
+   "africa"
+  ],
+  [
+   23.74,
+   37.985,
+   "Athens",
+   "africa"
+  ],
+  [
+   24.92,
+   60.16,
+   "Helsinki",
+   "europe"
+  ],
+  [
+   24.95,
+   60.185,
+   "Helsinki",
+   "europe"
+  ],
+  [
+   24.955,
+   60.17,
+   "Helsinki",
+   "europe"
+  ],
+  [
+   28.045,
+   -26.205,
+   "Johannesburg",
+   "africa"
+  ],
+  [
+   28.055,
+   -26.205,
+   "Johannesburg",
+   "africa"
+  ],
+  [
+   28.95,
+   41.03,
+   "Istanbul",
+   "west_asia"
+  ],
+  [
+   29.92,
+   31.2,
+   "Alexandria",
+   "africa"
+  ],
+  [
+   29.93,
+   31.2,
+   "Alexandria",
+   "africa"
+  ],
+  [
+   31.235,
+   30.045,
+   "Cairo",
+   "africa"
+  ],
+  [
+   31.245,
+   30.045,
+   "Cairo",
+   "africa"
+  ],
+  [
+   31.26,
+   30.045,
+   "Cairo",
+   "africa"
+  ],
+  [
+   38.74,
+   9.03,
+   "Addis Ababa",
+   "africa"
+  ],
+  [
+   38.75,
+   9.03,
+   "Addis Ababa",
+   "africa"
+  ],
+  [
+   39.19,
+   -6.16,
+   "Zanzibar",
+   "africa"
+  ],
+  [
+   39.21,
+   -6.79,
+   "Dar es Salaam",
+   "africa"
+  ],
+  [
+   39.22,
+   -6.79,
+   "Dar es Salaam",
+   "africa"
+  ],
+  [
+   40.9,
+   -2.27,
+   "Lamu",
+   "africa"
+  ],
+  [
+   54.37,
+   31.9,
+   "Yazd",
+   "west_asia"
+  ],
+  [
+   67.0,
+   24.86,
+   "Karachi",
+   "south_asia"
+  ],
+  [
+   67.01,
+   24.86,
+   "Karachi",
+   "south_asia"
+  ],
+  [
+   72.585,
+   23.035,
+   "Ahmedabad",
+   "south_asia"
+  ],
+  [
+   72.595,
+   23.015,
+   "Ahmedabad",
+   "south_asia"
+  ],
+  [
+   72.595,
+   23.02,
+   "Ahmedabad",
+   "south_asia"
+  ],
+  [
+   72.595,
+   23.035,
+   "Ahmedabad",
+   "south_asia"
+  ],
+  [
+   72.6,
+   23.03,
+   "Ahmedabad",
+   "south_asia"
+  ],
+  [
+   72.815,
+   18.955,
+   "Mumbai",
+   "south_asia"
+  ],
+  [
+   72.83,
+   18.95,
+   "Mumbai",
+   "south_asia"
+  ],
+  [
+   72.83,
+   19.06,
+   "Mumbai",
+   "south_asia"
+  ],
+  [
+   72.835,
+   18.93,
+   "Mumbai",
+   "south_asia"
+  ],
+  [
+   72.835,
+   19.135,
+   "Mumbai",
+   "south_asia"
+  ],
+  [
+   72.84,
+   19.12,
+   "Site and surroundings near 19.1200, 72.8402",
+   "unknown"
+  ],
+  [
+   72.845,
+   19.02,
+   "Mumbai",
+   "south_asia"
+  ],
+  [
+   72.88,
+   19.075,
+   "Mumbai",
+   "south_asia"
+  ],
+  [
+   72.89,
+   19.075,
+   "Mumbai",
+   "south_asia"
+  ],
+  [
+   73.79,
+   19.997,
+   "Nashik smoke site + surroundings",
+   "unknown"
+  ],
+  [
+   73.85,
+   18.51,
+   "Pune",
+   "south_asia"
+  ],
+  [
+   73.855,
+   18.51,
+   "Pune",
+   "south_asia"
+  ],
+  [
+   73.855,
+   18.52,
+   "Pune",
+   "south_asia"
+  ],
+  [
+   73.86,
+   18.515,
+   "Pune",
+   "south_asia"
+  ],
+  [
+   75.825,
+   26.925,
+   "Jaipur",
+   "south_asia"
+  ],
+  [
+   76.24,
+   9.965,
+   "Kochi",
+   "south_asia"
+  ],
+  [
+   76.77,
+   30.735,
+   "Chandigarh",
+   "south_asia"
+  ],
+  [
+   77.21,
+   28.615,
+   "Delhi",
+   "south_asia"
+  ],
+  [
+   77.22,
+   28.615,
+   "Delhi",
+   "south_asia"
+  ],
+  [
+   77.23,
+   28.655,
+   "Delhi",
+   "south_asia"
+  ],
+  [
+   83.01,
+   25.305,
+   "Varanasi",
+   "south_asia"
+  ],
+  [
+   85.325,
+   27.675,
+   "Lalitpur",
+   "south_asia"
+  ],
+  [
+   90.415,
+   23.81,
+   "Dhaka",
+   "south_asia"
+  ],
+  [
+   90.425,
+   23.81,
+   "Dhaka",
+   "south_asia"
+  ],
+  [
+   103.825,
+   1.285,
+   "Singapore",
+   "southeast_asia"
+  ],
+  [
+   103.845,
+   1.28,
+   "Singapore",
+   "southeast_asia"
+  ],
+  [
+   103.845,
+   1.285,
+   "Singapore",
+   "southeast_asia"
+  ],
+  [
+   103.85,
+   1.335,
+   "Singapore",
+   "southeast_asia"
+  ],
+  [
+   103.86,
+   1.3,
+   "Singapore",
+   "southeast_asia"
+  ],
+  [
+   103.905,
+   1.405,
+   "Singapore",
+   "southeast_asia"
+  ],
+  [
+   105.85,
+   21.035,
+   "Hanoi",
+   "southeast_asia"
+  ],
+  [
+   105.852,
+   21.032,
+   "Hanoi",
+   "southeast_asia"
+  ],
+  [
+   106.845,
+   -6.21,
+   "Jakarta",
+   "southeast_asia"
+  ],
+  [
+   106.855,
+   -6.21,
+   "Jakarta",
+   "southeast_asia"
+  ],
+  [
+   116.405,
+   39.905,
+   "Beijing",
+   "east_asia"
+  ],
+  [
+   116.405,
+   39.94,
+   "Beijing",
+   "east_asia"
+  ],
+  [
+   116.415,
+   39.905,
+   "Beijing",
+   "east_asia"
+  ],
+  [
+   120.985,
+   14.6,
+   "Manila",
+   "southeast_asia"
+  ],
+  [
+   120.995,
+   14.6,
+   "Manila",
+   "southeast_asia"
+  ],
+  [
+   121.475,
+   31.23,
+   "Shanghai",
+   "east_asia"
+  ],
+  [
+   121.485,
+   31.23,
+   "Shanghai",
+   "east_asia"
+  ],
+  [
+   135.5,
+   34.695,
+   "Osaka",
+   "east_asia"
+  ],
+  [
+   135.51,
+   34.695,
+   "Osaka",
+   "east_asia"
+  ],
+  [
+   135.77,
+   35.005,
+   "Kyoto",
+   "east_asia"
+  ],
+  [
+   135.77,
+   35.008,
+   "Kyoto",
+   "east_asia"
+  ],
+  [
+   138.6,
+   -34.93,
+   "Adelaide",
+   "oceania"
+  ],
+  [
+   138.61,
+   -34.93,
+   "Adelaide",
+   "oceania"
+  ],
+  [
+   139.65,
+   35.675,
+   "Tokyo",
+   "east_asia"
+  ],
+  [
+   139.66,
+   35.675,
+   "Tokyo",
+   "east_asia"
+  ],
+  [
+   139.765,
+   35.725,
+   "Tokyo",
+   "east_asia"
+  ],
+  [
+   144.965,
+   -37.815,
+   "Melbourne",
+   "oceania"
+  ],
+  [
+   174.765,
+   -36.85,
+   "Auckland",
+   "oceania"
+  ]
+ ],
+ "features": {
+  "water": {
+   "definition": "OSM open_space natural=water polygons plus land_use basin/reservoir polygons, each >= 1,000 m2. d = distance from each official footprint (height >= 3 m, centroid inside the place) to the nearest qualifying feature (0 when touching or inside), in local UTM metres. Buildings whose nearest feature lies farther than their distance to the edge of the loaded data are dropped (censored). Per band: median height and count. A place counts for a kind when the reference band [150,250) m and band [0,25) or [25,50) m each hold >= 10 buildings. ratio = band median / reference median (null when the band has < 10 buildings). step_floors_per_50m = Theil-Sen slope of band median floors (height / 3.2 m) against band midpoints (12.5, 37.5, 75, 125, 200 m) over bands with >= 10 buildings, times 50; positive = heights step up away from the feature. Groups aggregate places: median and quartiles over places of the per-place values.",
+   "bands_m": [
+    [
+     0,
+     25
+    ],
+    [
+     25,
+     50
+    ],
+    [
+     50,
+     100
+    ],
+    [
+     100,
+     150
+    ],
+    [
+     150,
+     250
+    ]
+   ],
+   "reference_band": 4,
+   "min_per_band": 10,
+   "groups": {
+    "all": {
+     "n_places": 6,
+     "places": [
+      "Amsterdam - Canal Ring",
+      "Amsterdam - De Pijp",
+      "Amsterdam - IJburg",
+      "Amsterdam - Jordaan",
+      "Amsterdam - Oostelijk Havengebied",
+      "Amsterdam - Oud-West"
+     ],
+     "n_buildings": 5675,
+     "ratio": [
+      1.113,
+      1.048,
+      1.019,
+      1.006,
+      1.0
+     ],
+     "ratio_q25": [
+      1.09,
+      1.025,
+      0.992,
+      0.996,
+      1.0
+     ],
+     "ratio_q75": [
+      1.174,
+      1.054,
+      1.034,
+      1.025,
+      1.0
+     ],
+     "height_m": [
+      15.318,
+      14.465,
+      12.83,
+      12.678,
+      12.482
+     ],
+     "step_floors_per_50m": -0.093,
+     "step_q25": -0.125,
+     "step_q75": -0.056
+    },
+    "city:Amsterdam": {
+     "n_places": 6,
+     "places": [
+      "Amsterdam - Canal Ring",
+      "Amsterdam - De Pijp",
+      "Amsterdam - IJburg",
+      "Amsterdam - Jordaan",
+      "Amsterdam - Oostelijk Havengebied",
+      "Amsterdam - Oud-West"
+     ],
+     "n_buildings": 5675,
+     "ratio": [
+      1.113,
+      1.048,
+      1.019,
+      1.006,
+      1.0
+     ],
+     "ratio_q25": [
+      1.09,
+      1.025,
+      0.992,
+      0.996,
+      1.0
+     ],
+     "ratio_q75": [
+      1.174,
+      1.054,
+      1.034,
+      1.025,
+      1.0
+     ],
+     "height_m": [
+      15.318,
+      14.465,
+      12.83,
+      12.678,
+      12.482
+     ],
+     "step_floors_per_50m": -0.093,
+     "step_q25": -0.125,
+     "step_q75": -0.056
+    },
+    "region:europe": {
+     "n_places": 6,
+     "places": [
+      "Amsterdam - Canal Ring",
+      "Amsterdam - De Pijp",
+      "Amsterdam - IJburg",
+      "Amsterdam - Jordaan",
+      "Amsterdam - Oostelijk Havengebied",
+      "Amsterdam - Oud-West"
+     ],
+     "n_buildings": 5675,
+     "ratio": [
+      1.113,
+      1.048,
+      1.019,
+      1.006,
+      1.0
+     ],
+     "ratio_q25": [
+      1.09,
+      1.025,
+      0.992,
+      0.996,
+      1.0
+     ],
+     "ratio_q75": [
+      1.174,
+      1.054,
+      1.034,
+      1.025,
+      1.0
+     ],
+     "height_m": [
+      15.318,
+      14.465,
+      12.83,
+      12.678,
+      12.482
+     ],
+     "step_floors_per_50m": -0.093,
+     "step_q25": -0.125,
+     "step_q75": -0.056
+    }
+   }
+  },
+  "park": {
+   "definition": "OSM open_space leisure=park, landuse=recreation_ground, leisure=common and landuse=village_green polygons >= 2,000 m2, plus leisure=garden polygons >= 5,000 m2. d = distance from each official footprint (height >= 3 m, centroid inside the place) to the nearest qualifying feature (0 when touching or inside), in local UTM metres. Buildings whose nearest feature lies farther than their distance to the edge of the loaded data are dropped (censored). Per band: median height and count. A place counts for a kind when the reference band [150,250) m and band [0,25) or [25,50) m each hold >= 10 buildings. ratio = band median / reference median (null when the band has < 10 buildings). step_floors_per_50m = Theil-Sen slope of band median floors (height / 3.2 m) against band midpoints (12.5, 37.5, 75, 125, 200 m) over bands with >= 10 buildings, times 50; positive = heights step up away from the feature. Groups aggregate places: median and quartiles over places of the per-place values.",
+   "bands_m": [
+    [
+     0,
+     25
+    ],
+    [
+     25,
+     50
+    ],
+    [
+     50,
+     100
+    ],
+    [
+     100,
+     150
+    ],
+    [
+     150,
+     250
+    ]
+   ],
+   "reference_band": 4,
+   "min_per_band": 10,
+   "groups": {
+    "all": {
+     "n_places": 20,
+     "places": [
+      "Amsterdam - De Pijp",
+      "Amsterdam - IJburg",
+      "Amsterdam - Jordaan",
+      "Amsterdam - Oostelijk Havengebied",
+      "Amsterdam - Oud-West",
+      "Berlin - Charlottenburg",
+      "Berlin - Friedrichshain (Karl-Marx-Allee)",
+      "Berlin - Kreuzberg SO36",
+      "Berlin - Mitte (Spandauer Vorstadt)",
+      "Berlin - Prenzlauer Berg",
+      "New York - Greenwich Village",
+      "New York - Harlem (Strivers' Row)",
+      "New York - Hudson Yards / Chelsea",
+      "New York - Lower East Side tenements",
+      "New York - Park Slope brownstones",
+      "New York - SoHo cast-iron district",
+      "New York - Upper West Side grid",
+      "New York - Williamsburg",
+      "New York City - 1 km east (OpenGen)",
+      "Paris - Batignolles (Clichy-Batignolles)"
+     ],
+     "n_buildings": 6106,
+     "ratio": [
+      1.055,
+      1.085,
+      0.995,
+      0.997,
+      1.0
+     ],
+     "ratio_q25": [
+      0.995,
+      0.985,
+      0.947,
+      0.971,
+      1.0
+     ],
+     "ratio_q75": [
+      1.293,
+      1.22,
+      1.057,
+      1.098,
+      1.0
+     ],
+     "height_m": [
+      17.385,
+      16.023,
+      16.15,
+      16.21,
+      15.675
+     ],
+     "step_floors_per_50m": -0.105,
+     "step_q25": -0.288,
+     "step_q75": 0.003
+    },
+    "city:Amsterdam": {
+     "n_places": 5,
+     "places": [
+      "Amsterdam - De Pijp",
+      "Amsterdam - IJburg",
+      "Amsterdam - Jordaan",
+      "Amsterdam - Oostelijk Havengebied",
+      "Amsterdam - Oud-West"
+     ],
+     "n_buildings": 2291,
+     "ratio": [
+      1.402,
+      1.162,
+      1.108,
+      1.011,
+      1.0
+     ],
+     "ratio_q25": [
+      1.26,
+      1.053,
+      0.999,
+      1.005,
+      1.0
+     ],
+     "ratio_q75": [
+      1.48,
+      1.298,
+      1.109,
+      1.106,
+      1.0
+     ],
+     "height_m": [
+      14.93,
+      14.98,
+      14.085,
+      14.385,
+      12.49
+     ],
+     "step_floors_per_50m": -0.205,
+     "step_q25": -0.332,
+     "step_q75": -0.052
+    },
+    "city:Berlin": {
+     "n_places": 5,
+     "places": [
+      "Berlin - Charlottenburg",
+      "Berlin - Friedrichshain (Karl-Marx-Allee)",
+      "Berlin - Kreuzberg SO36",
+      "Berlin - Mitte (Spandauer Vorstadt)",
+      "Berlin - Prenzlauer Berg"
+     ],
+     "n_buildings": 1402,
+     "ratio": [
+      1.022,
+      0.988,
+      1.004,
+      1.073,
+      1.0
+     ],
+     "ratio_q25": [
+      0.768,
+      0.975,
+      0.979,
+      1.021,
+      1.0
+     ],
+     "ratio_q75": [
+      1.072,
+      1.023,
+      1.01,
+      1.107,
+      1.0
+     ],
+     "height_m": [
+      17.44,
+      16.64,
+      17.61,
+      19.36,
+      17.655
+     ],
+     "step_floors_per_50m": -0.026,
+     "step_q25": -0.085,
+     "step_q75": 0.326
+    },
+    "city:New York": {
+     "n_places": 9,
+     "places": [
+      "New York - Greenwich Village",
+      "New York - Harlem (Strivers' Row)",
+      "New York - Hudson Yards / Chelsea",
+      "New York - Lower East Side tenements",
+      "New York - Park Slope brownstones",
+      "New York - SoHo cast-iron district",
+      "New York - Upper West Side grid",
+      "New York - Williamsburg",
+      "New York City - 1 km east (OpenGen)"
+     ],
+     "n_buildings": 2370,
+     "ratio": [
+      1.011,
+      1.117,
+      0.989,
+      0.959,
+      1.0
+     ],
+     "ratio_q25": [
+      0.99,
+      0.892,
+      0.85,
+      0.858,
+      1.0
+     ],
+     "ratio_q75": [
+      1.143,
+      1.194,
+      1.029,
+      0.978,
+      1.0
+     ],
+     "height_m": [
+      17.59,
+      15.83,
+      16.92,
+      16.385,
+      17.395
+     ],
+     "step_floors_per_50m": -0.125,
+     "step_q25": -0.273,
+     "step_q75": 0.02
+    },
+    "city:Paris": {
+     "n_places": 1,
+     "places": [
+      "Paris - Batignolles (Clichy-Batignolles)"
+     ],
+     "n_buildings": 43,
+     "ratio": [
+      null,
+      1.14,
+      0.851,
+      null,
+      1.0
+     ],
+     "ratio_q25": [
+      null,
+      1.14,
+      0.851,
+      null,
+      1.0
+     ],
+     "ratio_q75": [
+      null,
+      1.14,
+      0.851,
+      null,
+      1.0
+     ],
+     "height_m": [
+      null,
+      18.35,
+      13.7,
+      null,
+      16.1
+     ],
+     "step_floors_per_50m": -0.216,
+     "step_q25": -0.216,
+     "step_q75": -0.216
+    },
+    "region:europe": {
+     "n_places": 11,
+     "places": [
+      "Amsterdam - De Pijp",
+      "Amsterdam - IJburg",
+      "Amsterdam - Jordaan",
+      "Amsterdam - Oostelijk Havengebied",
+      "Amsterdam - Oud-West",
+      "Berlin - Charlottenburg",
+      "Berlin - Friedrichshain (Karl-Marx-Allee)",
+      "Berlin - Kreuzberg SO36",
+      "Berlin - Mitte (Spandauer Vorstadt)",
+      "Berlin - Prenzlauer Berg",
+      "Paris - Batignolles (Clichy-Batignolles)"
+     ],
+     "n_buildings": 3736,
+     "ratio": [
+      1.072,
+      1.053,
+      1.004,
+      1.047,
+      1.0
+     ],
+     "ratio_q25": [
+      1.022,
+      0.995,
+      0.985,
+      1.007,
+      1.0
+     ],
+     "ratio_q75": [
+      1.47,
+      1.23,
+      1.108,
+      1.107,
+      1.0
+     ],
+     "height_m": [
+      15.82,
+      16.215,
+      15.23,
+      15.97,
+      15.25
+     ],
+     "step_floors_per_50m": -0.085,
+     "step_q25": -0.274,
+     "step_q75": -0.021
+    },
+    "region:north_america": {
+     "n_places": 9,
+     "places": [
+      "New York - Greenwich Village",
+      "New York - Harlem (Strivers' Row)",
+      "New York - Hudson Yards / Chelsea",
+      "New York - Lower East Side tenements",
+      "New York - Park Slope brownstones",
+      "New York - SoHo cast-iron district",
+      "New York - Upper West Side grid",
+      "New York - Williamsburg",
+      "New York City - 1 km east (OpenGen)"
+     ],
+     "n_buildings": 2370,
+     "ratio": [
+      1.011,
+      1.117,
+      0.989,
+      0.959,
+      1.0
+     ],
+     "ratio_q25": [
+      0.99,
+      0.892,
+      0.85,
+      0.858,
+      1.0
+     ],
+     "ratio_q75": [
+      1.143,
+      1.194,
+      1.029,
+      0.978,
+      1.0
+     ],
+     "height_m": [
+      17.59,
+      15.83,
+      16.92,
+      16.385,
+      17.395
+     ],
+     "step_floors_per_50m": -0.125,
+     "step_q25": -0.273,
+     "step_q75": 0.02
+    }
+   }
+  },
+  "square": {
+   "definition": "OSM open_space place=square or plaza polygons >= 400 m2. d = distance from each official footprint (height >= 3 m, centroid inside the place) to the nearest qualifying feature (0 when touching or inside), in local UTM metres. Buildings whose nearest feature lies farther than their distance to the edge of the loaded data are dropped (censored). Per band: median height and count. A place counts for a kind when the reference band [150,250) m and band [0,25) or [25,50) m each hold >= 10 buildings. ratio = band median / reference median (null when the band has < 10 buildings). step_floors_per_50m = Theil-Sen slope of band median floors (height / 3.2 m) against band midpoints (12.5, 37.5, 75, 125, 200 m) over bands with >= 10 buildings, times 50; positive = heights step up away from the feature. Groups aggregate places: median and quartiles over places of the per-place values.",
+   "bands_m": [
+    [
+     0,
+     25
+    ],
+    [
+     25,
+     50
+    ],
+    [
+     50,
+     100
+    ],
+    [
+     100,
+     150
+    ],
+    [
+     150,
+     250
+    ]
+   ],
+   "reference_band": 4,
+   "min_per_band": 10,
+   "groups": {
+    "all": {
+     "n_places": 12,
+     "places": [
+      "Amsterdam - Canal Ring",
+      "Amsterdam - De Pijp",
+      "Amsterdam - Jordaan",
+      "Amsterdam - Oostelijk Havengebied",
+      "Amsterdam - Oud-West",
+      "Berlin - Charlottenburg",
+      "Berlin - Mitte (Spandauer Vorstadt)",
+      "Berlin - centre (OpenGen)",
+      "New York - Greenwich Village",
+      "New York - Lower East Side tenements",
+      "New York - SoHo cast-iron district",
+      "New York City - 1 km east (OpenGen)"
+     ],
+     "n_buildings": 5629,
+     "ratio": [
+      1.065,
+      1.064,
+      1.05,
+      1.048,
+      1.0
+     ],
+     "ratio_q25": [
+      1.05,
+      0.992,
+      1.035,
+      1.015,
+      1.0
+     ],
+     "ratio_q75": [
+      1.134,
+      1.147,
+      1.124,
+      1.063,
+      1.0
+     ],
+     "height_m": [
+      16.255,
+      15.265,
+      16.602,
+      15.5,
+      15.08
+     ],
+     "step_floors_per_50m": -0.065,
+     "step_q25": -0.086,
+     "step_q75": -0.039
+    },
+    "city:Amsterdam": {
+     "n_places": 5,
+     "places": [
+      "Amsterdam - Canal Ring",
+      "Amsterdam - De Pijp",
+      "Amsterdam - Jordaan",
+      "Amsterdam - Oostelijk Havengebied",
+      "Amsterdam - Oud-West"
+     ],
+     "n_buildings": 3775,
+     "ratio": [
+      1.061,
+      1.056,
+      1.044,
+      1.048,
+      1.0
+     ],
+     "ratio_q25": [
+      1.049,
+      0.998,
+      1.039,
+      1.019,
+      1.0
+     ],
+     "ratio_q75": [
+      1.084,
+      1.077,
+      1.099,
+      1.131,
+      1.0
+     ],
+     "height_m": [
+      13.63,
+      13.45,
+      13.955,
+      14.075,
+      13.425
+     ],
+     "step_floors_per_50m": -0.045,
+     "step_q25": -0.07,
+     "step_q75": -0.021
+    },
+    "city:Berlin": {
+     "n_places": 3,
+     "places": [
+      "Berlin - Charlottenburg",
+      "Berlin - Mitte (Spandauer Vorstadt)",
+      "Berlin - centre (OpenGen)"
+     ],
+     "n_buildings": 431,
+     "ratio": [
+      1.08,
+      1.223,
+      1.199,
+      1.063,
+      1.0
+     ],
+     "ratio_q25": [
+      1.054,
+      1.123,
+      1.125,
+      1.063,
+      1.0
+     ],
+     "ratio_q75": [
+      1.106,
+      1.27,
+      1.27,
+      1.063,
+      1.0
+     ],
+     "height_m": [
+      17.04,
+      20.41,
+      22.365,
+      16.815,
+      16.69
+     ],
+     "step_floors_per_50m": -0.128,
+     "step_q25": -0.207,
+     "step_q75": -0.09
+    },
+    "city:New York": {
+     "n_places": 4,
+     "places": [
+      "New York - Greenwich Village",
+      "New York - Lower East Side tenements",
+      "New York - SoHo cast-iron district",
+      "New York City - 1 km east (OpenGen)"
+     ],
+     "n_buildings": 1423,
+     "ratio": [
+      1.8,
+      1.01,
+      1.035,
+      1.005,
+      1.0
+     ],
+     "ratio_q25": [
+      1.432,
+      0.932,
+      1.01,
+      0.944,
+      1.0
+     ],
+     "ratio_q75": [
+      2.167,
+      1.083,
+      1.059,
+      1.034,
+      1.0
+     ],
+     "height_m": [
+      33.335,
+      15.925,
+      18.017,
+      15.873,
+      17.4
+     ],
+     "step_floors_per_50m": -0.065,
+     "step_q25": -0.139,
+     "step_q75": -0.034
+    },
+    "region:europe": {
+     "n_places": 8,
+     "places": [
+      "Amsterdam - Canal Ring",
+      "Amsterdam - De Pijp",
+      "Amsterdam - Jordaan",
+      "Amsterdam - Oostelijk Havengebied",
+      "Amsterdam - Oud-West",
+      "Berlin - Charlottenburg",
+      "Berlin - Mitte (Spandauer Vorstadt)",
+      "Berlin - centre (OpenGen)"
+     ],
+     "n_buildings": 4206,
+     "ratio": [
+      1.061,
+      1.066,
+      1.074,
+      1.062,
+      1.0
+     ],
+     "ratio_q25": [
+      1.036,
+      1.017,
+      1.043,
+      1.034,
+      1.0
+     ],
+     "ratio_q75": [
+      1.114,
+      1.228,
+      1.235,
+      1.097,
+      1.0
+     ],
+     "height_m": [
+      14.945,
+      14.68,
+      15.3,
+      15.5,
+      14.375
+     ],
+     "step_floors_per_50m": -0.061,
+     "step_q25": -0.086,
+     "step_q75": -0.039
+    },
+    "region:north_america": {
+     "n_places": 4,
+     "places": [
+      "New York - Greenwich Village",
+      "New York - Lower East Side tenements",
+      "New York - SoHo cast-iron district",
+      "New York City - 1 km east (OpenGen)"
+     ],
+     "n_buildings": 1423,
+     "ratio": [
+      1.8,
+      1.01,
+      1.035,
+      1.005,
+      1.0
+     ],
+     "ratio_q25": [
+      1.432,
+      0.932,
+      1.01,
+      0.944,
+      1.0
+     ],
+     "ratio_q75": [
+      2.167,
+      1.083,
+      1.059,
+      1.034,
+      1.0
+     ],
+     "height_m": [
+      33.335,
+      15.925,
+      18.017,
+      15.873,
+      17.4
+     ],
+     "step_floors_per_50m": -0.065,
+     "step_q25": -0.139,
+     "step_q75": -0.034
+    }
+   }
+  },
+  "transit": {
+   "definition": "OSM transit points public_transport=station, railway=station, railway=subway_entrance, amenity=bus_station and amenity=ferry_terminal (no bus stops, stop positions or platforms). d = distance from each official footprint (height >= 3 m, centroid inside the place) to the nearest qualifying feature (0 when touching or inside), in local UTM metres. Buildings whose nearest feature lies farther than their distance to the edge of the loaded data are dropped (censored). Per band: median height and count. A place counts for a kind when the reference band [150,250) m and band [0,25) or [25,50) m each hold >= 10 buildings. ratio = band median / reference median (null when the band has < 10 buildings). step_floors_per_50m = Theil-Sen slope of band median floors (height / 3.2 m) against band midpoints (12.5, 37.5, 75, 125, 200 m) over bands with >= 10 buildings, times 50; positive = heights step up away from the feature. Groups aggregate places: median and quartiles over places of the per-place values.",
+   "bands_m": [
+    [
+     0,
+     25
+    ],
+    [
+     25,
+     50
+    ],
+    [
+     50,
+     100
+    ],
+    [
+     100,
+     150
+    ],
+    [
+     150,
+     250
+    ]
+   ],
+   "reference_band": 4,
+   "min_per_band": 10,
+   "groups": {
+    "all": {
+     "n_places": 14,
+     "places": [
+      "Amsterdam - De Pijp",
+      "Berlin - Charlottenburg",
+      "Berlin - Kreuzberg SO36",
+      "Berlin - Mitte (Spandauer Vorstadt)",
+      "Berlin - Prenzlauer Berg",
+      "New York - Greenwich Village",
+      "New York - Harlem (Strivers' Row)",
+      "New York - Lower East Side tenements",
+      "New York - Park Slope brownstones",
+      "New York - SoHo cast-iron district",
+      "New York - Upper West Side grid",
+      "New York - Williamsburg",
+      "New York City - 1 km east (OpenGen)",
+      "Paris - Batignolles (Clichy-Batignolles)"
+     ],
+     "n_buildings": 5945,
+     "ratio": [
+      0.967,
+      1.024,
+      0.993,
+      1.002,
+      1.0
+     ],
+     "ratio_q25": [
+      0.924,
+      0.97,
+      0.965,
+      0.978,
+      1.0
+     ],
+     "ratio_q75": [
+      1.023,
+      1.142,
+      1.044,
+      1.035,
+      1.0
+     ],
+     "height_m": [
+      15.025,
+      17.295,
+      17.255,
+      17.39,
+      16.557
+     ],
+     "step_floors_per_50m": -0.008,
+     "step_q25": -0.106,
+     "step_q75": 0.118
+    },
+    "city:Amsterdam": {
+     "n_places": 1,
+     "places": [
+      "Amsterdam - De Pijp"
+     ],
+     "n_buildings": 505,
+     "ratio": [
+      0.967,
+      0.99,
+      0.985,
+      0.973,
+      1.0
+     ],
+     "ratio_q25": [
+      0.967,
+      0.99,
+      0.985,
+      0.973,
+      1.0
+     ],
+     "ratio_q75": [
+      0.967,
+      0.99,
+      0.985,
+      0.973,
+      1.0
+     ],
+     "height_m": [
+      15.025,
+      15.37,
+      15.3,
+      15.11,
+      15.53
+     ],
+     "step_floors_per_50m": 0.022,
+     "step_q25": 0.022,
+     "step_q75": 0.022
+    },
+    "city:Berlin": {
+     "n_places": 4,
+     "places": [
+      "Berlin - Charlottenburg",
+      "Berlin - Kreuzberg SO36",
+      "Berlin - Mitte (Spandauer Vorstadt)",
+      "Berlin - Prenzlauer Berg"
+     ],
+     "n_buildings": 871,
+     "ratio": [
+      0.281,
+      1.004,
+      0.956,
+      1.023,
+      1.0
+     ],
+     "ratio_q25": [
+      0.281,
+      0.794,
+      0.898,
+      0.998,
+      1.0
+     ],
+     "ratio_q75": [
+      0.281,
+      1.113,
+      1.008,
+      1.049,
+      1.0
+     ],
+     "height_m": [
+      5.88,
+      18.315,
+      17.407,
+      19.565,
+      18.995
+     ],
+     "step_floors_per_50m": 0.009,
+     "step_q25": -0.183,
+     "step_q75": 0.533
+    },
+    "city:New York": {
+     "n_places": 8,
+     "places": [
+      "New York - Greenwich Village",
+      "New York - Harlem (Strivers' Row)",
+      "New York - Lower East Side tenements",
+      "New York - Park Slope brownstones",
+      "New York - SoHo cast-iron district",
+      "New York - Upper West Side grid",
+      "New York - Williamsburg",
+      "New York City - 1 km east (OpenGen)"
+     ],
+     "n_buildings": 4484,
+     "ratio": [
+      0.981,
+      1.024,
+      1.005,
+      0.993,
+      1.0
+     ],
+     "ratio_q25": [
+      0.928,
+      0.993,
+      0.968,
+      0.979,
+      1.0
+     ],
+     "ratio_q75": [
+      1.041,
+      1.074,
+      1.039,
+      1.021,
+      1.0
+     ],
+     "height_m": [
+      15.41,
+      16.56,
+      16.265,
+      15.393,
+      15.268
+     ],
+     "step_floors_per_50m": -0.036,
+     "step_q25": -0.098,
+     "step_q75": 0.03
+    },
+    "city:Paris": {
+     "n_places": 1,
+     "places": [
+      "Paris - Batignolles (Clichy-Batignolles)"
+     ],
+     "n_buildings": 85,
+     "ratio": [
+      0.967,
+      1.403,
+      1.266,
+      1.889,
+      1.0
+     ],
+     "ratio_q25": [
+      0.967,
+      1.403,
+      1.266,
+      1.889,
+      1.0
+     ],
+     "ratio_q75": [
+      0.967,
+      1.403,
+      1.266,
+      1.889,
+      1.0
+     ],
+     "height_m": [
+      14.75,
+      21.4,
+      19.3,
+      28.8,
+      15.25
+     ],
+     "step_floors_per_50m": 0.59,
+     "step_q25": 0.59,
+     "step_q75": 0.59
+    },
+    "region:europe": {
+     "n_places": 6,
+     "places": [
+      "Amsterdam - De Pijp",
+      "Berlin - Charlottenburg",
+      "Berlin - Kreuzberg SO36",
+      "Berlin - Mitte (Spandauer Vorstadt)",
+      "Berlin - Prenzlauer Berg",
+      "Paris - Batignolles (Clichy-Batignolles)"
+     ],
+     "n_buildings": 1461,
+     "ratio": [
+      0.967,
+      1.044,
+      0.984,
+      1.023,
+      1.0
+     ],
+     "ratio_q25": [
+      0.624,
+      0.929,
+      0.942,
+      0.982,
+      1.0
+     ],
+     "ratio_q75": [
+      0.967,
+      1.144,
+      1.059,
+      1.075,
+      1.0
+     ],
+     "height_m": [
+      14.75,
+      18.315,
+      17.407,
+      19.565,
+      16.875
+     ],
+     "step_floors_per_50m": 0.102,
+     "step_q25": -0.117,
+     "step_q75": 0.487
+    },
+    "region:north_america": {
+     "n_places": 8,
+     "places": [
+      "New York - Greenwich Village",
+      "New York - Harlem (Strivers' Row)",
+      "New York - Lower East Side tenements",
+      "New York - Park Slope brownstones",
+      "New York - SoHo cast-iron district",
+      "New York - Upper West Side grid",
+      "New York - Williamsburg",
+      "New York City - 1 km east (OpenGen)"
+     ],
+     "n_buildings": 4484,
+     "ratio": [
+      0.981,
+      1.024,
+      1.005,
+      0.993,
+      1.0
+     ],
+     "ratio_q25": [
+      0.928,
+      0.993,
+      0.968,
+      0.979,
+      1.0
+     ],
+     "ratio_q75": [
+      1.041,
+      1.074,
+      1.039,
+      1.021,
+      1.0
+     ],
+     "height_m": [
+      15.41,
+      16.56,
+      16.265,
+      15.393,
+      15.268
+     ],
+     "step_floors_per_50m": -0.036,
+     "step_q25": -0.098,
+     "step_q75": 0.03
+    }
+   }
+  }
+ },
+ "street": {
+  "definition": "For each official building (height >= 3 m, centroid in the place): the nearest mapped street within 25 m of its footprint (setback s = footprint to centreline; skipped when s < 1 m). A ray from the nearest footprint point p_b through the nearest street point p_s (within 30 deg of the street normal) runs up to 80 m; W = distance from p_b to the first other building footprint it hits beyond p_s (official footprints plus OSM footprints not covered by one). No hit (open side) is skipped; 5 m <= W <= 80 m. q = [q25, median, q75] of H/W over buildings, setback_q the same for s; entries need n >= 30. Block typology = the typology dataset block holding the building centroid (mixed / open_or_undeveloped ignored).",
+  "classes": {
+   "arterial": [
+    "motorway",
+    "motorway_link",
+    "trunk",
+    "trunk_link",
+    "primary",
+    "primary_link",
+    "secondary",
+    "secondary_link"
+   ],
+   "collector": [
+    "tertiary",
+    "tertiary_link"
+   ],
+   "local": [
+    "residential",
+    "unclassified",
+    "living_street"
+   ],
+   "lane": [
+    "service"
+   ],
+   "pedestrian": [
+    "pedestrian"
+   ]
+  },
+  "groups": {
+   "all": {
+    "all": {
+     "q": [
+      0.47,
+      0.732,
+      1.101
+     ],
+     "n": 21945,
+     "n_places": 29,
+     "setback_q": [
+      6.086,
+      8.608,
+      11.116
+     ]
+    },
+    "arterial": {
+     "q": [
+      0.363,
+      0.531,
+      0.747
+     ],
+     "n": 1730,
+     "n_places": 23,
+     "setback_q": [
+      10.355,
+      12.229,
+      14.979
+     ]
+    },
+    "collector": {
+     "q": [
+      0.405,
+      0.525,
+      0.642
+     ],
+     "n": 1419,
+     "n_places": 19,
+     "setback_q": [
+      10.221,
+      11.63,
+      13.986
+     ]
+    },
+    "local": {
+     "q": [
+      0.502,
+      0.793,
+      1.136
+     ],
+     "n": 17011,
+     "n_places": 29,
+     "setback_q": [
+      5.653,
+      8.158,
+      10.386
+     ]
+    },
+    "lane": {
+     "q": [
+      0.353,
+      0.755,
+      1.282
+     ],
+     "n": 1293,
+     "n_places": 26,
+     "setback_q": [
+      4.243,
+      7.943,
+      11.373
+     ]
+    },
+    "pedestrian": {
+     "q": [
+      0.581,
+      1.022,
+      1.418
+     ],
+     "n": 492,
+     "n_places": 19,
+     "setback_q": [
+      4.2,
+      5.558,
+      8.061
+     ]
+    }
+   },
+   "city:Amsterdam": {
+    "all": {
+     "q": [
+      0.451,
+      0.872,
+      1.221
+     ],
+     "n": 9127,
+     "n_places": 6,
+     "setback_q": [
+      4.008,
+      5.967,
+      8.442
+     ]
+    },
+    "arterial": {
+     "q": [
+      0.264,
+      0.415,
+      0.503
+     ],
+     "n": 231,
+     "n_places": 4,
+     "setback_q": [
+      8.705,
+      10.661,
+      11.932
+     ]
+    },
+    "collector": {
+     "q": [
+      0.491,
+      0.553,
+      0.734
+     ],
+     "n": 613,
+     "n_places": 5,
+     "setback_q": [
+      9.226,
+      10.498,
+      12.925
+     ]
+    },
+    "local": {
+     "q": [
+      0.457,
+      0.96,
+      1.272
+     ],
+     "n": 7753,
+     "n_places": 6,
+     "setback_q": [
+      3.912,
+      5.436,
+      7.616
+     ]
+    },
+    "lane": {
+     "q": [
+      0.249,
+      0.464,
+      0.86
+     ],
+     "n": 160,
+     "n_places": 6,
+     "setback_q": [
+      4.037,
+      9.587,
+      10.737
+     ]
+    },
+    "pedestrian": {
+     "q": [
+      0.81,
+      1.095,
+      1.509
+     ],
+     "n": 370,
+     "n_places": 6,
+     "setback_q": [
+      4.058,
+      5.487,
+      7.811
+     ]
+    }
+   },
+   "city:Berlin": {
+    "all": {
+     "q": [
+      0.353,
+      0.69,
+      1.127
+     ],
+     "n": 1444,
+     "n_places": 6,
+     "setback_q": [
+      6.67,
+      10.304,
+      16.305
+     ]
+    },
+    "arterial": {
+     "q": [
+      0.381,
+      0.494,
+      0.662
+     ],
+     "n": 96,
+     "n_places": 4,
+     "setback_q": [
+      10.408,
+      12.84,
+      15.119
+     ]
+    },
+    "collector": {
+     "q": [
+      0.317,
+      0.546,
+      0.771
+     ],
+     "n": 100,
+     "n_places": 5,
+     "setback_q": [
+      8.402,
+      15.519,
+      20.972
+     ]
+    },
+    "local": {
+     "q": [
+      0.461,
+      0.776,
+      1.119
+     ],
+     "n": 533,
+     "n_places": 6,
+     "setback_q": [
+      8.581,
+      10.715,
+      16.832
+     ]
+    },
+    "lane": {
+     "q": [
+      0.322,
+      0.708,
+      1.353
+     ],
+     "n": 649,
+     "n_places": 6,
+     "setback_q": [
+      5.101,
+      8.87,
+      14.534
+     ]
+    },
+    "pedestrian": {
+     "q": [
+      0.213,
+      0.604,
+      0.921
+     ],
+     "n": 66,
+     "n_places": 4,
+     "setback_q": [
+      4.034,
+      7.408,
+      17.013
+     ]
+    }
+   },
+   "city:New York": {
+    "all": {
+     "q": [
+      0.494,
+      0.669,
+      0.99
+     ],
+     "n": 11021,
+     "n_places": 9,
+     "setback_q": [
+      8.285,
+      9.967,
+      11.827
+     ]
+    },
+    "arterial": {
+     "q": [
+      0.387,
+      0.553,
+      0.857
+     ],
+     "n": 1387,
+     "n_places": 9,
+     "setback_q": [
+      10.575,
+      12.646,
+      15.246
+     ]
+    },
+    "collector": {
+     "q": [
+      0.398,
+      0.491,
+      0.601
+     ],
+     "n": 626,
+     "n_places": 5,
+     "setback_q": [
+      11.199,
+      12.725,
+      15.594
+     ]
+    },
+    "local": {
+     "q": [
+      0.525,
+      0.707,
+      1.022
+     ],
+     "n": 8544,
+     "n_places": 9,
+     "setback_q": [
+      8.146,
+      9.639,
+      11.25
+     ]
+    },
+    "lane": {
+     "q": [
+      0.541,
+      0.843,
+      1.278
+     ],
+     "n": 449,
+     "n_places": 9,
+     "setback_q": [
+      3.974,
+      7.331,
+      8.779
+     ]
+    }
+   },
+   "city:Paris": {
+    "all": {
+     "q": [
+      0.3,
+      0.735,
+      1.507
+     ],
+     "n": 185,
+     "n_places": 7,
+     "setback_q": [
+      6.043,
+      8.774,
+      15.907
+     ]
+    },
+    "local": {
+     "q": [
+      0.327,
+      0.779,
+      1.542
+     ],
+     "n": 133,
+     "n_places": 7,
+     "setback_q": [
+      6.466,
+      8.774,
+      15.427
+     ]
+    }
+   },
+   "city:Rotterdam": {
+    "all": {
+     "q": [
+      0.283,
+      0.372,
+      0.675
+     ],
+     "n": 168,
+     "n_places": 1,
+     "setback_q": [
+      7.073,
+      10.163,
+      10.968
+     ]
+    },
+    "collector": {
+     "q": [
+      0.273,
+      0.32,
+      0.364
+     ],
+     "n": 71,
+     "n_places": 1,
+     "setback_q": [
+      10.354,
+      10.875,
+      11.35
+     ]
+    },
+    "local": {
+     "q": [
+      0.383,
+      0.576,
+      0.685
+     ],
+     "n": 48,
+     "n_places": 1,
+     "setback_q": [
+      8.261,
+      9.881,
+      10.1
+     ]
+    },
+    "pedestrian": {
+     "q": [
+      0.299,
+      0.673,
+      0.683
+     ],
+     "n": 36,
+     "n_places": 1,
+     "setback_q": [
+      5.054,
+      6.639,
+      8.079
+     ]
+    }
+   },
+   "region:europe": {
+    "all": {
+     "q": [
+      0.43,
+      0.834,
+      1.203
+     ],
+     "n": 10924,
+     "n_places": 20,
+     "setback_q": [
+      4.155,
+      6.39,
+      9.456
+     ]
+    },
+    "arterial": {
+     "q": [
+      0.268,
+      0.452,
+      0.551
+     ],
+     "n": 343,
+     "n_places": 14,
+     "setback_q": [
+      8.956,
+      11.032,
+      13.24
+     ]
+    },
+    "collector": {
+     "q": [
+      0.426,
+      0.544,
+      0.729
+     ],
+     "n": 793,
+     "n_places": 14,
+     "setback_q": [
+      9.265,
+      10.572,
+      13.558
+     ]
+    },
+    "local": {
+     "q": [
+      0.455,
+      0.938,
+      1.251
+     ],
+     "n": 8467,
+     "n_places": 20,
+     "setback_q": [
+      3.982,
+      5.797,
+      8.152
+     ]
+    },
+    "lane": {
+     "q": [
+      0.306,
+      0.658,
+      1.293
+     ],
+     "n": 844,
+     "n_places": 17,
+     "setback_q": [
+      4.381,
+      8.797,
+      13.076
+     ]
+    },
+    "pedestrian": {
+     "q": [
+      0.585,
+      1.021,
+      1.413
+     ],
+     "n": 477,
+     "n_places": 15,
+     "setback_q": [
+      4.2,
+      5.548,
+      8.024
+     ]
+    }
+   },
+   "region:north_america": {
+    "all": {
+     "q": [
+      0.494,
+      0.669,
+      0.99
+     ],
+     "n": 11021,
+     "n_places": 9,
+     "setback_q": [
+      8.285,
+      9.967,
+      11.827
+     ]
+    },
+    "arterial": {
+     "q": [
+      0.387,
+      0.553,
+      0.857
+     ],
+     "n": 1387,
+     "n_places": 9,
+     "setback_q": [
+      10.575,
+      12.646,
+      15.246
+     ]
+    },
+    "collector": {
+     "q": [
+      0.398,
+      0.491,
+      0.601
+     ],
+     "n": 626,
+     "n_places": 5,
+     "setback_q": [
+      11.199,
+      12.725,
+      15.594
+     ]
+    },
+    "local": {
+     "q": [
+      0.525,
+      0.707,
+      1.022
+     ],
+     "n": 8544,
+     "n_places": 9,
+     "setback_q": [
+      8.146,
+      9.639,
+      11.25
+     ]
+    },
+    "lane": {
+     "q": [
+      0.541,
+      0.843,
+      1.278
+     ],
+     "n": 449,
+     "n_places": 9,
+     "setback_q": [
+      3.974,
+      7.331,
+      8.779
+     ]
+    }
+   },
+   "typology:closed_perimeter_block": {
+    "all": {
+     "q": [
+      0.487,
+      0.917,
+      1.45
+     ],
+     "n": 2706,
+     "n_places": 17,
+     "setback_q": [
+      4.071,
+      6.909,
+      9.205
+     ]
+    },
+    "arterial": {
+     "q": [
+      0.53,
+      0.803,
+      1.061
+     ],
+     "n": 263,
+     "n_places": 10,
+     "setback_q": [
+      10.017,
+      11.388,
+      14.431
+     ]
+    },
+    "local": {
+     "q": [
+      0.487,
+      0.946,
+      1.474
+     ],
+     "n": 2306,
+     "n_places": 17,
+     "setback_q": [
+      3.943,
+      6.45,
+      8.455
+     ]
+    },
+    "lane": {
+     "q": [
+      0.384,
+      0.996,
+      1.971
+     ],
+     "n": 116,
+     "n_places": 8,
+     "setback_q": [
+      4.068,
+      6.38,
+      11.232
+     ]
+    }
+   },
+   "typology:closed_perimeter_block|region:europe": {
+    "all": {
+     "q": [
+      0.365,
+      0.879,
+      1.639
+     ],
+     "n": 1289,
+     "n_places": 10,
+     "setback_q": [
+      3.452,
+      4.021,
+      5.143
+     ]
+    },
+    "local": {
+     "q": [
+      0.367,
+      1.019,
+      1.645
+     ],
+     "n": 1175,
+     "n_places": 10,
+     "setback_q": [
+      3.447,
+      3.97,
+      4.881
+     ]
+    },
+    "lane": {
+     "q": [
+      0.331,
+      0.744,
+      1.446
+     ],
+     "n": 86,
+     "n_places": 4,
+     "setback_q": [
+      4.184,
+      7.967,
+      11.86
+     ]
+    }
+   },
+   "typology:closed_perimeter_block|region:north_america": {
+    "all": {
+     "q": [
+      0.66,
+      0.918,
+      1.276
+     ],
+     "n": 1417,
+     "n_places": 7,
+     "setback_q": [
+      7.478,
+      8.48,
+      10.258
+     ]
+    },
+    "arterial": {
+     "q": [
+      0.536,
+      0.806,
+      1.06
+     ],
+     "n": 256,
+     "n_places": 7,
+     "setback_q": [
+      10.019,
+      11.4,
+      14.411
+     ]
+    },
+    "local": {
+     "q": [
+      0.716,
+      0.935,
+      1.293
+     ],
+     "n": 1131,
+     "n_places": 7,
+     "setback_q": [
+      7.389,
+      8.216,
+      9.535
+     ]
+    },
+    "lane": {
+     "q": [
+      1.17,
+      1.91,
+      2.333
+     ],
+     "n": 30,
+     "n_places": 4,
+     "setback_q": [
+      3.755,
+      5.541,
+      5.868
+     ]
+    }
+   },
+   "typology:detached_pavilion": {
+    "all": {
+     "q": [
+      0.3,
+      0.515,
+      0.996
+     ],
+     "n": 52,
+     "n_places": 12,
+     "setback_q": [
+      4.18,
+      6.926,
+      11.507
+     ]
+    }
+   },
+   "typology:detached_pavilion|region:europe": {
+    "all": {
+     "q": [
+      0.39,
+      0.557,
+      1.081
+     ],
+     "n": 40,
+     "n_places": 9,
+     "setback_q": [
+      4.009,
+      5.504,
+      9.528
+     ]
+    }
+   },
+   "typology:informal_organic": {
+    "all": {
+     "q": [
+      0.105,
+      0.171,
+      0.542
+     ],
+     "n": 33,
+     "n_places": 4,
+     "setback_q": [
+      4.656,
+      5.595,
+      11.243
+     ]
+    }
+   },
+   "typology:informal_organic|region:europe": {
+    "all": {
+     "q": [
+      0.105,
+      0.17,
+      0.439
+     ],
+     "n": 30,
+     "n_places": 3,
+     "setback_q": [
+      4.062,
+      5.589,
+      11.528
+     ]
+    }
+   },
+   "typology:open_perimeter_block": {
+    "all": {
+     "q": [
+      0.383,
+      0.794,
+      1.096
+     ],
+     "n": 141,
+     "n_places": 14,
+     "setback_q": [
+      7.117,
+      9.564,
+      12.181
+     ]
+    },
+    "local": {
+     "q": [
+      0.387,
+      0.826,
+      1.017
+     ],
+     "n": 86,
+     "n_places": 13,
+     "setback_q": [
+      7.083,
+      9.402,
+      10.285
+     ]
+    }
+   },
+   "typology:open_perimeter_block|region:europe": {
+    "all": {
+     "q": [
+      0.278,
+      0.467,
+      0.911
+     ],
+     "n": 70,
+     "n_places": 7,
+     "setback_q": [
+      5.81,
+      8.597,
+      12.536
+     ]
+    },
+    "local": {
+     "q": [
+      0.28,
+      0.376,
+      0.655
+     ],
+     "n": 32,
+     "n_places": 6,
+     "setback_q": [
+      5.596,
+      6.401,
+      12.492
+     ]
+    }
+   },
+   "typology:open_perimeter_block|region:north_america": {
+    "all": {
+     "q": [
+      0.606,
+      0.927,
+      1.203
+     ],
+     "n": 71,
+     "n_places": 7,
+     "setback_q": [
+      8.172,
+      9.705,
+      11.058
+     ]
+    },
+    "local": {
+     "q": [
+      0.748,
+      0.951,
+      1.187
+     ],
+     "n": 54,
+     "n_places": 7,
+     "setback_q": [
+      7.977,
+      9.537,
+      10.061
+     ]
+    }
+   },
+   "typology:point_block_on_podium": {
+    "all": {
+     "q": [
+      0.797,
+      1.416,
+      1.805
+     ],
+     "n": 34,
+     "n_places": 2,
+     "setback_q": [
+      6.963,
+      8.059,
+      10.263
+     ]
+    }
+   },
+   "typology:point_block_on_podium|region:north_america": {
+    "all": {
+     "q": [
+      0.797,
+      1.416,
+      1.805
+     ],
+     "n": 34,
+     "n_places": 2,
+     "setback_q": [
+      6.963,
+      8.059,
+      10.263
+     ]
+    }
+   },
+   "typology:semi_detached": {
+    "all": {
+     "q": [
+      0.419,
+      0.682,
+      1.214
+     ],
+     "n": 42,
+     "n_places": 9,
+     "setback_q": [
+      7.917,
+      9.717,
+      11.366
+     ]
+    },
+    "local": {
+     "q": [
+      0.446,
+      0.649,
+      0.987
+     ],
+     "n": 32,
+     "n_places": 9,
+     "setback_q": [
+      8.098,
+      9.522,
+      9.89
+     ]
+    }
+   },
+   "typology:terrace_row": {
+    "all": {
+     "q": [
+      0.462,
+      0.625,
+      0.99
+     ],
+     "n": 3002,
+     "n_places": 22,
+     "setback_q": [
+      7.109,
+      9.502,
+      11.883
+     ]
+    },
+    "arterial": {
+     "q": [
+      0.354,
+      0.508,
+      0.599
+     ],
+     "n": 125,
+     "n_places": 9,
+     "setback_q": [
+      11.894,
+      14.511,
+      16.092
+     ]
+    },
+    "collector": {
+     "q": [
+      0.471,
+      0.557,
+      0.629
+     ],
+     "n": 368,
+     "n_places": 10,
+     "setback_q": [
+      10.434,
+      11.716,
+      13.757
+     ]
+    },
+    "local": {
+     "q": [
+      0.462,
+      0.64,
+      1.025
+     ],
+     "n": 2128,
+     "n_places": 22,
+     "setback_q": [
+      6.56,
+      8.933,
+      11.458
+     ]
+    },
+    "lane": {
+     "q": [
+      0.487,
+      0.785,
+      1.106
+     ],
+     "n": 324,
+     "n_places": 13,
+     "setback_q": [
+      3.921,
+      8.071,
+      10.453
+     ]
+    },
+    "pedestrian": {
+     "q": [
+      0.82,
+      1.023,
+      1.073
+     ],
+     "n": 57,
+     "n_places": 8,
+     "setback_q": [
+      5.722,
+      8.024,
+      9.202
+     ]
+    }
+   },
+   "typology:terrace_row|region:europe": {
+    "all": {
+     "q": [
+      0.493,
+      0.842,
+      1.098
+     ],
+     "n": 1409,
+     "n_places": 14,
+     "setback_q": [
+      5.177,
+      7.461,
+      10.281
+     ]
+    },
+    "collector": {
+     "q": [
+      0.473,
+      0.55,
+      0.711
+     ],
+     "n": 203,
+     "n_places": 8,
+     "setback_q": [
+      8.936,
+      10.577,
+      13.719
+     ]
+    },
+    "local": {
+     "q": [
+      0.529,
+      0.993,
+      1.167
+     ],
+     "n": 1036,
+     "n_places": 14,
+     "setback_q": [
+      4.616,
+      6.709,
+      8.607
+     ]
+    },
+    "lane": {
+     "q": [
+      0.381,
+      0.742,
+      1.023
+     ],
+     "n": 101,
+     "n_places": 8,
+     "setback_q": [
+      4.061,
+      8.744,
+      14.744
+     ]
+    },
+    "pedestrian": {
+     "q": [
+      0.846,
+      1.023,
+      1.073
+     ],
+     "n": 55,
+     "n_places": 7,
+     "setback_q": [
+      5.86,
+      8.024,
+      9.201
+     ]
+    }
+   },
+   "typology:terrace_row|region:north_america": {
+    "all": {
+     "q": [
+      0.448,
+      0.582,
+      0.724
+     ],
+     "n": 1593,
+     "n_places": 8,
+     "setback_q": [
+      8.964,
+      10.954,
+      12.764
+     ]
+    },
+    "arterial": {
+     "q": [
+      0.33,
+      0.52,
+      0.595
+     ],
+     "n": 111,
+     "n_places": 7,
+     "setback_q": [
+      11.866,
+      14.534,
+      16.098
+     ]
+    },
+    "collector": {
+     "q": [
+      0.469,
+      0.562,
+      0.618
+     ],
+     "n": 165,
+     "n_places": 2,
+     "setback_q": [
+      11.588,
+      12.533,
+      13.95
+     ]
+    },
+    "local": {
+     "q": [
+      0.443,
+      0.574,
+      0.692
+     ],
+     "n": 1092,
+     "n_places": 8,
+     "setback_q": [
+      9.374,
+      10.781,
+      12.426
+     ]
+    },
+    "lane": {
+     "q": [
+      0.562,
+      0.793,
+      1.129
+     ],
+     "n": 223,
+     "n_places": 5,
+     "setback_q": [
+      3.788,
+      7.998,
+      8.95
+     ]
+    }
+   }
+  }
+ }
+}

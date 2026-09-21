@@ -83,6 +83,8 @@ def generate(
         "metrics": m,
         "constraint_report": evaluate.constraint_report(ctx, m),
     }
+    if ctx.state.get("previews"):  # RFC-0018: the same built-up area, three massings
+        variant["previews"] = ctx.state["previews"]
     variant["content_hash"] = content_hash(variant)
     validate("DesignVariant", variant)
     return variant

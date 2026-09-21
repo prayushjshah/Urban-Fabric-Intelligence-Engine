@@ -6,6 +6,8 @@
     pingala typology query --context "hot humid, dense, residential" --k 3 [--budget 200]
     pingala typology render [--block ID ...]            # PNG sheets to docs/research/typology
     pingala typology export-kernel [--dest PATH]        # profile snapshot the kernel designs with
+    pingala typology export-height-context --db COPY [--typology-dir DIR] [--out PATH]
+                                                        # height vs features, street H/W
 
 The Data Hub database is always opened read-only. Provisional areas are used with
 ``--include-provisional`` or in the R&D working mode
@@ -214,3 +216,46 @@ def export_kernel_cmd(
     dest.parent.mkdir(parents=True, exist_ok=True)
     dest.write_text(snapshot_json(snap), encoding="utf-8", newline="\n")
     typer.echo(f"{dest}: {sum(len(g) for g in snap['profiles'].values())} profiles")
+
+
+HEIGHT_CONTEXT_SNAPSHOT = Path("libs/kernel/src/pingala_kernel/data/height_context.json")
+
+
+@app.command("export-height-context")
+def export_height_context_cmd(
+    db: Annotated[str, typer.Option(help="Data Hub database COPY (opened read-only)")],
+    typology_dir: Annotated[
+        Path | None, typer.Option(help="Typology dataset directory (blocks.parquet)")
+    ] = Path("D:/pingala-data/typology"),
+    out: Annotated[Path, typer.Option(help="Snapshot JSON to write")] = HEIGHT_CONTEXT_SNAPSHOT,
+    measured_only: Annotated[
+        bool, typer.Option(help="Drop official interpolated heights (IGN BD TOPO estimates)")
+    ] = False,
+) -> None:
+    """Height vs distance to water/parks/squares/transit and street H/W, from official heights."""
+    import time
+
+    from pingala_typology.height_context import PlaceResult, extract, snapshot_json
+
+    def show(name: str, res: PlaceResult | None) -> None:
+        if res is None:
+            typer.echo(f"  skipped  {name}")
+        else:
+            typer.echo(f"  {res.measured:6d} buildings {len(res.street):6d} H/W  {name}")
+
+    t0 = time.perf_counter()
+    try:
+        snap = extract(
+            db,
+            typology_dir if typology_dir is not None and typology_dir.exists() else None,
+            measured_only=measured_only,
+            progress=show,
+        )
+    except (ValueError, FileNotFoundError) as exc:
+        _fail(str(exc))
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(snapshot_json(snap), encoding="utf-8", newline="\n")
+    typer.echo(
+        f"{out}: {len(snap['places'])} places, {out.stat().st_size / 1024:.0f} KB, "
+        f"{time.perf_counter() - t0:.0f} s"
+    )

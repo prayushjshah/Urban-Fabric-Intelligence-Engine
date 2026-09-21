@@ -7,7 +7,7 @@ import copy
 import statistics
 from typing import Any
 
-from pingala_kernel import codecheck, typology
+from pingala_kernel import codecheck, heightpolicy, typology
 from pingala_kernel import openspace as osp
 from pingala_kernel.core import FLOOR_HEIGHT_M, Ctx, pval, r3
 from pingala_kernel.stages import context_net
@@ -141,6 +141,96 @@ def _span(values: list[float], unit: str) -> str:
 
 def _pct(x: float) -> str:
     return f"{round(x * 100)}%"
+
+
+def _policy_prov(ctx: Ctx, policy: Any) -> dict[str, Any]:
+    """Provenance of the height policy: the measured profile or street envelope it rests on."""
+    snap_ = heightpolicy.snapshot()
+    ds = [{
+        "kind": "height_context",
+        "id": f"{snap_.get('dataset', 'pingala-height-context')}:{snap_.get('extraction_version', '0')}",
+    }]
+    applied = policy.applied()
+    if applied:
+        g = applied[0]
+        return {
+            "source": "data",
+            "note": g.text(),
+            "data_ref": {
+                "level": g.level,
+                "statistic": "median",
+                "n": g.n_places,
+                "median": round(float(g.factor(0.0)), 3),
+                "datasets": ds,
+            },
+        }
+    envs = [e for pp in policy.plots.values() for _, _, e, _ in pp.envelopes if e.source == "data"]
+    if envs and not policy.explicit:
+        e = min(envs, key=lambda e: (e.ratio, e.group, e.cls))
+        level = "local" if e.group.startswith("city:") else (
+            "global" if e.group == "all" else "region"
+        )
+        ref: dict[str, Any] = {
+            "level": level,
+            "statistic": "quantile",
+            "quantile": 0.75,
+            "n": e.n,
+            "datasets": ds,
+        }
+        if e.q is not None:
+            ref.update(q25=e.q[0], median=e.q[1], q75=e.q[2])
+        return {"source": "data", "note": f"Street envelope: {e.note}.", "data_ref": ref}
+    return {
+        "source": "default",
+        "note": "Not considered: no measured height profile or street envelope applies here.",
+    }
+
+
+def height_policy_rules(ctx: Ctx, policy: Any) -> list[dict[str, Any]]:
+    """R-MAS-HEIGHT-POLICY and R-MAS-VOLUME (kernel 0.8.0, RFC-0018)."""
+    head, why = heightpolicy.statement(ctx, policy)
+    out: list[dict[str, Any]] = [
+        {
+            "id": "R-MAS-HEIGHT-POLICY",
+            "group": "massing",
+            "statement": head,
+            "rationale": "A model-suggested height policy (not a statutory limit), measured on real "
+            "places with official building heights. " + why,
+            "provenance": _policy_prov(ctx, policy),
+        }
+    ]
+    vol = ctx.state.get("volume")
+    m = ctx.intent["massing"]
+    if vol:
+        goal, built, short = vol["goal_m2"], vol["built_m2"], vol["shortfall_m2"]
+        fsi_goal = goal / ctx.site_area if ctx.site_area else 0.0
+        statement = (
+            f"The design holds {built:,.0f} m2 of floor area (FSI {built / ctx.site_area:.2f}) "
+            f"of the {goal:,.0f} m2 the site is to hold (FSI {fsi_goal:.2f}), shared over "
+            f"{vol['plots']} plots; on each plot floor plate x floors = its share."
+        )
+        if short > 0:
+            caps = ", ".join(
+                f"{k.replace('_', ' ')} on {n}" for k, n in sorted(vol["plots_at_cap"].items())
+            )
+            statement += f" {short:,.0f} m2 cannot be placed: the height caps bind ({caps})."
+        out.append(
+            {
+                "id": "R-MAS-VOLUME",
+                "group": "massing",
+                "statement": statement,
+                "rationale": (
+                    "Built-up area is a volume that is always used: where spacing, set-backs or "
+                    "courts shrink a floor plate the building rises, where a height is lowered "
+                    "the plate grows or the floor area moves to plots with room. Floor area is "
+                    "left unbuilt only where every plot that could take it is at its height cap. "
+                    f"{vol['reshaped_for_spacing']} plots were reshaped to keep the spacing "
+                    f"floor, losing {vol['lost_to_spacing_m2']:,.0f} m2."
+                ),
+                "provenance": _prov(m.get("fsi_target")),
+            }
+        )
+    return out
 
 
 def typology_rules(ctx: Ctx) -> list[dict[str, Any]]:
@@ -466,14 +556,24 @@ def build(ctx: Ctx) -> list[dict[str, Any]]:
     everything = ctx.state["buildings"]
     buildings = [b for b in everything if b.counts_in_fsi]  # parking podiums are listed apart
     summary = ctx.state.get("code_massing")
+    policy = ctx.state.get("height_policy")
     if buildings:
         lo = min(b.floors for b in buildings)
         hi = max(b.floors for b in buildings)
         capped = ctx.limits.height_max_m < float(pval(m.get("height_max"), 0.0))
+        field_text = _field_statement(_field_used(ctx))
         rationale = (
             _field_rationale(_field_used(ctx))
             + (" Capped by the height limit." if capped else "")
         )
+        if policy is not None:  # kernel 0.8.0: the data-backed height policy (#16)
+            head, _why = heightpolicy.statement(ctx, policy)
+            field_text = head[0].lower() + head[1:].rstrip(".")
+            rationale = (
+                "Heights come from the height policy (R-MAS-HEIGHT-POLICY) and the built-up area "
+                "the site is to hold (R-MAS-VOLUME)."
+                + (" Capped by the height limit." if capped else "")
+            )
         height_code_prov = None
         clauses = summary["height_clauses"] if summary else {}
         if clauses:
@@ -491,7 +591,7 @@ def build(ctx: Ctx) -> list[dict[str, Any]]:
             {
                 "id": "R-MAS-HEIGHT",
                 "group": "massing",
-                "statement": f"Buildings are {lo} to {hi} floors ({_fmt(lo * FLOOR_HEIGHT_M)}–{_fmt(hi * FLOOR_HEIGHT_M)} m), {_field_statement(_field_used(ctx))}.",
+                "statement": f"Buildings are {lo} to {hi} floors ({_fmt(lo * FLOOR_HEIGHT_M)}–{_fmt(hi * FLOOR_HEIGHT_M)} m), {field_text}.",
                 "rationale": rationale,
                 "provenance": (_code_prov(ctx, "height_max_m") if capped else None)
                 or height_code_prov
@@ -514,6 +614,8 @@ def build(ctx: Ctx) -> list[dict[str, Any]]:
                 "provenance": _prov(m.get("ground_coverage")),
             }
         )
+        if policy is not None:
+            rules += height_policy_rules(ctx, policy)
         rules += typology_rules(ctx)
         setback = max(ctx.limits.setback_front_m, float(pval(edge.get("setback"), 0.0)))
         code_setback = (

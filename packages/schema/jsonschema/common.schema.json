@@ -95,7 +95,7 @@
           "items": {
             "type": "object", "additionalProperties": false, "required": ["kind", "id"],
             "properties": {
-              "kind": { "type": "string", "enum": ["precedent", "library", "typology_profile", "layer_stats", "use_stats", "methods"] },
+              "kind": { "type": "string", "enum": ["precedent", "library", "typology_profile", "layer_stats", "use_stats", "methods", "height_context"] },
               "id": { "type": "string", "pattern": "^[A-Za-z0-9_.:-]{1,128}$" },
               "weight": { "$ref": "#/$defs/UnitScore" }
             }

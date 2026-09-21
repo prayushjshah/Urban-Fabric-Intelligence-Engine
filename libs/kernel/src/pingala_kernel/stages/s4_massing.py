@@ -57,8 +57,9 @@ from shapely.geometry import Point, Polygon, box
 from shapely.geometry.base import BaseGeometry
 from shapely.ops import nearest_points
 
-from pingala_kernel import codecheck, uses, validation
+from pingala_kernel import codecheck, heightpolicy, uses, validation
 from pingala_kernel import typology as typ
+from pingala_kernel import volume as vol
 from pingala_kernel.codecheck import HIGH_RISE_M, CodeCheck, Plot
 from pingala_kernel.core import (
     FLOOR_HEIGHT_M,
@@ -222,7 +223,12 @@ def _shrink_to(poly: Polygon, max_area: float) -> Polygon | None:
 
 
 def _trim_rear(
-    poly: Polygon, roads: Any, setback: float, max_depth: float, max_area: float
+    poly: Polygon,
+    roads: Any,
+    setback: float,
+    max_depth: float,
+    max_area: float,
+    iterations: int = 10,
 ) -> Polygon | None:
     """Reduce depth behind the street edge (keeping the full frontage) until area <= max_area."""
     if poly.area <= max_area:
@@ -234,7 +240,7 @@ def _trim_rear(
     local_roads = clip_by_rect(roads, minx - reach, miny - reach, maxx + reach, maxy + reach)
     lo, hi = 1.0, max_depth
     best: Polygon | None = None
-    for _ in range(10):  # ~1.4 cm depth precision over a 14 m range
+    for _ in range(iterations):  # 10: ~1.4 cm depth precision over a 14 m range
         mid = (lo + hi) / 2
         cand = max(
             polygons(overlay("intersection", poly, local_roads.buffer(setback + mid, quad_segs=4))),
@@ -349,6 +355,7 @@ class PlotPlan:
         self.light: dict[int, str | None] = {}
         self._fits: dict[int, Polygon | None] = {}
         self._insets: dict[tuple[float, ...], Polygon | None] = {}
+        self._regions: dict[tuple[float, ...], Polygon | None] = {}
         self._bound: float | None = None
 
     @classmethod
@@ -402,6 +409,7 @@ class PlotPlan:
         self.margin_scale = scale
         self._fits.clear()
         self._insets.clear()
+        self._regions.clear()
         self._bound = None
 
     def footprint(self, floors: int) -> Polygon | None:
@@ -607,18 +615,34 @@ class PlotPlan:
                 poly = overlay("difference", poly, boundary.buffer(dist + pad, quad_segs=8))
         return poly
 
-    def _finish_design(self, part: Polygon | None, floors: int) -> Polygon | None:
+    def _finish_design(
+        self,
+        part: Polygon | None,
+        floors: int,
+        cap: float | None = None,
+        free: bool = False,
+    ) -> Polygon | None:
+        """The footprint in ``part`` (the buildable region) at ``floors``: at most ``cap`` m2
+        (default: the typology's coverage of the plot). ``free`` (kernel 0.8.0, the "max
+        footprint" preview and a plot at its height cap): the plate fills the buildable region
+        after its margins, up to the code's coverage limit, instead of the typology's coverage,
+        depth and tower plate."""
         d = self.design
         assert d is not None
         if part is None:
             return None
-        cap = self.coverage * self.parcel.geom.area
+        full = self.free_cap() if free else self.coverage * self.parcel.geom.area
+        cap = full if cap is None else min(cap, full)
         if self.ring:
             return self._ring(part, floors, cap)
-        if d.plate_m is not None:
+        if free:
+            fp = _shrink_to(part, cap)
+        elif d.plate_m is not None:
             fp = self._plate(part, min(cap, d.plate_m**2))
         elif self.fclass is not None:
-            fp = _trim_rear(part, _roads(self.ctx, self.code, True), self.front, self.depth, cap)
+            fp = _trim_rear(
+                part, _roads(self.ctx, self.code, True), self.front, self.depth, cap, 16
+            )
         else:
             fp = _shrink_to(part, cap)
         if fp is None or fp.area < MIN_FOOTPRINT_M2 or not fp.is_valid:
@@ -670,6 +694,61 @@ class PlotPlan:
         if fp is None or fp.area < MIN_FOOTPRINT_M2:
             return None
         self.light[floors] = "court"
+        return fp
+
+    # -------------------------------------------------------------------------- volume (0.8.0)
+
+    def free_cap(self) -> float:
+        """Largest footprint (m2) the plot may take when the plate fills its buildable region:
+        the code's (or user's) coverage limit, else the whole plot."""
+        return min(1.0, self.ctx.limits.coverage_max) * float(self.parcel.geom.area)
+
+    def region(self, floors: int) -> Polygon | None:
+        """The buildable region at ``floors`` (typology mode): the plot after the set-backs,
+        side and rear open spaces and gaps that height needs, before coverage shaping."""
+        spaces = self.open_spaces(floors)
+        if spaces is None:
+            return None
+        key = tuple(round(x, 2) for x in spaces)
+        if key not in self._regions:
+            part = _largest(self._inset_lines(*spaces))
+            self._regions[key] = (
+                part if part is not None and part.area >= MIN_FOOTPRINT_M2 else None
+            )
+        return self._regions[key]
+
+    def shaped(
+        self,
+        floors: int,
+        target: float,
+        exclude: BaseGeometry | None = None,
+        free: bool = False,
+    ) -> Polygon | None:
+        """A footprint at ``floors`` of about ``target`` m2 (never more), inside the buildable
+        region minus ``exclude`` (the spacing other buildings need), shaped by the typology
+        (rows keep their frontage, plates stay compact, courts are carved). ``target`` = inf
+        gives the fullest footprint. Court carving takes area, so the ask is grown until the
+        built footprint reaches ``target`` or the coverage allows no more."""
+        part: BaseGeometry | None = self.region(floors)
+        if part is None:
+            return None
+        if exclude is not None and not exclude.is_empty:
+            part = _largest(overlay("difference", part, exclude))
+            if part is None or part.area < MIN_FOOTPRINT_M2:
+                return None
+        assert isinstance(part, Polygon)
+        full = self.free_cap() if free else self.coverage * self.parcel.geom.area
+        want = min(target, full)
+        ask = want
+        fp = self._finish_design(part, floors, ask, free)
+        for _ in range(4):
+            if fp is None or fp.area >= want * (1 - SHAPE_TOL) or ask >= full - 1e-6:
+                break
+            ask = min(full, ask * want / max(fp.area, 1e-6))
+            grown = self._finish_design(part, floors, ask, free)
+            if grown is None or grown.area <= fp.area:
+                break
+            fp = grown
         return fp
 
     def _angle(self) -> float:
@@ -790,6 +869,8 @@ class PlotPlan:
 
 #: generic mode, with a typology: narrower footprints are not usable buildings
 MIN_TYPOLOGY_WIDTH_M = 4.5
+#: a shaped footprint within this share of its target counts as reaching it (geometric precision)
+SHAPE_TOL = 0.005
 MIN_INFORMAL_WIDTH_M = 3.0
 #: towers and point blocks: least plate width (m), with a core and flats on two sides
 MIN_PLATE_WIDTH_M = 12.0
@@ -1217,53 +1298,6 @@ def party_zones(
     return out
 
 
-def redistribute(
-    ctx: Ctx, buildings: list[Building], plan_of: dict[str, PlotPlan], p: Params
-) -> dict[str, Any]:
-    """Floors added where the typology allows when the FSI target is not met (typology mode).
-
-    Plots are raised one floor at a time, strongest height pull first (ties by id), within the
-    plot's typology cap and code; low-rise typologies stop at the character's mean-height
-    allowance, tall typologies (towers, point blocks) may use the intent's maximum height. What
-    is still missing is reported (``block_metrics.fsi_shortfall``), never hidden."""
-    goal = min(p.fsi_target, ctx.limits.fsi_max) * ctx.site_area
-    total = sum(b.gross_area for b in buildings if b.counts_in_fsi)
-    added = 0
-    if total < goal and buildings:
-        bound = p.hmean + MEAN_HEIGHT_ALLOWANCE * p.hvar
-        heights = sum(b.height for b in buildings)
-        order = sorted(buildings, key=lambda b: (-plan_of[b.id].field, b.id))
-        progress = True
-        while total < goal and progress:
-            progress = False
-            for b in order:
-                if total >= goal:
-                    break
-                plan = plan_of[b.id]
-                if plan.design is None or b.floors >= plan.cap_floors:
-                    continue
-                tall = plan.design.spec.floors_max is None
-                if not tall and (heights + FLOOR_HEIGHT_M) / len(buildings) > bound + 1e-9:
-                    continue
-                found = plan.best(b.floors + 1)
-                if found is None:
-                    continue
-                floors, fp = found
-                gain = floors * fp.area - b.gross_area
-                if floors <= b.floors or gain <= 1e-6:
-                    continue
-                heights += (floors - b.floors) * FLOOR_HEIGHT_M
-                added += floors - b.floors
-                b.floors, b.footprint = floors, fp
-                total += gain
-                progress = True
-    capped = sorted(
-        {plan_of[b.id].design.typology for b in buildings  # type: ignore[union-attr]
-         if plan_of[b.id].design is not None and b.floors >= plan_of[b.id].cap_floors}
-    )
-    return {"added_floors": added, "goal_m2": goal, "reached_m2": total, "capped": capped}
-
-
 #: search radius (m) for the neighbours a tower plate keeps its distance from
 STAGGER_REACH_M = 150.0
 #: candidate plate positions per tower (points along the edge of where its centre may stand)
@@ -1281,11 +1315,18 @@ def _clear_ratio(fp: Polygon, height: float, others: list[tuple[Polygon, float]]
     return best
 
 
-def stagger(ctx: Ctx, buildings: list[Building], plan_of: dict[str, PlotPlan]) -> dict[str, int]:
+def stagger(
+    ctx: Ctx,
+    buildings: list[Building],
+    plan_of: dict[str, PlotPlan],
+    fit: Any = None,
+) -> dict[str, int]:
     """Stagger tower plates inside their lots (W2a): towers and point blocks stand where the
     buildable area leaves the most air to the buildings around them (gap >= k x height), using the
     whole depth of the lot instead of its middle. Tallest first, two rounds; a plate moves only
-    when it gains clear distance per height and keeps its floor area and floors. Deterministic."""
+    when it gains clear distance per height and keeps its floor area and floors. Deterministic.
+    ``fit(plan, floors, area)`` re-fits a plate at its new anchor (kernel 0.8.0: the same plate
+    area, conserving the plot's volume); default: the plan's full footprint."""
     sel = ctx.state.get("typology")
     k = typ.GAP_TO_HEIGHT.get(sel.climate.group if sel else "unknown", typ.GAP_TO_HEIGHT["unknown"])
     towers = [
@@ -1328,7 +1369,11 @@ def stagger(ctx: Ctx, buildings: list[Building], plan_of: dict[str, PlotPlan]) -
             for pt in points:
                 anchor = (round(pt.x, 2), round(pt.y, 2))
                 plan.set_anchor(anchor)
-                fp = plan.footprint(b.floors)
+                fp = (
+                    plan.footprint(b.floors)
+                    if fit is None
+                    else fit(plan, b.floors, float(b.footprint.area))
+                )
                 if fp is None or fp.area < STAGGER_KEEP_AREA * b.footprint.area:
                     continue
                 r = _clear_ratio(fp, b.height, others)
@@ -1341,113 +1386,6 @@ def stagger(ctx: Ctx, buildings: list[Building], plan_of: dict[str, PlotPlan]) -
             else:
                 plan.set_anchor(old_anchor)
     return {"moved": len(moved)}
-
-
-#: rounds of the tower height trade
-TRADE_ROUNDS = 40
-
-
-def trade_heights(
-    ctx: Ctx, buildings: list[Building], plan_of: dict[str, PlotPlan]
-) -> dict[str, float]:
-    """Fewer floors where towers stand too close, more where they have air (W2a).
-
-    A tower whose clear distance to its nearest building is below ``k x height`` (the taller
-    of the pair) loses the floors that make the pair meet it, down to its typology's least
-    floors; the floor area goes, a floor at a time, to the towers with the most air that still
-    meet ``k x height`` after growing (within their plan's height cap and the code). What cannot
-    be placed is reported (``block_metrics.tower_trade``) and shows in the FSI shortfall."""
-    sel = ctx.state.get("typology")
-    k = typ.GAP_TO_HEIGHT.get(sel.climate.group if sel else "unknown", typ.GAP_TO_HEIGHT["unknown"])
-    towers = [
-        b
-        for b in buildings
-        if b.structure == "building"
-        and plan_of[b.id].design is not None
-        and plan_of[b.id].design.plate_m is not None  # type: ignore[union-attr]
-    ]
-    if len(towers) < 2:
-        return {}
-
-    def nearest(b: Building, height: float, fp: Polygon | None = None) -> tuple[float, float]:
-        """(clear distance, the neighbour's height) of ``b`` at ``height``."""
-        fp = fp or b.footprint
-        best = (math.inf, 0.0)
-        for o in buildings:
-            if o.parcel_id == b.parcel_id or o is b:
-                continue
-            d = float(fp.distance(o.footprint))
-            if d / max(height, o.height, 1e-6) < best[0] / max(height, best[1], 1e-6):
-                best = (d, o.height)
-        return best
-
-    def ok(b: Building, height: float, fp: Polygon | None = None) -> bool:
-        d, h = nearest(b, height, fp)
-        return d >= k * max(height, h) - 1e-6
-
-    def ratio(b: Building) -> float:
-        d, h = nearest(b, b.height)
-        return d / max(b.height, h, 1e-6)
-
-    removed = added = 0.0
-    lowered: set[str] = set()
-    for _ in range(TRADE_ROUNDS):
-        failing = sorted((b for b in towers if not ok(b, b.height)), key=lambda b: (ratio(b), b.id))
-        if not failing:
-            break
-        b = failing[0]
-        d, h_other = nearest(b, b.height)
-        if b.height < h_other - 1e-6:
-            # the neighbour is the taller one: it is lowered when its turn comes
-            other = [o for o in towers if abs(o.height - h_other) < 1e-6 and not ok(o, o.height)]
-            if other:
-                b = min(other, key=lambda o: (o.footprint.distance(b.footprint), o.id))
-        plan = plan_of[b.id]
-        target = int((d / k - b.base_m) // FLOOR_HEIGHT_M)
-        floors = max(plan.min_floors, min(b.floors - 1, target))
-        if floors >= b.floors:  # already as low as a tower goes: reported, not hidden
-            towers.remove(b)
-            continue
-        fp = plan.footprint(floors)
-        if fp is None:
-            towers.remove(b)
-            continue
-        removed += b.gross_area - floors * fp.area
-        b.floors, b.footprint = floors, fp
-        lowered.add(b.id)
-        # the floor area goes to the towers with the most air
-        need = removed - added
-        for donor in sorted(towers, key=lambda o: (-ratio(o), o.id)):
-            if need <= 1e-6:
-                break
-            if donor.id in lowered:
-                continue
-            dplan = plan_of[donor.id]
-            while need > 1e-6 and donor.floors < dplan.cap_floors:
-                found = dplan.footprint(donor.floors + 1)
-                if found is None:
-                    break
-                h = donor.base_m + (donor.floors + 1) * FLOOR_HEIGHT_M
-                reach = found.buffer(k * h + 1.0)
-                fine = [
-                    o
-                    for o in buildings
-                    if o is not donor and o.footprint.intersects(reach) and ok(o, o.height)
-                ]
-                before = (donor.floors, donor.footprint)
-                gain = (donor.floors + 1) * found.area - donor.gross_area
-                donor.floors, donor.footprint = donor.floors + 1, found
-                if gain <= 1e-6 or not ok(donor, donor.height) or any(
-                    not ok(o, o.height) for o in fine
-                ):
-                    donor.floors, donor.footprint = before
-                    break
-                added += gain
-                need -= gain
-        if not ok(b, b.height) and b.floors <= plan.min_floors:
-            towers.remove(b)  # as low as a tower goes: what is left is reported
-    return {"floor_area_moved_m2": round(min(removed, added), 1),
-            "floor_area_lost_m2": round(max(0.0, removed - added), 1)}
 
 
 def typology_podiums(buildings: list[Building], plan_of: dict[str, PlotPlan]) -> list[Building]:
@@ -1482,16 +1420,27 @@ def typology_podiums(buildings: list[Building], plan_of: dict[str, PlotPlan]) ->
 
 
 def fsi_shortfall(ctx: Ctx, buildings: list[Building], p: Params) -> dict[str, Any] | None:
-    """Why the FSI target is not met under the typologies (for the asked-vs-delivered report)."""
+    """Why the FSI target is not met (for the asked-vs-delivered report). Kernel 0.8.0: the
+    built-up area is conserved, so a shortfall means the height caps bind on every plot that
+    could take more; the caps are named with numbers."""
     goal_fsi = min(p.fsi_target, ctx.limits.fsi_max)
     built = sum(b.gross_area for b in buildings if b.counts_in_fsi) / ctx.site_area
-    if goal_fsi <= 0 or built >= goal_fsi * 0.97:
+    report = ctx.state.get("volume") or {}
+    if goal_fsi <= 0 or built >= goal_fsi * (1 - vol.TOL) or not report.get("shortfall_m2"):
         return None
-    red = ctx.state.get("fsi_redistribution") or {}
     designs = {b.design.typology: b.design for b in ctx.state["blocks"] if b.design is not None}
-    capped = [
-        t for t in red.get("capped", []) if t in designs and designs[t].floors_cap(10**6) < 10**6
-    ]
+    at_cap = report.get("plots_at_cap") or {}
+    capped = sorted(
+        {
+            b.typology
+            for b in buildings
+            if b.typology in designs and designs[b.typology].floors_cap(10**6) < 10**6
+        }
+    ) if at_cap.get("typology_character") else []
+    reasons = ", ".join(
+        f"{CAP_LABELS.get(k, k)} on {n} plot{'s' if n != 1 else ''}"
+        for k, n in sorted(at_cap.items(), key=lambda kv: (-kv[1], kv[0]))
+    )
     if capped:
         caps = ", ".join(
             f"{typ.LABELS[t]} up to {designs[t].floors_cap(p.cap_floors)} floors"
@@ -1499,14 +1448,14 @@ def fsi_shortfall(ctx: Ctx, buildings: list[Building], p: Params) -> dict[str, A
             for t in capped
         )
         text = (
-            f"The block typologies keep buildings low and open ({caps}, with the set-backs and "
-            "gaps their light and air need), so the design reaches FSI "
-            f"{built:.2f} of {goal_fsi:.2f}."
+            f"The height caps bind ({reasons}; {caps}), so {report['shortfall_m2']:,.0f} m2 of "
+            f"floor area cannot be placed: the design reaches FSI {built:.2f} of {goal_fsi:.2f}."
         )
     else:
         text = (
-            "The set-backs, gaps and courts of the block typologies leave less floor plate than "
-            f"the target needs within the character's heights: FSI {built:.2f} of {goal_fsi:.2f}."
+            f"The height caps bind ({reasons or 'every plot is full'}), so "
+            f"{report['shortfall_m2']:,.0f} m2 of floor area cannot be placed: FSI "
+            f"{built:.2f} of {goal_fsi:.2f}."
         )
     # W2b: the arithmetic behind it (land -> plots -> footprints -> floors)
     site = ctx.site_area
@@ -1810,60 +1759,13 @@ def run(ctx: Ctx) -> None:
     ctx.state["plot_fallbacks"] = dict(fallbacks)
     ctx.state["plots_merged"] = merged
 
-    _height_field(ctx, plans, p, rng)
-    low = choose_low_height(ctx, plans, p)
-    buildings: list[Building] = []
-    plan_of: dict[str, PlotPlan] = {}
-    limited: Counter[str] = Counter()
-    for plan in plans:
-        desired = p.floors(plan, low)
-        found = plan.best(desired)
-        if found is None:
-            continue
-        floors, footprint = found
-        b = Building(
-            f"bl-{plan.parcel.id[2:]}",
-            plan.parcel.id,
-            footprint,
-            floors,
-            plan.use,
-            plan.fclass,
-            typology=plan.design.typology if plan.design is not None else None,
-        )
-        if code is not None and plan.plot is not None and floors < desired:
-            limited.update(_limiting_clauses(code, plan, desired))
-        buildings.append(b)
-        plan_of[b.id] = plan
-    ctx.state["code_height_clauses"] = limited
     if ctx.options.typology:
-        ctx.state["fsi_redistribution"] = redistribute(ctx, buildings, plan_of, p)
-    least = (
-        {b.id: plan_of[b.id].min_floors for b in buildings} if ctx.options.typology else None
-    )
-    _cap_fsi(ctx, buildings, p, least)
-    if ctx.options.typology:  # W2a: towers keep k x height to their neighbours
-        moved = stagger(ctx, buildings, plan_of)["moved"]
-        trade = trade_heights(ctx, buildings, plan_of)
-        moved += stagger(ctx, buildings, plan_of)["moved"]
-        if moved or trade.get("floor_area_moved_m2") or trade.get("floor_area_lost_m2"):
-            ctx.state["tower_trade"] = {"plates_moved": moved, **trade}
-    ctx.state["buildings"] = buildings
-    ctx.state["plan_of"] = plan_of
-
-    if code is None and ctx.options.typology:
-        buildings += typology_podiums(buildings, plan_of)
-    if code is not None:
-        ctx.state["code_repair_passes"] = _repair(ctx, code, buildings, plan_of)
-        ctx.state["code_massing"] = _code_summary(ctx, code, buildings, plan_of, unbuilt)
-        if ctx.options.podium:
-            podiums = add_podiums(ctx, code, buildings, plan_of, p)
-            ctx.state["podium_clauses"] = sorted(
-                {c for b in podiums for c in _podium_clauses(code, plan_of[b.id], b)}
-            )
-            buildings += podiums
-
-    # every building pair and street is checked; typology mode repairs spacing (kernel 0.6.0)
-    validation.run(ctx, repair_spacing=ctx.options.typology)
+        # kernel 0.8.0: data-backed height policy + volume conservation (module doc)
+        buildings, plan_of = conserving_massing(ctx, code, plans, p, rng, unbuilt)
+    else:
+        buildings, plan_of = legacy_massing(ctx, code, plans, p, rng, unbuilt)
+    # every building pair and street is checked (typology mode resolved spacing by reshaping)
+    validation.run(ctx)
     if ctx.options.typology:
         # W2a: a plot whose building the FSI cap, the code check or the spacing floor removed
         # is never silently empty: it becomes a pocket open space, counted with its reason
@@ -1901,6 +1803,447 @@ def run(ctx: Ctx) -> None:
         )
     if ctx.options.typology:
         ctx.state["fsi_shortfall"] = fsi_shortfall(ctx, buildings, p)
+
+
+# ------------------------------------------------------------------------------ volume (0.8.0)
+
+
+def _desired_floors(
+    ctx: Ctx, plans: list[PlotPlan], p: Params, rng: np.random.Generator, pol: Any
+) -> dict[str, int]:
+    """Suggested floors per plot from the height policy (one seeded draw per plot, in plan
+    order, as the old height field drew its noise)."""
+    out: dict[str, int] = {}
+    for plan in plans:
+        noise = float(rng.normal(0.0, p.hvar * 0.35))
+        h = heightpolicy.suggested_height(ctx, plan, p.hmean, noise, pol)
+        plan.field = pol.plot(plan.parcel.id).factor
+        plan.noise = noise
+        n = round(h / FLOOR_HEIGHT_M)
+        out[plan.parcel.id] = int(min(plan.cap_floors, max(plan.min_floors, n)))
+    return out
+
+
+def _fit_area(plan: PlotPlan, floors: int, area: float) -> Polygon | None:
+    """A plate of about ``area`` at ``floors`` where the plan now anchors it (stagger)."""
+    return plan.shaped(floors, area)
+
+
+def _building(plan: PlotPlan, got: vol.Placed) -> Building:
+    return Building(
+        f"bl-{plan.parcel.id[2:]}",
+        plan.parcel.id,
+        got.footprint,
+        got.floors,
+        plan.use,
+        plan.fclass,
+        base_m=got.base_m,
+        typology=plan.design.typology if plan.design is not None else None,
+    )
+
+
+def _sync(res: vol.Result, buildings: list[Building]) -> None:
+    """The result follows the buildings (after stagger, the code repair, podiums)."""
+    main = {b.parcel_id: b for b in buildings if b.structure == "building"}
+    for pid in list(res.placed):
+        b = main.get(pid)
+        if b is None:
+            res.placed.pop(pid)
+            res.alloc[pid] = 0.0
+            continue
+        res.placed[pid] = vol.Placed(b.floors, b.footprint, b.base_m)
+
+
+def _apply(res: vol.Result, buildings: list[Building], plan_of: dict[str, PlotPlan],
+           by_pid: dict[str, PlotPlan]) -> None:
+    """The buildings follow the result (after a top-up or a reshape); podiums keep their slab
+    around the tower's new plate (parking, not FSI)."""
+    main = {b.parcel_id: b for b in buildings if b.structure == "building"}
+    for pid, got in sorted(res.placed.items()):
+        b = main.get(pid)
+        if b is None:
+            b = _building(by_pid[pid], got)
+            buildings.append(b)
+            plan_of[b.id] = by_pid[pid]
+            main[pid] = b
+            continue
+        if b.floors == got.floors and b.footprint.equals(got.footprint):
+            continue
+        before = b.footprint
+        b.floors, b.footprint, b.base_m = got.floors, got.footprint, got.base_m
+        for pod in [x for x in buildings if x.parcel_id == pid and x.structure == "podium"]:
+            ring = vol.podium_ring(pod.footprint, before, b.footprint)
+            if ring is None:
+                buildings.remove(pod)
+                b.base_m = 0.0
+                res.placed[pid] = vol.Placed(b.floors, b.footprint, 0.0)
+            else:
+                pod.footprint = ring
+    for b in [b for b in buildings if b.parcel_id not in res.placed]:
+        buildings.remove(b)
+
+
+def _cap_reason(ctx: Ctx, p: Params, plan: PlotPlan, slot: vol.Slot, pol: Any) -> str:
+    """Which cap keeps a plot at its capacity: the brief or intent height, the code, the
+    typology's character, the context profile or the street envelope."""
+    if slot.capacity_floors < plan.cap_floors:
+        top = plan.cap_floors
+        if plan.region(top) is None:
+            if plan.code is not None and plan.plot is not None and plan.code.blocking(
+                plan.plot, plan.use, top * FLOOR_HEIGHT_M
+            ):
+                return "code"
+            return "plot_size"
+        fp = plan.shaped(top, math.inf, None, True)
+        if fp is not None and pol is not None and top * FLOOR_HEIGHT_M > pol.envelope_cap(
+            plan.parcel.id, fp, float(plan.front)
+        ) + 1e-6:
+            return "street_envelope"
+        return "plate_shrinks_with_height"
+    pp = pol.plot(plan.parcel.id) if pol is not None else None
+    if pp is not None and math.isfinite(pp.cap_m) and math.floor(
+        pp.cap_m / FLOOR_HEIGHT_M + 1e-9
+    ) <= plan.cap_floors:
+        return "context_gradient"
+    if plan.design is not None and plan.design.floors_cap(p.cap_floors) <= plan.cap_floors and (
+        plan.design.floors_cap(p.cap_floors) < p.cap_floors
+    ):
+        return "typology_character"
+    if ctx.limits.height_max_m < p.hmax - 1e-9:
+        return "code_height_limit"
+    if heightpolicy.explicit_height(ctx):
+        return "brief_height"
+    return "intent_height"
+
+
+CAP_LABELS = {
+    "brief_height": "the brief's maximum height",
+    "intent_height": "the precedents' upper height",
+    "code_height_limit": "the code's height limit",
+    "code": "the code's rules at greater heights",
+    "typology_character": "the typology's character height",
+    "context_gradient": "the measured step near water or parks",
+    "street_envelope": "the street envelope (daylight to the street)",
+    "plate_shrinks_with_height": "open spaces that grow with height",
+    "plot_size": "the plot's size (the gaps a taller building needs leave no floor plate)",
+}
+
+
+def conserving_massing(
+    ctx: Ctx,
+    code: CodeCheck | None,
+    plans: list[PlotPlan],
+    p: Params,
+    rng: np.random.Generator,
+    unbuilt: int,
+) -> tuple[list[Building], dict[str, PlotPlan]]:
+    """Typology mode, kernel 0.8.0 (:mod:`pingala_kernel.volume`): the height policy suggests
+    and caps heights, the goal built-up area is allocated to the plots and consumed exactly;
+    spacing is resolved by reshaping; the two previews consume the same allocation."""
+    pol = heightpolicy.build(ctx, plans)
+    ctx.state["height_policy_capped"] = heightpolicy.apply_caps(ctx, plans, pol)
+    desired = _desired_floors(ctx, plans, p, rng, pol)
+    goal = min(p.fsi_target, ctx.limits.fsi_max) * ctx.site_area
+    plan_by = {plan.parcel.id: plan for plan in plans}
+    volume = vol.Volume(ctx, plans, desired, pol, goal)
+    volume.allocate()
+    res = volume.solve("as_designed", {k: s.alloc for k, s in volume.slots.items()}, {})
+    buildings: list[Building] = []
+    plan_of: dict[str, PlotPlan] = {}
+    limited: Counter[str] = Counter()
+    for pid in sorted(res.placed):
+        plan = plan_by[pid]
+        b = _building(plan, res.placed[pid])
+        if code is not None and plan.plot is not None and b.floors < desired[pid]:
+            limited.update(_limiting_clauses(code, plan, desired[pid]))
+        buildings.append(b)
+        plan_of[b.id] = plan
+    ctx.state["code_height_clauses"] = limited
+    # W2a: tower plates staggered for air, keeping their plate area (volume conserved)
+    moved = stagger(ctx, buildings, plan_of, _fit_area)["moved"]
+    if moved:
+        ctx.state["tower_trade"] = {"plates_moved": moved}
+    _sync(res, buildings)
+    volume.top_up(res)
+    _apply(res, buildings, plan_of, plan_by)
+    ctx.state["buildings"] = buildings
+    ctx.state["plan_of"] = plan_of
+
+    if code is None:
+        buildings += typology_podiums(buildings, plan_of)
+    if code is not None:
+        ctx.state["code_repair_passes"] = _repair(ctx, code, buildings, plan_of)
+        _sync(res, buildings)
+        volume.top_up(res)
+        _apply(res, buildings, plan_of, plan_by)
+        ctx.state["code_massing"] = _code_summary(ctx, code, buildings, plan_of, unbuilt)
+        if ctx.options.podium:
+            podiums = add_podiums(ctx, code, buildings, plan_of, p)
+            ctx.state["podium_clauses"] = sorted(
+                {c for b in podiums for c in _podium_clauses(code, plan_of[b.id], b)}
+            )
+            buildings += podiums
+    _sync(res, buildings)
+    gross_before = sum(g.gross for g in res.placed.values())
+    podiums_of = _podiums_by_plot(buildings)
+    volume.fixed = podiums_of
+    reshaped = _resolve_spacing(volume, res, buildings, plan_of, plan_by, "as_designed")
+    volume.top_up(res)
+    _apply(res, buildings, plan_of, plan_by)
+    gross_after = sum(b.gross_area for b in buildings if b.counts_in_fsi)
+    ctx.state["buildings"] = buildings
+    ctx.state["volume"] = _volume_report(
+        ctx, p, volume, res, buildings, pol, reshaped, max(0.0, gross_before - gross_after)
+    )
+    ctx.state["previews"] = _previews(ctx, volume, res, buildings, plan_of, plan_by)
+    return buildings, plan_of
+
+
+def _volume_report(
+    ctx: Ctx,
+    p: Params,
+    volume: vol.Volume,
+    res: vol.Result,
+    buildings: list[Building],
+    pol: Any,
+    reshaped: int,
+    lost_to_spacing: float,
+) -> dict[str, Any]:
+    """``metrics.block_metrics.volume``: the invariant and where the floor area went."""
+    main = {b.parcel_id: b for b in buildings if b.structure == "building" and b.counts_in_fsi}
+    built = sum(b.gross_area for b in main.values())
+    dev = 0.0
+    for pid, b in main.items():
+        alloc = res.alloc.get(pid, 0.0)
+        if alloc > 0:
+            dev = max(dev, abs(b.gross_area - alloc) / alloc)
+    short = max(0.0, volume.goal - built)
+    if short <= volume.goal * vol.TOL:
+        short = 0.0
+    capped: Counter[str] = Counter()
+    for pid, b in main.items():
+        slot = volume.slots[pid]
+        plan = slot.plan
+        if b.floors >= plan.cap_floors or b.gross_area >= slot.capacity * (1 - vol.TOL):
+            capped[_cap_reason(ctx, p, plan, slot, pol)] += 1
+    moved = sum(
+        abs(res.alloc.get(k, 0.0) - s.alloc_initial) for k, s in volume.slots.items()
+    ) / 2
+    return {
+        "goal_m2": round(volume.goal, 1),
+        "built_m2": round(built, 1),
+        "allocated_m2": round(sum(res.alloc.get(k, 0.0) for k in main), 1),
+        "shortfall_m2": round(short, 1),
+        "plots": len(main),
+        "max_plot_deviation": r3(dev),
+        "tolerance": vol.TOL,
+        "moved_between_plots_m2": round(moved, 1),
+        "reshaped_for_spacing": reshaped,
+        "lost_to_spacing_m2": round(lost_to_spacing, 1),
+        "plots_at_cap": dict(sorted(capped.items())),
+        "method": (
+            "Built-up area = FSI goal x site area, allocated to plots by the height policy's "
+            "suggested floors x the typology's plate, each plot consuming its allocation "
+            "(plate x floors); what a plot cannot hold goes to plots with room."
+        ),
+    }
+
+
+def _preview_json(b: Building) -> dict[str, Any]:
+    out: dict[str, Any] = {
+        "id": b.id,
+        "parcel_id": b.parcel_id,
+        "footprint": polygon_json(b.footprint),
+        "height_m": r3(b.height),
+        "floors": b.floors,
+    }
+    if b.base_m > 0:
+        out["base_m"] = r3(b.base_m)
+    if b.structure != "building":
+        out["structure"] = b.structure
+    return out
+
+
+def _previews(
+    ctx: Ctx,
+    volume: vol.Volume,
+    res: vol.Result,
+    buildings: list[Building],
+    plan_of: dict[str, PlotPlan],
+    plan_by: dict[str, PlotPlan],
+) -> dict[str, Any]:
+    """The design's three massings of the same built-up area (RFC-0018): as designed, max
+    height and max footprint; each consumes the as-designed allocation per plot."""
+    area = ctx.site_area
+    main = {b.parcel_id: b for b in buildings if b.structure == "building" and b.counts_in_fsi}
+    allocs = {pid: b.gross_area for pid, b in main.items()}
+    bases = {pid: b.base_m for pid, b in main.items()}
+    podiums = [b for b in buildings if b.structure == "podium"]
+    fixed = _podiums_by_plot(buildings)
+    out: dict[str, Any] = {
+        "as_designed": vol.summary(ctx, res, buildings, volume.goal, area),
+    }
+    for mode in ("max_height", "max_footprint"):
+        volume.fixed = fixed
+        designed = {
+            pid: vol.Placed(b.floors, b.footprint, b.base_m) for pid, b in main.items()
+        }
+        r = volume.solve(mode, allocs, bases, goal=sum(allocs.values()), fallbacks=designed)
+        pb: list[Building] = []
+        p_of: dict[str, PlotPlan] = {}
+        for pid, got in sorted(r.placed.items()):
+            src = main[pid]
+            b = Building(
+                src.id, pid, got.footprint, got.floors, src.use, src.frontage_class,
+                base_m=got.base_m, typology=src.typology,
+            )
+            pb.append(b)
+            p_of[b.id] = plan_by[pid]
+        for pod in podiums:
+            tower = main.get(pod.parcel_id)
+            new = next((b for b in pb if b.parcel_id == pod.parcel_id), None)
+            if tower is None or new is None:
+                continue
+            ring = vol.podium_ring(pod.footprint, tower.footprint, new.footprint)
+            if ring is not None:
+                pb.append(
+                    Building(
+                        pod.id, pod.parcel_id, ring, pod.floors, pod.use, pod.frontage_class,
+                        structure="podium", code_use=pod.code_use, typology=pod.typology,
+                    )
+                )
+        _resolve_spacing(volume, r, pb, p_of, plan_by, mode)
+        volume.top_up(r, bases, goal=sum(allocs.values()))
+        _apply(r, pb, p_of, plan_by)
+        out[mode] = {
+            "metrics": vol.summary(ctx, r, pb, volume.goal, area),
+            "buildings": [_preview_json(b) for b in sorted(pb, key=lambda b: b.id)],
+        }
+    volume.fixed = fixed
+    return out
+
+
+def _podiums_by_plot(buildings: list[Building]) -> dict[str, list[tuple[Polygon, float]]]:
+    out: dict[str, list[tuple[Polygon, float]]] = {}
+    for b in buildings:
+        if b.structure == "podium":
+            out.setdefault(b.parcel_id, []).append((b.footprint, b.height))
+    return out
+
+
+def _resolve_spacing(
+    volume: vol.Volume,
+    res: vol.Result,
+    buildings: list[Building],
+    plan_of: dict[str, PlotPlan],
+    plan_by: dict[str, PlotPlan],
+    mode: str,
+) -> int:
+    """Spacing floor by reshaping (kernel 0.8.0): the plot with the smaller allocation of each
+    pair too close is solved again around every other building at the same allocation (a
+    smaller plate and more floors, or the plate moved); a podium too close is cut back (parking,
+    not FSI); a plot that fits nowhere hands its allocation on."""
+
+    def grounds() -> dict[str, list[Building]]:
+        out: dict[str, list[Building]] = {}
+        for b in buildings:
+            out.setdefault(b.parcel_id, []).append(b)
+        return out
+
+    def reshape(pid: str) -> None:
+        slot = volume.slots.get(pid)
+        cur = res.placed.pop(pid, None)
+        if slot is None or cur is None:
+            return
+        got = volume.solve_plot(res, slot, res.alloc.get(pid, cur.gross), mode, cur.base_m)
+        if got is None:
+            res.alloc[pid] = 0.0
+        else:
+            res.placed[pid] = got
+            if got.gross < res.alloc.get(pid, 0.0) * (1 - vol.TOL):
+                res.alloc[pid] = got.gross
+        _apply(res, buildings, plan_of, plan_by)
+        _cut_podiums(pid, buildings, res)
+        volume.fixed = _podiums_by_plot(buildings)
+
+    return volume.resolve_spacing(res, grounds, reshape)
+
+
+def _cut_podiums(pid: str, buildings: list[Building], res: vol.Result) -> None:
+    """A podium closer to another plot than the spacing floor is cut back from it."""
+    others = [b for b in buildings if b.parcel_id != pid]
+    for pod in [b for b in buildings if b.parcel_id == pid and b.structure == "podium"]:
+        cuts = [
+            o.footprint.buffer(
+                validation.required_gap(pod.height, o.height) + 0.1, quad_segs=8
+            )
+            for o in others
+            if o.footprint.distance(pod.footprint)
+            < validation.required_gap(pod.height, o.height) - 0.01
+        ]
+        if not cuts:
+            continue
+        part = _largest(snap(overlay("difference", pod.footprint, union_all(cuts))))
+        if part is None or part.area < MIN_PODIUM_PARKING_M2:
+            buildings.remove(pod)
+            for b in buildings:
+                if b.parcel_id == pid and b.structure == "building":
+                    b.base_m = 0.0
+                    if pid in res.placed:
+                        res.placed[pid] = vol.Placed(b.floors, b.footprint, 0.0)
+        else:
+            pod.footprint = part
+
+
+def legacy_massing(
+    ctx: Ctx,
+    code: CodeCheck | None,
+    plans: list[PlotPlan],
+    p: Params,
+    rng: np.random.Generator,
+    unbuilt: int,
+) -> tuple[list[Building], dict[str, PlotPlan]]:
+    """``blocks.typology: off`` (kernel 0.5.0 massing, kept for comparison): the attractor height
+    field, FSI met by raising the low height, floors removed above the FSI cap."""
+    _height_field(ctx, plans, p, rng)
+    low = choose_low_height(ctx, plans, p)
+    buildings: list[Building] = []
+    plan_of: dict[str, PlotPlan] = {}
+    limited: Counter[str] = Counter()
+    for plan in plans:
+        desired = p.floors(plan, low)
+        found = plan.best(desired)
+        if found is None:
+            continue
+        floors, footprint = found
+        b = Building(
+            f"bl-{plan.parcel.id[2:]}",
+            plan.parcel.id,
+            footprint,
+            floors,
+            plan.use,
+            plan.fclass,
+            typology=plan.design.typology if plan.design is not None else None,
+        )
+        if code is not None and plan.plot is not None and floors < desired:
+            limited.update(_limiting_clauses(code, plan, desired))
+        buildings.append(b)
+        plan_of[b.id] = plan
+    ctx.state["code_height_clauses"] = limited
+    _cap_fsi(ctx, buildings, p)
+    ctx.state["buildings"] = buildings
+    ctx.state["plan_of"] = plan_of
+    if code is not None:
+        ctx.state["code_repair_passes"] = _repair(ctx, code, buildings, plan_of)
+        ctx.state["code_massing"] = _code_summary(ctx, code, buildings, plan_of, unbuilt)
+        if ctx.options.podium:
+            podiums = add_podiums(ctx, code, buildings, plan_of, p)
+            ctx.state["podium_clauses"] = sorted(
+                {c for b in podiums for c in _podium_clauses(code, plan_of[b.id], b)}
+            )
+            buildings += podiums
+
+    return buildings, plan_of
 
 
 def add_podiums(
