@@ -63,7 +63,8 @@ def install(
 async def test_search_maps_results_and_sends_a_policy_compliant_request(
     gateway: GatewayHarness,
 ) -> None:
-    upstream = Upstream([PUNE] * 8)
+    others = [dict(PUNE, display_name=f"Kasba Peth {n}, Pune") for n in range(1, 8)]
+    upstream = Upstream([PUNE, *others])  # 8 distinct places; the proxy keeps the first 5
     geocoder = install(gateway, upstream)
     client = gateway.client("geo@studio-a.test")
     body = await client.call("GET", "/v1/geocode", expect=200, params={"q": "  Kasba   Peth "})
@@ -192,3 +193,11 @@ async def test_results_without_coordinates_are_dropped() -> None:
         "bbox": None,
         "kind": "place",
     }
+
+
+async def test_duplicate_places_are_listed_once(gateway: GatewayHarness) -> None:
+    # Nominatim often answers with the same place twice (boundary and centre node).
+    install(gateway, Upstream([PUNE, dict(PUNE, lat="18.5197"), dict(PUNE, display_name="Pune")]))
+    client = gateway.client("ana@studio-a.test")
+    body = await client.call("GET", "/v1/geocode", expect=200, params={"q": "Kasba Peth"})
+    assert [r["name"] for r in body["results"]] == [PUNE["display_name"], "Pune"]

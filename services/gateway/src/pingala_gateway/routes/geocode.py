@@ -199,7 +199,15 @@ class Geocoder:
             raise _unavailable("geocoder sent something that isn't JSON") from exc
         if not isinstance(items, list):
             raise _unavailable("geocoder sent an unexpected shape")
-        results = [r for r in (to_result(i) for i in items if isinstance(i, dict)) if r]
+        results: list[dict[str, Any]] = []
+        seen: set[str] = set()
+        for item in items:
+            result = to_result(item) if isinstance(item, dict) else None
+            # The geocoder often returns the same place twice (e.g. a boundary and its centre node).
+            if result is None or result["name"] in seen:
+                continue
+            seen.add(result["name"])
+            results.append(result)
         return results[:MAX_RESULTS]
 
 
