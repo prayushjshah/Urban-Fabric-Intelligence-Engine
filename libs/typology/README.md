@@ -43,7 +43,18 @@ pingala typology build --area "<area id | key | name>"         # incremental, on
 pingala typology profiles [--typology terrace_row] [--group climate] [--json]
 pingala typology query --context "hot humid, dense, residential" --k 3 [--budget 200]
 pingala typology render --block <block_id>                       # PNG to docs/research/typology
+pingala typology export-kernel                                   # snapshot the kernel designs with
 ```
+
+## Used by the geometry kernel (RFC-0013)
+
+The kernel (`libs/kernel`, 0.6.0) chooses a block typology per block and draws each plot's buildable
+area from these profiles. Because the kernel is pure, it reads a committed snapshot instead of the
+dataset: `libs/kernel/src/pingala_kernel/data/typology_profiles.json`, holding `[q25, median, q75]`
+per typology × (all | climate group), with the build date, extraction version, data-status mix and
+licences. Re-export it with `pingala typology export-kernel` after a rebuild and commit it with the
+kernel change it causes. The kernel also classifies the site's surrounding buildings with
+`pingala_typology.classify.classify_block` (optional extra `pingala-kernel[typology]`).
 
 ## Auto-update
 

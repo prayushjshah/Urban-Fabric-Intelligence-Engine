@@ -615,6 +615,8 @@ class PlotPlan:
         least = MIN_BUILDING_WIDTH_M if self.code is not None else MIN_TYPOLOGY_WIDTH_M
         if self.code is None and d.typology == "informal_organic":
             least = MIN_INFORMAL_WIDTH_M  # CEPT: informal units of 16-25 m2, 3-4 m wide
+        if d.plate_m is not None:
+            least = max(least, MIN_PLATE_WIDTH_M)  # a sliver is not a tower: the fallback takes it
         if _short_side(fp) < least:
             return None
         fp = self._court(fp, floors)
@@ -718,6 +720,8 @@ class PlotPlan:
 #: generic mode, with a typology: narrower footprints are not usable buildings
 MIN_TYPOLOGY_WIDTH_M = 4.5
 MIN_INFORMAL_WIDTH_M = 3.0
+#: towers and point blocks: least plate width (m), with a core and flats on two sides
+MIN_PLATE_WIDTH_M = 12.0
 #: rooms around a chowk / light well are at least this deep (a narrow courtyard house: 1.5 m)
 COURT_RING_M = 2.5
 COURT_RING_MIN_M = 1.5

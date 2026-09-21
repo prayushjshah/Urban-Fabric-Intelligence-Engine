@@ -43,7 +43,7 @@ from pingala_kernel import generate
 from pingala_schema.factories import fid
 
 from pingala_generator.scoring import objectives, rank_key, score_option
-from pingala_generator.scoring.objectives import context_fit
+from pingala_generator.scoring.objectives import breathability, context_fit
 
 MAX_SEED = 2**64 - 1
 #: Children per improvement round: enough to lift the front, few enough to keep 50 options fast.
@@ -575,6 +575,7 @@ class Optimiser:
             "passed": variant["constraint_report"]["passed"],
             "violations": len(variant["constraint_report"]["violations"]),
             "context_fit": context_fit(variant),  # RFC-0012; None without context streets
+            "breathability": breathability(variant),  # RFC-0013; None if not measured
         }
         candidate.objectives = objectives(candidate.scored)
         candidate.violation = violation_amount(variant)

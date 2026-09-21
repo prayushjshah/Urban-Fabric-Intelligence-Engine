@@ -1,6 +1,6 @@
 # Typology-massing benchmark (RFC-0013)
 
-- Generated: 2026-09-21T15:41:07Z | kernel 0.6.0 | seeds 1, 7, 42 (means)
+- Generated: 2026-09-21T15:46:39Z | kernel 0.6.0 | seeds 1, 7, 42 (means)
 - Before = `blocks.typology: off` (buildings fill their plots to the intent's coverage and depth, kernel 0.5.0); after = block typologies and a buildable area per plot.
 - Coverage = footprints over their plots; gap = median distance to the nearest building (0.1 = party wall); attached = share sharing a wall; wall = frontage continuity; gap/H ok = floor-area share whose clear distance to the next building is >= k x height (k = 0.5, hot-humid); wells missing = deep / courtyard buildings without a court.
 

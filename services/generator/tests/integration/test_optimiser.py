@@ -69,6 +69,7 @@ def test_returns_n_schema_valid_scored_options(study: Any) -> None:
             "daylight_proxy",
             "open_space",
             "overall",
+            "breathability",  # RFC-0013
         }
         assert variant["metrics"]["fsi_permissible"] == 2.5  # GS-01 code FSI
         # ...and, for one release, the old carrier with the same facts
