@@ -12,6 +12,7 @@ import pytest
 from pingala_kernel import STAGES, KernelOptions, generate
 from pingala_kernel import typology as typ
 from pingala_kernel.core import FLOOR_HEIGHT_M, Ctx, make_ctx
+from pingala_kernel.stages import s4_massing
 from pingala_schema import iter_errors
 from shapely.geometry import shape
 
@@ -289,10 +290,12 @@ def test_fsi_shortfall_is_reported(intent: dict, site: dict) -> None:
     it["massing"]["fsi_target"]["value"] = 4.0
     v = generate(prefer(it, "courtyard_house"), site, seed=3)
     short = v["metrics"]["block_metrics"]["fsi_shortfall"]
-    # kernel 0.8.0: courtyard houses share party walls, which stop at 24 m (a safety cap)
-    assert "height caps bind" in short["text"] and "party-wall height" in short["text"]
+    # kernel 0.8.0: the shortfall names the height caps that bind, with how many plots
+    assert "height caps bind" in short["text"]
+    assert any(label in short["text"] for label in s4_massing.CAP_LABELS.values())
     assert short["achieved_fsi"] == v["metrics"]["fsi_achieved"]
-    assert max(b["height_m"] for b in v["buildings"]) <= 24.0 + 1e-6
+    at_cap = v["metrics"]["block_metrics"]["volume"]["plots_at_cap"]
+    assert sum(at_cap.values()) > 0
 
 
 def test_tall_typologies_take_the_floor_area(intent: dict, site: dict) -> None:

@@ -6,56 +6,57 @@
    {
     "kernel": "0.8.0",
     "designed": {
-     "bua": 153393.9,
-     "fsi": 1.325,
+     "bua": 150903.0,
+     "fsi": 1.304,
      "floors": [
       6,
       8
      ],
-     "floors_median": 8,
-     "coverage": 0.181,
+     "floors_median": 7,
+     "coverage": 0.187,
      "spacing_violations": 0,
      "buildings": 49
     },
-    "gh_ok": 0.487,
-    "gap_median_m": 10.411,
+    "gh_ok": 0.492,
+    "gap_median_m": 10.25,
     "violations": 0,
     "types": {
      "closed_perimeter_block": 40,
      "detached_pavilion": 9
     },
     "goal_bua": 270891.2,
-    "shortfall": 117497.3,
+    "shortfall": 119988.2,
     "plot_deviation": 0.01,
     "lost_to_spacing": 0.0,
     "reshaped": 0,
     "at_cap": {
-     "intent_height": 30,
-     "plate_shrinks_with_height": 10,
-     "typology_character": 9
+     "intent_height": 10,
+     "party_wall": 27,
+     "plate_shrinks_with_height": 3,
+     "street_envelope": 9
     },
     "previews": {
      "max_height": {
-      "bua": 153353.7,
-      "fsi": 1.325,
+      "bua": 150902.8,
+      "fsi": 1.304,
       "floors": [
        6,
        8
       ],
-      "floors_median": 8,
-      "coverage": 0.178,
+      "floors_median": 7,
+      "coverage": 0.185,
       "spacing_violations": 0,
       "buildings": 49
      },
      "max_footprint": {
-      "bua": 153393.8,
-      "fsi": 1.325,
+      "bua": 150903.0,
+      "fsi": 1.304,
       "floors": [
        6,
        8
       ],
-      "floors_median": 8,
-      "coverage": 0.181,
+      "floors_median": 7,
+      "coverage": 0.187,
       "spacing_violations": 0,
       "buildings": 49
      }
@@ -121,19 +122,19 @@
    {
     "kernel": "0.8.0",
     "designed": {
-     "bua": 136003.4,
-     "fsi": 1.175,
+     "bua": 134189.0,
+     "fsi": 1.159,
      "floors": [
       4,
       8
      ],
      "floors_median": 7.0,
-     "coverage": 0.168,
+     "coverage": 0.173,
      "spacing_violations": 0,
      "buildings": 46
     },
-    "gh_ok": 0.459,
-    "gap_median_m": 11.356,
+    "gh_ok": 0.493,
+    "gap_median_m": 10.552,
     "violations": 0,
     "types": {
      "closed_perimeter_block": 34,
@@ -141,39 +142,39 @@
      "terrace_row": 3
     },
     "goal_bua": 270891.2,
-    "shortfall": 134887.8,
+    "shortfall": 136702.2,
     "plot_deviation": 0.007,
     "lost_to_spacing": 0.0,
     "reshaped": 0,
     "at_cap": {
-     "intent_height": 23,
-     "plate_shrinks_with_height": 5,
+     "intent_height": 6,
+     "party_wall": 24,
+     "plate_shrinks_with_height": 2,
      "plot_size": 1,
-     "street_envelope": 9,
-     "typology_character": 8
+     "street_envelope": 13
     },
     "previews": {
      "max_height": {
-      "bua": 135984.3,
-      "fsi": 1.175,
-      "floors": [
-       4,
-       8
-      ],
-      "floors_median": 8.0,
-      "coverage": 0.165,
-      "spacing_violations": 0,
-      "buildings": 46
-     },
-     "max_footprint": {
-      "bua": 136003.1,
-      "fsi": 1.175,
+      "bua": 134177.6,
+      "fsi": 1.159,
       "floors": [
        4,
        8
       ],
       "floors_median": 7.0,
-      "coverage": 0.168,
+      "coverage": 0.171,
+      "spacing_violations": 0,
+      "buildings": 46
+     },
+     "max_footprint": {
+      "bua": 134189.0,
+      "fsi": 1.159,
+      "floors": [
+       4,
+       8
+      ],
+      "floors_median": 7.0,
+      "coverage": 0.173,
       "spacing_violations": 0,
       "buildings": 46
      }
@@ -251,19 +252,19 @@
    {
     "kernel": "0.8.0",
     "designed": {
-     "bua": 129223.6,
-     "fsi": 1.116,
+     "bua": 127082.0,
+     "fsi": 1.098,
      "floors": [
       4,
       8
      ],
-     "floors_median": 8,
-     "coverage": 0.158,
+     "floors_median": 7,
+     "coverage": 0.163,
      "spacing_violations": 0,
      "buildings": 47
     },
-    "gh_ok": 0.582,
-    "gap_median_m": 11.678,
+    "gh_ok": 0.541,
+    "gap_median_m": 11.355,
     "violations": 0,
     "types": {
      "closed_perimeter_block": 36,
@@ -271,38 +272,38 @@
      "terrace_row": 2
     },
     "goal_bua": 270891.2,
-    "shortfall": 141667.6,
+    "shortfall": 143809.2,
     "plot_deviation": 0.005,
     "lost_to_spacing": 0.0,
     "reshaped": 0,
     "at_cap": {
-     "intent_height": 24,
-     "plate_shrinks_with_height": 12,
-     "street_envelope": 2,
-     "typology_character": 9
+     "intent_height": 7,
+     "party_wall": 20,
+     "plate_shrinks_with_height": 9,
+     "street_envelope": 11
     },
     "previews": {
      "max_height": {
-      "bua": 129129.6,
-      "fsi": 1.115,
+      "bua": 127038.9,
+      "fsi": 1.097,
       "floors": [
        4,
        8
       ],
-      "floors_median": 8,
-      "coverage": 0.153,
+      "floors_median": 7,
+      "coverage": 0.159,
       "spacing_violations": 0,
       "buildings": 47
      },
      "max_footprint": {
-      "bua": 129223.2,
-      "fsi": 1.116,
+      "bua": 127082.0,
+      "fsi": 1.098,
       "floors": [
        4,
        8
       ],
-      "floors_median": 8,
-      "coverage": 0.158,
+      "floors_median": 7,
+      "coverage": 0.163,
       "spacing_violations": 0,
       "buildings": 47
      }
@@ -405,19 +406,17 @@
     "plot_deviation": 0.0,
     "lost_to_spacing": 0.0,
     "reshaped": 0,
-    "at_cap": {
-     "typology_character": 2
-    },
+    "at_cap": {},
     "previews": {
      "max_height": {
-      "bua": 116077.9,
+      "bua": 116077.1,
       "fsi": 1.003,
       "floors": [
        6,
        8
       ],
-      "floors_median": 8,
-      "coverage": 0.135,
+      "floors_median": 7,
+      "coverage": 0.143,
       "spacing_violations": 0,
       "buildings": 49
      },
@@ -520,26 +519,25 @@
     "lost_to_spacing": 0.0,
     "reshaped": 0,
     "at_cap": {
-     "plate_shrinks_with_height": 1,
+     "party_wall": 1,
      "plot_size": 1,
-     "street_envelope": 3,
-     "typology_character": 2
+     "street_envelope": 5
     },
     "previews": {
      "max_height": {
-      "bua": 117344.7,
-      "fsi": 1.014,
+      "bua": 117255.2,
+      "fsi": 1.013,
       "floors": [
        4,
        8
       ],
-      "floors_median": 8.0,
-      "coverage": 0.144,
+      "floors_median": 7.0,
+      "coverage": 0.15,
       "spacing_violations": 0,
       "buildings": 46
      },
      "max_footprint": {
-      "bua": 115758.6,
+      "bua": 115758.7,
       "fsi": 1.0,
       "floors": [
        4,
@@ -624,19 +622,19 @@
    {
     "kernel": "0.8.0",
     "designed": {
-     "bua": 115743.0,
+     "bua": 115742.8,
      "fsi": 1.0,
      "floors": [
       4,
       8
      ],
      "floors_median": 6,
-     "coverage": 0.165,
+     "coverage": 0.167,
      "spacing_violations": 0,
      "buildings": 47
     },
     "gh_ok": 0.545,
-    "gap_median_m": 9.767,
+    "gap_median_m": 9.748,
     "violations": 0,
     "types": {
      "closed_perimeter_block": 36,
@@ -649,33 +647,33 @@
     "lost_to_spacing": 0.0,
     "reshaped": 0,
     "at_cap": {
-     "intent_height": 4,
-     "plate_shrinks_with_height": 5,
-     "street_envelope": 2,
-     "typology_character": 9
+     "intent_height": 1,
+     "party_wall": 7,
+     "plate_shrinks_with_height": 3,
+     "street_envelope": 7
     },
     "previews": {
      "max_height": {
-      "bua": 115674.9,
-      "fsi": 0.999,
+      "bua": 115778.3,
+      "fsi": 1.0,
       "floors": [
        4,
        8
       ],
-      "floors_median": 8,
-      "coverage": 0.138,
+      "floors_median": 7,
+      "coverage": 0.146,
       "spacing_violations": 0,
       "buildings": 47
      },
      "max_footprint": {
-      "bua": 115740.7,
+      "bua": 115740.9,
       "fsi": 1.0,
       "floors": [
        4,
        8
       ],
       "floors_median": 6,
-      "coverage": 0.165,
+      "coverage": 0.167,
       "spacing_violations": 0,
       "buildings": 47
      }
@@ -1027,53 +1025,55 @@
    {
     "kernel": "0.8.0",
     "designed": {
-     "bua": 137349.0,
-     "fsi": 1.186,
+     "bua": 186626.6,
+     "fsi": 1.612,
      "floors": [
       6,
-      6
+      13
      ],
-     "floors_median": 6.0,
-     "coverage": 0.198,
+     "floors_median": 10.0,
+     "coverage": 0.154,
      "spacing_violations": 0,
      "buildings": 18
     },
-    "gh_ok": 0.976,
-    "gap_median_m": 19.946,
+    "gh_ok": 0.899,
+    "gap_median_m": 22.508,
     "violations": 0,
     "types": {
      "informal_organic": 18
     },
     "goal_bua": 260472.3,
-    "shortfall": 123123.3,
-    "plot_deviation": 0.009,
+    "shortfall": 73845.7,
+    "plot_deviation": 0.007,
     "lost_to_spacing": 0.0,
     "reshaped": 0,
     "at_cap": {
-     "typology_character": 18
+     "intent_height": 1,
+     "plate_shrinks_with_height": 16,
+     "plot_size": 1
     },
     "previews": {
      "max_height": {
-      "bua": 137349.0,
-      "fsi": 1.186,
+      "bua": 186555.7,
+      "fsi": 1.611,
       "floors": [
        6,
-       6
+       14
       ],
-      "floors_median": 6.0,
-      "coverage": 0.198,
+      "floors_median": 10.0,
+      "coverage": 0.148,
       "spacing_violations": 0,
       "buildings": 18
      },
      "max_footprint": {
-      "bua": 137349.0,
-      "fsi": 1.186,
+      "bua": 186626.6,
+      "fsi": 1.612,
       "floors": [
        6,
-       6
+       13
       ],
-      "floors_median": 6.0,
-      "coverage": 0.198,
+      "floors_median": 10.0,
+      "coverage": 0.154,
       "spacing_violations": 0,
       "buildings": 18
      }
@@ -1121,53 +1121,55 @@
    {
     "kernel": "0.8.0",
     "designed": {
-     "bua": 128481.3,
-     "fsi": 1.11,
+     "bua": 185617.5,
+     "fsi": 1.603,
      "floors": [
       6,
-      6
+      14
      ],
-     "floors_median": 6,
-     "coverage": 0.185,
+     "floors_median": 10,
+     "coverage": 0.145,
      "spacing_violations": 0,
      "buildings": 19
     },
-    "gh_ok": 0.978,
-    "gap_median_m": 19.946,
+    "gh_ok": 0.803,
+    "gap_median_m": 24.77,
     "violations": 0,
     "types": {
      "informal_organic": 19
     },
     "goal_bua": 260472.3,
-    "shortfall": 131991.0,
-    "plot_deviation": 0.0,
+    "shortfall": 74854.9,
+    "plot_deviation": 0.007,
     "lost_to_spacing": 0.0,
     "reshaped": 0,
     "at_cap": {
-     "typology_character": 19
+     "intent_height": 2,
+     "plate_shrinks_with_height": 14,
+     "plot_size": 3
     },
     "previews": {
      "max_height": {
-      "bua": 128481.3,
-      "fsi": 1.11,
+      "bua": 185587.6,
+      "fsi": 1.603,
       "floors": [
        6,
-       6
+       14
       ],
-      "floors_median": 6,
-      "coverage": 0.185,
+      "floors_median": 10,
+      "coverage": 0.14,
       "spacing_violations": 0,
       "buildings": 19
      },
      "max_footprint": {
-      "bua": 128481.3,
-      "fsi": 1.11,
+      "bua": 185617.5,
+      "fsi": 1.603,
       "floors": [
        6,
-       6
+       14
       ],
-      "floors_median": 6,
-      "coverage": 0.185,
+      "floors_median": 10,
+      "coverage": 0.145,
       "spacing_violations": 0,
       "buildings": 19
      }
@@ -1215,54 +1217,55 @@
    {
     "kernel": "0.8.0",
     "designed": {
-     "bua": 135182.2,
-     "fsi": 1.168,
+     "bua": 196631.6,
+     "fsi": 1.699,
      "floors": [
       5,
-      6
+      13
      ],
-     "floors_median": 6,
-     "coverage": 0.195,
+     "floors_median": 10,
+     "coverage": 0.153,
      "spacing_violations": 0,
      "buildings": 19
     },
-    "gh_ok": 0.986,
-    "gap_median_m": 20.248,
+    "gh_ok": 0.974,
+    "gap_median_m": 27.483,
     "violations": 0,
     "types": {
      "informal_organic": 19
     },
     "goal_bua": 260472.3,
-    "shortfall": 125290.1,
-    "plot_deviation": 0.009,
+    "shortfall": 63840.7,
+    "plot_deviation": 0.01,
     "lost_to_spacing": 0.0,
     "reshaped": 0,
     "at_cap": {
-     "plate_shrinks_with_height": 1,
-     "typology_character": 18
+     "intent_height": 1,
+     "plate_shrinks_with_height": 12,
+     "plot_size": 6
     },
     "previews": {
      "max_height": {
-      "bua": 135182.2,
-      "fsi": 1.168,
+      "bua": 196278.9,
+      "fsi": 1.695,
       "floors": [
        5,
-       6
+       14
       ],
-      "floors_median": 6,
-      "coverage": 0.195,
+      "floors_median": 11,
+      "coverage": 0.142,
       "spacing_violations": 0,
       "buildings": 19
      },
      "max_footprint": {
-      "bua": 135181.9,
-      "fsi": 1.168,
+      "bua": 196631.6,
+      "fsi": 1.699,
       "floors": [
        5,
-       6
+       13
       ],
-      "floors_median": 6,
-      "coverage": 0.195,
+      "floors_median": 10,
+      "coverage": 0.153,
       "spacing_violations": 0,
       "buildings": 19
      }
@@ -1336,9 +1339,9 @@
     "lost_to_spacing": 0.0,
     "reshaped": 0,
     "at_cap": {
-     "plate_shrinks_with_height": 4,
-     "plot_size": 18,
-     "typology_character": 2
+     "code": 2,
+     "plate_shrinks_with_height": 3,
+     "plot_size": 19
     },
     "previews": {
      "max_height": {
@@ -1354,14 +1357,14 @@
       "buildings": 24
      },
      "max_footprint": {
-      "bua": 235660.9,
-      "fsi": 2.036,
+      "bua": 236335.0,
+      "fsi": 2.041,
       "floors": [
        5,
-       17
+       21
       ],
-      "floors_median": 12.0,
-      "coverage": 0.161,
+      "floors_median": 13.0,
+      "coverage": 0.143,
       "spacing_violations": 0,
       "buildings": 24
      }
@@ -1449,14 +1452,14 @@
       "buildings": 19
      },
      "max_footprint": {
-      "bua": 268701.8,
-      "fsi": 2.321,
+      "bua": 269593.1,
+      "fsi": 2.329,
       "floors": [
-       9,
-       18
+       10,
+       22
       ],
-      "floors_median": 12,
-      "coverage": 0.179,
+      "floors_median": 13,
+      "coverage": 0.156,
       "spacing_violations": 0,
       "buildings": 19
      }
@@ -1528,8 +1531,8 @@
     "lost_to_spacing": 0.0,
     "reshaped": 0,
     "at_cap": {
-     "plate_shrinks_with_height": 5,
-     "plot_size": 9
+     "plate_shrinks_with_height": 4,
+     "plot_size": 10
     },
     "previews": {
      "max_height": {
@@ -1545,14 +1548,14 @@
       "buildings": 17
      },
      "max_footprint": {
-      "bua": 276564.3,
-      "fsi": 2.389,
+      "bua": 277039.0,
+      "fsi": 2.393,
       "floors": [
        6,
-       20
+       23
       ],
-      "floors_median": 12,
-      "coverage": 0.2,
+      "floors_median": 13,
+      "coverage": 0.185,
       "spacing_violations": 0,
       "buildings": 17
      }
@@ -1602,58 +1605,58 @@
    {
     "kernel": "0.8.0",
     "designed": {
-     "bua": 51002.9,
-     "fsi": 0.885,
+     "bua": 61370.2,
+     "fsi": 1.065,
      "floors": [
       2,
-      8
+      7
      ],
      "floors_median": 5.0,
-     "coverage": 0.175,
+     "coverage": 0.195,
      "spacing_violations": 0,
-     "buildings": 92
+     "buildings": 98
     },
-    "gh_ok": 0.238,
+    "gh_ok": 0.186,
     "gap_median_m": 0.1,
     "violations": 0,
     "types": {
-     "closed_perimeter_block": 37,
-     "terrace_row": 55
+     "closed_perimeter_block": 48,
+     "terrace_row": 50
     },
     "goal_bua": 134784.0,
-    "shortfall": 83781.1,
-    "plot_deviation": 0.001,
+    "shortfall": 73413.8,
+    "plot_deviation": 0.003,
     "lost_to_spacing": 0.0,
     "reshaped": 0,
     "at_cap": {
-     "intent_height": 12,
-     "street_envelope": 34,
-     "typology_character": 22
+     "party_wall": 45,
+     "plate_shrinks_with_height": 1,
+     "street_envelope": 37
     },
     "previews": {
      "max_height": {
-      "bua": 51002.9,
-      "fsi": 0.885,
+      "bua": 61370.2,
+      "fsi": 1.065,
       "floors": [
        2,
-       8
+       7
       ],
       "floors_median": 5.0,
-      "coverage": 0.175,
+      "coverage": 0.195,
       "spacing_violations": 0,
-      "buildings": 92
+      "buildings": 98
      },
      "max_footprint": {
-      "bua": 50197.6,
-      "fsi": 0.871,
+      "bua": 59892.8,
+      "fsi": 1.04,
       "floors": [
        2,
-       8
+       7
       ],
       "floors_median": 5.0,
-      "coverage": 0.171,
+      "coverage": 0.191,
       "spacing_violations": 0,
-      "buildings": 92
+      "buildings": 98
      }
     },
     "height_policy": {
@@ -1730,59 +1733,60 @@
    {
     "kernel": "0.8.0",
     "designed": {
-     "bua": 48968.5,
-     "fsi": 0.85,
+     "bua": 59932.5,
+     "fsi": 1.04,
      "floors": [
       2,
       8
      ],
      "floors_median": 4,
-     "coverage": 0.182,
+     "coverage": 0.204,
      "spacing_violations": 0,
-     "buildings": 93
+     "buildings": 103
     },
-    "gh_ok": 0.227,
+    "gh_ok": 0.268,
     "gap_median_m": 0.1,
     "violations": 0,
     "types": {
-     "closed_perimeter_block": 30,
-     "terrace_row": 63
+     "closed_perimeter_block": 43,
+     "terrace_row": 60
     },
     "goal_bua": 134784.0,
-    "shortfall": 85815.5,
+    "shortfall": 74851.5,
     "plot_deviation": 0.0,
     "lost_to_spacing": 0.0,
     "reshaped": 0,
     "at_cap": {
-     "intent_height": 14,
+     "intent_height": 1,
+     "party_wall": 38,
      "plate_shrinks_with_height": 4,
-     "street_envelope": 35,
-     "typology_character": 15
+     "plot_size": 5,
+     "street_envelope": 35
     },
     "previews": {
      "max_height": {
-      "bua": 48968.2,
-      "fsi": 0.85,
+      "bua": 59932.5,
+      "fsi": 1.04,
       "floors": [
        2,
        8
       ],
       "floors_median": 4,
-      "coverage": 0.182,
+      "coverage": 0.204,
       "spacing_violations": 0,
-      "buildings": 93
+      "buildings": 103
      },
      "max_footprint": {
-      "bua": 48966.5,
-      "fsi": 0.85,
+      "bua": 55743.9,
+      "fsi": 0.968,
       "floors": [
        2,
        8
       ],
       "floors_median": 4,
-      "coverage": 0.182,
+      "coverage": 0.194,
       "spacing_violations": 0,
-      "buildings": 93
+      "buildings": 101
      }
     },
     "height_policy": {
@@ -1859,58 +1863,58 @@
    {
     "kernel": "0.8.0",
     "designed": {
-     "bua": 43767.7,
-     "fsi": 0.76,
+     "bua": 58936.2,
+     "fsi": 1.023,
      "floors": [
       3,
-      8
+      7
      ],
      "floors_median": 5,
-     "coverage": 0.141,
+     "coverage": 0.183,
      "spacing_violations": 0,
-     "buildings": 73
+     "buildings": 91
     },
-    "gh_ok": 0.333,
+    "gh_ok": 0.261,
     "gap_median_m": 0.1,
     "violations": 0,
     "types": {
      "terrace_row": 41,
-     "closed_perimeter_block": 32
+     "closed_perimeter_block": 50
     },
     "goal_bua": 134784.0,
-    "shortfall": 91016.3,
-    "plot_deviation": 0.001,
+    "shortfall": 75847.8,
+    "plot_deviation": 0.008,
     "lost_to_spacing": 0.0,
     "reshaped": 0,
     "at_cap": {
-     "intent_height": 17,
-     "street_envelope": 41,
-     "typology_character": 11
+     "party_wall": 37,
+     "plate_shrinks_with_height": 2,
+     "street_envelope": 48
     },
     "previews": {
      "max_height": {
-      "bua": 43767.7,
-      "fsi": 0.76,
+      "bua": 58936.1,
+      "fsi": 1.023,
       "floors": [
        3,
-       8
+       7
       ],
       "floors_median": 5,
-      "coverage": 0.141,
+      "coverage": 0.183,
       "spacing_violations": 0,
-      "buildings": 73
+      "buildings": 91
      },
      "max_footprint": {
-      "bua": 43759.6,
-      "fsi": 0.76,
+      "bua": 58936.1,
+      "fsi": 1.023,
       "floors": [
        3,
-       8
+       7
       ],
       "floors_median": 5,
-      "coverage": 0.141,
+      "coverage": 0.183,
       "spacing_violations": 0,
-      "buildings": 73
+      "buildings": 91
      }
     },
     "height_policy": {
@@ -1983,58 +1987,58 @@
    {
     "kernel": "0.8.0",
     "designed": {
-     "bua": 47066.3,
-     "fsi": 0.817,
+     "bua": 54334.8,
+     "fsi": 0.943,
      "floors": [
       2,
-      8
+      7
      ],
      "floors_median": 5,
-     "coverage": 0.164,
+     "coverage": 0.183,
      "spacing_violations": 0,
-     "buildings": 89
+     "buildings": 99
     },
-    "gh_ok": 0.269,
+    "gh_ok": 0.236,
     "gap_median_m": 0.1,
     "violations": 0,
     "types": {
-     "closed_perimeter_block": 37,
-     "terrace_row": 52
+     "closed_perimeter_block": 46,
+     "terrace_row": 53
     },
     "goal_bua": 57600.0,
-    "shortfall": 10533.7,
-    "plot_deviation": 0.008,
+    "shortfall": 3265.2,
+    "plot_deviation": 0.0,
     "lost_to_spacing": 0.0,
     "reshaped": 0,
     "at_cap": {
-     "intent_height": 10,
-     "street_envelope": 36,
-     "typology_character": 18
+     "party_wall": 33,
+     "plate_shrinks_with_height": 1,
+     "street_envelope": 41
     },
     "previews": {
      "max_height": {
-      "bua": 45257.9,
-      "fsi": 0.786,
+      "bua": 53997.0,
+      "fsi": 0.937,
       "floors": [
        2,
-       8
+       7
       ],
       "floors_median": 5.0,
-      "coverage": 0.157,
+      "coverage": 0.18,
       "spacing_violations": 0,
-      "buildings": 86
+      "buildings": 98
      },
      "max_footprint": {
-      "bua": 45197.6,
-      "fsi": 0.785,
+      "bua": 54334.2,
+      "fsi": 0.943,
       "floors": [
        2,
-       8
+       7
       ],
-      "floors_median": 4.0,
-      "coverage": 0.159,
+      "floors_median": 5,
+      "coverage": 0.183,
       "spacing_violations": 0,
-      "buildings": 88
+      "buildings": 99
      }
     },
     "height_policy": {
@@ -2111,59 +2115,60 @@
    {
     "kernel": "0.8.0",
     "designed": {
-     "bua": 48692.1,
-     "fsi": 0.845,
+     "bua": 52508.3,
+     "fsi": 0.912,
      "floors": [
       2,
       8
      ],
      "floors_median": 4,
-     "coverage": 0.182,
+     "coverage": 0.19,
      "spacing_violations": 0,
-     "buildings": 93
+     "buildings": 99
     },
-    "gh_ok": 0.262,
+    "gh_ok": 0.24,
     "gap_median_m": 0.1,
     "violations": 0,
     "types": {
-     "closed_perimeter_block": 34,
+     "closed_perimeter_block": 40,
      "terrace_row": 59
     },
     "goal_bua": 57600.0,
-    "shortfall": 8907.9,
+    "shortfall": 5091.7,
     "plot_deviation": 0.0,
     "lost_to_spacing": 0.0,
     "reshaped": 0,
     "at_cap": {
-     "intent_height": 9,
+     "intent_height": 1,
+     "party_wall": 29,
      "plate_shrinks_with_height": 4,
-     "street_envelope": 32,
-     "typology_character": 12
+     "plot_size": 5,
+     "street_envelope": 33
     },
     "previews": {
      "max_height": {
-      "bua": 45885.9,
-      "fsi": 0.797,
+      "bua": 52152.4,
+      "fsi": 0.905,
       "floors": [
        2,
        8
       ],
-      "floors_median": 4.0,
-      "coverage": 0.172,
+      "floors_median": 4,
+      "coverage": 0.188,
       "spacing_violations": 0,
-      "buildings": 90
+      "buildings": 97
      },
      "max_footprint": {
-      "bua": 48243.9,
-      "fsi": 0.838,
+      "bua": 52018.5,
+      "fsi": 0.903,
       "floors": [
        2,
        8
       ],
       "floors_median": 4.0,
-      "coverage": 0.182,
+      "coverage": 0.188,
       "spacing_violations": 0,
-      "buildings": 92
+      "buildings": 98
      }
     },
     "height_policy": {
@@ -2240,58 +2245,58 @@
    {
     "kernel": "0.8.0",
     "designed": {
-     "bua": 43870.1,
-     "fsi": 0.762,
+     "bua": 53418.2,
+     "fsi": 0.927,
      "floors": [
       3,
-      8
+      7
      ],
-     "floors_median": 5,
-     "coverage": 0.142,
+     "floors_median": 5.0,
+     "coverage": 0.17,
      "spacing_violations": 0,
-     "buildings": 75
+     "buildings": 86
     },
-    "gh_ok": 0.332,
+    "gh_ok": 0.3,
     "gap_median_m": 0.1,
     "violations": 0,
     "types": {
      "terrace_row": 39,
-     "closed_perimeter_block": 36
+     "closed_perimeter_block": 47
     },
     "goal_bua": 57600.0,
-    "shortfall": 13729.9,
-    "plot_deviation": 0.001,
+    "shortfall": 4181.8,
+    "plot_deviation": 0.008,
     "lost_to_spacing": 0.0,
     "reshaped": 0,
     "at_cap": {
-     "intent_height": 15,
-     "street_envelope": 42,
-     "typology_character": 9
+     "party_wall": 32,
+     "plate_shrinks_with_height": 2,
+     "street_envelope": 49
     },
     "previews": {
      "max_height": {
-      "bua": 43326.5,
-      "fsi": 0.752,
+      "bua": 53418.2,
+      "fsi": 0.927,
       "floors": [
        3,
-       8
+       7
       ],
-      "floors_median": 5,
-      "coverage": 0.139,
+      "floors_median": 5.0,
+      "coverage": 0.17,
       "spacing_violations": 0,
-      "buildings": 73
+      "buildings": 86
      },
      "max_footprint": {
-      "bua": 43407.6,
-      "fsi": 0.754,
+      "bua": 53412.1,
+      "fsi": 0.927,
       "floors": [
        3,
-       8
+       7
       ],
-      "floors_median": 5,
-      "coverage": 0.14,
+      "floors_median": 5.0,
+      "coverage": 0.17,
       "spacing_violations": 0,
-      "buildings": 73
+      "buildings": 86
      }
     },
     "height_policy": {
@@ -2504,14 +2509,14 @@
       "buildings": 43
      },
      "max_footprint": {
-      "bua": 29286.8,
-      "fsi": 0.508,
+      "bua": 29370.6,
+      "fsi": 0.51,
       "floors": [
        3,
        3
       ],
       "floors_median": 3,
-      "coverage": 0.169,
+      "coverage": 0.17,
       "spacing_violations": 0,
       "buildings": 43
      }
@@ -2669,56 +2674,57 @@
    {
     "kernel": "0.8.0",
     "designed": {
-     "bua": 89966.9,
-     "fsi": 1.562,
+     "bua": 99979.8,
+     "fsi": 1.736,
      "floors": [
-      5,
-      6
+      7,
+      14
      ],
-     "floors_median": 6.0,
-     "coverage": 0.264,
+     "floors_median": 7.0,
+     "coverage": 0.241,
      "spacing_violations": 0,
-     "buildings": 78
+     "buildings": 68
     },
-    "gh_ok": 0.097,
+    "gh_ok": 0.046,
     "gap_median_m": 0.1,
     "violations": 0,
     "types": {
-     "informal_organic": 52,
-     "terrace_row": 26
+     "informal_organic": 45,
+     "terrace_row": 23
     },
     "goal_bua": 129600.0,
-    "shortfall": 39633.1,
-    "plot_deviation": 0.001,
+    "shortfall": 29620.2,
+    "plot_deviation": 0.007,
     "lost_to_spacing": 0.0,
     "reshaped": 0,
     "at_cap": {
-     "typology_character": 75
+     "intent_height": 1,
+     "party_wall": 63
     },
     "previews": {
      "max_height": {
-      "bua": 89966.9,
-      "fsi": 1.562,
+      "bua": 99979.8,
+      "fsi": 1.736,
       "floors": [
-       5,
-       6
+       7,
+       14
       ],
-      "floors_median": 6.0,
-      "coverage": 0.264,
+      "floors_median": 7.0,
+      "coverage": 0.241,
       "spacing_violations": 0,
-      "buildings": 78
+      "buildings": 68
      },
      "max_footprint": {
-      "bua": 89966.3,
-      "fsi": 1.562,
+      "bua": 99979.7,
+      "fsi": 1.736,
       "floors": [
-       5,
-       6
+       7,
+       14
       ],
-      "floors_median": 6.0,
-      "coverage": 0.264,
+      "floors_median": 7.0,
+      "coverage": 0.241,
       "spacing_violations": 0,
-      "buildings": 78
+      "buildings": 68
      }
     },
     "height_policy": {
@@ -2789,56 +2795,56 @@
    {
     "kernel": "0.8.0",
     "designed": {
-     "bua": 98610.7,
-     "fsi": 1.712,
+     "bua": 112957.5,
+     "fsi": 1.961,
      "floors": [
-      5,
-      6
+      7,
+      7
      ],
-     "floors_median": 6,
-     "coverage": 0.286,
+     "floors_median": 7.0,
+     "coverage": 0.28,
      "spacing_violations": 0,
-     "buildings": 65
+     "buildings": 64
     },
-    "gh_ok": 0.118,
+    "gh_ok": 0.12,
     "gap_median_m": 0.1,
     "violations": 0,
     "types": {
-     "informal_organic": 36,
+     "informal_organic": 35,
      "terrace_row": 29
     },
     "goal_bua": 129600.0,
-    "shortfall": 30989.3,
-    "plot_deviation": 0.01,
+    "shortfall": 16642.5,
+    "plot_deviation": 0.0,
     "lost_to_spacing": 0.0,
     "reshaped": 0,
     "at_cap": {
-     "typology_character": 64
+     "party_wall": 57
     },
     "previews": {
      "max_height": {
-      "bua": 98610.7,
-      "fsi": 1.712,
+      "bua": 112957.5,
+      "fsi": 1.961,
       "floors": [
-       5,
-       6
+       7,
+       7
       ],
-      "floors_median": 6,
-      "coverage": 0.286,
+      "floors_median": 7.0,
+      "coverage": 0.28,
       "spacing_violations": 0,
-      "buildings": 65
+      "buildings": 64
      },
      "max_footprint": {
-      "bua": 98609.6,
-      "fsi": 1.712,
+      "bua": 112957.5,
+      "fsi": 1.961,
       "floors": [
-       5,
-       6
+       7,
+       7
       ],
-      "floors_median": 6,
-      "coverage": 0.286,
+      "floors_median": 7.0,
+      "coverage": 0.28,
       "spacing_violations": 0,
-      "buildings": 65
+      "buildings": 64
      }
     },
     "height_policy": {
@@ -2909,56 +2915,58 @@
    {
     "kernel": "0.8.0",
     "designed": {
-     "bua": 100100.4,
-     "fsi": 1.738,
+     "bua": 109099.6,
+     "fsi": 1.894,
      "floors": [
       5,
-      6
+      14
      ],
-     "floors_median": 6,
-     "coverage": 0.29,
+     "floors_median": 7,
+     "coverage": 0.251,
      "spacing_violations": 0,
-     "buildings": 79
+     "buildings": 69
     },
-    "gh_ok": 0.111,
+    "gh_ok": 0.024,
     "gap_median_m": 0.1,
     "violations": 0,
     "types": {
-     "informal_organic": 38,
-     "terrace_row": 41
+     "informal_organic": 32,
+     "terrace_row": 37
     },
     "goal_bua": 129600.0,
-    "shortfall": 29499.6,
-    "plot_deviation": 0.0,
+    "shortfall": 20500.4,
+    "plot_deviation": 0.007,
     "lost_to_spacing": 0.0,
     "reshaped": 0,
     "at_cap": {
-     "typology_character": 78
+     "intent_height": 1,
+     "party_wall": 58,
+     "street_envelope": 1
     },
     "previews": {
      "max_height": {
-      "bua": 100100.3,
-      "fsi": 1.738,
+      "bua": 108550.2,
+      "fsi": 1.885,
       "floors": [
        5,
-       6
+       14
       ],
-      "floors_median": 6,
-      "coverage": 0.29,
+      "floors_median": 7.0,
+      "coverage": 0.249,
       "spacing_violations": 0,
-      "buildings": 79
+      "buildings": 68
      },
      "max_footprint": {
-      "bua": 100099.2,
-      "fsi": 1.738,
+      "bua": 108773.6,
+      "fsi": 1.888,
       "floors": [
        5,
-       6
+       14
       ],
-      "floors_median": 6,
-      "coverage": 0.29,
+      "floors_median": 7,
+      "coverage": 0.25,
       "spacing_violations": 0,
-      "buildings": 79
+      "buildings": 69
      }
     },
     "height_policy": {
@@ -3055,32 +3063,31 @@
     "lost_to_spacing": 0.0,
     "reshaped": 0,
     "at_cap": {
-     "plate_shrinks_with_height": 2,
-     "plot_size": 5,
-     "typology_character": 1
+     "plate_shrinks_with_height": 1,
+     "plot_size": 7
     },
     "previews": {
      "max_height": {
-      "bua": 63717.0,
+      "bua": 63703.8,
       "fsi": 1.106,
       "floors": [
        4,
        18
       ],
-      "floors_median": 12.0,
+      "floors_median": 12.5,
       "coverage": 0.084,
       "spacing_violations": 0,
       "buildings": 8
      },
      "max_footprint": {
-      "bua": 63528.1,
-      "fsi": 1.103,
+      "bua": 63735.2,
+      "fsi": 1.107,
       "floors": [
        4,
-       17
+       18
       ],
-      "floors_median": 11.0,
-      "coverage": 0.093,
+      "floors_median": 11.5,
+      "coverage": 0.085,
       "spacing_violations": 0,
       "buildings": 8
      }
@@ -3182,14 +3189,14 @@
       "buildings": 8
      },
      "max_footprint": {
-      "bua": 60708.1,
-      "fsi": 1.054,
+      "bua": 60864.5,
+      "fsi": 1.057,
       "floors": [
        4,
-       14
+       16
       ],
-      "floors_median": 11.5,
-      "coverage": 0.092,
+      "floors_median": 12.5,
+      "coverage": 0.081,
       "spacing_violations": 0,
       "buildings": 8
      }
@@ -3274,8 +3281,7 @@
     "lost_to_spacing": 0.0,
     "reshaped": 0,
     "at_cap": {
-     "plate_shrinks_with_height": 1,
-     "plot_size": 7
+     "plot_size": 8
     },
     "previews": {
      "max_height": {
@@ -3291,14 +3297,14 @@
       "buildings": 8
      },
      "max_footprint": {
-      "bua": 62827.7,
-      "fsi": 1.091,
+      "bua": 62991.4,
+      "fsi": 1.094,
       "floors": [
        5,
-       14
+       16
       ],
-      "floors_median": 11.0,
-      "coverage": 0.098,
+      "floors_median": 13.0,
+      "coverage": 0.086,
       "spacing_violations": 0,
       "buildings": 8
      }
@@ -3361,59 +3367,59 @@
    {
     "kernel": "0.8.0",
     "designed": {
-     "bua": 49581.0,
-     "fsi": 0.861,
+     "bua": 56159.2,
+     "fsi": 0.975,
      "floors": [
-      2,
+      3,
       8
      ],
      "floors_median": 5.0,
-     "coverage": 0.154,
+     "coverage": 0.165,
      "spacing_violations": 0,
-     "buildings": 80
+     "buildings": 86
     },
-    "gh_ok": 0.239,
+    "gh_ok": 0.213,
     "gap_median_m": 0.1,
     "violations": 0,
     "types": {
-     "closed_perimeter_block": 43,
-     "terrace_row": 37
+     "closed_perimeter_block": 53,
+     "terrace_row": 33
     },
     "goal_bua": 134784.0,
-    "shortfall": 85203.0,
-    "plot_deviation": 0.002,
+    "shortfall": 78624.8,
+    "plot_deviation": 0.007,
     "lost_to_spacing": 0.0,
     "reshaped": 0,
     "at_cap": {
-     "intent_height": 13,
-     "plate_shrinks_with_height": 2,
-     "street_envelope": 13,
-     "typology_character": 23
+     "intent_height": 3,
+     "party_wall": 28,
+     "plate_shrinks_with_height": 4,
+     "street_envelope": 27
     },
     "previews": {
      "max_height": {
-      "bua": 49563.1,
-      "fsi": 0.86,
+      "bua": 56142.1,
+      "fsi": 0.975,
       "floors": [
-       2,
+       3,
        8
       ],
       "floors_median": 5.0,
-      "coverage": 0.153,
+      "coverage": 0.165,
       "spacing_violations": 0,
-      "buildings": 80
+      "buildings": 86
      },
      "max_footprint": {
-      "bua": 49577.3,
-      "fsi": 0.861,
+      "bua": 56155.8,
+      "fsi": 0.975,
       "floors": [
-       2,
+       3,
        8
       ],
       "floors_median": 5.0,
-      "coverage": 0.154,
+      "coverage": 0.165,
       "spacing_violations": 0,
-      "buildings": 80
+      "buildings": 86
      }
     },
     "height_policy": {
@@ -3497,60 +3503,59 @@
    {
     "kernel": "0.8.0",
     "designed": {
-     "bua": 52079.0,
-     "fsi": 0.904,
+     "bua": 61184.9,
+     "fsi": 1.062,
      "floors": [
-      3,
-      8
+      4,
+      7
      ],
-     "floors_median": 5,
-     "coverage": 0.175,
+     "floors_median": 5.0,
+     "coverage": 0.192,
      "spacing_violations": 0,
-     "buildings": 83
+     "buildings": 90
     },
-    "gh_ok": 0.284,
+    "gh_ok": 0.295,
     "gap_median_m": 0.1,
     "violations": 0,
     "types": {
-     "closed_perimeter_block": 43,
+     "closed_perimeter_block": 50,
      "terrace_row": 40
     },
     "goal_bua": 134784.0,
-    "shortfall": 82705.0,
-    "plot_deviation": 0.0,
+    "shortfall": 73599.1,
+    "plot_deviation": 0.005,
     "lost_to_spacing": 0.0,
     "reshaped": 0,
     "at_cap": {
-     "intent_height": 9,
-     "plate_shrinks_with_height": 3,
+     "party_wall": 30,
+     "plate_shrinks_with_height": 1,
      "plot_size": 1,
-     "street_envelope": 27,
-     "typology_character": 14
+     "street_envelope": 36
     },
     "previews": {
      "max_height": {
-      "bua": 52081.0,
-      "fsi": 0.904,
+      "bua": 61187.2,
+      "fsi": 1.062,
       "floors": [
-       3,
-       8
+       4,
+       7
       ],
-      "floors_median": 5,
-      "coverage": 0.175,
+      "floors_median": 5.0,
+      "coverage": 0.192,
       "spacing_violations": 0,
-      "buildings": 83
+      "buildings": 90
      },
      "max_footprint": {
-      "bua": 52078.3,
-      "fsi": 0.904,
+      "bua": 61189.4,
+      "fsi": 1.062,
       "floors": [
-       3,
-       8
+       4,
+       7
       ],
-      "floors_median": 5,
-      "coverage": 0.175,
+      "floors_median": 5.0,
+      "coverage": 0.192,
       "spacing_violations": 0,
-      "buildings": 83
+      "buildings": 90
      }
     },
     "height_policy": {
@@ -3634,59 +3639,60 @@
    {
     "kernel": "0.8.0",
     "designed": {
-     "bua": 50122.9,
-     "fsi": 0.87,
+     "bua": 58959.5,
+     "fsi": 1.024,
      "floors": [
       3,
       8
      ],
      "floors_median": 5.0,
-     "coverage": 0.167,
+     "coverage": 0.182,
      "spacing_violations": 0,
-     "buildings": 88
+     "buildings": 92
     },
-    "gh_ok": 0.114,
+    "gh_ok": 0.175,
     "gap_median_m": 0.1,
     "violations": 1,
     "types": {
-     "terrace_row": 48,
-     "closed_perimeter_block": 40
+     "terrace_row": 43,
+     "closed_perimeter_block": 49
     },
     "goal_bua": 134784.0,
-    "shortfall": 84661.1,
+    "shortfall": 75824.5,
     "plot_deviation": 0.007,
     "lost_to_spacing": 0.0,
     "reshaped": 0,
     "at_cap": {
-     "intent_height": 12,
+     "intent_height": 2,
+     "party_wall": 29,
+     "plate_shrinks_with_height": 1,
      "plot_size": 1,
-     "street_envelope": 26,
-     "typology_character": 15
+     "street_envelope": 30
     },
     "previews": {
      "max_height": {
-      "bua": 50121.2,
-      "fsi": 0.87,
+      "bua": 58956.7,
+      "fsi": 1.024,
       "floors": [
        3,
        8
       ],
       "floors_median": 5.0,
-      "coverage": 0.167,
+      "coverage": 0.182,
       "spacing_violations": 0,
-      "buildings": 88
+      "buildings": 92
      },
      "max_footprint": {
-      "bua": 49986.4,
-      "fsi": 0.868,
+      "bua": 55641.7,
+      "fsi": 0.966,
       "floors": [
        3,
        8
       ],
-      "floors_median": 5.0,
-      "coverage": 0.166,
+      "floors_median": 5,
+      "coverage": 0.173,
       "spacing_violations": 0,
-      "buildings": 88
+      "buildings": 91
      }
     },
     "height_policy": {
@@ -3778,60 +3784,59 @@
    {
     "kernel": "0.8.0",
     "designed": {
-     "bua": 54937.0,
-     "fsi": 0.954,
+     "bua": 55526.5,
+     "fsi": 0.964,
      "floors": [
-      2,
-      8
+      3,
+      7
      ],
      "floors_median": 5,
-     "coverage": 0.175,
+     "coverage": 0.174,
      "spacing_violations": 0,
      "buildings": 87
     },
-    "gh_ok": 0.218,
+    "gh_ok": 0.16,
     "gap_median_m": 0.1,
     "violations": 0,
     "types": {
-     "closed_perimeter_block": 53,
-     "terrace_row": 34
+     "closed_perimeter_block": 55,
+     "terrace_row": 32
     },
     "goal_bua": 57600.0,
-    "shortfall": 2663.0,
-    "plot_deviation": 0.008,
+    "shortfall": 2073.5,
+    "plot_deviation": 0.007,
     "lost_to_spacing": 0.0,
     "reshaped": 0,
     "at_cap": {
-     "intent_height": 3,
+     "party_wall": 27,
      "plate_shrinks_with_height": 2,
-     "plot_size": 1,
-     "street_envelope": 27,
-     "typology_character": 10
+     "plot_size": 2,
+     "street_envelope": 33
     },
     "previews": {
      "max_height": {
-      "bua": 50022.5,
-      "fsi": 0.868,
+      "bua": 55519.5,
+      "fsi": 0.964,
       "floors": [
-       2,
+       3,
        8
       ],
       "floors_median": 5.0,
-      "coverage": 0.157,
-      "spacing_violations": 0,
-      "buildings": 80
-     },
-     "max_footprint": {
-      "bua": 54532.4,
-      "fsi": 0.947,
-      "floors": [
-       2,
-       8
-      ],
-      "floors_median": 5,
       "coverage": 0.173,
       "spacing_violations": 0,
-      "buildings": 85
+      "buildings": 86
+     },
+     "max_footprint": {
+      "bua": 55372.7,
+      "fsi": 0.961,
+      "floors": [
+       3,
+       7
+      ],
+      "floors_median": 5.0,
+      "coverage": 0.174,
+      "spacing_violations": 0,
+      "buildings": 86
      }
     },
     "height_policy": {
@@ -3915,57 +3920,56 @@
    {
     "kernel": "0.8.0",
     "designed": {
-     "bua": 55059.9,
-     "fsi": 0.956,
+     "bua": 56186.6,
+     "fsi": 0.975,
      "floors": [
       4,
-      8
+      7
      ],
-     "floors_median": 5.0,
-     "coverage": 0.186,
+     "floors_median": 5,
+     "coverage": 0.184,
      "spacing_violations": 0,
-     "buildings": 88
+     "buildings": 87
     },
-    "gh_ok": 0.329,
+    "gh_ok": 0.323,
     "gap_median_m": 0.1,
     "violations": 0,
     "types": {
      "terrace_row": 40,
-     "closed_perimeter_block": 48
+     "closed_perimeter_block": 47
     },
     "goal_bua": 57600.0,
-    "shortfall": 2540.1,
-    "plot_deviation": 0.004,
+    "shortfall": 1413.4,
+    "plot_deviation": 0.007,
     "lost_to_spacing": 0.0,
     "reshaped": 0,
     "at_cap": {
-     "intent_height": 2,
-     "plate_shrinks_with_height": 3,
-     "street_envelope": 38,
-     "typology_character": 12
+     "party_wall": 22,
+     "plate_shrinks_with_height": 1,
+     "street_envelope": 40
     },
     "previews": {
      "max_height": {
-      "bua": 52426.7,
-      "fsi": 0.91,
+      "bua": 56057.8,
+      "fsi": 0.973,
       "floors": [
        4,
-       8
-      ],
-      "floors_median": 5,
-      "coverage": 0.177,
-      "spacing_violations": 0,
-      "buildings": 83
-     },
-     "max_footprint": {
-      "bua": 53711.8,
-      "fsi": 0.932,
-      "floors": [
-       4,
-       8
+       7
       ],
       "floors_median": 5.0,
-      "coverage": 0.181,
+      "coverage": 0.183,
+      "spacing_violations": 0,
+      "buildings": 86
+     },
+     "max_footprint": {
+      "bua": 56189.7,
+      "fsi": 0.976,
+      "floors": [
+       4,
+       7
+      ],
+      "floors_median": 5.0,
+      "coverage": 0.183,
       "spacing_violations": 0,
       "buildings": 86
      }
@@ -4051,57 +4055,56 @@
    {
     "kernel": "0.8.0",
     "designed": {
-     "bua": 55405.4,
-     "fsi": 0.962,
+     "bua": 57597.9,
+     "fsi": 1.0,
      "floors": [
       3,
-      8
+      7
      ],
      "floors_median": 5.0,
-     "coverage": 0.18,
+     "coverage": 0.183,
      "spacing_violations": 0,
-     "buildings": 84
+     "buildings": 86
     },
-    "gh_ok": 0.149,
+    "gh_ok": 0.162,
     "gap_median_m": 0.1,
     "violations": 1,
     "types": {
      "terrace_row": 40,
-     "closed_perimeter_block": 44
+     "closed_perimeter_block": 46
     },
     "goal_bua": 57600.0,
-    "shortfall": 2194.6,
-    "plot_deviation": 0.008,
+    "shortfall": 0.0,
+    "plot_deviation": 0.006,
     "lost_to_spacing": 0.0,
     "reshaped": 0,
     "at_cap": {
-     "intent_height": 8,
+     "party_wall": 30,
      "plot_size": 1,
-     "street_envelope": 24,
-     "typology_character": 10
+     "street_envelope": 23
     },
     "previews": {
      "max_height": {
-      "bua": 49632.1,
-      "fsi": 0.862,
+      "bua": 57595.5,
+      "fsi": 1.0,
       "floors": [
        3,
-       8
+       7
       ],
       "floors_median": 5.0,
-      "coverage": 0.16,
+      "coverage": 0.182,
       "spacing_violations": 0,
-      "buildings": 78
+      "buildings": 86
      },
      "max_footprint": {
-      "bua": 52821.6,
-      "fsi": 0.917,
+      "bua": 57381.0,
+      "fsi": 0.996,
       "floors": [
        3,
-       8
+       7
       ],
       "floors_median": 5.0,
-      "coverage": 0.173,
+      "coverage": 0.182,
       "spacing_violations": 0,
       "buildings": 84
      }
@@ -4234,7 +4237,7 @@
       "buildings": 72
      },
      "max_footprint": {
-      "bua": 56736.0,
+      "bua": 56735.8,
       "fsi": 0.985,
       "floors": [
        3,
@@ -4348,7 +4351,7 @@
       "buildings": 83
      },
      "max_footprint": {
-      "bua": 56521.0,
+      "bua": 56520.9,
       "fsi": 0.981,
       "floors": [
        3,
@@ -4429,14 +4432,14 @@
    {
     "kernel": "0.8.0",
     "designed": {
-     "bua": 63314.9,
+     "bua": 63274.2,
      "fsi": 1.099,
      "floors": [
-      2,
+      3,
       3
      ],
      "floors_median": 3.0,
-     "coverage": 0.367,
+     "coverage": 0.366,
      "spacing_violations": 0,
      "buildings": 92
     },
@@ -4447,17 +4450,29 @@
      "courtyard_house": 92
     },
     "goal_bua": 67392.0,
-    "shortfall": 4077.1,
+    "shortfall": 4117.8,
     "plot_deviation": 0.005,
     "lost_to_spacing": 0.0,
     "reshaped": 0,
     "at_cap": {
-     "brief_height": 91
+     "brief_height": 92
     },
     "previews": {
      "max_height": {
-      "bua": 63314.9,
+      "bua": 63274.2,
       "fsi": 1.099,
+      "floors": [
+       3,
+       3
+      ],
+      "floors_median": 3.0,
+      "coverage": 0.366,
+      "spacing_violations": 0,
+      "buildings": 92
+     },
+     "max_footprint": {
+      "bua": 63254.5,
+      "fsi": 1.098,
       "floors": [
        2,
        3
@@ -4466,18 +4481,6 @@
       "coverage": 0.367,
       "spacing_violations": 0,
       "buildings": 92
-     },
-     "max_footprint": {
-      "bua": 63148.6,
-      "fsi": 1.096,
-      "floors": [
-       2,
-       3
-      ],
-      "floors_median": 3,
-      "coverage": 0.366,
-      "spacing_violations": 0,
-      "buildings": 91
      }
     },
     "height_policy": {
@@ -4551,57 +4554,60 @@
    {
     "kernel": "0.8.0",
     "designed": {
-     "bua": 61827.1,
-     "fsi": 1.073,
+     "bua": 67591.4,
+     "fsi": 1.173,
      "floors": [
       4,
-      6
+      14
      ],
-     "floors_median": 6,
-     "coverage": 0.18,
+     "floors_median": 7.0,
+     "coverage": 0.166,
      "spacing_violations": 0,
-     "buildings": 101
+     "buildings": 92
     },
-    "gh_ok": 0.104,
+    "gh_ok": 0.107,
     "gap_median_m": 0.1,
     "violations": 0,
     "types": {
-     "informal_organic": 65,
-     "terrace_row": 36
+     "informal_organic": 58,
+     "terrace_row": 34
     },
     "goal_bua": 129600.0,
-    "shortfall": 67772.9,
-    "plot_deviation": 0.009,
+    "shortfall": 62008.6,
+    "plot_deviation": 0.0,
     "lost_to_spacing": 0.0,
     "reshaped": 0,
     "at_cap": {
+     "intent_height": 1,
+     "party_wall": 82,
      "plate_shrinks_with_height": 1,
-     "typology_character": 98
+     "plot_size": 1,
+     "street_envelope": 1
     },
     "previews": {
      "max_height": {
-      "bua": 61827.1,
-      "fsi": 1.073,
+      "bua": 67572.9,
+      "fsi": 1.173,
       "floors": [
        4,
-       6
+       14
       ],
-      "floors_median": 6,
-      "coverage": 0.18,
+      "floors_median": 7.0,
+      "coverage": 0.165,
       "spacing_violations": 0,
-      "buildings": 101
+      "buildings": 92
      },
      "max_footprint": {
-      "bua": 61825.9,
-      "fsi": 1.073,
+      "bua": 67591.4,
+      "fsi": 1.173,
       "floors": [
        4,
-       6
+       14
       ],
-      "floors_median": 6,
-      "coverage": 0.18,
+      "floors_median": 7.0,
+      "coverage": 0.166,
       "spacing_violations": 0,
-      "buildings": 101
+      "buildings": 92
      }
     },
     "height_policy": {
@@ -4685,57 +4691,60 @@
    {
     "kernel": "0.8.0",
     "designed": {
-     "bua": 83581.3,
-     "fsi": 1.451,
+     "bua": 93319.8,
+     "fsi": 1.62,
      "floors": [
       4,
-      6
+      14
      ],
-     "floors_median": 6.0,
-     "coverage": 0.242,
+     "floors_median": 7.0,
+     "coverage": 0.228,
      "spacing_violations": 0,
-     "buildings": 116
+     "buildings": 108
     },
-    "gh_ok": 0.148,
+    "gh_ok": 0.161,
     "gap_median_m": 0.1,
     "violations": 0,
     "types": {
-     "terrace_row": 47,
-     "informal_organic": 69
+     "terrace_row": 46,
+     "informal_organic": 62
     },
     "goal_bua": 129600.0,
-    "shortfall": 46018.7,
-    "plot_deviation": 0.007,
+    "shortfall": 36280.2,
+    "plot_deviation": 0.001,
     "lost_to_spacing": 0.0,
     "reshaped": 0,
     "at_cap": {
+     "intent_height": 1,
+     "party_wall": 91,
+     "plate_shrinks_with_height": 2,
      "plot_size": 1,
-     "typology_character": 115
+     "street_envelope": 2
     },
     "previews": {
      "max_height": {
-      "bua": 83581.3,
-      "fsi": 1.451,
+      "bua": 93319.8,
+      "fsi": 1.62,
       "floors": [
        4,
-       6
+       14
       ],
-      "floors_median": 6.0,
-      "coverage": 0.242,
+      "floors_median": 7.0,
+      "coverage": 0.228,
       "spacing_violations": 0,
-      "buildings": 116
+      "buildings": 108
      },
      "max_footprint": {
-      "bua": 83578.3,
-      "fsi": 1.451,
+      "bua": 93319.5,
+      "fsi": 1.62,
       "floors": [
        4,
-       6
+       14
       ],
-      "floors_median": 6.0,
-      "coverage": 0.242,
+      "floors_median": 7.0,
+      "coverage": 0.228,
       "spacing_violations": 0,
-      "buildings": 116
+      "buildings": 108
      }
     },
     "height_policy": {
@@ -4819,57 +4828,59 @@
    {
     "kernel": "0.8.0",
     "designed": {
-     "bua": 69931.2,
-     "fsi": 1.214,
+     "bua": 74554.6,
+     "fsi": 1.294,
      "floors": [
       3,
-      6
+      14
      ],
-     "floors_median": 6,
-     "coverage": 0.204,
+     "floors_median": 7,
+     "coverage": 0.178,
      "spacing_violations": 0,
-     "buildings": 105
+     "buildings": 93
     },
-    "gh_ok": 0.306,
+    "gh_ok": 0.132,
     "gap_median_m": 0.1,
     "violations": 0,
     "types": {
-     "informal_organic": 63,
-     "terrace_row": 42
+     "informal_organic": 54,
+     "terrace_row": 39
     },
     "goal_bua": 129600.0,
-    "shortfall": 59668.8,
-    "plot_deviation": 0.009,
+    "shortfall": 55045.4,
+    "plot_deviation": 0.006,
     "lost_to_spacing": 0.0,
     "reshaped": 0,
     "at_cap": {
-     "plate_shrinks_with_height": 1,
-     "typology_character": 98
+     "intent_height": 1,
+     "party_wall": 70,
+     "plot_size": 1,
+     "street_envelope": 7
     },
     "previews": {
      "max_height": {
-      "bua": 69931.2,
-      "fsi": 1.214,
+      "bua": 74544.0,
+      "fsi": 1.294,
       "floors": [
        3,
-       6
+       14
       ],
-      "floors_median": 6,
-      "coverage": 0.204,
+      "floors_median": 7,
+      "coverage": 0.178,
       "spacing_violations": 0,
-      "buildings": 105
+      "buildings": 93
      },
      "max_footprint": {
-      "bua": 69930.5,
-      "fsi": 1.214,
+      "bua": 74554.2,
+      "fsi": 1.294,
       "floors": [
        3,
-       6
+       14
       ],
-      "floors_median": 6,
-      "coverage": 0.204,
+      "floors_median": 7,
+      "coverage": 0.178,
       "spacing_violations": 0,
-      "buildings": 105
+      "buildings": 93
      }
     },
     "height_policy": {
@@ -4955,18 +4966,18 @@
    {
     "kernel": "0.8.0",
     "designed": {
-     "bua": 36563.0,
-     "fsi": 0.635,
+     "bua": 37319.5,
+     "fsi": 0.648,
      "floors": [
       3,
-      21
+      22
      ],
      "floors_median": 8,
      "coverage": 0.05,
      "spacing_violations": 0,
      "buildings": 11
     },
-    "gh_ok": 0.77,
+    "gh_ok": 0.775,
     "gap_median_m": 14.572,
     "violations": 0,
     "types": {
@@ -4975,22 +4986,21 @@
      "tower_in_park": 4
     },
     "goal_bua": 221760.0,
-    "shortfall": 185197.0,
+    "shortfall": 184440.5,
     "plot_deviation": 0.009,
     "lost_to_spacing": 0.0,
     "reshaped": 0,
     "at_cap": {
-     "plate_shrinks_with_height": 3,
-     "plot_size": 7,
-     "typology_character": 1
+     "plate_shrinks_with_height": 2,
+     "plot_size": 9
     },
     "previews": {
      "max_height": {
-      "bua": 36559.5,
-      "fsi": 0.635,
+      "bua": 37316.1,
+      "fsi": 0.648,
       "floors": [
        3,
-       21
+       22
       ],
       "floors_median": 8,
       "coverage": 0.049,
@@ -4998,14 +5008,14 @@
       "buildings": 11
      },
      "max_footprint": {
-      "bua": 36557.0,
-      "fsi": 0.635,
+      "bua": 37319.5,
+      "fsi": 0.648,
       "floors": [
        3,
-       17
+       22
       ],
       "floors_median": 8,
-      "coverage": 0.054,
+      "coverage": 0.05,
       "spacing_violations": 0,
       "buildings": 11
      }
@@ -5098,31 +5108,32 @@
     "lost_to_spacing": 0.0,
     "reshaped": 0,
     "at_cap": {
-     "plate_shrinks_with_height": 6,
-     "plot_size": 6
+     "party_wall": 1,
+     "plate_shrinks_with_height": 3,
+     "plot_size": 8
     },
     "previews": {
      "max_height": {
-      "bua": 33783.2,
-      "fsi": 0.587,
+      "bua": 34204.9,
+      "fsi": 0.594,
       "floors": [
        3,
        16
       ],
-      "floors_median": 7,
-      "coverage": 0.052,
+      "floors_median": 6.5,
+      "coverage": 0.054,
       "spacing_violations": 0,
-      "buildings": 11
+      "buildings": 12
      },
      "max_footprint": {
-      "bua": 34180.6,
-      "fsi": 0.593,
+      "bua": 34205.1,
+      "fsi": 0.594,
       "floors": [
        3,
        16
       ],
       "floors_median": 6.0,
-      "coverage": 0.059,
+      "coverage": 0.055,
       "spacing_violations": 0,
       "buildings": 12
      }
@@ -5215,31 +5226,32 @@
     "lost_to_spacing": 0.0,
     "reshaped": 0,
     "at_cap": {
-     "plate_shrinks_with_height": 4,
+     "party_wall": 1,
+     "plate_shrinks_with_height": 3,
      "plot_size": 7
     },
     "previews": {
      "max_height": {
-      "bua": 38266.7,
-      "fsi": 0.664,
+      "bua": 38368.8,
+      "fsi": 0.666,
+      "floors": [
+       3,
+       27
+      ],
+      "floors_median": 7,
+      "coverage": 0.046,
+      "spacing_violations": 0,
+      "buildings": 11
+     },
+     "max_footprint": {
+      "bua": 38515.3,
+      "fsi": 0.669,
       "floors": [
        3,
        26
       ],
-      "floors_median": 8.0,
-      "coverage": 0.045,
-      "spacing_violations": 0,
-      "buildings": 10
-     },
-     "max_footprint": {
-      "bua": 38446.9,
-      "fsi": 0.667,
-      "floors": [
-       3,
-       22
-      ],
       "floors_median": 7,
-      "coverage": 0.054,
+      "coverage": 0.047,
       "spacing_violations": 0,
       "buildings": 11
      }

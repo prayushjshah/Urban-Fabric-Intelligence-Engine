@@ -150,3 +150,17 @@ full numbers and the per-brief conflicts are in `density-modes.json`.
 
 The consolidated list is in `docs/roadmap/next-package.md`. The final report groups these by
 kind.
+
+## Re-run with kernel 0.8.0 (volume conservation)
+
+Kernel 0.8.0 (`docs/research/volume-height/README.md`, section 5) re-runs this table. The changes
+it makes:
+
+- **Built-up area is conserved.**
+- **Character heights suggest heights; they no longer cap them.**
+- **Explore amalgamates plots** without a code pack.
+- **Party walls stop at 24 m** (a safety floor).
+
+Explore now reaches 42-100% of the FSI target, up from 25-89%. Examples: cozy 1.66 (was 1.00),
+luxurious 1.29 (0.53), New York 2.23 (1.49), FSI 3.5 1.97 (0.98). Every remaining gap is named
+in the design's shortfall with the caps that bind.
