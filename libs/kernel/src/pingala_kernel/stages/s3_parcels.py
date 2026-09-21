@@ -37,8 +37,10 @@ from pingala_kernel.core import (
 from pingala_kernel.typology import Design
 
 STAGE = 3
-#: block land left between plots narrower than this (m) stays part of the plots' yards
-COURT_MIN_WIDTH_M = 4.0
+#: block land no plot covers becomes a court from this area (m2): smaller slivers are noise
+COURT_MIN_M2 = 10.0
+#: fill parks: a whole block is taken when it is at most this multiple of what is still needed
+FILL_FIT = 1.25
 #: typology off only (the kernel <= 0.6 layout): the central park's share of the target
 LEGACY_CENTRAL_PARK_SHARE = 0.6
 
@@ -112,7 +114,9 @@ def _blocks(ctx: Ctx, water: BaseGeometry | None = None) -> list[Block]:
     return [Block(f"b-{i:03d}", p) for i, p in enumerate(raw)]
 
 
-def central_park_blocks(ctx: Ctx, blocks: list[Block], area_goal: float) -> list[Block]:
+def central_park_blocks(
+    ctx: Ctx, blocks: list[Block], area_goal: float, overshoot: float = 1.5
+) -> list[Block]:
     """The blocks nearest the site's centre whose area first reaches ``area_goal``.
 
     Blocks are taken in order of their centroid's distance from the site's centre (ties by id),
@@ -127,7 +131,7 @@ def central_park_blocks(ctx: Ctx, blocks: list[Block], area_goal: float) -> list
     for b in sorted(blocks, key=lambda b: (round(b.geom.centroid.distance(centre), 3), b.id)):
         if area >= area_goal:
             break
-        if chosen and area + b.geom.area > area_goal * 1.5:
+        if chosen and area + b.geom.area > area_goal * overshoot:
             continue
         chosen.append(b)
         area += b.geom.area
@@ -196,7 +200,8 @@ def _reserve_open_space(ctx: Ctx, blocks: list[Block]) -> list[OpenSpace]:
     park = 0.0
     if hierarchy and hierarchy[0] == "green" and blocks:
         free = [b for b in blocks if b.buildable == [b.geom]]
-        for b in central_park_blocks(ctx, free, max(0.0, target - achieved())):
+        # the park stays within the open-space budget (a block may overshoot it by a tenth)
+        for b in central_park_blocks(ctx, free, max(0.0, target - achieved()), 1.1):
             spaces.append(OpenSpace("", b.geom, "green"))
             b.buildable = []
             park += b.geom.area
@@ -242,19 +247,33 @@ def _reserve_open_space(ctx: Ctx, blocks: list[Block]) -> list[OpenSpace]:
         served = osp.within(cells, [s.geom for s in spaces], reach)
 
     # 3. fill to the target, spreading parks: the block furthest from the open spaces first
+    # (a whole block that fits what is still needed, else a square carved to size at the edge of
+    # the furthest block, so the open space does not overshoot its share by a whole block)
     added_fill = 0
-    while achieved() < target:
+    while achieved() < target - 1.0:
+        need = target - achieved()
         existing = [s.geom for s in spaces]
         options = []
         for b in blocks:
-            if b.buildable != [b.geom] or achieved() + b.geom.area > cap:
+            if not b.buildable:
                 continue
             far = min((b.geom.distance(g) for g in existing), default=0.0)
-            options.append((-round(far, 1), round(b.geom.area, 1), b.id, b))
+            if b.buildable == [b.geom] and b.geom.area <= need * FILL_FIT:
+                options.append((0, -round(far, 1), round(b.geom.area, 1), b.id, b, b.geom))
+            elif b.id not in carved:
+                piece = max(b.buildable, key=lambda p: (p.area, geom_key(p)))
+                area = max(need, osp.MIN_CARVED_M2)
+                if area > piece.area * osp.MAX_CARVE_SHARE:
+                    continue
+                toward = min(existing, key=lambda g: (g.distance(piece), geom_key(g)), default=None)
+                far_pt = piece.centroid if toward is None else _away(piece, toward)
+                sq = osp.carve_square(piece, far_pt, area)
+                if sq is not None and sq.area >= MIN_PARCEL_AREA_M2:
+                    options.append((1, -round(far, 1), round(sq.area, 1), b.id, b, sq))
         if not options:
             break
-        chosen = min(options, key=lambda o: o[:3])[3]
-        _take(chosen, chosen.geom, spaces, hierarchy, carved)
+        fill = min(options, key=lambda o: o[:4])
+        _take(fill[4], fill[5], spaces, hierarchy, carved)
         added_fill += 1
 
     cells = homes()
@@ -274,10 +293,16 @@ def _reserve_open_space(ctx: Ctx, blocks: list[Block]) -> list[OpenSpace]:
     return spaces
 
 
+def _away(piece: Polygon, other: BaseGeometry) -> Point:
+    """The corner of ``piece`` furthest from ``other`` (a spread park sits away from the rest)."""
+    pts = [Point(x, y) for x, y, *_ in piece.exterior.coords[:-1]]
+    return max(pts, key=lambda q: (round(q.distance(other), 3), q.x, q.y))
+
+
 def _minus(geom: Polygon, piece: Polygon) -> list[Polygon]:
     return [
         p
-        for p in polygons(snap(overlay("difference", geom, piece.buffer(0.5))))
+        for p in polygons(snap(overlay("difference", geom, piece.buffer(0.01))))
         if p.area >= MIN_PARCEL_AREA_M2
     ]
 
@@ -396,23 +421,13 @@ def block_courts(ctx: Ctx, blocks: list[Block], parcels: list[Parcel]) -> list[O
         for piece in b.buildable:
             rest = piece if taken is None else overlay("difference", piece, taken)
             for g in polygons(snap(rest)):
-                if g.area < MIN_PARCEL_AREA_M2 or not g.is_valid:
-                    continue
-                if _short(g) < COURT_MIN_WIDTH_M:
+                if g.area < COURT_MIN_M2 or not g.is_valid:
                     continue
                 out.append(OpenSpace("", g, "green", court=True, block_id=b.id))
     out.sort(key=lambda s: geom_key(s.geom))
     for i, s in enumerate(out):
         s.id = f"os-court-{i:03d}"
     return out
-
-
-def _short(g: Polygon) -> float:
-    rect = g.minimum_rotated_rectangle
-    if not isinstance(rect, Polygon):
-        return 0.0
-    xs = list(rect.exterior.coords)
-    return min(math.dist(xs[0], xs[1]), math.dist(xs[1], xs[2]))
 
 
 def _subdivide(ctx: Ctx, block: Block, rng: Any, counter: list[int]) -> list[Parcel]:
