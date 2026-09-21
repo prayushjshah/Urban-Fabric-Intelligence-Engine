@@ -2,7 +2,7 @@
 
 **Date:** 2026-09-18
 **Source:** github.com/differential-studio/urban-opengen, the launch post, and the video transcript (`NoteGPT_Transcript_…txt` at the repo root)
-**Status:** assessment only. No code or weights have been downloaded or run.
+**Status:** assessed 2026-09-18; baselines downloaded, safety-reviewed and evaluated 2026-09-21 (see the update section at the end). Internal use only.
 
 ## What it is
 
