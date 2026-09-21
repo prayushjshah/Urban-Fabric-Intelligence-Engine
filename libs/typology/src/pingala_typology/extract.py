@@ -28,6 +28,7 @@ side B / rear, see :mod:`pingala_typology.geometry`); 0 means built to the line.
 
 from __future__ import annotations
 
+import itertools
 import math
 from collections.abc import Hashable, Sequence
 from dataclasses import dataclass, field
@@ -146,6 +147,7 @@ class AreaInput:
 class Extraction:
     blocks: list[dict[str, Any]]
     plots: list[dict[str, Any]]
+    buildings: list[dict[str, Any]] = field(default_factory=list)
 
 
 # ---------------------------------------------------------------------------------------------
@@ -307,9 +309,7 @@ def extract_area(area: AreaInput) -> Extraction:
     measured_zone = (
         shapely.union_all(measured).buffer(geometry.STREET_TOL_M) if measured else Polygon()
     )
-    blocks = (
-        area.blocks if area.blocks is not None else compute_blocks(area.tile, street_region)
-    )
+    blocks = area.blocks if area.blocks is not None else compute_blocks(area.tile, street_region)
     street_zone = (
         street_region.buffer(geometry.STREET_TOL_M) if not street_region.is_empty else Polygon()
     )
@@ -320,13 +320,20 @@ def extract_area(area: AreaInput) -> Extraction:
     bldgs: list[BuildingIn] = []
     for b in area.buildings:
         for part in geometry.polygons(b.footprint, 2.0):
-            bldgs.append(BuildingIn(part, b.height_m, b.height_estimated, b.height_source,
-                                    b.floors, b.use, b.ref))
+            bldgs.append(
+                BuildingIn(
+                    part, b.height_m, b.height_estimated, b.height_source, b.floors, b.use, b.ref
+                )
+            )
     bldgs.sort(key=lambda b: (b.ref, b.footprint.bounds))
     btree = STRtree([b.footprint for b in bldgs]) if bldgs else None
 
-    parcel_lots = [lot for lot in area.lots if isinstance(lot.geometry, Polygon | shapely.MultiPolygon)
-                   and (lot.zone_code or "").upper() not in NON_PARCEL_ZONES]
+    parcel_lots = [
+        lot
+        for lot in area.lots
+        if isinstance(lot.geometry, Polygon | shapely.MultiPolygon)
+        and (lot.zone_code or "").upper() not in NON_PARCEL_ZONES
+    ]
     point_lots = [lot for lot in area.lots if isinstance(lot.geometry, Point)]
     parcel_tree = STRtree([lot.geometry for lot in parcel_lots]) if parcel_lots else None
     lot_seed_geoms: list[BaseGeometry] = []
@@ -347,12 +354,14 @@ def extract_area(area: AreaInput) -> Extraction:
     base = _base(area)
     block_rows: list[dict[str, Any]] = []
     plot_rows: list[dict[str, Any]] = []
+    building_rows: list[dict[str, Any]] = []
     taken: set[int] = set()
     for n, blk in enumerate(ordered):
         block_id = f"{area.key}:b{n:04d}"
         poly = blk.geometry
-        local_zone = street_zone.intersection(poly.buffer(2.0)) if not street_zone.is_empty \
-            else Polygon()
+        local_zone = (
+            street_zone.intersection(poly.buffer(2.0)) if not street_zone.is_empty else Polygon()
+        )
         local_cut = cut_zone.intersection(poly.buffer(2.0))
         # buildings of the block (more than half inside), clipped to it
         members: list[_Bldg] = []
@@ -374,16 +383,33 @@ def extract_area(area: AreaInput) -> Extraction:
         land = geometry.as_area(geometry.polygons(land, 10.0))
 
         origin, plots = _partition(
-            poly, land, members, parcel_lots, parcel_tree, lot_seed_geoms, lot_seed_ids,
-            seed_tree, local_zone,
+            poly,
+            land,
+            members,
+            parcel_lots,
+            parcel_tree,
+            lot_seed_geoms,
+            lot_seed_ids,
+            seed_tree,
+            local_zone,
         )
-        brow, prows = _measure_block(
-            block_id, blk, land, members, origin, plots, lot_by_id, local_zone, local_cut, base,
+        brow, prows, bldg_rows = _measure_block(
+            block_id,
+            blk,
+            land,
+            members,
+            origin,
+            plots,
+            lot_by_id,
+            local_zone,
+            local_cut,
+            base,
             measured_zone,
         )
         block_rows.append(brow)
         plot_rows.extend(prows)
-    return Extraction(block_rows, plot_rows)
+        building_rows.extend(bldg_rows)
+    return Extraction(block_rows, plot_rows, building_rows)
 
 
 def _partition(
@@ -450,8 +476,9 @@ def _orientation_dispersion(members: list[_Bldg]) -> float | None:
     return float(1.0 - abs(z))
 
 
-def _side_groups(se_lines: list[LineString], orient_deg: float, centre: Point,
-                 covered: BaseGeometry) -> tuple[int, int]:
+def _side_groups(
+    se_lines: list[LineString], orient_deg: float, centre: Point, covered: BaseGeometry
+) -> tuple[int, int]:
     """Street-edge sides (4 groups in the block's own frame) and how many are walled."""
     th = math.radians(orient_deg)
     u = (math.cos(th), math.sin(th))
@@ -459,7 +486,7 @@ def _side_groups(se_lines: list[LineString], orient_deg: float, centre: Point,
     groups: dict[tuple[int, int], list[LineString]] = {}
     for ln in se_lines:
         coords = list(ln.coords)
-        for a, b in zip(coords[:-1], coords[1:], strict=True):
+        for a, b in itertools.pairwise(coords):
             seg = LineString([a, b])
             if seg.length < 0.1:
                 continue
@@ -492,7 +519,7 @@ def _measure_block(
     cut_zone: BaseGeometry,
     base: dict[str, Any],
     measured_zone: BaseGeometry,
-) -> tuple[dict[str, Any], list[dict[str, Any]]]:
+) -> tuple[dict[str, Any], list[dict[str, Any]], list[dict[str, Any]]]:
     poly = blk.geometry
     area = float(poly.area)
     perim = float(poly.exterior.length)
@@ -503,23 +530,27 @@ def _measure_block(
     fp_area = float(union.area)
     heights = [m.height for m in members if m.height is not None]
     h_w = [m.area for m in members if m.height is not None]
-    measured_area = sum(m.area for m in members if m.height is not None
-                        and not m.src.height_estimated)
+    measured_area = sum(
+        m.area for m in members if m.height is not None and not m.src.height_estimated
+    )
     floor_area = sum(m.area * (m.floors or 0) for m in members)
 
     # gaps and party walls
     gaps: list[float] = []
     touching = [0] * len(members)
+    nn_gap: list[float | None] = [None] * len(members)
     if len(members) > 1:
         tree = STRtree(fps)
-        (_, nn), dist = tree.query_nearest(fps, exclusive=True, return_distance=True,
-                                           all_matches=False)
-        gaps = [float(d) for d in dist]
+        (src, _nn), dist = tree.query_nearest(
+            fps, exclusive=True, return_distance=True, all_matches=False
+        )
+        for i, d in zip(src, dist, strict=True):
+            nn_gap[int(i)] = float(d)
+        gaps = [g for g in nn_gap if g is not None]
         pairs = tree.query(fps, predicate="dwithin", distance=ATTACHED_MAX_M)
         for a, b in zip(pairs[0], pairs[1], strict=True):
             if a != b:
                 touching[int(a)] += 1
-        del nn
     nb = len(members)
     party = sum(1 for t in touching if t >= 1) / nb if nb else None
     party1 = sum(1 for t in touching if t == 1) / nb if nb else None
@@ -536,9 +567,12 @@ def _measure_block(
             tall_area += m.area
             if touching[i] and not podium:
                 for j, o in enumerate(members):
-                    if j != i and (o.height or 99) <= PODIUM_MAX_M and \
-                            o.area >= 0.5 * m.area and \
-                            m.clip.distance(o.clip) <= ATTACHED_MAX_M:
+                    if (
+                        j != i
+                        and (o.height or 99) <= PODIUM_MAX_M
+                        and o.area >= 0.5 * m.area
+                        and m.clip.distance(o.clip) <= ATTACHED_MAX_M
+                    ):
                         podium = True
                         break
     sum_area = sum(m.area for m in members) or 1.0
@@ -550,8 +584,9 @@ def _measure_block(
         rest = poly.difference(union.buffer(YARD_CLOSE_M, quad_segs=2))
         for part in geometry.polygons(rest, YARD_MIN_M2):
             if part.distance(poly.exterior) > YARD_CLOSE_M + 0.5:
-                yards.append(part.buffer(YARD_CLOSE_M, quad_segs=2).intersection(poly)
-                             .difference(union))
+                yards.append(
+                    part.buffer(YARD_CLOSE_M, quad_segs=2).intersection(poly).difference(union)
+                )
     enclosed = geometry.union([*court_holes, *yards])
     court_parts = geometry.polygons(enclosed, COURTYARD_MIN_M2)
     n_court = sum(1 for p in court_parts if p.area <= COURTYARD_MAX_M2)
@@ -570,17 +605,20 @@ def _measure_block(
         se_ml = MultiLineString(se_lines)
         width_measured = (
             float(se_ml.intersection(measured_zone).length / se_len)
-            if not measured_zone.is_empty else 0.0
+            if not measured_zone.is_empty
+            else 0.0
         )
         wall = union.buffer(WALL_TOL_M, quad_segs=2) if fps else Polygon()
         cont = float(se_ml.intersection(wall).length / se_len) if fps else 0.0
         built10 = (
             float(se_ml.intersection(union.buffer(BUILT_TOL_M, quad_segs=2)).length / se_len)
-            if fps else 0.0
+            if fps
+            else 0.0
         )
         if fps and fp_area > 0:
-            edge_share = float(union.intersection(se_ml.buffer(EDGE_BAND_M, quad_segs=2)).area
-                               / fp_area)
+            edge_share = float(
+                union.intersection(se_ml.buffer(EDGE_BAND_M, quad_segs=2)).area / fp_area
+            )
         sides, walled = _side_groups(se_lines, orient, poly.centroid, wall)
 
     fp_sizes = [m.area for m in members]
@@ -625,16 +663,23 @@ def _measure_block(
         "courtyard_share": r3(sum(p.area for p in court_parts) / area if area else None),
         "interior_open_share": r3(interior_open / area if area else None),
         "footprint_median_m2": r2(float(np.median(fp_sizes)) if fp_sizes else None),
-        "footprint_cv": r3(float(np.std(fp_sizes) / np.mean(fp_sizes)) if len(fp_sizes) > 1
-                           else None),
+        "footprint_cv": r3(
+            float(np.std(fp_sizes) / np.mean(fp_sizes)) if len(fp_sizes) > 1 else None
+        ),
         "height_median_m": r2(h_med),
         "height_mean_m": r2(float(np.average(heights, weights=h_w)) if heights else None),
         "height_max_m": r2(max(heights) if heights else None),
         "height_std_m": r2(float(np.std(heights)) if len(heights) > 1 else None),
-        "height_cv": r3(float(np.std(heights) / np.mean(heights)) if len(heights) > 1
-                        and np.mean(heights) > 0 else None),
-        "floors_median": r2(float(np.median([m.floors for m in members if m.floors]))
-                            if any(m.floors for m in members) else None),
+        "height_cv": r3(
+            float(np.std(heights) / np.mean(heights))
+            if len(heights) > 1 and np.mean(heights) > 0
+            else None
+        ),
+        "floors_median": r2(
+            float(np.median([m.floors for m in members if m.floors]))
+            if any(m.floors for m in members)
+            else None
+        ),
         "orientation_dispersion": r3(_orientation_dispersion(members)),
         "slab_share": r3(slab_area / sum_area if members else None),
         "tall_share": r3(tall_area / sum_area if members else None),
@@ -643,14 +688,16 @@ def _measure_block(
     }
 
     # plots
-    prows = _measure_plots(block_id, row, plots, members, origin, lot_by_id, street_zone,
-                           cut_zone, court_parts, base)
+    prows, plot_of = _measure_plots(
+        block_id, row, plots, members, origin, lot_by_id, street_zone, cut_zone, court_parts, base
+    )
     fronts = [p["setback_front_m"] for p in prows if p["setback_front_m"] is not None]
     sides_v = [p["setback_side_min_m"] for p in prows if p["setback_side_min_m"] is not None]
     rears = [p["setback_rear_m"] for p in prows if p["setback_rear_m"] is not None]
     row["plot_count"] = len(prows)
-    row["plot_area_median_m2"] = r2(float(np.median([p["area_m2"] for p in prows]))
-                                    if prows else None)
+    row["plot_area_median_m2"] = r2(
+        float(np.median([p["area_m2"] for p in prows])) if prows else None
+    )
     row["setback_front_median_m"] = r2(float(np.median(fronts)) if fronts else None)
     row["setback_side_median_m"] = r2(float(np.median(sides_v)) if sides_v else None)
     row["setback_rear_median_m"] = r2(float(np.median(rears)) if rears else None)
@@ -669,7 +716,30 @@ def _measure_block(
         p["typology_confidence"] = conf
         p["typology_reasons"] = why
         p["block_typology"] = label.typology
-    return row, prows
+    brows = []
+    for i, m in enumerate(members):
+        brows.append(
+            {
+                "building_id": f"{block_id}:s{i:03d}",
+                "block_id": block_id,
+                "plot_id": plot_of.get(i),
+                "area_key": base["area_key"],
+                "ref": m.src.ref,
+                "footprint_m2": r2(m.area),
+                "height_m": r2(m.height),
+                "floors": m.floors,
+                "height_estimated": bool(m.src.height_estimated),
+                "height_source": m.src.height_source,
+                "use": m.src.use,
+                "party_walls": touching[i],
+                "gap_to_neighbour_m": r2(nn_gap[i]),
+                "data_status": base["data_status"],
+                "source": base["source"],
+                "extraction_version": EXTRACTION_VERSION,
+                "geometry_wkb": wkb(m.clip),
+            }
+        )
+    return row, prows, brows
 
 
 def _measure_plots(
@@ -683,11 +753,11 @@ def _measure_plots(
     cut_zone: BaseGeometry,
     court_parts: list[Polygon],
     base: dict[str, Any],
-) -> list[dict[str, Any]]:
+) -> tuple[list[dict[str, Any]], dict[int, str]]:
     items = [(k, g) for k, g in plots.items() if not g.is_empty and g.area >= 1.0]
     items.sort(key=lambda kv: (round(kv[1].centroid.y, 1), round(kv[1].centroid.x, 1), str(kv[0])))
     if not items:
-        return []
+        return [], {}
     ptree = STRtree([g for _, g in items])
     split = origin.startswith("official")
     by_plot: dict[int, list[tuple[int, Polygon]]] = {}
@@ -731,76 +801,96 @@ def _measure_plots(
         hs = [(members[bi].height, p.area) for bi, p in pieces if members[bi].height is not None]
         h = weighted_median([x for x, _ in hs], [w for _, w in hs]) if hs else None
         floor_area = sum(p.area * (members[bi].floors or 0) for bi, p in pieces)
-        measured = sum(p.area for bi, p in pieces if not members[bi].src.height_estimated
-                       and members[bi].height is not None)
+        measured = sum(
+            p.area
+            for bi, p in pieces
+            if not members[bi].src.height_estimated and members[bi].height is not None
+        )
         barea = sum(p.area for _, p in pieces)
         gap = None
         if btree is not None and mine:
             others = [
-                int(k) for k in btree.query(foot.buffer(60.0), predicate="intersects")
+                int(k)
+                for k in btree.query(foot.buffer(60.0), predicate="intersects")
                 if int(k) not in set(mine)
             ]
             if others:
                 gap = min(foot.distance(fps[k]) for k in others)
-        court = bool(geometry.holes(foot, COURTYARD_MIN_M2)) or any(
-            g.contains(c.representative_point()) and c.distance(foot) <= 1.5 for c in court_parts
-        ) if mine else False
+        court = (
+            bool(geometry.holes(foot, COURTYARD_MIN_M2))
+            or any(
+                g.contains(c.representative_point()) and c.distance(foot) <= 1.5
+                for c in court_parts
+            )
+            if mine
+            else False
+        )
         lot = lot_by_id.get(str(label)) if origin.startswith("official") else None
         lot_err = None
         if lot is not None and lot.lot_area_m2:
             lot_err = (area - lot.lot_area_m2) / lot.lot_area_m2
-        rows.append({
-            "plot_id": f"{block_id}:p{j:03d}",
-            "block_id": block_id,
-            **base,
-            "plot_origin": origin,
-            "plots_inferred": origin == "inferred_voronoi",
-            "setbacks_basis": {
-                "official_parcels": "official_lot_line",
-                "official_lot_points": "reconstructed_lot_line",
-            }.get(origin, "voronoi_midline"),
-            "lot_id": lot.lot_id if lot else None,
-            "lot_source": lot.source_id if lot else None,
-            "block_edge": block_row["edge"],
-            "area_m2": r2(area),
-            "perimeter_m": r2(g.length),
-            "frontage_m": r2(frontage),
-            "cut_m": r2(edges.cut_m),
-            "landlocked": frontage < MIN_FRONTAGE_M,
-            "corner": edges.corner,
-            "depth_m": r2(edges.depth_max),
-            "mean_depth_m": r2(area / frontage if frontage >= MIN_FRONTAGE_M else None),
-            "building_count": len(mine),
-            "coverage": r3(foot.area / area if area else None),
-            "open_share": r3(1.0 - foot.area / area if area else None),
-            "setback_front_m": r2(sb.front),
-            "setback_side_a_m": r2(sb.side_a),
-            "setback_side_b_m": r2(sb.side_b),
-            "setback_side_min_m": r2(sb.side_min),
-            "setback_side_max_m": r2(sb.side_max),
-            "setback_rear_m": r2(sb.rear),
-            "attached_sides": attached,
-            "main_building_area_m2": r2(main.area if main else None),
-            "main_building_length_m": r2(blen),
-            "main_building_elongation": r3(belong),
-            "building_depth_m": r2(bdepth),
-            "building_width_m": r2(bwidth),
-            "height_m": r2(h),
-            "height_max_m": r2(max((x for x, _ in hs), default=None) if hs else None),
-            "floors": r2(h / FLOOR_HEIGHT_M if h else None),
-            "far": r3(floor_area / area if area else None),
-            "far_official": r3(lot.far_built) if lot else None,
-            "far_max_official": r3(lot.far_max) if lot else None,
-            "lot_area_official_m2": r2(lot.lot_area_m2) if lot else None,
-            "lot_area_error": r3(lot_err),
-            "coverage_official": r3(
-                sum(fp.area for fp in lot.footprints) / lot.lot_area_m2
-                if lot and lot.footprints and lot.lot_area_m2 else None
-            ),
-            "year_built": lot.year_built if lot else None,
-            "courtyard": court,
-            "gap_to_neighbour_m": r2(gap),
-            "height_measured_share": r3(measured / barea if barea else None),
-            "geometry_wkb": wkb(g),
-        })
-    return rows
+        rows.append(
+            {
+                "plot_id": f"{block_id}:p{j:03d}",
+                "block_id": block_id,
+                **base,
+                "plot_origin": origin,
+                "plots_inferred": origin == "inferred_voronoi",
+                "setbacks_basis": {
+                    "official_parcels": "official_lot_line",
+                    "official_lot_points": "reconstructed_lot_line",
+                }.get(origin, "voronoi_midline"),
+                "lot_id": lot.lot_id if lot else None,
+                "lot_source": lot.source_id if lot else None,
+                "block_edge": block_row["edge"],
+                "area_m2": r2(area),
+                "perimeter_m": r2(g.length),
+                "frontage_m": r2(frontage),
+                "cut_m": r2(edges.cut_m),
+                "landlocked": frontage < MIN_FRONTAGE_M,
+                "corner": edges.corner,
+                "depth_m": r2(edges.depth_max),
+                "mean_depth_m": r2(area / frontage if frontage >= MIN_FRONTAGE_M else None),
+                "building_count": len(mine),
+                "coverage": r3(foot.area / area if area else None),
+                "open_share": r3(1.0 - foot.area / area if area else None),
+                "setback_front_m": r2(sb.front),
+                "setback_side_a_m": r2(sb.side_a),
+                "setback_side_b_m": r2(sb.side_b),
+                "setback_side_min_m": r2(sb.side_min),
+                "setback_side_max_m": r2(sb.side_max),
+                "setback_rear_m": r2(sb.rear),
+                "attached_sides": attached,
+                "main_building_area_m2": r2(main.area if main else None),
+                "main_building_length_m": r2(blen),
+                "main_building_elongation": r3(belong),
+                "building_depth_m": r2(bdepth),
+                "building_width_m": r2(bwidth),
+                "height_m": r2(h),
+                "height_max_m": r2(max((x for x, _ in hs), default=None) if hs else None),
+                "floors": r2(h / FLOOR_HEIGHT_M if h else None),
+                "far": r3(floor_area / area if area else None),
+                "far_official": r3(lot.far_built) if lot else None,
+                "far_max_official": r3(lot.far_max) if lot else None,
+                "lot_area_official_m2": r2(lot.lot_area_m2) if lot else None,
+                "lot_area_error": r3(lot_err),
+                "coverage_official": r3(
+                    sum(fp.area for fp in lot.footprints) / lot.lot_area_m2
+                    if lot and lot.footprints and lot.lot_area_m2
+                    else None
+                ),
+                "year_built": lot.year_built if lot else None,
+                "courtyard": court,
+                "gap_to_neighbour_m": r2(gap),
+                "height_measured_share": r3(measured / barea if barea else None),
+                "geometry_wkb": wkb(g),
+            }
+        )
+    plot_of: dict[int, str] = {}
+    best_piece: dict[int, float] = {}
+    for j, pieces in by_plot.items():
+        for bi, p in pieces:
+            if p.area > best_piece.get(bi, -1.0):
+                best_piece[bi] = p.area
+                plot_of[bi] = f"{block_id}:p{j:03d}"
+    return rows, plot_of

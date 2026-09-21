@@ -6,9 +6,10 @@ seed label.
 
 Plot edge classes (see :func:`classify_edges`):
 
-``front``  plot boundary on a street right-of-way edge (within ``STREET_TOL_M`` of a street buffer);
-``rear``   non-front edge roughly parallel to the main front (angle <= ``REAR_MAX_ANGLE_DEG``) and at
-           least ``REAR_MIN_DEPTH_SHARE`` of the plot depth away from it;
+``front``  plot boundary on a street right-of-way edge (within ``STREET_TOL_M`` of a street
+           buffer);
+``rear``   non-front edge roughly parallel to the main front (angle <= ``REAR_MAX_ANGLE_DEG``)
+           and at least ``REAR_MIN_DEPTH_SHARE`` of the plot depth away from it;
 ``side``   every other non-front edge, split into side A / side B by which side of the plot centre
            it lies along the front direction;
 ``cut``    boundary on the edge of the collected area (never measured: the plot continues outside).
@@ -16,6 +17,7 @@ Plot edge classes (see :func:`classify_edges`):
 
 from __future__ import annotations
 
+import itertools
 import math
 from collections.abc import Hashable, Sequence
 from dataclasses import dataclass, field
@@ -83,7 +85,7 @@ def lines(geom: BaseGeometry | None) -> list[LineString]:
 
 
 def mrr(poly: BaseGeometry) -> tuple[float, float, float]:
-    """Minimum rotated rectangle: ``(length, width, orientation_deg of the long side in [0,180))``."""
+    """Minimum rotated rectangle: ``(length, width, long-side orientation in [0, 180) deg)``."""
     rect = shapely.minimum_rotated_rectangle(poly)
     if not isinstance(rect, Polygon):
         return (0.0, 0.0, 0.0)
@@ -176,7 +178,7 @@ class EdgeSet:
 def _segments(poly: Polygon) -> list[LineString]:
     coords = np.asarray(poly.exterior.coords)[:, :2]
     segs = []
-    for a, b in zip(coords[:-1], coords[1:], strict=True):
+    for a, b in itertools.pairwise(coords):
         if math.hypot(b[0] - a[0], b[1] - a[1]) >= MIN_EDGE_M:
             segs.append(LineString([tuple(a), tuple(b)]))
     return segs

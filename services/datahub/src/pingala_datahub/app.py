@@ -295,6 +295,22 @@ class UsageBody(BaseModel):
 # app
 
 
+def _typology_hooks(settings: Settings, db: Database) -> dict[str, Any] | None:
+    """Block typology dataset hooks (optional package ``pingala_typology``; off with
+    ``DATAHUB_TYPOLOGY_REFRESH=false``)."""
+    if not getattr(settings, "datahub_typology_refresh", False):
+        return None
+    try:
+        from pingala_typology import hooks
+    except ImportError:
+        return None
+    return {
+        "merge": hooks.merge_hook(settings),
+        "rollback": hooks.rollback_hook(settings),
+        "collect": hooks.collect_hook(settings, db),
+    }
+
+
 def create_app(
     settings: Settings | None = None,
     *,
@@ -326,16 +342,26 @@ def create_app(
     )
     queue = CollectionQueue(db, collector, LocalJobRunner())
     refresh_precedents = precedents.merge_hook(settings)
+    typology = _typology_hooks(settings, db)
+    if typology is not None:
+        queue.worker.on_collected = typology["collect"]
 
     def on_merge(s: Any, area: Area, version: Any, merged: list[dict[str, Any]]) -> None:
         notices.on_merge(s, area, version, merged)
         refresh_precedents(s, area, version, merged)  # FR-045: validated areas become precedents
+        if typology is not None:  # the block typology dataset follows the same areas
+            typology["merge"](s, area, version, merged)
+
+    def on_rollback(s: Any, result: dict[str, Any]) -> None:
+        precedents.rollback_hook(settings)(s, result)
+        if typology is not None:
+            typology["rollback"](s, result)
 
     hooks = review.ReviewHooks(
         storage_root=Path(settings.data_root),
         on_merge=on_merge,
         on_returned=notices.on_returned,
-        on_rollback=precedents.rollback_hook(settings),
+        on_rollback=on_rollback,
     )
     try:
         quotas = load_priority_file().regions

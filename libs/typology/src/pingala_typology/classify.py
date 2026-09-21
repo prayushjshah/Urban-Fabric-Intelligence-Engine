@@ -57,16 +57,65 @@ LABELS: Final[dict[str, str]] = {
 }
 #: words that name a typology in free text (query)
 TYPOLOGY_WORDS: Final[dict[str, tuple[str, ...]]] = {
-    "closed_perimeter_block": ("perimeter", "perimeter block", "closed block", "eixample", "courtyard block"),
+    "closed_perimeter_block": (
+        "perimeter",
+        "perimeter block",
+        "closed block",
+        "eixample",
+        "courtyard block",
+    ),
     "open_perimeter_block": ("open block", "open perimeter", "open perimeter block"),
-    "terrace_row": ("terrace", "terraces", "terraced", "row house", "row houses", "rowhouse", "townhouse", "townhouses", "brownstone", "shophouse", "shophouses", "chawl"),
-    "detached_pavilion": ("detached", "villa", "villas", "bungalow", "bungalows", "pavilion", "plotted", "suburban"),
+    "terrace_row": (
+        "terrace",
+        "terraces",
+        "terraced",
+        "row house",
+        "row houses",
+        "rowhouse",
+        "townhouse",
+        "townhouses",
+        "brownstone",
+        "shophouse",
+        "shophouses",
+        "chawl",
+    ),
+    "detached_pavilion": (
+        "detached",
+        "villa",
+        "villas",
+        "bungalow",
+        "bungalows",
+        "pavilion",
+        "plotted",
+        "suburban",
+    ),
     "semi_detached": ("semi detached", "semi-detached", "duplex", "twin house"),
-    "courtyard_house": ("courtyard house", "courtyard houses", "haveli", "hutong", "siheyuan", "riad", "pol", "pols", "wada"),
+    "courtyard_house": (
+        "courtyard house",
+        "courtyard houses",
+        "haveli",
+        "hutong",
+        "siheyuan",
+        "riad",
+        "pol",
+        "pols",
+        "wada",
+    ),
     "tower_in_park": ("tower", "towers", "tower in park", "high rise", "high-rise"),
     "slab": ("slab", "slabs", "zeilenbau", "housing estate", "estate"),
     "point_block_on_podium": ("podium", "point block", "podium tower"),
-    "informal_organic": ("informal", "organic", "slum", "basti", "kampung", "gali", "galis", "medina", "fine grain", "fine-grain"),
+    "informal_organic": (
+        "informal",
+        "organic",
+        "slum",
+        "basti",
+        "kampung",
+        "gali",
+        "galis",
+        "medina",
+        "fine grain",
+        "fine-grain",
+    ),
     "mixed": ("mixed", "mixed typology"),
 }
 
@@ -222,7 +271,12 @@ def score_block(row: Mapping[str, Any]) -> dict[str, tuple[float, list[str]]]:
             value = _num(row, c.feature)
             m = c.membership(value)
             if m is None:
-                continue  # unknown feature: neither for nor against
+                if c.required:  # the defining evidence is missing: not applicable
+                    penalised = True
+                    total, weight = 0.0, 1.0
+                    reasons.append(f"{c.feature} unknown")
+                    break
+                continue  # unknown optional feature: neither for nor against
             total += c.weight * m
             weight += c.weight
             if c.required and m < REQUIRED_MIN:

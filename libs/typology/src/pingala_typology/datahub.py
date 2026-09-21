@@ -58,10 +58,9 @@ class ReadOnlyHub:
     """Session factory over a Data Hub database opened read-only."""
 
     def __init__(self, database: str | Path) -> None:
+        from pingala_datahub.models import DataHubSession
         from sqlalchemy import create_engine
         from sqlalchemy.orm import sessionmaker
-
-        from pingala_datahub.models import DataHubSession
 
         path = sqlite_path(database)
         if path is not None:
@@ -73,7 +72,9 @@ class ReadOnlyHub:
                 creator=lambda: sqlite3.connect(uri, uri=True, check_same_thread=False),
             )
         else:  # Postgres etc.: read-only transactions
-            self.engine = create_engine(str(database), execution_options={"postgresql_readonly": True})
+            self.engine = create_engine(
+                str(database), execution_options={"postgresql_readonly": True}
+            )
         self._factory = sessionmaker(self.engine, class_=DataHubSession, expire_on_commit=False)
 
     @contextmanager
@@ -165,35 +166,47 @@ def area_input(session: Any, area: Any, storage_root: Path, *, key: str) -> Area
             continue
         if f.source_id in LOT_POINT_SOURCES and isinstance(g, Point):
             lot_id = str(p.get("bbl") or f.ref.split(":")[-1])
-            lots.append(LotIn(
-                lot_id=lot_id,
-                source_id=f.source_id,
-                geometry=g,
-                lot_area_m2=_num(p.get("lot_area_m2")),
-                far_built=_num(p.get("far_built")),
-                far_max=max([v for v in (_num(p.get("far_max_residential")),
-                                         _num(p.get("far_max_commercial")),
-                                         _num(p.get("far_max_community_facility")))
-                             if v is not None], default=None),
-                floors=_num(p.get("floors")),
-                year_built=int(p["year_built"]) if _num(p.get("year_built")) else None,
-                land_use=p.get("land_use"),
-                zone_code=p.get("zone_code"),
-                footprints=tuple(sorted(lot_fps.get(lot_id, []), key=lambda q: q.bounds)),
-            ))
+            lots.append(
+                LotIn(
+                    lot_id=lot_id,
+                    source_id=f.source_id,
+                    geometry=g,
+                    lot_area_m2=_num(p.get("lot_area_m2")),
+                    far_built=_num(p.get("far_built")),
+                    far_max=max(
+                        [
+                            v
+                            for v in (
+                                _num(p.get("far_max_residential")),
+                                _num(p.get("far_max_commercial")),
+                                _num(p.get("far_max_community_facility")),
+                            )
+                            if v is not None
+                        ],
+                        default=None,
+                    ),
+                    floors=_num(p.get("floors")),
+                    year_built=int(p["year_built"]) if _num(p.get("year_built")) else None,
+                    land_use=p.get("land_use"),
+                    zone_code=p.get("zone_code"),
+                    footprints=tuple(sorted(lot_fps.get(lot_id, []), key=lambda q: q.bounds)),
+                )
+            )
             sources.add(f.source_id)
         elif f.source_id in LOT_POLYGON_SOURCES:
             parts = geometry.polygons(g, 20.0)
             if not parts:
                 continue
-            lots.append(LotIn(
-                lot_id=f"{f.source_id}:{p.get('ura_objectid') or f.ref}",
-                source_id=f.source_id,
-                geometry=geometry.as_area(parts),
-                far_max=_num(p.get("gpr_value")),
-                land_use=p.get("zone_name"),
-                zone_code=str(p.get("zone_code") or ""),
-            ))
+            lots.append(
+                LotIn(
+                    lot_id=f"{f.source_id}:{p.get('ura_objectid') or f.ref}",
+                    source_id=f.source_id,
+                    geometry=geometry.as_area(parts),
+                    far_max=_num(p.get("gpr_value")),
+                    land_use=p.get("zone_name"),
+                    zone_code=str(p.get("zone_code") or ""),
+                )
+            )
             sources.add(f.source_id)
     if any(lot.footprints for lot in lots):
         sources.add("nyc_building_footprints")
@@ -205,8 +218,11 @@ def area_input(session: Any, area: Any, storage_root: Path, *, key: str) -> Area
             sources.add(b.height_source.split(":", 1)[1])
 
     fingerprint = hashlib.sha256(
-        json.dumps({"state": data_state(resolved), "status": state, "bbox": bbox},
-                   sort_keys=True, default=str).encode()
+        json.dumps(
+            {"state": data_state(resolved), "status": state, "bbox": bbox},
+            sort_keys=True,
+            default=str,
+        ).encode()
     ).hexdigest()
     return AreaInput(
         key=key,
@@ -214,10 +230,28 @@ def area_input(session: Any, area: Any, storage_root: Path, *, key: str) -> Area
         name=area.name,
         city=city,
         tile=tile_local if isinstance(tile_local, Polygon) else box(*tile_local.bounds),
-        streets=[StreetIn(s.geometry, float(s.width_m), s.street_class, bool(s.analysis),
-                          bool(s.width_estimated)) for s in layers.streets],
-        buildings=[BuildingIn(b.footprint, b.height_m, b.height_estimated, b.height_source,
-                              b.floors, b.use, str(b.osm_id)) for b in layers.buildings],
+        streets=[
+            StreetIn(
+                s.geometry,
+                float(s.width_m),
+                s.street_class,
+                bool(s.analysis),
+                bool(s.width_estimated),
+            )
+            for s in layers.streets
+        ],
+        buildings=[
+            BuildingIn(
+                b.footprint,
+                b.height_m,
+                b.height_estimated,
+                b.height_source,
+                b.floors,
+                b.use,
+                str(b.osm_id),
+            )
+            for b in layers.buildings
+        ],
         blocks=[BlockIn(b.geometry, bool(b.edge), bool(b.sliver)) for b in layers.blocks],
         open_space=[a.geometry for a in layers.open_space],
         lots=sorted(lots, key=lambda x: x.lot_id),
@@ -246,8 +280,7 @@ def list_areas(session: Any, area_ids: list[str] | None = None) -> list[Any]:
     rows = select_areas(session)
     if area_ids:
         wanted = set(area_ids)
-        rows = [a for a in rows if a.id in wanted or a.name in wanted
-                or area_key(a) in wanted]
+        rows = [a for a in rows if a.id in wanted or a.name in wanted or area_key(a) in wanted]
     return sorted(rows, key=lambda a: a.id)
 
 

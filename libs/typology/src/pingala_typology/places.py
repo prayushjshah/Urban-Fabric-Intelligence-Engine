@@ -2,8 +2,8 @@
 
 The Data Hub's own table (``pingala_datahub.precedents.CITY_INFO``) wins when it knows the city;
 this module adds the Urban OpenGen / R&D cities it does not list yet (general-reference Koppen
-classes, recorded as ``climate_source="typology:places"``). Unknown city -> ``unknown`` group, never a
-guess.
+classes, recorded as ``climate_source="typology:places"``). Unknown city -> ``unknown`` group,
+never a guess.
 """
 
 from __future__ import annotations

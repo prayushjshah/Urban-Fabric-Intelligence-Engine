@@ -336,6 +336,9 @@ class Worker:
         self.now = now
         #: Requests this process is running right now (never resumed from under it).
         self.running_ids: set[str] = set()
+        #: Called with each finished ``RunRecord`` (derived datasets, e.g. the typology dataset);
+        #: errors are logged and never affect the collection.
+        self.on_collected: Callable[[RunRecord], None] | None = None
 
     # -- picking -----------------------------------------------------------------------------
 
@@ -434,7 +437,13 @@ class Worker:
             self.running_ids.discard(request_id)
         if lane == "background" and status in ("partial", "failed"):
             status = self.defer_if_busy(request_id) or status
-        return RunRecord(request_id, lane, name, status, started, utcnow(), max(waited, 0.0))
+        record = RunRecord(request_id, lane, name, status, started, utcnow(), max(waited, 0.0))
+        if self.on_collected is not None and status in ("complete", "partial"):
+            try:
+                self.on_collected(record)
+            except Exception:
+                log.exception("on_collected hook failed for %s", request_id)
+        return record
 
     def defer_if_busy(self, request_id: str) -> str | None:
         """Background request hit a busy source: queue the failed stages again later."""
