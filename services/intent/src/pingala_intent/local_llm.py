@@ -25,9 +25,11 @@ from pingala_intent.signals import BriefSignals, normalise_signals
 log = logging.getLogger(__name__)
 
 SYSTEM_PROMPT = """You are Pingala, an urban design assistant. Read the design brief and return ONLY a JSON
-object matching the given schema. Record only what the brief actually says or clearly implies; leave
-fields out when unsure and explain ambiguities in "notes" in plain language. Do not invent
-numbers. Style keywords should be short fabric words (e.g. medieval, grid, courtyard, bazaar)."""
+object matching the given schema. Set a field only when the brief states it or uses a direct synonym;
+leave fields out when unsure and explain ambiguities in "notes" in plain language. Never infer
+style flags (such as modern_twist) or uses from other features: write such inferences in "notes"
+only. Do not invent numbers. Style keywords should be short fabric words taken from the brief
+(e.g. medieval, grid, courtyard, bazaar)."""
 
 
 class RemoteEndpointRefused(ValueError):

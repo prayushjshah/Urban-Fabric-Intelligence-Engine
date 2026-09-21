@@ -97,7 +97,7 @@ object as a whole must never be. This RFC changes what is *stored*, not what is 
         "signals": { "$ref": "#/$defs/BriefSignals" },
         "reader": {
           "type": "string",
-          "pattern": "^((gemini|local):[A-Za-z0-9._-]+\\+)?rules:[a-z0-9-]+$",
+          "pattern": "^((gemini|claude-code|local):[A-Za-z0-9._-]+\\+)?rules:[a-z0-9-]+$",
           "description": "Reader chain, model first, e.g. gemini:gemini-flash-latest+rules:brief-reader-v1; rules-only when the model was unavailable"
         },
         "filled_by_rules": {

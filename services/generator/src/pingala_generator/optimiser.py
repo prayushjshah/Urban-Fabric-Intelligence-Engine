@@ -21,7 +21,8 @@ non-compliant one; among non-compliant options fewer/smaller violations win. Har
 feasibility filters inside the kernel, so violations are rare, and never hidden when they happen.
 
 Objectives (maximised): yield (achieved vs permissible FSI), character match (to the original
-intent), walkability and open space — see ``pingala_generator.scoring``.
+intent), walkability and open space, plus context fit (street continuity, RFC-0012) when the site
+carries surrounding streets — see ``pingala_generator.scoring``.
 
 Genes never move a parameter that is locked, set by the designer (``provenance.source == "user"``)
 or required by code; they stay within the UPS valid ranges and the intent's own min/max bounds.
@@ -42,6 +43,7 @@ from pingala_kernel import generate
 from pingala_schema.factories import fid
 
 from pingala_generator.scoring import objectives, rank_key, score_option
+from pingala_generator.scoring.objectives import context_fit
 
 MAX_SEED = 2**64 - 1
 #: Children per improvement round: enough to lift the front, few enough to keep 50 options fast.
@@ -572,6 +574,7 @@ class Optimiser:
             "open_space_score": variant["scores"]["open_space"],
             "passed": variant["constraint_report"]["passed"],
             "violations": len(variant["constraint_report"]["violations"]),
+            "context_fit": context_fit(variant),  # RFC-0012; None without context streets
         }
         candidate.objectives = objectives(candidate.scored)
         candidate.violation = violation_amount(variant)

@@ -25,6 +25,7 @@ PACKAGES = [
     "libs/codepacks",
     "libs/analysis",
     "libs/common",
+    "libs/methods",
     "services/datahub",
     "services/site",
     "services/intent",

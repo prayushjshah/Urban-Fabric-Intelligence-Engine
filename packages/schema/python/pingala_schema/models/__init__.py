@@ -1141,6 +1141,46 @@ class BlendVectorOrigins(BaseModel):
     feel: list[VectorOrigin] | None = None
 
 
+class ContextStreet(BaseModel):
+    model_config = ConfigDict(
+        extra='forbid',
+    )
+    geometry: LineString
+    class_: Class = Field(..., alias='class')
+    width_m: float = Field(
+        ..., description='Right-of-way width in metres', gt=0.0, le=200.0
+    )
+    width_estimated: bool | None = True
+    name: str | None = Field(None, max_length=200)
+    source: str = Field(..., pattern='^[a-z0-9_.:-]{1,64}$')
+    version_id: str | None = Field(
+        None,
+        description='A merged library version (ULID) or provisional:<collection ULID>',
+        pattern='^([0-9A-HJKMNP-TV-Z]{26}|provisional:[0-9A-HJKMNP-TV-Z]{26})$',
+    )
+
+
+class Kind4(Enum):
+    water = 'water'
+    rail = 'rail'
+    protected_tree = 'protected_tree'
+
+
+class ContextFeature(BaseModel):
+    model_config = ConfigDict(
+        extra='forbid',
+    )
+    kind: Kind4
+    geometry: Point | LineString | Polygon | MultiPolygon
+    name: str | None = Field(None, max_length=200)
+    source: str = Field(..., pattern='^[a-z0-9_.:-]{1,64}$')
+    version_id: str | None = Field(
+        None,
+        description='A merged library version (ULID) or provisional:<collection ULID>',
+        pattern='^([0-9A-HJKMNP-TV-Z]{26}|provisional:[0-9A-HJKMNP-TV-Z]{26})$',
+    )
+
+
 class Status4(Enum):
     collecting = 'collecting'
     provisional = 'provisional'
@@ -1207,7 +1247,7 @@ class UserLimits(BaseModel):
     program_mix: ProgramMix | None = None
 
 
-class Kind4(Enum):
+class Kind5(Enum):
     fsi_max = 'fsi_max'
     coverage_max = 'coverage_max'
     height_max = 'height_max'
@@ -1318,6 +1358,16 @@ class Context(BaseModel):
     neighbours: list[Neighbour] | None = None
     trees: list[Point] | None = None
     easements: list[Point | LineString | Polygon | MultiPolygon] | None = None
+    streets: list[ContextStreet] | None = Field(
+        None,
+        description='Surrounding street centrelines outside the site, within the 300 m context band (RFC-0012, UPS 1.4.0). The kernel continues the ones that reach the boundary into the site. Absent or empty = no context streets known',
+        max_length=2000,
+    )
+    features: list[ContextFeature] | None = Field(
+        None,
+        description='Key context features the network must respect: water, rail, protected trees (RFC-0012, UPS 1.4.0)',
+        max_length=500,
+    )
 
 
 class Id1(Enum):
@@ -1471,8 +1521,8 @@ class BriefReading(BaseModel):
     signals: BriefSignals
     reader: str = Field(
         ...,
-        description='Reader chain, model first, e.g. gemini:gemini-flash-latest+rules:brief-reader-v1; rules only when the model was unavailable. Equals version_stamp.intent_model of the intent built from it',
-        pattern='^((gemini|local):[A-Za-z0-9._-]+\\+)?rules:[a-z0-9-]+$',
+        description='Reader chain, model first, e.g. gemini:gemini-flash-latest+rules:brief-reader-v1 (claude-code:<model> = the local Claude Code CLI reader, RFC-0011); rules only when the model was unavailable. Equals version_stamp.intent_model of the intent built from it',
+        pattern='^((gemini|claude-code|local):[A-Za-z0-9._-]+\\+)?rules:[a-z0-9-]+$',
     )
     filled_by_rules: list[FilledByRule] | None = Field(
         None,
@@ -2310,7 +2360,7 @@ class HardConstraint(BaseModel):
         extra='forbid',
     )
     id: str = Field(..., description='ULID', pattern='^[0-9A-HJKMNP-TV-Z]{26}$')
-    kind: Kind4
+    kind: Kind5
     value: float
     unit: Unit57 | None = None
     applies_to: AppliesTo
@@ -2420,3 +2470,5 @@ class UPS(BaseModel):
     CodeRef_1: CodeRef | None = Field(None, alias='CodeRef')
     LayerManifest_1: LayerManifest | None = Field(None, alias='LayerManifest')
     DesignOption_1: DesignOption | None = Field(None, alias='DesignOption')
+    ContextStreet_1: ContextStreet | None = Field(None, alias='ContextStreet')
+    ContextFeature_1: ContextFeature | None = Field(None, alias='ContextFeature')

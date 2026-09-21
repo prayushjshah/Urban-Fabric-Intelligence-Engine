@@ -48,6 +48,15 @@ All Technical Context unknowns are resolved below. Format: Decision / Rationale 
 
 ## R6. Intent engine (revised again 2026-09-17: Gemini API)
 
+- **Local addendum (2026-09-21, constitution 2.1.0)**: while Pingala runs only on the owner's machine,
+  `LLM_PROVIDER=claude_code` reads briefs with the locally installed Claude Code CLI on the owner's own
+  account (headless `-p --output-format json`, one turn, no tools/MCP/customisations, empty temporary
+  working directory, allow-listed environment), until Gemini billing is sorted. Same boundary: only
+  the brief text plus the fixed prompt and `BriefSignals` schema is sent; failures fall back to the
+  rule reader (`not_configured` | `quota` | `unavailable`); readings are cached locally except for
+  restricted briefs. Recorded as `claude-code:<model|default>+rules:brief-reader-v1` (RFC-0011).
+  Chat edits stay on the rule reader. Not for production/SaaS.
+
 - **Decision (current)**: Google Gemini API (`gemini-flash-latest`) with `responseMimeType:
   application/json` and a response schema generated from `BriefSignals`. Only brief/edit text is
   sent; deterministic rule reader is the fallback; conflicts and limits stay deterministic. Key from

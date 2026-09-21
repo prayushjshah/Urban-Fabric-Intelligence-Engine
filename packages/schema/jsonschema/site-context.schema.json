@@ -55,7 +55,15 @@
           }
         },
         "trees": { "type": "array", "items": { "$ref": "common.schema.json#/$defs/Point" } },
-        "easements": { "type": "array", "items": { "$ref": "common.schema.json#/$defs/Geometry" } }
+        "easements": { "type": "array", "items": { "$ref": "common.schema.json#/$defs/Geometry" } },
+        "streets": {
+          "type": "array", "maxItems": 2000, "items": { "$ref": "#/$defs/ContextStreet" },
+          "description": "Surrounding street centrelines outside the site, within the 300 m context band (RFC-0012, UPS 1.4.0). The kernel continues the ones that reach the boundary into the site. Absent or empty = no context streets known"
+        },
+        "features": {
+          "type": "array", "maxItems": 500, "items": { "$ref": "#/$defs/ContextFeature" },
+          "description": "Key context features the network must respect: water, rail, protected trees (RFC-0012, UPS 1.4.0)"
+        }
       }
     },
     "code_pack": {
@@ -77,6 +85,30 @@
     "status": { "enum": ["uploaded", "repaired", "awaiting_confirmation", "confirmed", "constrained"] }
   },
   "$defs": {
+    "ContextStreet": {
+      "type": "object", "additionalProperties": false, "required": ["geometry", "class", "width_m", "source"],
+      "description": "One surrounding street centreline (RFC-0012). Provenance: source names the dataset (a Data Hub source id such as osm_overpass, or user); version_id pins the Data Hub version it came from",
+      "properties": {
+        "geometry": { "$ref": "common.schema.json#/$defs/LineString" },
+        "class": { "enum": ["arterial", "collector", "local", "lane", "pedestrian"] },
+        "width_m": { "type": "number", "exclusiveMinimum": 0, "maximum": 200, "description": "Right-of-way width in metres" },
+        "width_estimated": { "type": "boolean", "default": true },
+        "name": { "type": "string", "maxLength": 200 },
+        "source": { "type": "string", "pattern": "^[a-z0-9_.:-]{1,64}$" },
+        "version_id": { "$ref": "common.schema.json#/$defs/DataVersionId" }
+      }
+    },
+    "ContextFeature": {
+      "type": "object", "additionalProperties": false, "required": ["kind", "geometry", "source"],
+      "description": "A context feature new streets must not cross or remove (RFC-0012): water bodies, rail corridors, protected trees",
+      "properties": {
+        "kind": { "enum": ["water", "rail", "protected_tree"] },
+        "geometry": { "$ref": "common.schema.json#/$defs/Geometry" },
+        "name": { "type": "string", "maxLength": 200 },
+        "source": { "type": "string", "pattern": "^[a-z0-9_.:-]{1,64}$" },
+        "version_id": { "$ref": "common.schema.json#/$defs/DataVersionId" }
+      }
+    },
     "LocalData": {
       "type": "object", "additionalProperties": false, "required": ["status", "layers"],
       "description": "Local city data the site and its surroundings use (RFC-0002)",

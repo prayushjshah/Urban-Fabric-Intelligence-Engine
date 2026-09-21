@@ -8,7 +8,7 @@ from typing import Any
 from pingala_schema.ids import new_id, new_trace_id
 from pingala_schema.validate import validate
 
-UPS_VERSION = "1.3.0"
+UPS_VERSION = "1.4.0"  # RFC-0011 (claude-code reader) + RFC-0012 (context streets)
 SUPPORTED_MAJOR = 1
 
 

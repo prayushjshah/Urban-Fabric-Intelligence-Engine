@@ -182,6 +182,7 @@ def evaluate_site(site: GoldenSite, provider: VariantProvider) -> dict[str, Any]
             }
         )
     passed = sum(c["passed"] for c in checks)
+    bm = (variant.get("metrics") or {}).get("block_metrics") or {}
     return {
         "site_id": site.id,
         "variant_id": variant["id"],
@@ -191,6 +192,9 @@ def evaluate_site(site: GoldenSite, provider: VariantProvider) -> dict[str, Any]
         "total": len(checks),
         "hard_failures": [c["analysis_id"] for c in checks if c["hard"] and not c["passed"]],
         "checks": checks,
+        # RFC-0012 context fit: share of the surrounding streets reaching the site that the design
+        # continues (None when the site carries no context streets); reported, not gated
+        "street_continuity": bm.get("street_continuity"),
     }
 
 
@@ -261,10 +265,25 @@ def to_markdown(report: Mapping[str, Any], regressions: Sequence[str]) -> str:
         ]
     if regressions:
         lines += ["## Regressions", "", *[f"- {r}" for r in regressions], ""]
-    lines += ["## Sites", "", "| Site | Score | Passed | Hard failures |", "|---|---|---|---|"]
+    lines += [
+        "## Sites",
+        "",
+        "| Site | Score | Passed | Hard failures | Street continuity |",
+        "|---|---|---|---|---|",
+    ]
     for r in report["sites"]:
         hard = ", ".join(f"`{h}`" for h in r["hard_failures"]) or "—"
-        lines.append(f"| {r['site_id']} | {r['score']:.3f} | {r['passed']}/{r['total']} | {hard} |")
+        sc = r.get("street_continuity")
+        cont = "—" if sc is None else f"{sc:.2f}"
+        lines.append(
+            f"| {r['site_id']} | {r['score']:.3f} | {r['passed']}/{r['total']} | {hard} | {cont} |"
+        )
+    lines += [
+        "",
+        "Street continuity (RFC-0012): share of the surrounding streets reaching the site that the "
+        "design continues; — when the site has no context streets. See also "
+        "`context-continuity-latest.md` (before/after on sites with real surroundings).",
+    ]
     for r in report["sites"]:
         lines += [
             "",

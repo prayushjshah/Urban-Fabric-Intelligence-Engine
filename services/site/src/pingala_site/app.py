@@ -355,15 +355,26 @@ def create_app(local_data: LocalDataService | None = None) -> FastAPI:
             site.pop("local_data", None)
             return
         site["local_data"] = local.local_data
-        if site["status"] != "confirmed" or record.roads:
+        if site["status"] != "confirmed":
             return
-        prepared = record.prepared
-        try:
-            context = build_context(prepared.geometry, prepared.crs, prepared.basis, local.roads)
-        except PingalaError:  # a road that doesn't fit is left for the designer to add
-            context = build_context(prepared.geometry, prepared.crs, prepared.basis, [])
-        context["neighbours"] = local.neighbours
-        site["context"] = context
+        if not record.roads:
+            prepared = record.prepared
+            try:
+                context = build_context(
+                    prepared.geometry, prepared.crs, prepared.basis, local.roads
+                )
+            except PingalaError:  # a road that doesn't fit is left for the designer to add
+                context = build_context(prepared.geometry, prepared.crs, prepared.basis, [])
+            context["neighbours"] = local.neighbours
+            site["context"] = context
+        # RFC-0012: the surrounding streets (and water/rail) the kernel continues into the site,
+        # whether or not the designer drew the adjacent roads themselves
+        context = site["context"]
+        for key, values in (("streets", local.streets), ("features", local.features)):
+            if values:
+                context[key] = values
+            else:
+                context.pop(key, None)
 
     async def start_local(record: SiteRecord) -> None:
         if not local_service.enabled:

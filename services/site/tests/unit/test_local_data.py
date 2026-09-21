@@ -112,6 +112,38 @@ async def test_confirm_starts_collection_then_fills_local_data(
     assert check["inputs_used"].get("road_width_m") in (None, widest)
 
 
+async def test_context_streets_are_filled_for_the_kernel(
+    site_and_hub: tuple[ContractClient, Any],
+) -> None:
+    """RFC-0012 (UPS 1.4.0): the surrounding streets reach the kernel as ``context.streets``:
+    outside the site, inside the 300 m band, with class, width, source and data version."""
+    from pingala_site.localdata import CONTEXT_BAND_M
+    from shapely.geometry import shape
+
+    client, hub = site_and_hub
+    confirmed = await _site(client)
+    assert "streets" not in confirmed["context"]
+    ready = await _until_ready(client, hub, confirmed["id"])
+    streets = ready["context"]["streets"]
+    assert len(streets) >= 4
+    boundary = shape(ready["boundary"])
+    band = boundary.buffer(CONTEXT_BAND_M + 1.0)
+    pinned = {c["version_id"] for c in ready["local_data"]["cells"]}
+    for s in streets:
+        line = shape(s["geometry"])
+        assert line.geom_type == "LineString"
+        assert line.intersection(boundary).length < 0.01, "context streets stay outside the site"
+        assert band.contains(line)
+        assert s["class"] in {"arterial", "collector", "local", "lane", "pedestrian"}
+        assert s["width_m"] > 0 and s["source"] == "osm_overpass"
+        assert s["version_id"] in pinned
+    # the ends of the synthetic grid's streets touch the site: the kernel sees them as stubs
+    assert any(shape(s["geometry"]).distance(boundary) < 1.0 for s in streets)
+    assert not list(iter_errors("SiteContext", ready))
+    again = await client.call("GET", f"/sites/{ready['id']}", expect=200, ups="SiteContext")
+    assert again["context"]["streets"] == streets  # deterministic
+
+
 async def test_designer_roads_win(site_and_hub: tuple[ContractClient, Any]) -> None:
     client, hub = site_and_hub
     own = {"adjustments": {"adjacent_roads": [{"width_m": 30, "side": "south"}]}}
@@ -119,6 +151,7 @@ async def test_designer_roads_win(site_and_hub: tuple[ContractClient, Any]) -> N
     ready = await _until_ready(client, hub, confirmed["id"])
     assert [r["width_m"] for r in ready["context"]["adjacent_roads"]] == [30]
     assert ready["local_data"]["status"] == "provisional"
+    assert ready["context"]["streets"], "context streets are filled even with designer roads"
 
 
 async def test_constrained_site_is_not_changed_silently(
@@ -137,6 +170,7 @@ async def test_constrained_site_is_not_changed_silently(
     ready = await _until_ready(client, hub, confirmed["id"])
     assert ready["local_data"]["status"] == "provisional"  # status is still reported
     assert ready["context"]["adjacent_roads"] == []  # but the constrained context stays as it was
+    assert "streets" not in ready["context"]
     assert ready["hard_constraints"] == constrained["hard_constraints"]
 
 

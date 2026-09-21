@@ -16,6 +16,7 @@ members = [
     "pingala-intent",
     "pingala-kernel",
     "pingala-knowledge",
+    "pingala-methods",
     "pingala-perception",
     "pingala-rnd",
     "pingala-schema",
@@ -1453,6 +1454,17 @@ requires-dist = [
     { name = "psycopg", extras = ["binary"], specifier = ">=3.2" },
     { name = "uvicorn", specifier = ">=0.32" },
 ]
+
+[[package]]
+name = "pingala-methods"
+version = "0.1.0"
+source = { editable = "libs/methods" }
+dependencies = [
+    { name = "jsonschema" },
+]
+
+[package.metadata]
+requires-dist = [{ name = "jsonschema", specifier = ">=4.23" }]
 
 [[package]]
 name = "pingala-perception"

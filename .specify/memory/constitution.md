@@ -1,5 +1,17 @@
 <!--
-Sync Impact Report (2026-09-17, amendment 2)
+Sync Impact Report (2026-09-21, amendment 3)
+- Version change: 2.0.0 → 2.1.0 (MINOR: material expansion of VIII for local/internal use only)
+- Modified: VIII. Responsible Data (the Claude Code CLI on the owner's own account may read briefs
+  and edits on the owner's machine, alongside Gemini; same data boundary); Technology & Platform
+  Constraints (Intent: `LLM_PROVIDER=claude_code` for local runs)
+- Unchanged: production/SaaS still requires an approved paid provider (Gemini on a paid tier).
+- Owner decision (2026-09-21): while Pingala runs on the local machine only, use Claude via the
+  locally installed Claude Code CLI instead of Gemini until Gemini billing is sorted.
+- Follow-ups: CLAUDE.md "AI provider"; docs/PRD.md; research R6; RFC-0011 (reader id prefix
+  `claude-code:` in `BriefReading.reader`); `services/intent/.../claude_code_llm.py`.
+- Templates: no changes required (plan Constitution Check reads this file at runtime)
+
+Previous report (amendment 2, 2026-09-17)
 - Version change: 1.1.0 → 2.0.0 (MAJOR: redefines VIII's 'no external AI APIs' rule)
 - Modified: VIII. Responsible Data (external LLM API allowed for brief/edit reading only, with data
   boundaries); Technology & Platform Constraints (Intent: Google Gemini API; self-hosted Gemma on hold)
@@ -124,6 +136,11 @@ product's value is speed from intent to defensible massing; clutter destroys tha
   geometry are never sent, and no hard limit is ever decided by the model.
 - The API key lives only in environment secrets (never in the repository), the account must be on a
   paid tier whose terms exclude training on our prompts, and every call records model and version.
+- Local/internal exception (2.1.0): on the owner's own machine only, the locally installed Claude
+  Code CLI, signed in with the owner's own account, may be used as the brief/edit reader alongside
+  Gemini. The same boundary applies: only brief and edit text (with the fixed prompt and output
+  schema) is sent; the CLI runs without tools, MCP servers or project files, and Pingala never
+  handles its credentials. Production and SaaS deployments still require an approved paid provider.
 - All other models (perception, embeddings, estimators) stay self-hosted. Adding any other external AI
   service requires a constitution amendment.
 
@@ -134,8 +151,9 @@ product's value is speed from intent to defensible massing; clutter destroys tha
   registry (solar, isovist, wind proxy, tree cover, permeability, density, access, pricing, …).
 - Vector store: pgvector or Qdrant with metadata filters.
 - Intent: Google Gemini API (`gemini-flash-latest`, schema-constrained JSON output) for brief and edit
-  reading, with the deterministic rule-based reader as fallback when the API is unavailable. The
-  self-hosted Gemma 4 path is on hold (code kept, not used).
+  reading, with the deterministic rule-based reader as fallback when the API is unavailable. For
+  local runs on the owner's machine only, `LLM_PROVIDER=claude_code` uses the Claude Code CLI
+  instead (VIII, 2.1.0). The self-hosted Gemma 4 path is on hold (code kept, not used).
 - Geometry: own kernel (Python/C++ on OCCT/CGAL). No Rhino.Compute.
 - Frontend: React + TypeScript, three.js / deck.gl viewer, MapLibre for site picking; a single design
   system with tokens, light and dark themes.
@@ -168,4 +186,4 @@ product's value is speed from intent to defensible massing; clutter destroys tha
 - Compliance is reviewed at every Gate (0, 1, 2) and at each release.
 - Source requirements: `docs/PRD.md`.
 
-**Version**: 2.0.0 | **Ratified**: 2026-09-17 | **Last Amended**: 2026-09-17
+**Version**: 2.1.0 | **Ratified**: 2026-09-17 | **Last Amended**: 2026-09-21

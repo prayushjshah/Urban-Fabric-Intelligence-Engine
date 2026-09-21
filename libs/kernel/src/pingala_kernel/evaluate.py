@@ -15,6 +15,7 @@ from shapely.geometry import Point, shape
 
 from pingala_kernel import codecheck
 from pingala_kernel.core import Ctx, pval, r3
+from pingala_kernel.stages import context_net
 
 
 def _clamp(x: float) -> float:
@@ -60,7 +61,23 @@ def metrics(ctx: Ctx) -> dict[str, Any]:
             "park_open_ratio": r3(ctx.state.get("park_open_ratio", 0.0)),
             "central_park_m2": round(ctx.state.get("central_park_m2", 0.0), 1),
             **_height_limit(ctx),
+            **street_continuity(ctx),
         },
+    }
+
+
+def street_continuity(ctx: Ctx) -> dict[str, Any]:
+    """Context fit (RFC-0012): share of the surrounding streets reaching the site that the design
+    continues (``street_continuity``, the vector form of the RFC-0010 spike metric), with the
+    counts. Empty when the site carries no context streets reaching its boundary."""
+    stubs = ctx.state.get("context_stubs") or []
+    if not stubs:
+        return {}
+    c = context_net.street_continuity(stubs, [e.geom for e in ctx.state["edges"]])
+    return {
+        "street_continuity": c["continuity"],
+        "context_stubs": c["stubs"],
+        "context_stubs_continued": c["continued"],
     }
 
 

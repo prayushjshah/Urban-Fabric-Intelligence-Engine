@@ -768,6 +768,72 @@ def data_status(
 
 
 # ---------------------------------------------------------------------------------------------
+# methods: the computational urban-design methods catalogue (libs/methods)
+
+methods_app = typer.Typer(
+    help="Catalogue of city-building methods (network, plots, use, massing, open space).",
+    no_args_is_help=True,
+)
+app.add_typer(methods_app, name="methods")
+
+
+def _methods() -> object:
+    try:
+        import pingala_methods
+    except ImportError:
+        _fail("The methods catalogue is not installed. Run `uv sync --all-packages` first.")
+    return pingala_methods
+
+
+@methods_app.command("query")
+def methods_query(
+    context: Annotated[
+        str, typer.Option(help='Design context, e.g. "organic, waterfront, 12 ha"')
+    ] = "",
+    stage: Annotated[
+        str | None,
+        typer.Option(
+            help="network | blocks | plots | use_density | massing | "
+            "open_space | evaluation | optimisation"
+        ),
+    ] = None,
+    k: Annotated[int, typer.Option(help="Maximum number of methods")] = 5,
+    budget: Annotated[int, typer.Option(help="Token budget for the cards")] = 400,
+    full: Annotated[bool, typer.Option(help="Also print the full records as JSON")] = False,
+) -> None:
+    """Best-matching methods for a stage and context, as compact prompt cards."""
+    import json
+
+    run = _methods().query  # type: ignore[attr-defined]
+    try:
+        result = run(stage=stage, context=context, k=k, budget_tokens=budget, full=full)
+    except ValueError as exc:
+        _fail(str(exc))
+    ctx = result.context
+    typer.echo(
+        f"# stage={result.stage or 'all'} tags={','.join(sorted(ctx.tags)) or '-'} "
+        f"site_ha={ctx.site_ha if ctx.site_ha is not None else '-'} "
+        f"cards={len(result.cards)} tokens~{result.tokens}"
+    )
+    typer.echo(result.text or "(no method fits the budget)")
+    if full:
+        for rec in result.records:
+            typer.echo(json.dumps(rec, ensure_ascii=False))
+
+
+@methods_app.command("stats")
+def methods_stats() -> None:
+    """Record counts by stage, family and source, and dataset validation."""
+    pm = _methods()
+    problems = pm.validate()  # type: ignore[attr-defined]
+    for group, counts in pm.stats().items():  # type: ignore[attr-defined]
+        typer.echo(f"{group}: " + ", ".join(f"{k} {v}" for k, v in counts.items()))
+    if problems:
+        _fail("Invalid records:\n" + "\n".join(problems))
+    typer.echo("Dataset valid.")
+
+
+# ---------------------------------------------------------------------------------------------
 # rnd: the internal R&D loop (optional package ``pingala_rnd``; its commands import lazily)
 
 

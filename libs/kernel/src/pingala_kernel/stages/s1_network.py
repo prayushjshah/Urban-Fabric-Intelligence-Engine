@@ -5,6 +5,13 @@ from intersection spacing / block size / block perimeter, bent by ``organicness`
 noise, clipped to the boundary. Lines nearest the access points become collectors; a seeded share of
 the rest become pedestrian-only lanes. Locked roads are inserted verbatim and suppress nearby
 grid lines.
+
+With surrounding streets in ``SiteContext.context.streets`` (RFC-0012, methodology v1 step 1,
+``stages/context_net.py``) the network is connected to the city first: stubs that line up with a
+grid axis anchor grid lines (bent through their gates, class and width inherited), stubs facing
+each other across the site become through streets, the rest are extended to the first street they
+meet, long boundary gaps get connectors, and the grid is cleared where it would run parallel and
+close to those streets. Without context streets the network is exactly the one described above.
 """
 
 from __future__ import annotations
@@ -31,8 +38,11 @@ from pingala_kernel.core import (
     snap,
     stage_rng,
 )
+from pingala_kernel.stages import context_net
 
 STAGE = 1
+#: guideline rule of the streets that continue the surrounding streets (RFC-0012)
+CONTEXT_RULE = "R-NET-CONTEXT"
 CLASS_RANK = {"arterial": 0, "collector": 1, "local": 2, "lane": 3, "pedestrian": 4}
 DEFAULT_ROW = {"arterial": 24.0, "collector": 15.0, "local": 9.0, "lane": 5.0, "pedestrian": 4.0}
 DEFAULT_CARRIAGE = {
@@ -54,6 +64,8 @@ class Edge:
     locked: bool
     rule: str
     id: str = ""
+    #: how a street continues the surroundings (RFC-0012): through | extension | connector
+    context: str = ""
 
     def to_json(self) -> dict[str, Any]:
         return {
@@ -65,7 +77,7 @@ class Edge:
             "footpath_m": r3(max(0.0, (self.row_width - self.carriageway) / 2)),
             "one_way": self.one_way,
             "locked": self.locked,
-            "rule_refs": [self.rule],
+            "rule_refs": [self.rule, CONTEXT_RULE] if self.context else [self.rule],
         }
 
 
@@ -134,6 +146,204 @@ def _code_min_width(ctx: Ctx) -> float:
     return req.value if req else 0.0
 
 
+#: a stub whose bearing is within this of a grid axis anchors a grid line (RFC-0012)
+ALIGN_DEG = context_net.ALIGN_DEG
+
+Candidate = tuple[str, LineString, tuple[int, ...]]  # axis, line, stubs it continues
+
+
+Anchor = tuple[float, float, int]  # perpendicular position, along position, stub index
+
+
+def _anchor_groups(
+    ctx: Ctx, stubs: list[context_net.Stub], sx: float, sy: float
+) -> dict[str, list[tuple[float, list[Anchor]]]]:
+    """Stubs that line up with a grid axis, in the site frame, as (line position, anchors).
+
+    ``v`` lines run along the local y axis, ``h`` lines along x. Two aligned stubs that face each
+    other across the site (``pair_stubs``) share one line bent through both gates."""
+    aligned: dict[int, tuple[str, float, float]] = {}
+    for k, s in enumerate(stubs):
+        p = ctx.frame.to_local(s.gate)
+        ang = (math.degrees(math.atan2(s.bearing[1], s.bearing[0])) - ctx.frame.angle_deg) % 180.0
+        if abs(ang - 90.0) <= ALIGN_DEG:
+            aligned[k] = ("v", p.x, p.y)
+        elif min(ang, 180.0 - ang) <= ALIGN_DEG:
+            aligned[k] = ("h", p.y, p.x)
+    groups: dict[str, list[tuple[float, list[Anchor]]]] = {"v": [], "h": []}
+    used: set[int] = set()
+    for i, j in context_net.pair_stubs(stubs, ctx.boundary, context_net.barriers(ctx.site)):
+        if i not in aligned or j not in aligned or aligned[i][0] != aligned[j][0]:
+            continue
+        axis, pi, ai = aligned[i]
+        _, pj, aj = aligned[j]
+        if abs(pi - pj) > 0.35 * (sx if axis == "v" else sy):
+            continue
+        groups[axis].append(((pi + pj) / 2, [(pi, ai, i), (pj, aj, j)]))
+        used.update((i, j))
+    for k in sorted(aligned):
+        if k not in used:
+            axis, pk, ak = aligned[k]
+            groups[axis].append((pk, [(pk, ak, k)]))
+    return groups
+
+
+def _anchored_positions(
+    lo: float,
+    hi: float,
+    s: float,
+    groups: list[tuple[float, list[Anchor]]],
+    stubs: list[context_net.Stub],
+) -> list[tuple[float, list[Anchor]]]:
+    """Grid line positions through the anchor groups, filled at about ``s`` between them.
+
+    Groups closer than half a block share one line (the pair, else the most major stub); single
+    stubs within CONTINUED_TOL_M of it bend the line through their gate too."""
+
+    def major(g: tuple[float, list[Anchor]]) -> tuple[int, int, float, int]:
+        top = min(g[1], key=lambda a: (context_net.RANK[stubs[a[2]].cls], -stubs[a[2]].width))
+        return (-len(g[1]), context_net.RANK[stubs[top[2]].cls], -stubs[top[2]].width, top[2])
+
+    ordered = sorted(groups, key=lambda g: (g[0], g[1][0][2]))
+    clusters: list[list[tuple[float, list[Anchor]]]] = []
+    for g in ordered:
+        if clusters and g[0] - clusters[-1][-1][0] <= 0.5 * s:
+            clusters[-1].append(g)
+        else:
+            clusters.append([g])
+    keys: list[tuple[float, list[Anchor]]] = []
+    for cl in clusters:
+        rep = min(cl, key=major)
+        members = list(rep[1])
+        for g in cl:
+            if (
+                g is not rep
+                and len(g[1]) == 1
+                and abs(g[0] - rep[0]) <= context_net.CONTINUED_TOL_M
+            ):
+                members.extend(g[1])
+        keys.append((rep[0], members))
+    out: list[tuple[float, list[Anchor]]] = []
+    first = keys[0][0]
+    k = 1
+    while first - k * s > lo + s * 0.3:
+        out.append((first - k * s, []))
+        k += 1
+    out.reverse()
+    for i, (pos, members) in enumerate(keys):
+        out.append((pos, members))
+        if i + 1 < len(keys):
+            gap = keys[i + 1][0] - pos
+            n = max(0, round(gap / s) - 1)
+            out.extend((pos + gap * j / (n + 1), []) for j in range(1, n + 1))
+    last = keys[-1][0]
+    k = 1
+    while last + k * s < hi - s * 0.3:
+        out.append((last + k * s, []))
+        k += 1
+    return out
+
+
+def _anchored_grid_lines(
+    ctx: Ctx, rng: np.random.Generator, stubs: list[context_net.Stub]
+) -> list[Candidate]:
+    """The stage 1 grid laid through the context stubs that line up with its axes (RFC-0012).
+
+    Same frame, spacing and organic noise as ``_grid_lines``; the lines are positioned so that one
+    passes through each aligned stub (its noise corrected to hit the gate exactly) and the rest
+    are spread at about the usual spacing between them."""
+    local = ctx.frame.to_local(ctx.boundary)
+    minx, miny, maxx, maxy = local.bounds
+    sx, sy = spacing(ctx)
+    organic = float(pval(ctx.intent["network"].get("organicness"), 0.0))
+    anchors = _anchor_groups(ctx, stubs, sx, sy)
+    out: list[Candidate] = []
+    for axis, s, lo, hi, a_lo, a_hi in (
+        ("v", sx, minx, maxx, miny, maxy),
+        ("h", sy, miny, maxy, minx, maxx),
+    ):
+        phase = float(rng.uniform(0.35, 0.65)) * s
+        if anchors[axis]:
+            positions = _anchored_positions(lo, hi, s, anchors[axis], stubs)
+        else:
+            positions = []
+            pos = lo + phase
+            while pos < hi - s * 0.3:
+                positions.append((pos, []))
+                pos += s
+        pad = 20.0
+        n = max(2, int((a_hi - a_lo + 2 * pad) / 15.0))
+        along = np.linspace(a_lo - pad, a_hi + pad, n)
+        for pos, members in positions:
+            offs = _noise_offsets(rng, n, organic * 0.18 * s)
+            if members:
+                pts = sorted(
+                    (a[1], a[0] - pos - float(np.interp(a[1], along, offs))) for a in members
+                )
+                offs = offs + np.interp(along, [p[0] for p in pts], [p[1] for p in pts])
+            if axis == "v":
+                coords = [(pos + float(o), float(a)) for a, o in zip(along, offs, strict=True)]
+            else:
+                coords = [(float(a), pos + float(o)) for a, o in zip(along, offs, strict=True)]
+            out.append((axis, ctx.frame.to_world(LineString(coords)), tuple(a[2] for a in members)))
+    return out
+
+
+def _clear(grid: list[Candidate], fixed: list[LineString], zone: float) -> list[Candidate]:
+    """Infill lines minus their stretches running parallel and close to the fixed streets."""
+    if not fixed:
+        return grid
+    out: list[Candidate] = []
+    for axis, part, members in grid:
+        if members:  # a grid line continuing a context street is a continuation itself
+            out.append((axis, part, members))
+            continue
+        for piece in context_net.clear_parallel(part, fixed, zone):
+            if piece.length >= MIN_EDGE_LENGTH_M:
+                out.append((axis, snap(piece), members))
+    return out
+
+
+def _connect_context(
+    ctx: Ctx,
+    stubs: list[context_net.Stub],
+    grid: list[Candidate],
+    locked_edges: list[Edge],
+    access: list[Point],
+    spacing_min: float,
+) -> tuple[list[Candidate], list[context_net.ContextLine]]:
+    """Methodology v1 step 1 (RFC-0012) for the stubs the grid does not already continue: through
+    streets for pairs facing each other, extensions for the rest, connectors for long boundary
+    gaps. Returns the infill grid cleared around them, and the new streets."""
+    boundary = ctx.boundary
+    barrier = context_net.barriers(ctx.site)
+    crng = stage_rng(ctx.seed, context_net.CONTEXT_STREAM)
+    organic = float(pval(ctx.intent["network"].get("organicness"), 0.0))
+    zone = spacing_min * 0.45
+    fixed = [e.geom for e in locked_edges]
+    served = {k for _, _, members in grid for k in members}
+    anchored = [g for _, g, members in grid if members]
+    through = context_net.through_streets(
+        boundary, stubs, organic, crng, barrier, skip=served, avoid=anchored, spacing=zone
+    )
+    grid = _clear(grid, [c.geom for c in through], zone)
+    ext = context_net.extensions(
+        boundary,
+        stubs,
+        through,
+        barrier,
+        fixed,
+        [g for _, g, _ in grid],
+        zone,
+        skip=served,
+    )
+    grid = _clear(grid, [c.geom for c in ext], zone)
+    placed = [*through, *ext]
+    network = [*fixed, *(c.geom for c in placed), *(g for _, g, _ in grid)]
+    conn = context_net.connectors(boundary, stubs, access, network, barrier)
+    return grid, [*placed, *conn]
+
+
 def run(ctx: Ctx) -> None:
     rng = stage_rng(ctx.seed, STAGE)
     net, mob = ctx.intent["network"], ctx.intent["mobility"]
@@ -152,6 +362,16 @@ def run(ctx: Ctx) -> None:
             return 0.0
         return w * float(pval(splits.get(cls), DEFAULT_CARRIAGE[cls]))
 
+    car_level = pval(mob.get("car_access_level"), "full")
+    widest = width("arterial")
+
+    def inherited(context_cls: str, context_width: float) -> tuple[str, float]:
+        """Class and width of a street continuing a context street: the context's, never below
+        the code/brief minimum for the class, never wider than the brief's widest street."""
+        cls = context_cls if car_level != "none" or context_cls == "pedestrian" else "lane"
+        floor = width(cls)
+        return cls, max(floor, min(context_width, max(floor, widest)))
+
     locked_edges: list[Edge] = []
     for lk in ctx.locks("road"):
         geom = shape(lk["geometry"])
@@ -160,18 +380,36 @@ def run(ctx: Ctx) -> None:
         locked_edges.append(Edge(geom, cls, w, carriage(cls, w), False, True, f"R-NET-{cls}"))
     locked_zone = [e.geom.buffer(min(sx, sy) * 0.45) for e in locked_edges]
 
-    candidates: list[tuple[str, LineString]] = []
-    for axis, ln in _grid_lines(ctx, rng):
+    stubs = (
+        context_net.context_stubs(ctx.boundary, ctx.site)
+        if context_net.has_context(ctx.site)
+        else []
+    )
+    ctx.state["context_stubs"] = stubs
+    raw: list[Candidate] = (
+        _anchored_grid_lines(ctx, rng, stubs)
+        if stubs
+        else [(axis, ln, ()) for axis, ln in _grid_lines(ctx, rng)]
+    )
+    candidates: list[Candidate] = []
+    for axis, ln, members in raw:
         for part in lines(overlay("intersection", ln, ctx.boundary)):
             if part.length < MIN_EDGE_LENGTH_M:
                 continue
             if any(z.intersection(part).length > 0.5 * part.length for z in locked_zone):
                 continue
-            candidates.append((axis, snap(part)))
-    candidates.sort(key=lambda c: (c[0], geom_key(c[1])))
+            near = tuple(
+                k for k in members if part.distance(stubs[k].gate) <= context_net.CONTINUED_TOL_M
+            )
+            candidates.append((axis, snap(part), near))
 
     access = [shape(p) for p in ctx.site["context"].get("access_points", [])]
-    car_level = pval(mob.get("car_access_level"), "full")
+    context_lines: list[context_net.ContextLine] = []
+    if stubs:
+        candidates, context_lines = _connect_context(
+            ctx, stubs, candidates, locked_edges, access, min(sx, sy)
+        )
+    candidates.sort(key=lambda c: (c[0], geom_key(c[1])))
     collectors: set[int] = set()
     if car_level != "none":
         for pt in access:
@@ -184,10 +422,19 @@ def run(ctx: Ctx) -> None:
     levels = int(pval(net.get("hierarchy_levels"), 3))
 
     edges: list[Edge] = list(locked_edges)
+    for c in context_lines:
+        if c.kind == "connector":
+            cls = "local" if car_level != "none" else "lane"
+            w = width(cls)
+        else:
+            cls, w = inherited(c.cls, c.width)
+        edges.append(
+            Edge(snap(c.geom), cls, w, carriage(cls, w), False, False, f"R-NET-{cls}", "", c.kind)
+        )
     rest = [i for i in range(len(candidates)) if i not in collectors]
     n_ped = round(ped_share * len(rest))
     ped = set(rng.permutation(rest)[:n_ped].tolist()) if rest else set()
-    for i, (_, geom) in enumerate(candidates):
+    for i, (_, geom, members) in enumerate(candidates):
         if car_level == "none":
             cls = "pedestrian" if i in ped else "lane"
         elif i in collectors:
@@ -198,8 +445,22 @@ def run(ctx: Ctx) -> None:
             cls = "local"
         w = width(cls)
         one_way = cls == "local" and bool(rng.random() < one_way_ratio)
-        edges.append(Edge(geom, cls, w, carriage(cls, w), one_way, False, f"R-NET-{cls}"))
+        kind = ""
+        if members:  # a grid line continuing a context street keeps its class and width
+            top = min(
+                (stubs[k] for k in members), key=lambda s: (context_net.RANK[s.cls], -s.width)
+            )
+            ctx_cls, ctx_w = inherited(top.cls, top.width)
+            if CLASS_RANK[ctx_cls] < CLASS_RANK[cls]:
+                cls, one_way = ctx_cls, False
+            w = max(width(cls), ctx_w) if cls == ctx_cls else width(cls)
+            kind = "aligned"
+        edges.append(Edge(geom, cls, w, carriage(cls, w), one_way, False, f"R-NET-{cls}", "", kind))
 
+    ctx.state["context_lines"] = {
+        kind: sum(1 for e in edges if e.context == kind)
+        for kind in ("aligned", "through", "extension", "connector")
+    }
     edges.sort(key=lambda e: (not e.locked, CLASS_RANK[e.cls], geom_key(e.geom)))
     for i, e in enumerate(edges):
         e.id = f"e-{e.cls}-{i:03d}"

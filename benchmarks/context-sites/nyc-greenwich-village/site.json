@@ -1,0 +1,2721 @@
+{
+ "id": "6HT2REVKP6FFKEW0QFP8RGSDNV",
+ "project_id": "1AFPPM38182SX2RS76QGAGZDPD",
+ "source_file": {
+  "format": "map_pick",
+  "uri": "s3://pingala/uploads/context:nyc-greenwich-village/boundary.dxf",
+  "checksum": "sha256:87ec10a9a2a76c003f9c38dcfb16a1fbdf472e0219e2381aa65e7730f31a4d02"
+ },
+ "boundary": {
+  "type": "Polygon",
+  "coordinates": [
+   [
+    [
+     584558.113,
+     4509701.1
+    ],
+    [
+     584558.113,
+     4509941.1
+    ],
+    [
+     584318.113,
+     4509941.1
+    ],
+    [
+     584318.113,
+     4509701.1
+    ],
+    [
+     584558.113,
+     4509701.1
+    ]
+   ]
+  ]
+ },
+ "crs": "EPSG:32618",
+ "area_ha": 5.76,
+ "repairs": [],
+ "confirmed_by_user": true,
+ "context": {
+  "adjacent_roads": [
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       584321.249,
+       4509763.315
+      ],
+      [
+       584322.679,
+       4509757.192
+      ],
+      [
+       584334.99,
+       4509703.853
+      ],
+      [
+       584336.145,
+       4509698.837
+      ],
+      [
+       584337.744,
+       4509691.95
+      ]
+     ]
+    },
+    "width_m": 12.26,
+    "width_estimated": true,
+    "class": "local",
+    "name": "Waverly Place"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       584480.048,
+       4509673.187
+      ],
+      [
+       584485.927,
+       4509684.211
+      ],
+      [
+       584504.61,
+       4509719.585
+      ],
+      [
+       584508.299,
+       4509727.121
+      ]
+     ]
+    },
+    "width_m": 26.0,
+    "width_estimated": true,
+    "class": "collector",
+    "name": "6th Avenue"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       584294.169,
+       4509878.88
+      ],
+      [
+       584298.125,
+       4509862.228
+      ],
+      [
+       584304.532,
+       4509834.268
+      ],
+      [
+       584305.739,
+       4509829.108
+      ],
+      [
+       584320.06,
+       4509768.398
+      ],
+      [
+       584321.249,
+       4509763.315
+      ]
+     ]
+    },
+    "width_m": 13.47,
+    "width_estimated": true,
+    "class": "local",
+    "name": "Waverly Place"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       584508.299,
+       4509727.121
+      ],
+      [
+       584512.666,
+       4509735.186
+      ],
+      [
+       584542.898,
+       4509790.809
+      ],
+      [
+       584547.081,
+       4509798.739
+      ],
+      [
+       584550.951,
+       4509805.944
+      ],
+      [
+       584558.985,
+       4509821.279
+      ],
+      [
+       584566.072,
+       4509834.449
+      ],
+      [
+       584580.267,
+       4509860.479
+      ],
+      [
+       584583.36,
+       4509866.165
+      ]
+     ]
+    },
+    "width_m": 27.27,
+    "width_estimated": true,
+    "class": "collector",
+    "name": "6th Avenue"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       584306.635,
+       4509907.799
+      ],
+      [
+       584320.057,
+       4509911.193
+      ],
+      [
+       584361.969,
+       4509920.086
+      ],
+      [
+       584367.327,
+       4509921.279
+      ],
+      [
+       584375.978,
+       4509923.198
+      ]
+     ]
+    },
+    "width_m": 13.66,
+    "width_estimated": true,
+    "class": "local",
+    "name": "Perry Street"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       584407.748,
+       4509856.425
+      ],
+      [
+       584398.91,
+       4509853.127
+      ],
+      [
+       584315.714,
+       4509836.427
+      ],
+      [
+       584309.959,
+       4509835.318
+      ],
+      [
+       584304.532,
+       4509834.268
+      ],
+      [
+       584299.046,
+       4509833.206
+      ],
+      [
+       584284.163,
+       4509830.495
+      ],
+      [
+       584271.826,
+       4509828.212
+      ]
+     ]
+    },
+    "width_m": 13.06,
+    "width_estimated": true,
+    "class": "local",
+    "name": "Charles Street"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       584258.113,
+       4509749.99
+      ],
+      [
+       584321.249,
+       4509763.315
+      ],
+      [
+       584397.099,
+       4509779.244
+      ]
+     ]
+    },
+    "width_m": 13.72,
+    "width_estimated": true,
+    "class": "local",
+    "name": "West 10th Street"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       584466.865,
+       4509719.11
+      ],
+      [
+       584458.152,
+       4509717.479
+      ],
+      [
+       584413.097,
+       4509708.573
+      ],
+      [
+       584407.949,
+       4509707.459
+      ],
+      [
+       584404.924,
+       4509706.859
+      ],
+      [
+       584342.416,
+       4509693.979
+      ],
+      [
+       584337.744,
+       4509691.95
+      ]
+     ]
+    },
+    "width_m": 13.45,
+    "width_estimated": true,
+    "class": "local",
+    "name": "Christopher Street"
+   }
+  ],
+  "access_points": [
+   {
+    "type": "Point",
+    "coordinates": [
+     584318.113,
+     4509727.634
+    ]
+   },
+   {
+    "type": "Point",
+    "coordinates": [
+     584494.31,
+     4509701.1
+    ]
+   },
+   {
+    "type": "Point",
+    "coordinates": [
+     584318.113,
+     4509821.08
+    ]
+   },
+   {
+    "type": "Point",
+    "coordinates": [
+     584558.113,
+     4509796.582
+    ]
+   },
+   {
+    "type": "Point",
+    "coordinates": [
+     584318.113,
+     4509915.692
+    ]
+   },
+   {
+    "type": "Point",
+    "coordinates": [
+     584318.113,
+     4509841.312
+    ]
+   },
+   {
+    "type": "Point",
+    "coordinates": [
+     584318.113,
+     4509764.649
+    ]
+   },
+   {
+    "type": "Point",
+    "coordinates": [
+     584402.097,
+     4509701.1
+    ]
+   }
+  ],
+  "neighbours": [],
+  "trees": [],
+  "easements": [],
+  "streets": [
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       584335.624,
+       4509701.1
+      ],
+      [
+       584337.744,
+       4509691.95
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 12.26,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Waverly Place"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       584480.048,
+       4509673.187
+      ],
+      [
+       584494.847,
+       4509701.1
+      ]
+     ]
+    },
+    "class": "collector",
+    "width_m": 26.0,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "6th Avenue"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       584294.169,
+       4509878.88
+      ],
+      [
+       584318.113,
+       4509776.652
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 13.47,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Waverly Place"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       584558.113,
+       4509819.614
+      ],
+      [
+       584583.36,
+       4509866.165
+      ]
+     ]
+    },
+    "class": "collector",
+    "width_m": 27.27,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "6th Avenue"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       584306.635,
+       4509907.799
+      ],
+      [
+       584318.113,
+       4509910.702
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 13.66,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Perry Street"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       584318.113,
+       4509836.908
+      ],
+      [
+       584271.826,
+       4509828.212
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 13.06,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Charles Street"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       584236.712,
+       4509745.679
+      ],
+      [
+       584318.113,
+       4509762.653
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 13.72,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "West 10th Street"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       584376.976,
+       4509701.1
+      ],
+      [
+       584342.416,
+       4509693.979
+      ],
+      [
+       584337.744,
+       4509691.95
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 13.45,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Christopher Street"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       584583.36,
+       4509866.165
+      ],
+      [
+       584558.113,
+       4509879.747
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 15.53,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "West 11th Street"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       584445.498,
+       4509941.1
+      ],
+      [
+       584342.385,
+       4509997.367
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 15.53,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "West 11th Street"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       584367.705,
+       4509941.1
+      ],
+      [
+       584342.385,
+       4509997.367
+      ]
+     ]
+    },
+    "class": "collector",
+    "width_m": 20.62,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Greenwich Avenue"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       584784.52,
+       4509588.534
+      ],
+      [
+       584558.113,
+       4509710.231
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 15.71,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "West 9th Street"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       584336.259,
+       4509982.02
+      ],
+      [
+       584319.924,
+       4509941.1
+      ]
+     ]
+    },
+    "class": "collector",
+    "width_m": 25.84,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "7th Avenue South"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       584318.113,
+       4509936.563
+      ],
+      [
+       584306.635,
+       4509907.799
+      ]
+     ]
+    },
+    "class": "collector",
+    "width_m": 25.84,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "7th Avenue South"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       584471.472,
+       4509701.1
+      ],
+      [
+       584474.265,
+       4509690.052
+      ],
+      [
+       584480.048,
+       4509673.187
+      ]
+     ]
+    },
+    "class": "collector",
+    "width_m": 21.96,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Greenwich Avenue"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       584409.158,
+       4509701.1
+      ],
+      [
+       584412.075,
+       4509687.034
+      ],
+      [
+       584411.174,
+       4509680.162
+      ],
+      [
+       584380.424,
+       4509625.345
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 8.86,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Gay Street"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       584558.113,
+       4509793.194
+      ],
+      [
+       584818.721,
+       4509652.951
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 15.4,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "West 10th Street"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       584337.744,
+       4509691.95
+      ],
+      [
+       584303.546,
+       4509675.907
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 24.92,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Grove Street"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       584346.948,
+       4509646.758
+      ],
+      [
+       584337.744,
+       4509691.95
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 15.56,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Waverly Place"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       584337.744,
+       4509691.95
+      ],
+      [
+       584285.687,
+       4509680.9
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 23.17,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Christopher Street"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       584306.635,
+       4509907.799
+      ],
+      [
+       584297.348,
+       4509885.989
+      ]
+     ]
+    },
+    "class": "collector",
+    "width_m": 28.82,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "7th Avenue South"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       584288.402,
+       4509904.061
+      ],
+      [
+       584306.635,
+       4509907.799
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 17.97,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Perry Street"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       584297.348,
+       4509885.989
+      ],
+      [
+       584294.169,
+       4509878.88
+      ]
+     ]
+    },
+    "class": "collector",
+    "width_m": 25.77,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "7th Avenue South"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       584294.169,
+       4509878.88
+      ],
+      [
+       584247.999,
+       4509772.064
+      ]
+     ]
+    },
+    "class": "collector",
+    "width_m": 26.17,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "7th Avenue South"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       584856.161,
+       4509719.926
+      ],
+      [
+       584583.36,
+       4509866.165
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 16.08,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "West 11th Street"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       584583.36,
+       4509866.165
+      ],
+      [
+       584660.523,
+       4510008.82
+      ]
+     ]
+    },
+    "class": "collector",
+    "width_m": 27.62,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "6th Avenue"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       584382.294,
+       4510067.176
+      ],
+      [
+       584858.113,
+       4509810.255
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 16.12,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "West 12th Street"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       584453.996,
+       4509625.573
+      ],
+      [
+       584480.048,
+       4509673.187
+      ]
+     ]
+    },
+    "class": "collector",
+    "width_m": 27.57,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "6th Avenue"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       584480.048,
+       4509673.187
+      ],
+      [
+       584482.734,
+       4509665.723
+      ],
+      [
+       584486.985,
+       4509661.719
+      ],
+      [
+       584748.247,
+       4509520.562
+      ]
+     ]
+    },
+    "class": "collector",
+    "width_m": 15.82,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "West 8th Street"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       584558.5,
+       4509513.611
+      ],
+      [
+       584380.424,
+       4509625.345
+      ],
+      [
+       584346.948,
+       4509646.758
+      ],
+      [
+       584303.546,
+       4509675.907
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 16.19,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Waverly Place"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       584303.546,
+       4509675.907
+      ],
+      [
+       584222.197,
+       4509638.412
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 18.69,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Grove Street"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       584255.144,
+       4510048.388
+      ],
+      [
+       584288.402,
+       4509904.061
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 12.82,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Waverly Place"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       584018.113,
+       4509848.677
+      ],
+      [
+       584288.402,
+       4509904.061
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 12.5,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Perry Street"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       584285.687,
+       4509680.9
+      ],
+      [
+       584217.876,
+       4509667.128
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 17.83,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Christopher Street"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       584342.385,
+       4509997.367
+      ],
+      [
+       584336.259,
+       4509982.02
+      ]
+     ]
+    },
+    "class": "collector",
+    "width_m": 34.65,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "7th Avenue South"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       584336.259,
+       4509982.02
+      ],
+      [
+       584325.29,
+       4509987.924
+      ],
+      [
+       584018.113,
+       4509926.81
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 13.95,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "West 11th Street"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       584271.826,
+       4509828.212
+      ],
+      [
+       584166.529,
+       4509804.778
+      ],
+      [
+       584018.113,
+       4509773.769
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 13.67,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Charles Street"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       584342.385,
+       4509997.367
+      ],
+      [
+       584311.841,
+       4510060.357
+      ],
+      [
+       584286.563,
+       4510114.792
+      ]
+     ]
+    },
+    "class": "collector",
+    "width_m": 19.83,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Greenwich Avenue"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       584358.34,
+       4510025.27
+      ],
+      [
+       584342.385,
+       4509997.367
+      ]
+     ]
+    },
+    "class": "collector",
+    "width_m": 27.19,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "7th Avenue"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       584247.999,
+       4509772.064
+      ],
+      [
+       584236.712,
+       4509745.679
+      ]
+     ]
+    },
+    "class": "collector",
+    "width_m": 26.1,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "7th Avenue South"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       584333.452,
+       4509401.1
+      ],
+      [
+       584453.996,
+       4509625.573
+      ]
+     ]
+    },
+    "class": "collector",
+    "width_m": 26.42,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "6th Avenue"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       584236.712,
+       4509745.679
+      ],
+      [
+       584228.555,
+       4509726.235
+      ]
+     ]
+    },
+    "class": "collector",
+    "width_m": 25.72,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "7th Avenue South"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       584054.231,
+       4509706.826
+      ],
+      [
+       584236.712,
+       4509745.679
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 13.07,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "West 10th Street"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       584382.294,
+       4510067.176
+      ],
+      [
+       584358.34,
+       4510025.27
+      ]
+     ]
+    },
+    "class": "collector",
+    "width_m": 26.68,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "7th Avenue"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       584228.555,
+       4509726.235
+      ],
+      [
+       584208.279,
+       4509677.866
+      ]
+     ]
+    },
+    "class": "collector",
+    "width_m": 26.08,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "7th Avenue South"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       584217.876,
+       4509667.128
+      ],
+      [
+       584202.474,
+       4509664.034
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 13.52,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Christopher Street"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       584217.876,
+       4509667.128
+      ],
+      [
+       584208.279,
+       4509677.866
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 29.53,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "West 4th Street"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       584222.197,
+       4509638.412
+      ],
+      [
+       584287.957,
+       4509591.875
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 19.36,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Sheridan Square"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       584858.113,
+       4509902.541
+      ],
+      [
+       584419.786,
+       4510138.568
+      ],
+      [
+       584280.769,
+       4510211.448
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 16.59,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "West 13th Street"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       584208.279,
+       4509677.866
+      ],
+      [
+       584202.474,
+       4509664.034
+      ]
+     ]
+    },
+    "class": "collector",
+    "width_m": 26.37,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "7th Avenue South"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       584208.279,
+       4509677.866
+      ],
+      [
+       584200.297,
+       4509687.59
+      ],
+      [
+       584188.244,
+       4509735.359
+      ],
+      [
+       584122.189,
+       4510021.676
+      ],
+      [
+       584109.222,
+       4510092.727
+      ],
+      [
+       584107.907,
+       4510107.389
+      ],
+      [
+       584107.237,
+       4510154.371
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 11.89,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "West 4th Street"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       584287.957,
+       4509591.875
+      ],
+      [
+       584517.637,
+       4509447.309
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 16.09,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "West Washington Place"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       584287.957,
+       4509591.875
+      ],
+      [
+       584261.488,
+       4509579.395
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 16.06,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Barrow Street"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       584222.197,
+       4509638.412
+      ],
+      [
+       584261.488,
+       4509579.395
+      ],
+      [
+       584301.076,
+       4509521.781
+      ],
+      [
+       584338.051,
+       4509470.411
+      ],
+      [
+       584344.925,
+       4509464.571
+      ],
+      [
+       584361.719,
+       4509454.526
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 13.77,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "West 4th Street"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       584222.197,
+       4509638.412
+      ],
+      [
+       584184.565,
+       4509621.32
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 16.37,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Grove Street"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       584202.474,
+       4509664.034
+      ],
+      [
+       584211.504,
+       4509654.111
+      ],
+      [
+       584222.197,
+       4509638.412
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 20.83,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "West 4th Street"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       584609.431,
+       4509595.293
+      ],
+      [
+       584558.5,
+       4509513.611
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 13.57,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "MacDougal Street"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       584024.554,
+       4510002.327
+      ],
+      [
+       584255.144,
+       4510048.388
+      ],
+      [
+       584311.841,
+       4510060.357
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 13.39,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Bank Street"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       584202.474,
+       4509664.034
+      ],
+      [
+       584184.565,
+       4509621.32
+      ]
+     ]
+    },
+    "class": "collector",
+    "width_m": 26.34,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "7th Avenue South"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       584202.474,
+       4509664.034
+      ],
+      [
+       584081.143,
+       4509639.309
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 13.93,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Christopher Street"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       584660.523,
+       4510008.82
+      ],
+      [
+       584673.61,
+       4510034.161
+      ]
+     ]
+    },
+    "class": "collector",
+    "width_m": 27.96,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "6th Avenue"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       584286.563,
+       4510114.792
+      ],
+      [
+       584296.594,
+       4510112.719
+      ],
+      [
+       584303.471,
+       4510109.466
+      ],
+      [
+       584382.294,
+       4510067.176
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 17.0,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "West 12th Street"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       584393.213,
+       4510087.961
+      ],
+      [
+       584382.294,
+       4510067.176
+      ]
+     ]
+    },
+    "class": "collector",
+    "width_m": 26.54,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "7th Avenue"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       584150.893,
+       4509541.014
+      ],
+      [
+       584158.42,
+       4509533.361
+      ],
+      [
+       584161.258,
+       4509532.66
+      ],
+      [
+       584165.614,
+       4509533.52
+      ],
+      [
+       584261.488,
+       4509579.395
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 10.89,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Barrow Street"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       584460.634,
+       4510216.348
+      ],
+      [
+       584393.213,
+       4510087.961
+      ]
+     ]
+    },
+    "class": "collector",
+    "width_m": 26.11,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "7th Avenue"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       584673.61,
+       4510034.161
+      ],
+      [
+       584701.947,
+       4510086.232
+      ]
+     ]
+    },
+    "class": "collector",
+    "width_m": 27.91,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "6th Avenue"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       584051.63,
+       4509563.712
+      ],
+      [
+       584184.565,
+       4509621.32
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 14.08,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Grove Street"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       584184.565,
+       4509621.32
+      ],
+      [
+       584139.069,
+       4509512.825
+      ]
+     ]
+    },
+    "class": "collector",
+    "width_m": 25.94,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "7th Avenue South"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       584063.922,
+       4510099.847
+      ],
+      [
+       584114.47,
+       4510099.781
+      ],
+      [
+       584273.08,
+       4510117.514
+      ],
+      [
+       584286.563,
+       4510114.792
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 15.62,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "West 12th Street"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       584286.563,
+       4510114.792
+      ],
+      [
+       584233.359,
+       4510228.766
+      ]
+     ]
+    },
+    "class": "collector",
+    "width_m": 19.42,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Greenwich Avenue"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       584164.45,
+       4509456.792
+      ],
+      [
+       584301.076,
+       4509521.781
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 12.77,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Jones Street"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       584558.5,
+       4509513.611
+      ],
+      [
+       584488.457,
+       4509401.1
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 14.15,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Washington Square West"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       584689.433,
+       4509431.747
+      ],
+      [
+       584558.5,
+       4509513.611
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 16.74,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Washington Square North"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       584641.436,
+       4510118.392
+      ],
+      [
+       584701.947,
+       4510086.232
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 25.62,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "West 14th Street"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       584503.233,
+       4510194.43
+      ],
+      [
+       584623.028,
+       4510129.417
+      ],
+      [
+       584641.436,
+       4510118.392
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 24.72,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "West 14th Street"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       584765.874,
+       4510052.19
+      ],
+      [
+       584701.947,
+       4510086.232
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 25.58,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "West 14th Street"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       584701.947,
+       4510086.232
+      ],
+      [
+       584743.552,
+       4510162.535
+      ]
+     ]
+    },
+    "class": "collector",
+    "width_m": 27.62,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "6th Avenue"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       584261.703,
+       4510168.199
+      ],
+      [
+       584118.809,
+       4510164.859
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 14.03,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Jane Street"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       584850.704,
+       4510006.193
+      ],
+      [
+       584765.874,
+       4510052.19
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 25.23,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "West 14th Street"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       584240.597,
+       4509411.621
+      ],
+      [
+       584339.116,
+       4509459.254
+      ],
+      [
+       584344.925,
+       4509464.571
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 11.22,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Cornelia Street"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       584081.143,
+       4509639.309
+      ],
+      [
+       584139.069,
+       4509512.825
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 13.9,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Bleecker Street"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       584081.143,
+       4509639.309
+      ],
+      [
+       584027.57,
+       4509627.832
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 14.33,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Christopher Street"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       584061.777,
+       4509683.353
+      ],
+      [
+       584081.143,
+       4509639.309
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 21.83,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Bleecker Street"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       584361.719,
+       4509454.526
+      ],
+      [
+       584446.604,
+       4509401.1
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 17.37,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "West 4th Street"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       584818.721,
+       4509652.951
+      ],
+      [
+       584789.192,
+       4509598.723
+      ],
+      [
+       584784.52,
+       4509588.534
+      ]
+     ]
+    },
+    "class": "collector",
+    "width_m": 22.82,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "5th Avenue"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       584784.52,
+       4509588.534
+      ],
+      [
+       584769.712,
+       4509559.31
+      ],
+      [
+       584748.247,
+       4509520.562
+      ]
+     ]
+    },
+    "class": "collector",
+    "width_m": 20.85,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "5th Avenue"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       584825.819,
+       4509566.299
+      ],
+      [
+       584784.52,
+       4509588.534
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 14.84,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "East 9th Street"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       584460.634,
+       4510216.348
+      ],
+      [
+       584471.185,
+       4510211.539
+      ],
+      [
+       584503.233,
+       4510194.43
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 24.05,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "West 14th Street"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       584061.777,
+       4509683.353
+      ],
+      [
+       584062.785,
+       4509671.208
+      ],
+      [
+       584071.716,
+       4509637.292
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 22.2,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Bleecker Street"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       584054.231,
+       4509706.826
+      ],
+      [
+       584061.777,
+       4509683.353
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 16.87,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Bleecker Street"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       584139.069,
+       4509512.825
+      ],
+      [
+       584133.81,
+       4509517.072
+      ],
+      [
+       584130.048,
+       4509517.418
+      ],
+      [
+       584094.382,
+       4509501.765
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 11.6,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Barrow Street"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       584139.069,
+       4509512.825
+      ],
+      [
+       584122.646,
+       4509473.864
+      ]
+     ]
+    },
+    "class": "collector",
+    "width_m": 25.85,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "7th Avenue South"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       584139.069,
+       4509512.825
+      ],
+      [
+       584172.48,
+       4509439.049
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 13.62,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Bleecker Street"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       584748.247,
+       4509520.562
+      ],
+      [
+       584782.288,
+       4509502.255
+      ]
+     ]
+    },
+    "class": "collector",
+    "width_m": 16.22,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "East 8th Street"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       584748.247,
+       4509520.562
+      ],
+      [
+       584744.19,
+       4509514.221
+      ],
+      [
+       584724.44,
+       4509476.237
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 22.49,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "5th Avenue"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       584018.214,
+       4509699.035
+      ],
+      [
+       584054.231,
+       4509706.826
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 14.31,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "West 10th Street"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       584018.113,
+       4509863.449
+      ],
+      [
+       584054.231,
+       4509706.826
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 13.57,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Bleecker Street"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       584828.354,
+       4509670.936
+      ],
+      [
+       584818.721,
+       4509652.951
+      ]
+     ]
+    },
+    "class": "collector",
+    "width_m": 23.01,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "5th Avenue"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       584818.721,
+       4509652.951
+      ],
+      [
+       584850.687,
+       4509635.941
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 6.25,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "East 10th Street"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       584858.113,
+       4509723.647
+      ],
+      [
+       584828.354,
+       4509670.936
+      ]
+     ]
+    },
+    "class": "collector",
+    "width_m": 22.52,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "5th Avenue"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       584280.769,
+       4510211.448
+      ],
+      [
+       584242.544,
+       4510231.067
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 18.74,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "West 13th Street"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       584460.634,
+       4510216.348
+      ],
+      [
+       584416.962,
+       4510238.999
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 24.02,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "West 14th Street"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       584473.88,
+       4510241.1
+      ],
+      [
+       584460.634,
+       4510216.348
+      ]
+     ]
+    },
+    "class": "collector",
+    "width_m": 18.0,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "7th Avenue"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       584724.44,
+       4509476.237
+      ],
+      [
+       584743.66,
+       4509465.658
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 10.29,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Washington Mews"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       584724.44,
+       4509476.237
+      ],
+      [
+       584708.093,
+       4509445.575
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 20.99,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "5th Avenue"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       584743.552,
+       4510162.535
+      ],
+      [
+       584605.841,
+       4510236.937
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 16.24,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "West 15th Street"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       584743.552,
+       4510162.535
+      ],
+      [
+       584748.907,
+       4510172.572
+      ]
+     ]
+    },
+    "class": "collector",
+    "width_m": 27.67,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "6th Avenue"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       584779.022,
+       4510143.548
+      ],
+      [
+       584743.552,
+       4510162.535
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 16.07,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "West 15th Street"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       584708.093,
+       4509445.575
+      ],
+      [
+       584704.942,
+       4509439.767
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 20.93,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "5th Avenue"
+   }
+  ]
+ },
+ "hard_constraints": [],
+ "status": "confirmed"
+}

@@ -21,9 +21,10 @@ pingala-intent = { workspace = true }
 pingala-site = { workspace = true }
 pingala-generator = { workspace = true }
 pingala-rnd = { workspace = true }
+pingala-methods = { workspace = true }
 
 [tool.uv.workspace]
-members = ["packages/schema", "libs/kernel", "libs/codepacks", "libs/common", "libs/analysis", "services/gateway", "services/ingest", "services/fabric", "services/perception", "services/knowledge", "services/intent", "services/site", "services/generator", "services/datahub", "services/rnd"]
+members = ["packages/schema", "libs/kernel", "libs/codepacks", "libs/common", "libs/analysis", "libs/methods", "services/gateway", "services/ingest", "services/fabric", "services/perception", "services/knowledge", "services/intent", "services/site", "services/generator", "services/datahub", "services/rnd"]
 
 [dependency-groups]
 dev = [
