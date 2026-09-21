@@ -1,4 +1,4 @@
-import { useCallback, useId, useRef, useState, type FormEvent } from 'react';
+import { useCallback, useId, useMemo, useRef, useState, type FormEvent } from 'react';
 import {
   api,
   ApiError,
@@ -12,16 +12,17 @@ import {
 } from '@/api';
 import { EditChoices } from './refine/EditChoices';
 import type { StepProps } from '@/app/JourneyPage';
-import { Button, ErrorNotice, PrimaryButton } from '@/design-system/components';
+import { Button, ErrorNotice, PrimaryButton, SegmentedControl } from '@/design-system/components';
 import { runJob } from '@/journey/generation';
 import { getJourney, sendJourney, useJourney } from '@/journey/store';
 import { useDisclosure } from '@/state/disclosure';
 import { usePreferences } from '@/state/preferences';
 import { LazyModelView as ModelView } from '@/viewer/LazyModelView';
+import { variantForPreview, type PreviewKey } from '@/viewer/previews';
 import { BuildingMenu } from './refine/BuildingMenu';
 import { WhyDrawer } from './refine/WhyDrawer';
 import { HeadlineControls, type HeadlineKey } from './shared/HeadlineControls';
-import { headlineSentence, summaryNumbers } from './shared/labels';
+import { headlineSentence, PREVIEW_OPTIONS, previewCaption, summaryNumbers } from './shared/labels';
 import { provisionalOf, useDataStatus } from '@/features/localData/queries';
 import { CompareView } from '@/features/compare/CompareView';
 import { OptionsDrawer } from '@/features/variants/OptionsDrawer';
@@ -57,6 +58,11 @@ const errorText = (error: unknown, fallback: string) =>
  * "Something else…" to answer in your own words; picking applies the option's pre-validated
  * values. Undoing an edit the language model read adds one quiet "Tell me more" to the status
  * line; typing continues with that context. With no question pending the view is unchanged.
+ *
+ * When the design carries massing previews (RFC-0018), a quiet "Massing preview" radio group over
+ * the model (one control) shows the same built-up area "As designed", at "Max height" or at
+ * "Max footprint", with one line of heights and coverage. It is a view toggle: nothing is sent,
+ * and a new design starts "As designed" again.
  */
 export function RefineStep({ projectId }: StepProps) {
   const journey = useJourney(projectId);
@@ -102,13 +108,22 @@ export function RefineStep({ projectId }: StepProps) {
   const [rulesOpen, setRulesOpen] = useState(false);
   const [gapOpen, setGapOpen] = useState(false);
   const gap = useBriefGap(ctx?.variant?.id ?? '');
+  /** Massing preview (RFC-0018): a view toggle for one design; a new design starts "As designed". */
+  const [preview, setPreview] = useState<{ variantId: string; key: PreviewKey } | null>(null);
+  const current = ctx?.variant ?? null;
+  const previewKey: PreviewKey =
+    current?.previews && preview?.variantId === current.id ? preview.key : 'as_designed';
+  const shown = useMemo(
+    () => (current ? variantForPreview(current, previewKey) : null),
+    [current, previewKey],
+  );
 
   const closeMenu = useCallback(() => {
     setSelection((s) => (s ? { id: s.id, point: null } : s));
     modelRef.current?.querySelector<HTMLElement>('.model-view')?.focus();
   }, []);
 
-  if (!ctx?.variant || !ctx.intent) return null;
+  if (!ctx?.variant || !ctx.intent || !shown) return null;
   const { variant, intent } = ctx;
   const busy = busyLabel !== null;
 
@@ -263,8 +278,8 @@ export function RefineStep({ projectId }: StepProps) {
     void change({ patch: [{ op: 'replace', path: `/headline/${key}/value`, value }] });
   };
 
-  const selectedIndex = selection ? variant.buildings.findIndex((b) => b.id === selection.id) : -1;
-  const selected = selectedIndex >= 0 ? variant.buildings[selectedIndex] : undefined;
+  const selectedIndex = selection ? shown.buildings.findIndex((b) => b.id === selection.id) : -1;
+  const selected = selectedIndex >= 0 ? shown.buildings[selectedIndex] : undefined;
   const selectedLabel = !selected
     ? ''
     : selected.structure === 'podium'
@@ -286,7 +301,7 @@ export function RefineStep({ projectId }: StepProps) {
       </h1>
       <div className="refine__model" ref={modelRef}>
         <ModelView
-          variant={variant}
+          variant={shown}
           boundary={ctx.site?.boundary ?? null}
           surroundings={ctx.site?.context ?? null}
           interactive
@@ -322,12 +337,25 @@ export function RefineStep({ projectId }: StepProps) {
             ]}
           />
         ) : null}
+        {variant.previews ? (
+          <div className="refine__preview">
+            <SegmentedControl
+              label="Massing preview"
+              value={previewKey}
+              options={PREVIEW_OPTIONS}
+              onChange={(key) => setPreview({ variantId: variant.id, key })}
+            />
+            <p className="refine__preview-note" aria-live="polite">
+              {previewCaption(variant, previewKey, units)}
+            </p>
+          </div>
+        ) : null}
       </div>
 
       <div className="refine__top">
         <div className="refine__summary">
           <dl className="summary-strip" aria-label="Design summary">
-            {summaryNumbers(variant, units).map((n) => (
+            {summaryNumbers(shown, units).map((n) => (
               <div key={n.label} className="summary-strip__item">
                 <dt>{n.label}</dt>
                 <dd>{n.value}</dd>
@@ -447,9 +475,11 @@ export function RefineStep({ projectId }: StepProps) {
               autoComplete="off"
               enterKeyHint="send"
             />
+            {/* Part of the chat box (one control): Enter sends, so the arrow is for pointers only. */}
             <button
               type="submit"
               className="chat__send"
+              tabIndex={-1}
               aria-label="Apply change"
               aria-disabled={busy || !chat.trim() || undefined}
             >

@@ -374,6 +374,61 @@ INVALID["DesignVariant"] += [
 ]
 
 
+# UPS 1.9.0 (RFC-0018): massing previews of the same built-up area; park context features
+def _scaled(ring: list[list[float]], k: float) -> list[list[float]]:
+    cx = sum(x for x, _ in ring[:-1]) / (len(ring) - 1)
+    cy = sum(y for _, y in ring[:-1]) / (len(ring) - 1)
+    return [[round(cx + (x - cx) * k, 3), round(cy + (y - cy) * k, 3)] for x, y in ring]
+
+
+def _area(ring: list[list[float]]) -> float:
+    return abs(sum(x0 * y1 - x1 * y0 for (x0, y0), (x1, y1) in zip(ring, ring[1:]))) / 2
+
+
+def _preview(v: dict, mode: str) -> dict:
+    out, built, cover, heights, floors = [], 0.0, 0.0, [], []
+    for b in v["buildings"]:
+        ring = b["footprint"]["coordinates"][0]
+        n = b["floors"] * 2 if mode == "max_height" else max(1, b["floors"] - 1)
+        k = (b["floors"] / n) ** 0.5
+        new = _scaled(ring, k)
+        a = _area(new)
+        built += a * n
+        cover += a
+        heights.append(round(n * 3.2, 3))
+        floors.append(n)
+        out.append({"id": b["id"], "parcel_id": b["parcel_id"], "footprint": {"type": "Polygon", "coordinates": [new]},
+                    "height_m": round(n * 3.2, 3), "floors": n})
+    site = f.SITE_W * f.SITE_H
+    return {"metrics": _metrics(built, cover, heights, floors, site, len(out)), "buildings": out}
+
+
+def _metrics(built: float, cover: float, heights: list, floors: list, site: float, n: int) -> dict:
+    heights, floors = sorted(heights), sorted(floors)
+    return {"fsi": round(built / site, 3), "built_area_m2": round(built, 1), "goal_built_area_m2": round(built, 1),
+            "shortfall_m2": 0.0, "buildings": n, "coverage": round(cover / site, 3), "spacing_violations": 0,
+            "height_min_m": heights[0], "height_max_m": heights[-1], "height_median_m": heights[len(heights) // 2],
+            "floors_min": floors[0], "floors_max": floors[-1]}
+
+
+_PREVIEW_VARIANT = f.design_variant("GS-01", 1)
+_PB = [(_area(b["footprint"]["coordinates"][0]), b) for b in _PREVIEW_VARIANT["buildings"]]
+_PREVIEW_VARIANT = {**_PREVIEW_VARIANT, "previews": {
+    "as_designed": _metrics(sum(a * b["floors"] for a, b in _PB), sum(a for a, _ in _PB),
+                            [b["height_m"] for _, b in _PB], [b["floors"] for _, b in _PB], f.SITE_W * f.SITE_H, len(_PB)),
+    "max_height": _preview(_PREVIEW_VARIANT, "max_height"),
+    "max_footprint": _preview(_PREVIEW_VARIANT, "max_footprint"),
+}}
+VALID["DesignVariant"] += [("with-massing-previews", _PREVIEW_VARIANT)]
+INVALID["DesignVariant"] += [
+    ("previews-missing-max-height", _set("/previews", {"as_designed": _PREVIEW_VARIANT["previews"]["as_designed"],
+                                                       "max_footprint": _PREVIEW_VARIANT["previews"]["max_footprint"]})),
+    ("preview-building-without-floors", _set("/previews", {**_PREVIEW_VARIANT["previews"], "max_height": {
+        "metrics": _PREVIEW_VARIANT["previews"]["max_height"]["metrics"],
+        "buildings": [{k: v for k, v in _PREVIEW_VARIANT["previews"]["max_height"]["buildings"][0].items() if k != "floors"}]}})),
+]
+
+
 def main() -> None:
     for obj_type, valids in VALID.items():
         base = OUT / obj_type

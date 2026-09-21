@@ -806,6 +806,68 @@
   inset: 0;
 }
 
+/* Massing preview (RFC-0018): a quiet view toggle over the model, mirroring the colour key on
+   the right, above the actions. Its name is read by screen readers, not shown. */
+.refine__preview {
+  position: absolute;
+  right: var(--space-5);
+  bottom: calc(var(--space-5) + 84px);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--space-1);
+  max-width: calc(100% - 2 * var(--space-5));
+}
+
+.refine__preview .ds-segmented {
+  display: block;
+}
+
+.refine__preview .ds-segmented__label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.refine__preview .ds-segmented__track {
+  min-width: 0;
+  width: auto;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+  box-shadow: var(--shadow-sm);
+}
+
+.refine__preview .ds-segmented__option {
+  min-height: 30px;
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-pill);
+  font-size: var(--text-xs);
+  white-space: nowrap;
+}
+
+.refine__preview .ds-segmented__option.is-checked {
+  background: var(--color-surface-sunken);
+  box-shadow: none;
+}
+
+.refine__preview-note {
+  margin: 0;
+  padding: 2px var(--space-3);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.refine__preview-note:empty {
+  display: none;
+}
+
 .generate__placeholder {
   width: 100%;
   height: 100%;
@@ -1444,6 +1506,19 @@
 
   .refine__actions {
     justify-content: flex-end;
+  }
+
+  /* The chat stacks above the actions (as the colour key does, viewer.css). */
+  .refine__preview {
+    bottom: calc(var(--space-5) + 136px);
+  }
+}
+
+/* Phones: the colour key needs the left edge, so the preview sits above it. */
+@media (max-width: 640px) {
+  .refine__preview {
+    right: var(--space-4);
+    bottom: calc(var(--space-5) + 180px);
   }
 }
 

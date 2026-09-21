@@ -278,18 +278,23 @@ class Envelope:
     note: str
 
 
-def _street_group(typology: str | None, place: Place, cls: str) -> tuple[str, str, dict] | None:
+def _street_group(
+    typology: str | None, place: Place, cls: str, generic: bool = True
+) -> tuple[str, str, dict] | None:
+    """The measured H/W group for a plot: its typology in its region, its typology, then (only
+    when ``generic``: typologies whose buildings line the street) its city, region, all."""
     groups = ((snapshot().get("street") or {}).get("groups")) or {}
     keys: list[str] = []
     if typology and place.region:
         keys.append(f"typology:{typology}|region:{place.region}")
     if typology:
         keys.append(f"typology:{typology}")
-    if place.city:
-        keys.append(f"city:{place.city}")
-    if place.region:
-        keys.append(f"region:{place.region}")
-    keys.append("all")
+    if generic:
+        if place.city:
+            keys.append(f"city:{place.city}")
+        if place.region:
+            keys.append(f"region:{place.region}")
+        keys.append("all")
     for key in keys:
         g = groups.get(key) or {}
         for c in (cls, "all"):
@@ -299,8 +304,14 @@ def _street_group(typology: str | None, place: Place, cls: str) -> tuple[str, st
     return None
 
 
+#: typologies whose buildings stand back in large lots (towers, slabs, point blocks): the street
+#: envelope applies only where the typology itself has measured street ratios
+LARGE_LOTS = frozenset(t for t, spec in typ.SPECS.items() if spec.lots == "large")
+
+
 def envelope(ctx: Ctx, typology: str | None, cls: str, place: Place) -> Envelope | None:
-    """The street envelope ratio for a plot of ``typology`` on a ``cls`` street (see module)."""
+    """The street envelope ratio for a plot of ``typology`` on a ``cls`` street (see module).
+    None: not considered (no measured ratio for this typology)."""
     node = (ctx.intent.get("street_edge") or {}).get("hw_ratio")
     prov = (node or {}).get("provenance") or {}
     value = pval(node, None)
@@ -308,7 +319,7 @@ def envelope(ctx: Ctx, typology: str | None, cls: str, place: Place) -> Envelope
     if value is not None and (src in ("user", "brief") or (node or {}).get("locked")):
         return Envelope(float(value), "user", "intent", cls, 0, None,
                         f"the brief's street height-to-width ratio {float(value):.2f}")
-    found = _street_group(typology, place, cls)
+    found = _street_group(typology, place, cls, generic=typology not in LARGE_LOTS)
     if found is None:
         return None
     key, c, e = found

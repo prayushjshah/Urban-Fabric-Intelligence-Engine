@@ -641,7 +641,7 @@ class PlotPlan:
             fp = self._plate(part, min(cap, d.plate_m**2))
         elif self.fclass is not None:
             fp = _trim_rear(
-                part, _roads(self.ctx, self.code, True), self.front, self.depth, cap, 16
+                part, _roads(self.ctx, self.code, True), self.front, self.depth, cap, 13
             )
         else:
             fp = _shrink_to(part, cap)
@@ -1842,8 +1842,12 @@ def _building(plan: PlotPlan, got: vol.Placed) -> Building:
     )
 
 
-def _sync(res: vol.Result, buildings: list[Building]) -> None:
-    """The result follows the buildings (after stagger, the code repair, podiums)."""
+def _sync(
+    res: vol.Result, buildings: list[Building], plan_of: dict[str, PlotPlan] | None = None
+) -> None:
+    """The result follows the buildings (after stagger, the code repair, podiums). A building
+    that grew past its allocation (the code repair re-fits full plates) is shaped back to it, so
+    the goal, and with it the FSI cap, is never exceeded."""
     main = {b.parcel_id: b for b in buildings if b.structure == "building"}
     for pid in list(res.placed):
         b = main.get(pid)
@@ -1851,6 +1855,14 @@ def _sync(res: vol.Result, buildings: list[Building]) -> None:
             res.placed.pop(pid)
             res.alloc[pid] = 0.0
             continue
+        alloc = res.alloc.get(pid, 0.0)
+        if plan_of is not None and b.gross_area > alloc * (1 + 1e-3) and b.id in plan_of:
+            fp = plan_of[b.id].shaped(b.floors, alloc / b.floors)
+            if fp is None or fp.area * b.floors > alloc * (1 + 1e-3):
+                # shrink the (code-checked) footprint itself: it stays inside its open spaces
+                fp = _shrink_to(b.footprint, alloc / b.floors)
+            if fp is not None and fp.area * b.floors <= b.gross_area:
+                b.footprint = snap(fp)
         res.placed[pid] = vol.Placed(b.floors, b.footprint, b.base_m)
 
 
@@ -1963,7 +1975,7 @@ def conserving_massing(
     moved = stagger(ctx, buildings, plan_of, _fit_area)["moved"]
     if moved:
         ctx.state["tower_trade"] = {"plates_moved": moved}
-    _sync(res, buildings)
+    _sync(res, buildings, plan_of)
     volume.top_up(res)
     _apply(res, buildings, plan_of, plan_by)
     ctx.state["buildings"] = buildings
@@ -1973,7 +1985,7 @@ def conserving_massing(
         buildings += typology_podiums(buildings, plan_of)
     if code is not None:
         ctx.state["code_repair_passes"] = _repair(ctx, code, buildings, plan_of)
-        _sync(res, buildings)
+        _sync(res, buildings, plan_of)
         volume.top_up(res)
         _apply(res, buildings, plan_of, plan_by)
         ctx.state["code_massing"] = _code_summary(ctx, code, buildings, plan_of, unbuilt)

@@ -22,7 +22,7 @@ def test_other_major_rejected_with_typed_code(version: str) -> None:
 
 def test_envelope_round_trip() -> None:
     env = make_envelope("DesignIntent", f.design_intent())
-    assert env["schema_version"] == "1.8.0"
+    assert env["schema_version"] == "1.9.0"
     assert open_envelope(env, "DesignIntent")["id"] == f.design_intent()["id"]
 
 

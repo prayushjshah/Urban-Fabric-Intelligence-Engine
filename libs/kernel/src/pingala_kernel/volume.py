@@ -106,6 +106,8 @@ class Result:
     shortfall_m2: float = 0.0
     reshaped: int = 0
     removed: int = 0
+    #: plots that could not take more floor area in this mode (not tried again)
+    full: set[str] = field(default_factory=set)
 
 
 class Volume:
@@ -151,7 +153,11 @@ class Volume:
     # -------------------------------------------------------------------------- probes
 
     def _envelope_ok(self, slot: Slot, fp: Polygon, height: float) -> bool:
+        """The street envelope (a model suggestion) holds, or the building is no taller than
+        its typology's least floors (the envelope never rules a typology out)."""
         if self.policy is None:
+            return True
+        if height <= slot.plan.min_floors * FLOOR_HEIGHT_M + 1e-6:
             return True
         cap = self.policy.envelope_cap(slot.pid, fp, float(slot.plan.front))
         return height <= cap + 1e-6
@@ -343,12 +349,17 @@ class Volume:
                 best = got
             return got if got.gross >= target * (1 - TOL) else None
 
+        jump = [0]
+
         def exact(n: int, free: bool) -> Placed | None:
             full = self._try(res, slot, n, None, free, base, strict)
             if full is None:
                 return None
             if n * full.area < target * (1 - TOL):
                 consider(n, full)
+                # the fullest plate only shrinks with height: fewer than target / plate floors
+                # can never hold the target
+                jump[0] = max(jump[0], math.ceil(target * (1 - TOL) / max(full.area, 1e-6)))
                 return None
             per = target / n
             if per < least - 1e-6:
@@ -364,15 +375,21 @@ class Volume:
                     if got is not None:
                         return got
             elif mode == "max_footprint":
-                for n in range(start, hi_n + 1):
+                jump[0] = 0
+                n = start
+                while n <= hi_n:
                     got = exact(n, True)
                     if got is not None:
                         return got
+                    n = max(n + 1, jump[0])
             else:
-                for n in range(start, hi_n + 1):
+                jump[0] = 0
+                n = start
+                while n <= hi_n:
                     got = exact(n, False)
                     if got is not None:
                         return got
+                    n = max(n + 1, jump[0])
                 for n in range(hi_n, lo_n - 1, -1):  # at the cap: the plate grows instead
                     got = exact(n, True)
                     if got is not None:
@@ -399,6 +416,13 @@ class Volume:
             return fallback
         return best
 
+    def _settled(self, slot: Slot, got: Placed, mode: str) -> bool:
+        """The design's building is already what ``mode`` makes of the plot: at its capacity
+        (every mode then gives the same), or at its height cap for ``max_height``."""
+        if got.gross >= slot.capacity * (1 - TOL):
+            return True
+        return mode == "max_height" and got.floors >= slot.plan.cap_floors
+
     def solve(
         self,
         mode: str,
@@ -413,8 +437,14 @@ class Volume:
             target = allocs.get(pid, 0.0)
             if target <= 0:
                 continue
+            fb = fallbacks.get(pid)
+            if fb is not None and self._settled(self.slots[pid], fb, mode) and not (
+                self._spacing_ok(res, pid, fb.footprint, fb.height)
+            ):
+                res.placed[pid] = fb  # the design's building is already this mode's answer
+                continue
             got = self.solve_plot(
-                res, self.slots[pid], target, mode, bases.get(pid, 0.0), fallbacks.get(pid)
+                res, self.slots[pid], target, mode, bases.get(pid, 0.0), fb
             )
             if got is not None:
                 res.placed[pid] = got
@@ -433,6 +463,7 @@ class Volume:
             gross = got.gross if got is not None else 0.0
             if gross < res.alloc[pid] * (1 - TOL):
                 res.alloc[pid] = gross
+        full = res.full
         for _ in range(TOP_UP_ROUNDS):
             need = goal - sum(res.alloc.values())
             if need <= goal * 1e-4 + 1.0:
@@ -441,7 +472,9 @@ class Volume:
                 (
                     (self.slots[p].capacity - res.placed[p].gross, p)
                     for p in res.placed
-                    if self.slots[p].capacity - res.placed[p].gross > 1.0
+                    if p not in full
+                    and self.slots[p].capacity - res.placed[p].gross
+                    > max(1.0, TOL * res.placed[p].gross)
                 ),
                 key=lambda x: (-round(x[0], 3), x[1]),
             )
@@ -457,6 +490,7 @@ class Volume:
                 )
                 if got is None or got.gross <= cur.gross + 1.0:
                     res.placed[pid] = keep
+                    full.add(pid)
                     continue
                 res.placed[pid] = got
                 need -= got.gross - cur.gross

@@ -120,13 +120,29 @@ def test_locked_attractor_position_is_kept(intent: dict, site: dict) -> None:
     assert v["attractors"][0]["locked"] is True
 
 
-def test_heights_rise_towards_the_attractor(intent: dict, site: dict) -> None:
+def test_heights_follow_the_measured_square_profile(intent: dict, site: dict) -> None:
+    """Kernel 0.8.0 (#16): the attractor Gaussian is gone; near a square (the plaza attractor)
+    the suggested heights follow the profile measured on official heights, not a preset."""
+    from pingala_kernel import STAGES, heightpolicy
+    from pingala_kernel.core import make_ctx
+
+    ctx = make_ctx(intent, site, 42)
+    for _, _, run in STAGES[:4]:
+        run(ctx)
+    pol = ctx.state["height_policy"]
+    g = pol.gradients["square"]
+    assert g.n_places >= heightpolicy.MIN_PLACES[g.level]
+    a = ctx.state["attractors"][0].position
+    near = [pp.factor for pid, pp in pol.plots.items() if pp.distances.get("square", 1e9) < 12]
+    far = max(pol.plots.values(), key=lambda pp: pp.distances.get("square", 0.0))
+    assert a is not None and near
+    assert all(abs(x - g.factor(0.0)) < 0.05 for x in near)
+    assert far.factor == pytest.approx(g.factor(far.distances["square"]), rel=1e-3)
+    assert g.factor(200.0) == 1.0  # from the reference band on: no effect
     v = generate(intent, site, seed=42)
-    a = shape(v["attractors"][0]["position"])
-    near = [b["height_m"] for b in v["buildings"] if shape(b["footprint"]).distance(a) < 80]
-    far = [b["height_m"] for b in v["buildings"] if shape(b["footprint"]).distance(a) > 180]
-    assert near and far
-    assert sum(near) / len(near) > sum(far) / len(far)
+    rule = next(r for r in v["rules"] if r["id"] == "R-MAS-HEIGHT-POLICY")
+    assert rule["provenance"]["source"] == "data"
+    assert rule["provenance"]["data_ref"]["datasets"][0]["kind"] == "height_context"
 
 
 @pytest.mark.parametrize("seed", [122801817285787, 37484092515629, 44675826447161])

@@ -285,17 +285,18 @@ def test_fsi_shortfall_is_reported(intent: dict, site: dict) -> None:
 
 
 def test_tall_typologies_take_the_floor_area(intent: dict, site: dict) -> None:
-    """FSI redistribution: floors are added where the typology allows until the target."""
+    """Kernel 0.8.0: the built-up area is conserved; towers rise until the target is held or
+    their height caps bind (reported)."""
     it = copy.deepcopy(intent)
     m = it["massing"]
     m["height_max"]["value"], m["height_mean"]["value"] = 80.0, 30.0
     m["height_variance"]["value"], m["fsi_target"]["value"] = 2.0, 2.0
     ctx = massing_ctx(prefer(it, "tower_in_park"), site)
-    red = ctx.state["fsi_redistribution"]
-    assert red["added_floors"] > 0
-    assert red["reached_m2"] >= 0.97 * red["goal_m2"] or red["capped"]
+    vol = ctx.state["volume"]
+    assert vol["built_m2"] >= 0.99 * vol["goal_m2"] or sum(vol["plots_at_cap"].values()) > 0
     heights = [b.height for b in ctx.state["buildings"] if b.structure == "building"]
     assert max(heights) <= 80.0 + 1e-6
+    assert max(heights) > 30.0  # above the mean: the volume, not the mean height, sets them
 
 
 # ------------------------------------------------------------------------------ metrics, off switch

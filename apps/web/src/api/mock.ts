@@ -16,6 +16,7 @@ import {
   type SiteOrigin,
 } from './localData';
 import { mockBriefGap } from './mockBriefGap';
+import { mockPreviews } from './mockPreviews';
 import {
   areaM2,
   centroid,
@@ -165,7 +166,8 @@ export function mockViolations(
 /**
  * Deterministically derive a variant from the fixture geometry and the intent's headline.
  * `?mock=podium` uses the tower-on-podium fixture (RFC-0007); `?mock=violations` makes the
- * design break three rules (RFC-0006).
+ * design break three rules (RFC-0006). Every design carries massing previews (RFC-0018) unless
+ * `?mock=no-previews`.
  */
 export function deriveVariant(intent: DesignIntent, seedIndex = 0): DesignVariant {
   const mode = mockMode();
@@ -199,6 +201,9 @@ export function deriveVariant(intent: DesignIntent, seedIndex = 0): DesignVarian
       open_space_ratio: Math.round((base.metrics.open_space_ratio + openBoost) * 1000) / 1000,
     },
   };
+  // RFC-0018: three massings of the same built-up area; `?mock=no-previews` is an older design
+  if (hasMockMode('no-previews')) delete variant.previews;
+  else variant.previews = mockPreviews(variant);
   if (hasMockMode('violations')) {
     variant.constraint_report = { passed: false, violations: mockViolations(variant) };
   }

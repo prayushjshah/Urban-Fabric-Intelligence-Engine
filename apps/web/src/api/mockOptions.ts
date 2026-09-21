@@ -1,4 +1,5 @@
 import type { DesignIntent, DesignOption, DesignVariant, SiteContext } from '@pingala/schema';
+import { mockPreviews } from './mockPreviews';
 import type { OptionSummary, OptionsListing } from './types';
 import { variantOptionFacts, type LegacyOptionMeta } from './variantOption';
 
@@ -170,7 +171,7 @@ export function deriveOption(
     front: null,
   };
 
-  return {
+  const derived: DesignVariant = {
     ...base,
     id,
     seed,
@@ -217,6 +218,8 @@ export function deriveOption(
           }
         : { passed: true, violations: [] },
   };
+  // RFC-0018: the option's own massing previews (same built-up area as the option)
+  return base.previews ? { ...derived, previews: mockPreviews(derived) } : derived;
 }
 
 /**

@@ -184,7 +184,10 @@ def test_reg19_caps_height_by_abutting_road_width(mumbai_site: dict, mumbai_inte
     assert width is not None
     cars = [e for e in now["network"]["edges"] if e["class"] != "pedestrian"]
     assert min(e["row_width_m"] for e in cars) >= width.value - 1e-6
-    assert max(b["height_m"] for b in now["buildings"]) > 70.0
+    # kernel 0.8.0: the design keeps the most floor area; the plates shrink with height under
+    # Table A, so that (not Reg. 19 on the widened streets) is what stops the towers rising
+    at_cap = now["metrics"]["block_metrics"]["volume"]["plots_at_cap"]
+    assert at_cap and "code" not in at_cap and "code_height_limit" not in at_cap
     assert now["constraint_report"]["passed"] is True, now["constraint_report"]
     # With typologies off (kernel 0.5.0 behaviour) streets follow the lowest height, so Reg. 19
     # caps the towers on the 9 m streets:

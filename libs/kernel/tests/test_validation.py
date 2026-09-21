@@ -137,9 +137,15 @@ def test_missing_code_inputs_are_reported(mumbai_intent: dict, mumbai_site: dict
 
 
 def test_height_rule_says_what_the_field_does(intent: dict, site: dict) -> None:
+    """Kernel 0.8.0: the statement names the measured context the heights follow, and says
+    heights are even when no measured context step applies (no attractor, no water, parks)."""
     it = copy.deepcopy(intent)
-    it["massing"]["height_field_type"]["value"] = "uniform"
     v = generate(it, site, seed=1)
+    rule = next(r for r in v["rules"] if r["id"] == "R-MAS-HEIGHT")
+    assert "measured places" in rule["statement"] and "squares" in rule["statement"]
+    flat = copy.deepcopy(intent)
+    flat["attractors"] = []
+    v = generate(flat, site, seed=1)
     rule = next(r for r in v["rules"] if r["id"] == "R-MAS-HEIGHT")
     assert "square" not in rule["statement"] and "even" in rule["statement"]
 

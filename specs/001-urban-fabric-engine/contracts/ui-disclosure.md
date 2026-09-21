@@ -79,7 +79,24 @@ The app is a single guided journey. Only the current step's surface exists.
 - **Primary action**: "Export".
 - Default (budget 7 + chrome): full-bleed 3D view; chat edit box ("Tell me what to change");
   3 headline controls (collapsed pill that expands); summary strip with 3 numbers (FSI achieved,
-  built area, open space %); Undo; "Options" (variant gallery, only if > 1 variant); primary button.
+  built area, open space %); Undo; "Options" (variant gallery, only if > 1 variant); primary button;
+  "Massing preview" (only when the design carries previews, below).
+- Chat edit box = **one** control: Enter sends, so the send arrow inside the box is a pointer
+  affordance and not a separate tab stop.
+- Massing preview (RFC-0018, UPS 1.9.0; justification: the designer sees at once how the same
+  built-up area reads tall and slim or low and spread, without an edit): a quiet segmented control
+  over the model, bottom-right above the actions (mirroring the colour key on the left), with three
+  options "As designed" (default), "Max height", "Max footprint". **Budget counting**: one roving
+  radio group = **1 control** (one tab stop, arrow keys move and select). It appears only when the
+  design carries previews and resets to "As designed" whenever the design changes (edit, Undo,
+  option). It is a view toggle, not an edit: nothing is sent, the version history is unchanged.
+  The model, its text alternative and the summary's FSI and built area show the chosen preview;
+  one quiet line of text under it (not a control) gives floors and coverage ("3–12 floors · 26%
+  coverage"), adds "· 41,400 m² not placed (height caps)" when a cap keeps part of the goal off the
+  site, and says "Same in all three: every plot is at its height cap" when the three agree.
+  Default count with it: chrome 2 + surface 6 (3D view, Massing preview, headline pill, chat box,
+  Options, Export) = 8; Undo (once there is something to undo), "Breaks N rules" or "What you
+  asked for" each take it to 9. The refine budget stays 7.
 - Chat edit feedback (text, not controls; constitution 2.1.1): after an edit, one quiet line in the
   chat status "Understood: …" and, only when part of it isn't possible, a second quieter line
   "Can't do yet: …". An ambiguous request gets one calm clarifying question in the same status line;
