@@ -203,3 +203,34 @@ def test_cept_records_are_validated(tmp_path: Path) -> None:
     assert records[0]["licence_refs"] == ["cept_portfolio"]
     assert any("cept:bad-url" in p for p in problems)
     assert any("range reversed" in p for p in problems)
+
+
+def test_cli_query_prints_cards_within_budget(tmp_path: Path) -> None:
+    from pingala_common import cli
+    from pingala_typology.store import write_jsonl
+    from typer.testing import CliRunner
+
+    write_jsonl(tmp_path / "profiles.jsonl", profiles_fixture())
+    runner = CliRunner()
+    out = runner.invoke(
+        cli.app,
+        [
+            "typology",
+            "query",
+            "--context",
+            "hot humid, dense, residential",
+            "--k",
+            "3",
+            "--budget",
+            "120",
+            "--out",
+            str(tmp_path),
+        ],
+    )
+    assert out.exit_code == 0, out.output
+    header, *cards = out.output.strip().splitlines()
+    assert header.startswith("# climates=hot_humid")
+    assert 1 <= len(cards) <= 3
+    assert estimate_tokens("\n".join(cards)) <= 120
+    listed = runner.invoke(cli.app, ["typology", "profiles", "--out", str(tmp_path)])
+    assert listed.exit_code == 0 and "typ:terrace_row:all" in listed.output
