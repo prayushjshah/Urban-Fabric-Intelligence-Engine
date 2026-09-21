@@ -1,6 +1,8 @@
-"""Google Gemini client for brief reading (constitution 2.1.0, VIII).
+"""Google Gemini client for brief and chat-edit reading (constitution 2.1.1, VIII).
 
 Only the brief (or edit) text is sent: never ids, limits, site data or any other ``Brief`` field.
+A chat edit also sends the editable-parameter catalogue (design parameter names, current values,
+ranges and flags; ``edits.py``) and gets back an ``EditReading``.
 Output is constrained to the UPS ``BriefSignals`` schema (derived from the generated binding,
 RFC-0003) with Gemini's structured-output mode, then validated again with Pydantic; fields the
 model did not fill are omitted, never stored as ``null``. Any failure (no key, network,
@@ -29,6 +31,7 @@ import httpx
 from pydantic import SecretStr, ValidationError
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+from pingala_intent.edits import EDIT_SYSTEM_PROMPT, EditPrompt, EditReading
 from pingala_intent.local_llm import SYSTEM_PROMPT
 from pingala_intent.signals import BriefSignals, normalise_signals
 
@@ -168,6 +171,25 @@ def request_body(brief: str, schema: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def edit_response_schema() -> dict[str, Any]:
+    """Gemini ``responseSchema`` of an ``EditReading`` (``value`` travels as a string)."""
+    return to_gemini_schema(EditReading.model_json_schema())
+
+
+def edit_request_body(prompt: EditPrompt, schema: dict[str, Any]) -> dict[str, Any]:
+    """The whole request body of a chat edit: the edit prompt, the catalogue and the edit text,
+    output settings. Nothing else is ever added (constitution VIII, 2.1.1; contract-tested)."""
+    return {
+        "systemInstruction": {"parts": [{"text": EDIT_SYSTEM_PROMPT}]},
+        "contents": [{"role": "user", "parts": [{"text": prompt.user_text()}]}],
+        "generationConfig": {
+            "temperature": 0,
+            "responseMimeType": "application/json",
+            "responseSchema": schema,
+        },
+    }
+
+
 class GeminiIntentModel:
     def __init__(
         self,
@@ -178,6 +200,7 @@ class GeminiIntentModel:
             raise ValueError("GEMINI_API_KEY is not set")
         self.settings = settings
         self._schema = response_schema()
+        self._edit_schema = edit_response_schema()
         self._clock = clock
         #: no calls before this time (quota exhausted); ``None`` = call freely
         self.blocked_until: datetime | None = None
@@ -195,12 +218,48 @@ class GeminiIntentModel:
         return None
 
     async def read_brief(self, brief: str) -> BriefSignals | None:
+        text = await self._generate(request_body(brief, self._schema), "brief")
+        if text is None:
+            return None
+        try:
+            signals = normalise_signals(BriefSignals.model_validate(json.loads(text)))
+        except (json.JSONDecodeError, ValidationError) as exc:
+            log.warning(
+                "Gemini brief reading failed (%s); using the rule reader", type(exc).__name__
+            )
+            return self._fail("unavailable")
+        self.last_fallback_reason = None
+        return signals
+
+    async def read_edit(self, prompt: EditPrompt, *, cache: bool = True) -> EditReading | None:
+        """Read a chat edit (constitution 2.1.1: the edit prompt, the ``EditReading`` schema, the
+        editable-parameter catalogue and the edit text; nothing else). ``cache`` is accepted for
+        the common reader interface; Gemini readings are not cached."""
+        del cache
+        body = edit_request_body(prompt, self._edit_schema)
+        text = await self._generate(body, "edit")
+        if text is None:
+            return None
+        try:
+            reading = EditReading.model_validate(json.loads(text))
+        except (json.JSONDecodeError, ValidationError) as exc:
+            log.warning(
+                "Gemini edit reading failed (%s); using the rule reader", type(exc).__name__
+            )
+            self.last_fallback_reason = "unavailable"
+            return None
+        self.last_fallback_reason = None
+        return reading
+
+    async def _generate(self, body: dict[str, Any], what: str) -> str | None:
+        """One ``generateContent`` call with quota handling: the answer text, or ``None`` with
+        ``last_fallback_reason``."""
         now = self._clock()
         if self.blocked_until is not None:
             if now < self.blocked_until:
-                return self._fail(self._blocked_reason)  # still exhausted: don't call the API
+                self.last_fallback_reason = self._blocked_reason  # still exhausted: no call
+                return None
             self.blocked_until = None
-        body = request_body(brief, self._schema)
         key = (
             self.settings.gemini_api_key.get_secret_value() if self.settings.gemini_api_key else ""
         )
@@ -227,7 +286,8 @@ class GeminiIntentModel:
                                 "per day" if daily else "short term",
                                 until.isoformat(),
                             )
-                            return self._fail(self._blocked_reason)
+                            self.last_fallback_reason = self._blocked_reason
+                            return None
                         await asyncio.sleep(max(wait, BACKOFF_S * (2**attempt)))
                         continue
                     if response.status_code not in RETRY_STATUSES or attempt == RETRIES:
@@ -236,19 +296,13 @@ class GeminiIntentModel:
             if response.status_code >= 400:
                 # Never include request headers (the key) in logs.
                 log.warning("Gemini returned HTTP %s; using the rule reader", response.status_code)
-                return self._fail("unavailable")
+                self.last_fallback_reason = "unavailable"
+                return None
             text = response.json()["candidates"][0]["content"]["parts"][0]["text"]
-            signals = normalise_signals(BriefSignals.model_validate(json.loads(text)))
-        except (
-            httpx.HTTPError,
-            KeyError,
-            IndexError,
-            json.JSONDecodeError,
-            ValidationError,
-        ) as exc:
+        except (httpx.HTTPError, KeyError, IndexError, ValueError, TypeError) as exc:
             log.warning(
-                "Gemini brief reading failed (%s); using the rule reader", type(exc).__name__
+                "Gemini %s reading failed (%s); using the rule reader", what, type(exc).__name__
             )
-            return self._fail("unavailable")
-        self.last_fallback_reason = None
-        return signals
+            self.last_fallback_reason = "unavailable"
+            return None
+        return str(text)

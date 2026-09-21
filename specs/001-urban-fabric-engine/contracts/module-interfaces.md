@@ -57,7 +57,7 @@ provisional sample's match name ends in "(provisional data)".
 | Interface | Kind | Input | Output |
 |---|---|---|---|
 | `POST /intents` | HTTP | `{brief_id, site_context_id}` | `DesignIntent` (status `awaiting_review`, with conflicts, assumptions) — < 30 s |
-| `POST /intents/{id}/edits` | HTTP | `{text}` or `{patch}` | new `DesignIntent` (child) with `diff`, `affected_stages[]`, one-line change summary |
+| `POST /intents/{id}/edits` | HTTP | `{text, follow_up?: {request, question}}` or `{patch}` | `201` new `DesignIntent` (child) with `diff`, `affected_stages[]`, one-line change summary (`"<understood> Can't do yet: <why>"`); or `200` `{question}` / `{understood?, unsupported?, notes?}` with no child (chat edit read by the language model, constitution 2.1.1) |
 | `POST /intents/{id}/confirm` | HTTP | — | status `confirmed` |
 | `GET /intents/{id}/explain?path=` | HTTP | UPS JSON pointer | plain-language explanation + provenance |
 

@@ -301,8 +301,56 @@ export interface ShareLink {
   permission: 'view' | 'view_comment' | 'view_export';
 }
 
+/** The earlier chat request and the clarifying question it got (the designer is answering). */
+export interface EditFollowUp {
+  request: string;
+  question: string;
+}
+
 export type IntentEdit =
-  { text: string } | { patch: { op: string; path: string; value?: unknown }[] };
+  | { text: string; follow_up?: EditFollowUp }
+  | { patch: { op: string; path: string; value?: unknown }[] };
+
+/**
+ * A chat edit that made no new intent (`200`, constitution 2.1.1): a clarifying question (answer
+ * it with `follow_up`), or nothing could change (locked, held by the building rules, not possible
+ * yet). The working intent is unchanged.
+ */
+export interface EditReply {
+  question?: string;
+  understood?: string;
+  unsupported?: string;
+  notes?: string[];
+}
+
+export const isEditReply = (value: DesignIntent | EditReply): value is EditReply =>
+  !('id' in value);
+
+/** One calm line for a reply that changed nothing (the question itself when one was asked). */
+export function editReplyText(reply: EditReply): string {
+  if (reply.question) return reply.question;
+  const parts = [...(reply.notes ?? [])];
+  if (!parts.length && reply.understood) parts.push(reply.understood);
+  if (reply.unsupported) parts.push(`${CANT_DO_MARKER} ${reply.unsupported}`);
+  return parts.join(' ') || 'Nothing changed.';
+}
+
+/** Marker between the understood sentence and what can't be done yet in `change_summary`. */
+export const CANT_DO_MARKER = "Can't do yet:";
+
+/** A chat edit's `change_summary` as the understood sentence and what can't be done yet. */
+export function splitChangeSummary(summary: string | undefined): {
+  understood: string;
+  cantDo: string;
+} {
+  const text = summary ?? '';
+  const at = text.indexOf(CANT_DO_MARKER);
+  if (at < 0) return { understood: text.trim(), cantDo: '' };
+  return {
+    understood: text.slice(0, at).trim(),
+    cantDo: text.slice(at + CANT_DO_MARKER.length).trim(),
+  };
+}
 
 /** An adjacent road the designer knows about (site processor `RoadInput`). */
 export interface RoadInput {

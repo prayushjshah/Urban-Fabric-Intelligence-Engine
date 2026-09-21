@@ -1,6 +1,13 @@
 import { useQuery } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
-import { api, ApiError, type DesignIntent, type SiteContext } from '@/api';
+import {
+  api,
+  ApiError,
+  editReplyText,
+  isEditReply,
+  type DesignIntent,
+  type SiteContext,
+} from '@/api';
 import type { StepProps } from '@/app/JourneyPage';
 import { Button, Disclosure, ErrorNotice, PrimaryButton } from '@/design-system/components';
 import { sendJourney, useJourney } from '@/journey/store';
@@ -164,6 +171,12 @@ export function ReviewStep({ projectId }: StepProps) {
     setError(null);
     try {
       const child = await api.editIntent(intent.id, edit);
+      if (isEditReply(child)) {
+        // a clarifying question or nothing could change: the intent stays as it is
+        if (optimistic) sendJourney(projectId, { type: 'INTENT_UPDATED', intent });
+        setStatus(editReplyText(child));
+        return false;
+      }
       sendJourney(projectId, { type: 'INTENT_UPDATED', intent: child });
       setStatus(child.change_summary ?? 'Updated.');
       return true;

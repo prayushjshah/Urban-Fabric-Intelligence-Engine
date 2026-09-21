@@ -19,6 +19,7 @@ import type {
   GeocodeResult,
   GuidelineRequest,
   IntentEdit,
+  EditReply,
   OptionsListing,
   Promotion,
   Job,
@@ -90,7 +91,8 @@ export interface PingalaApi {
 
   /** Read the brief into an intent; `reading_fallback` says when the language model wasn't used. */
   interpretIntent(input: { brief_id: string; site_id: string }): Promise<ReadIntent>;
-  editIntent(intentId: string, edit: IntentEdit): Promise<DesignIntent>;
+  /** A child intent, or (chat edits) a clarifying question / "nothing could change" reply. */
+  editIntent(intentId: string, edit: IntentEdit): Promise<DesignIntent | EditReply>;
   confirmIntent(intentId: string): Promise<DesignIntent>;
 
   startGeneration(projectId: string, input: GenerationRequest): Promise<Job>;

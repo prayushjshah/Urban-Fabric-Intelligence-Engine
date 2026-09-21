@@ -6,8 +6,12 @@ Endpoints (contracts/module-interfaces.md, M5):
   site_context?, confidentiality?}`` → ``DesignIntent`` (``awaiting_review``) with conflicts,
   assumptions and the recorded ``brief_reading`` (RFC-0003).
 - ``GET /intents/{id}``: the stored intent.
-- ``POST /intents/{id}/edits``: ``{text}`` or ``{patch}`` → child intent with ``parent_intent_id``,
-  ``diff`` (RFC 6902), ``change_summary`` and ``affected_stages``; the parent is ``superseded``.
+- ``POST /intents/{id}/edits``: ``{text, follow_up?}`` or ``{patch}`` → ``201`` child intent with
+  ``parent_intent_id``, ``diff`` (RFC 6902), ``change_summary`` and ``affected_stages``; the parent
+  is ``superseded``. A chat edit read by the language model (``edits.py``) may instead answer
+  ``200`` without a child: ``{question}`` (ambiguous: ask, don't guess; the answer comes back as
+  ``text`` with ``follow_up: {request, question}``) or ``{understood?, unsupported?, notes?}``
+  (nothing could change: locked, held by the building rules, or not possible yet).
 - ``POST /intents/{id}/confirm``: status ``confirmed``.
 - ``GET /intents/{id}/explain?path=``: plain-language explanation + provenance.
 - ``POST /intents/{id}/brief-gap``: ``{variant, site_context?}`` → what the brief asked for vs what
@@ -26,7 +30,7 @@ import copy
 import re
 from collections.abc import Awaitable, Callable, Mapping
 from dataclasses import dataclass
-from typing import Any, Literal, NamedTuple
+from typing import Any, Literal, NamedTuple, Protocol
 
 from fastapi import FastAPI, Query, Request
 from fastapi.responses import JSONResponse
@@ -38,8 +42,22 @@ from pingala_schema.factories import SEED_SAMPLES, design_intent, fid
 from pingala_schema.invariants import InvariantViolation, check_locks_preserved
 from pydantic import BaseModel, Field, model_validator
 
+from pingala_intent.conflicts import collect_limits
+from pingala_intent.edits import (
+    Caps,
+    EditPrompt,
+    EditReading,
+    FollowUp,
+    build_patch,
+    caps_from_limits,
+    catalogue,
+    catalogue_text,
+    plan_edit,
+    quote,
+    summary_text,
+)
 from pingala_intent.gap import brief_gap
-from pingala_intent.signals import read_brief_rules, reading
+from pingala_intent.signals import is_restricted, read_brief_rules, reading
 
 ULID = r"^[0-9A-HJKMNP-TV-Z]{26}$"
 #: Reader id of the mock's keyword reading (``version_stamp.intent_model`` of mock intents).
@@ -99,16 +117,33 @@ class BriefGapRequest(BaseModel):
     site_context: dict[str, Any] | None = None
 
 
+class FollowUpIn(BaseModel):
+    """The designer answering a clarifying question: their earlier request and the question."""
+
+    request: str = Field(min_length=1, max_length=2_000)
+    question: str = Field(min_length=1, max_length=500)
+
+
 class EditRequest(BaseModel):
     text: str | None = Field(default=None, min_length=1)
     patch: list[dict[str, Any]] | None = None
     actor_user_id: str | None = Field(default=None, pattern=ULID)
+    #: set when ``text`` answers the question a previous edit asked (chat edits only)
+    follow_up: FollowUpIn | None = None
 
     @model_validator(mode="after")
     def _one_of(self) -> EditRequest:
         if (self.text is None) == (self.patch is None):
             raise ValueError("send either 'text' or 'patch'")
+        if self.follow_up is not None and self.text is None:
+            raise ValueError("'follow_up' goes with 'text'")
         return self
+
+
+class EditReader(Protocol):
+    """A language-model edit reader (``read_edit`` of the configured brief reader)."""
+
+    async def __call__(self, prompt: EditPrompt, *, cache: bool = True) -> EditReading | None: ...
 
 
 # ---------------------------------------------------------------------------------------------
@@ -337,9 +372,14 @@ def _fmt(value: float | str, unit: str | None) -> str:
 
 
 def text_to_patch(
-    intent: dict[str, Any], text: str, user_id: str | None
+    intent: dict[str, Any], text: str, user_id: str | None, note: str | None = None
 ) -> tuple[list[dict[str, Any]], list[str]]:
+    """Rule-based chat edit (the fallback when no language model reads edits). ``note`` goes on the
+    provenance of changed values (the quoted request)."""
     lowered = text.lower()
+    prov = _user_prov(user_id)
+    if note:
+        prov["note"] = note
     patch: list[dict[str, Any]] = []
     summary: list[str] = []
     for rule in EDIT_RULES:
@@ -364,7 +404,7 @@ def text_to_patch(
         new_value = rule.change(param["value"])
         if new_value == param["value"]:
             continue
-        updated = {**param, "value": new_value, "provenance": _user_prov(user_id)}
+        updated = {**param, "value": new_value, "provenance": copy.deepcopy(prov)}
         patch.append({"op": op, "path": rule.path, "value": updated})
         unit = param.get("unit")
         summary.append(
@@ -509,11 +549,15 @@ def build_app(
     interpret: Interpreter,
     names: Mapping[str, str] | None = None,
     description: str = "",
+    edit_reader: EditReader | None = None,
 ) -> FastAPI:
-    """M5 routes shared by the mock and the real service; only brief interpretation differs."""
+    """M5 routes shared by the mock and the real service; only brief interpretation and the chat
+    edit reader differ (``edit_reader`` = ``None``: the rule-based ``text_to_patch`` alone)."""
     app = create_service_app("intent", mock=mock, description=description)
     intents: dict[str, dict[str, Any]] = {}
     fallbacks: dict[str, str] = {}
+    #: hard limits per intent (from its site and brief limits), so chat edits respect the caps
+    caps_by_intent: dict[str, Caps] = {}
 
     def get(intent_id: str) -> dict[str, Any]:
         intent = intents.get(intent_id)
@@ -527,6 +571,49 @@ def build_app(
             response.headers[READING_FALLBACK_HEADER] = reason
         return response
 
+    async def read_edit(
+        parent: dict[str, Any], body: EditRequest, caps: Caps
+    ) -> tuple[list[dict[str, Any]], str] | dict[str, Any]:
+        """A chat edit as ``(patch, change_summary)``, or a reply without a child intent
+        (``{"question": ...}`` or ``{"understood"?, "unsupported"?, "notes"?}``)."""
+        text = body.text or ""
+        follow = body.follow_up
+        restricted = is_restricted(parent)
+        # restricted projects: no free text (the request) on the stored values
+        note = "Changed by a chat edit." if restricted else f'From the edit "{quote(text)}".'
+        user_id = body.actor_user_id or fid("user:brief-author")
+        if edit_reader is not None:
+            entries = catalogue(parent, caps, f"{follow.request} {text}" if follow else text)
+            prompt = EditPrompt(
+                text,
+                catalogue_text(entries),
+                FollowUp(follow.request, follow.question) if follow else None,
+            )
+            # restricted projects: edit readings are never cached
+            edit_reading = await edit_reader(prompt, cache=not restricted)
+            if edit_reading is not None:
+                plan = plan_edit(entries, edit_reading)
+                if plan.changed:
+                    patch = build_patch(entries, plan, user_id, note)
+                    return patch, summary_text(edit_reading, plan)
+                if edit_reading.question and edit_reading.question.strip():
+                    return {"question": edit_reading.question.strip()}
+                # nothing changes: say why (locked, a limit, not possible yet, or the model's own
+                # explanation, e.g. "already at your height limit")
+                reply: dict[str, Any] = {}
+                if plan.explanations:
+                    reply["notes"] = plan.explanations
+                elif edit_reading.understood.strip():
+                    reply["understood"] = edit_reading.understood.strip()
+                if (edit_reading.unsupported or "").strip():
+                    reply["unsupported"] = (edit_reading.unsupported or "").strip()
+                if reply:
+                    return reply
+                # an empty reading: the rules may still recognise the words
+        rules_text = f"{follow.request} {text}" if follow else text
+        patch, summary = text_to_patch(parent, rules_text, body.actor_user_id, note)
+        return patch, " ".join(summary)
+
     @app.post("/intents", status_code=201)
     async def create_intent(body: CreateIntentRequest, request: Request) -> JSONResponse:
         result = await interpret(body)
@@ -537,6 +624,11 @@ def build_app(
         )
         _require_valid(intent)
         intents[intent["id"]] = intent
+        caps_by_intent[intent["id"]] = caps_from_limits(
+            collect_limits(
+                body.site_context, body.user_limits, body.actor_user_id or fid("user:brief-author")
+            )
+        )
         if reason:
             fallbacks[intent["id"]] = reason
         return with_reading(respond(request, "DesignIntent", intent, status_code=201), intent["id"])
@@ -565,8 +657,11 @@ def build_app(
                 "Edit the latest version instead.",
             )
         if body.text is not None:
-            patch, summary = text_to_patch(parent, body.text, body.actor_user_id)
-            change_summary = " ".join(summary)
+            read = await read_edit(parent, body, caps_by_intent.get(intent_id, {}))
+            if isinstance(read, dict):
+                # a clarifying question, or nothing could change: no child intent
+                return JSONResponse(read, status_code=200)
+            patch, change_summary = read
         else:
             patch = body.patch or []
             if not patch:
@@ -594,6 +689,7 @@ def build_app(
         _require_valid(child)
         parent["status"] = "superseded"
         intents[child["id"]] = child
+        caps_by_intent[child["id"]] = caps_by_intent.get(intent_id, {})
         return respond(request, "DesignIntent", child, status_code=201)
 
     @app.post("/intents/{intent_id}/confirm")

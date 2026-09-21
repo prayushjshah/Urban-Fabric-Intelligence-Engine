@@ -1,7 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { GENERATION_STAGES } from './stages';
 import { createMockApi } from './mock';
-import { ApiError, type ProjectEvent } from './types';
+import {
+  ApiError,
+  isEditReply,
+  splitChangeSummary,
+  type DesignIntent,
+  type EditReply,
+  type ProjectEvent,
+} from './types';
 
 describe('mock API', () => {
   beforeEach(() => vi.useFakeTimers());
@@ -86,16 +93,52 @@ describe('mock API', () => {
   it('interprets chat edits into headline changes with a summary', async () => {
     const api = createMockApi();
     const seeded = api.seedJourney('p', { confirmed: true, withVariant: true });
-    const child = await settle(
+    const child = (await settle(
       api.editIntent(seeded.intent.id, { text: 'make the buildings taller' }),
-    );
+    )) as DesignIntent;
     expect(child.headline.height.value).toBe('high');
     expect(child.parent_intent_id).toBe(seeded.intent.id);
     expect(child.change_summary).toMatch(/heights/i);
     expect(child.affected_stages).toContain(4);
 
-    const unclear = await settle(api.editIntent(seeded.intent.id, { text: 'hmm' }));
+    const unclear = (await settle(
+      api.editIntent(seeded.intent.id, { text: 'hmm' }),
+    )) as DesignIntent;
     expect(unclear.affected_stages).toEqual([]);
+  });
+
+  it('asks instead of guessing, and reads the answer with its question', async () => {
+    const api = createMockApi();
+    const seeded = api.seedJourney('p', { confirmed: true, withVariant: true });
+    const reply = await settle(api.editIntent(seeded.intent.id, { text: 'make it better' }));
+    expect(isEditReply(reply) && reply.question).toMatch(/\?$/);
+
+    const answer = await settle(
+      api.editIntent(seeded.intent.id, {
+        text: 'taller',
+        follow_up: { request: 'make it better', question: (reply as EditReply).question! },
+      }),
+    );
+    expect(isEditReply(answer)).toBe(false);
+    expect(splitChangeSummary((answer as DesignIntent).change_summary).understood).toMatch(
+      /heights/i,
+    );
+  });
+
+  it("says what can't be done yet", async () => {
+    const api = createMockApi();
+    const seeded = api.seedJourney('p', { confirmed: true, withVariant: true });
+    const only = await settle(
+      api.editIntent(seeded.intent.id, { text: 'move the park to the north corner' }),
+    );
+    expect(isEditReply(only) && only.unsupported).toMatch(/can't be moved yet/);
+
+    const both = (await settle(
+      api.editIntent(seeded.intent.id, { text: 'taller, and move the park north' }),
+    )) as DesignIntent;
+    const { understood, cantDo } = splitChangeSummary(both.change_summary);
+    expect(understood).toMatch(/heights/i);
+    expect(cantDo).toMatch(/can't be moved yet/);
   });
 
   it('explains a building with its rule and provenance', async () => {

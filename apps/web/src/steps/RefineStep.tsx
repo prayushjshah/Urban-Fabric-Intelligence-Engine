@@ -1,5 +1,14 @@
 import { useCallback, useId, useRef, useState, type FormEvent } from 'react';
-import { api, ApiError, stageLabel, type DesignIntent, type OptionSummary } from '@/api';
+import {
+  api,
+  ApiError,
+  isEditReply,
+  splitChangeSummary,
+  stageLabel,
+  type DesignIntent,
+  type EditFollowUp,
+  type OptionSummary,
+} from '@/api';
 import type { StepProps } from '@/app/JourneyPage';
 import { Button, ErrorNotice, PrimaryButton } from '@/design-system/components';
 import { runJob } from '@/journey/generation';
@@ -39,6 +48,7 @@ export function RefineStep({ projectId }: StepProps) {
   const units = usePreferences((s) => s.units);
   const modelRef = useRef<HTMLDivElement>(null);
   const pillPanelId = useId();
+  const statusId = useId();
 
   const [selection, setSelection] = useState<{
     id: string;
@@ -48,6 +58,10 @@ export function RefineStep({ projectId }: StepProps) {
   const [chat, setChat] = useState('');
   const [busyLabel, setBusyLabel] = useState<string | null>(null);
   const [status, setStatus] = useState('');
+  /** What the last chat edit couldn't do yet (a second quiet line). */
+  const [cantDo, setCantDo] = useState('');
+  /** The clarifying question the last chat edit asked, with the request it asked about. */
+  const [question, setQuestion] = useState<EditFollowUp | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pillOpen, setPillOpen] = useDisclosure('refine.headline');
   const dataStatus = useDataStatus(projectId);
@@ -70,17 +84,43 @@ export function RefineStep({ projectId }: StepProps) {
   const { variant, intent } = ctx;
   const busy = busyLabel !== null;
 
-  /** Apply an intent edit, then regenerate only what changed. */
+  /**
+   * Apply an intent edit, then regenerate only what changed. A chat edit may come back as a
+   * clarifying question (shown in the status line; the next message answers it) or as "nothing
+   * could change" (the reason, and what can't be done yet, as quiet lines).
+   */
   const change = async (edit: Parameters<typeof api.editIntent>[1]) => {
     setError(null);
+    setCantDo('');
     setBusyLabel('Understanding your change…');
     try {
-      const child = await api.editIntent(intent.id, edit);
-      if (!child.affected_stages?.length) {
-        setStatus(child.change_summary ?? 'Nothing changed.');
+      const result = await api.editIntent(intent.id, edit);
+      if (isEditReply(result)) {
+        if (result.question && 'text' in edit) {
+          setQuestion({
+            request: edit.follow_up?.request ?? edit.text,
+            question: result.question,
+          });
+          setStatus('');
+          return true; // the box is cleared for the answer
+        }
+        setQuestion(null);
+        setStatus(
+          result.notes?.join(' ') ?? (result.understood ? `Understood: ${result.understood}` : ''),
+        );
+        setCantDo(result.unsupported ?? '');
         return false;
       }
-      setStatus(child.change_summary ?? '');
+      const child = result;
+      setQuestion(null);
+      const { understood, cantDo: notYet } = splitChangeSummary(child.change_summary);
+      const said = 'text' in edit && understood ? `Understood: ${understood}` : understood;
+      setCantDo(notYet);
+      if (!child.affected_stages?.length) {
+        setStatus(said || 'Nothing changed.');
+        return false;
+      }
+      setStatus(said);
       const confirmed: DesignIntent = {
         ...child,
         ...(await api.confirmIntent(child.id)),
@@ -108,7 +148,7 @@ export function RefineStep({ projectId }: StepProps) {
     event.preventDefault();
     const text = chat.trim();
     if (!text || busy) return;
-    if (await change({ text })) setChat('');
+    if (await change(question ? { text, follow_up: question } : { text })) setChat('');
   };
 
   /** Make an option the working design (Undo returns to the previous one). */
@@ -263,9 +303,12 @@ export function RefineStep({ projectId }: StepProps) {
       <div className="refine__bottom">
         <form className="chat" onSubmit={onChat}>
           {error ? <ErrorNotice title="Change not applied." message={error} /> : null}
-          <p className="chat__status" role="status" aria-live="polite">
-            {busyLabel ?? status}
+          <p id={statusId} className="chat__status" role="status" aria-live="polite">
+            {busyLabel ?? question?.question ?? status}
           </p>
+          {cantDo && !busy ? (
+            <p className="chat__status chat__status--note">Can&apos;t do yet: {cantDo}</p>
+          ) : null}
           <div className="chat__row">
             <label htmlFor="chat-input" className="visually-hidden">
               Tell me what to change
@@ -273,10 +316,15 @@ export function RefineStep({ projectId }: StepProps) {
             <input
               id="chat-input"
               className="chat__input"
-              placeholder="Tell me what to change"
+              placeholder={question ? 'Your answer' : 'Tell me what to change'}
+              aria-describedby={question ? statusId : undefined}
               data-slash-focus=""
               value={chat}
               onChange={(e) => setChat(e.target.value)}
+              onKeyDown={(e) => {
+                // Escape sets the question aside: the next message is a fresh request
+                if (e.key === 'Escape' && question) setQuestion(null);
+              }}
               autoComplete="off"
               enterKeyHint="send"
             />
@@ -328,6 +376,8 @@ export function RefineStep({ projectId }: StepProps) {
             disabled={ctx.history.length === 0 || busy}
             onClick={() => {
               sendJourney(projectId, { type: 'UNDO' });
+              setQuestion(null);
+              setCantDo('');
               setStatus('Undone.');
             }}
           >

@@ -80,6 +80,11 @@ The app is a single guided journey. Only the current step's surface exists.
 - Default (budget 7 + chrome): full-bleed 3D view; chat edit box ("Tell me what to change");
   3 headline controls (collapsed pill that expands); summary strip with 3 numbers (FSI achieved,
   built area, open space %); Undo; "Options" (variant gallery, only if > 1 variant); primary button.
+- Chat edit feedback (text, not controls; constitution 2.1.1): after an edit, one quiet line in the
+  chat status "Understood: …" and, only when part of it isn't possible, a second quieter line
+  "Can't do yet: …". An ambiguous request gets one calm clarifying question in the same status line;
+  the designer answers in the same box (placeholder "Your answer"; Escape sets the question aside).
+  No new default-view controls; Undo stays.
 - Only when the design falls short of the brief: one quiet line under the summary strip naming the
   most important gap and the rule that holds it back (e.g. "You asked for 40-storey towers. Here the
   rules allow about 10 floors: …"), with "What you asked for" (1 control) opening every ask, met or

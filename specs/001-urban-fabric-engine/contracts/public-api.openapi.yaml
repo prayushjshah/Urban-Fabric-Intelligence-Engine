@@ -105,10 +105,37 @@ paths:
           application/json:
             schema:
               oneOf:
-                - { type: object, properties: { text: { type: string } }, required: [text] }
+                - type: object
+                  required: [text]
+                  properties:
+                    text: { type: string }
+                    follow_up:
+                      description: >
+                        Set when `text` answers the clarifying question a previous chat edit asked:
+                        the earlier request and the question (constitution 2.1.1: edit text only).
+                      type: object
+                      required: [request, question]
+                      properties:
+                        request: { type: string, maxLength: 2000 }
+                        question: { type: string, maxLength: 500 }
                 - { type: object, properties: { patch: { type: array, items: { type: object } } }, required: [patch] }
       responses:
         '201': { description: Child intent with diff and change summary, content: { application/json: { schema: { $ref: 'ups:DesignIntent' } } } }
+        '200':
+          description: >
+            A chat edit that created no child intent: a clarifying question (ambiguous request:
+            asked, not guessed; answer with `text` + `follow_up`), or nothing could change (a
+            locked value, a building-rule cap, or not possible yet). The working intent is unchanged.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  question: { type: string }
+                  understood: { type: string }
+                  unsupported: { type: string, description: What can't be done yet and why }
+                  notes: { type: array, items: { type: string } }
 
   /intents/{intentId}/confirm:
     post:

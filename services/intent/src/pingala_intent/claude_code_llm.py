@@ -1,4 +1,4 @@
-"""Claude Code CLI as the brief reader on the owner's machine (constitution 2.1.0, VIII).
+"""Claude Code CLI as the brief and edit reader on the owner's machine (constitution 2.1.1, VIII).
 
 For **local/internal use only** (owner decision 2026-09-21, until Gemini billing is sorted): the
 locally installed Claude Code CLI, signed in with the owner's own account, reads briefs headless.
@@ -19,8 +19,14 @@ the CLI's output and credentials are never logged.
 
 Readings are cached on disk (``data/cache``, gitignored) by sha256 of brief text + model + schema
 version, so repeated demo briefs don't re-spend the owner's plan usage. Restricted briefs are never
-cached. Chat edits stay on the deterministic rule reader (``mock.text_to_patch``): the intent
-service has no language-model path for edits yet.
+cached.
+
+Chat edits (:meth:`ClaudeCodeIntentModel.read_edit`, ``edits.py``): the same CLI invocation with the
+fixed edit prompt as the system prompt; stdin holds the output instructions, the ``EditReading``
+schema, the editable-parameter catalogue (design parameter names, current values, ranges and flags:
+no ids, geometry, site data, brief text or code clause text) and the edit text (plus the previous
+question and request when the designer answers one). Edit readings are cached by sha256 of the
+request text + catalogue digest + model + edit schema version; restricted projects are never cached.
 """
 
 from __future__ import annotations
@@ -43,6 +49,14 @@ from typing import Any
 from pingala_schema import UPS_VERSION
 from pydantic import ValidationError
 
+from pingala_intent.edits import (
+    EDIT_INSTRUCTIONS,
+    EDIT_SYSTEM_PROMPT,
+    EditPrompt,
+    EditReading,
+    edit_schema_json,
+    edit_schema_version,
+)
 from pingala_intent.gemini_llm import FallbackReason, IntentModelSettings
 from pingala_intent.local_llm import SYSTEM_PROMPT
 from pingala_intent.signals import BriefSignals, normalise_signals
@@ -153,6 +167,13 @@ def prompt_text(brief: str, schema: str) -> str:
     return f"{CLI_INSTRUCTIONS}\n\nJSON Schema:\n{schema}\n\nBrief:\n{brief}"
 
 
+def edit_prompt_text(prompt: EditPrompt, schema: str) -> str:
+    """Everything written to the CLI's stdin for a chat edit: output instructions, the schema, the
+    editable-parameter catalogue and the request. Nothing else (constitution VIII, 2.1.1;
+    contract-tested)."""
+    return f"{EDIT_INSTRUCTIONS}\n\nJSON Schema:\n{schema}\n\n{prompt.user_text()}"
+
+
 def child_env(source: dict[str, str] | None = None) -> dict[str, str]:
     env = {k: v for k, v in (source or dict(os.environ)).items() if k.upper() in ENV_ALLOW}
     env.update(ENV_SET)
@@ -194,6 +215,8 @@ class ClaudeCodeIntentModel:
         self.settings = settings
         self._schema = schema_json()
         self._schema_version = schema_version()
+        self._edit_schema = edit_schema_json()
+        self._edit_schema_version = edit_schema_version()
         self._clock = clock
         self.cache_dir = Path(settings.claude_code_cache_dir)
         #: no calls before this time (usage limit); ``None`` = call freely
@@ -238,10 +261,12 @@ class ClaudeCodeIntentModel:
             args += ["--model", self.settings.claude_code_model]
         return args
 
-    def _run(self, stdin: str) -> subprocess.CompletedProcess[bytes]:
+    def _run(
+        self, stdin: str, system_prompt: str = SYSTEM_PROMPT
+    ) -> subprocess.CompletedProcess[bytes]:
         with tempfile.TemporaryDirectory(prefix="pingala-brief-") as cwd:
             Path(cwd, "mcp.json").write_text('{"mcpServers":{}}', encoding="utf-8")
-            Path(cwd, "system-prompt.txt").write_text(SYSTEM_PROMPT, encoding="utf-8")
+            Path(cwd, "system-prompt.txt").write_text(system_prompt, encoding="utf-8")
             return subprocess.run(
                 self.command(),
                 input=stdin.encode("utf-8"),
@@ -283,24 +308,24 @@ class ClaudeCodeIntentModel:
         self.last_fallback_reason = reason
         return None
 
-    async def read_brief(self, brief: str, *, cache: bool = True) -> BriefSignals | None:
-        """Read ``brief``; ``cache=False`` (restricted briefs) never reads or writes the cache."""
-        if cache and (hit := self._cached(brief)) is not None:
-            self.last_fallback_reason = None
-            return hit
+    async def _ask(self, stdin: str, system_prompt: str, what: str) -> str | None:
+        """One CLI turn: the model's answer text, or ``None`` with ``last_fallback_reason``."""
         now = self._clock()
         if self.blocked_until is not None:
             if now < self.blocked_until:
-                return self._fail("quota")
+                self.last_fallback_reason = "quota"
+                return None
             self.blocked_until = None
         try:
-            done = await asyncio.to_thread(self._run, prompt_text(brief, self._schema))
+            done = await asyncio.to_thread(self._run, stdin, system_prompt)
         except subprocess.TimeoutExpired:
             log.warning("Claude Code timed out; using the rule reader")
-            return self._fail("unavailable")
+            self.last_fallback_reason = "unavailable"
+            return None
         except OSError as exc:
             log.warning("Claude Code did not start (%s); using the rule reader", type(exc).__name__)
-            return self._fail("not_configured")
+            self.last_fallback_reason = "not_configured"
+            return None
         stdout = done.stdout.decode("utf-8", errors="replace")
         stderr = done.stderr.decode("utf-8", errors="replace")
         try:
@@ -323,17 +348,27 @@ class ClaudeCodeIntentModel:
             reason = classify_failure(detail)
             if reason == "quota":
                 self.blocked_until = self._clock() + QUOTA_BACKOFF
-            # Never log the CLI's output: it may echo the brief.
+            # Never log the CLI's output: it may echo the brief or the edit.
             log.warning(
-                "Claude Code could not read the brief (exit %s, %s); using the rule reader",
+                "Claude Code could not read the %s (exit %s, %s); using the rule reader",
+                what,
                 done.returncode,
                 reason,
             )
-            return self._fail(reason)
+            self.last_fallback_reason = reason
+            return None
+        return str(envelope.get("result", ""))
+
+    async def read_brief(self, brief: str, *, cache: bool = True) -> BriefSignals | None:
+        """Read ``brief``; ``cache=False`` (restricted briefs) never reads or writes the cache."""
+        if cache and (hit := self._cached(brief)) is not None:
+            self.last_fallback_reason = None
+            return hit
+        answer = await self._ask(prompt_text(brief, self._schema), SYSTEM_PROMPT, "brief")
+        if answer is None:
+            return None
         try:
-            signals = normalise_signals(
-                BriefSignals.model_validate(extract_json(str(envelope.get("result", ""))))
-            )
+            signals = normalise_signals(BriefSignals.model_validate(extract_json(answer)))
         except (ValueError, ValidationError) as exc:
             log.warning(
                 "Claude Code returned an invalid reading (%s); using the rule reader",
@@ -344,3 +379,48 @@ class ClaudeCodeIntentModel:
             self._store(brief, signals)
         self.last_fallback_reason = None
         return signals
+
+    # ------------------------------------------------------------------ chat edits
+
+    def edit_cache_key(self, prompt: EditPrompt) -> str:
+        model = self.settings.claude_code_model or "default"
+        raw = f"{prompt.cache_text()}\0{model}\0{self._edit_schema_version}"
+        return hashlib.sha256(raw.encode()).hexdigest()
+
+    def _edit_cache_path(self, prompt: EditPrompt) -> Path:
+        return self.cache_dir / "edits" / f"{self.edit_cache_key(prompt)}.json"
+
+    async def read_edit(self, prompt: EditPrompt, *, cache: bool = True) -> EditReading | None:
+        """Read a chat edit; ``cache=False`` (restricted projects) never reads or writes the
+        cache."""
+        path = self._edit_cache_path(prompt)
+        if cache:
+            try:
+                hit: EditReading | None = EditReading.model_validate_json(path.read_text("utf-8"))
+            except (OSError, ValidationError, ValueError):
+                hit = None
+            if hit is not None:
+                self.last_fallback_reason = None
+                return hit
+        answer = await self._ask(
+            edit_prompt_text(prompt, self._edit_schema), EDIT_SYSTEM_PROMPT, "edit"
+        )
+        if answer is None:
+            return None
+        try:
+            reading = EditReading.model_validate(extract_json(answer))
+        except (ValueError, ValidationError) as exc:
+            log.warning(
+                "Claude Code returned an invalid edit reading (%s); using the rule reader",
+                type(exc).__name__,
+            )
+            self.last_fallback_reason = "unavailable"
+            return None
+        if cache:
+            try:
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(reading.model_dump_json(exclude_none=True), encoding="utf-8")
+            except OSError:
+                log.warning("Could not write the Claude Code edit cache")
+        self.last_fallback_reason = None
+        return reading

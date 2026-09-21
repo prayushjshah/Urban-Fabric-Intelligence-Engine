@@ -1,5 +1,22 @@
 <!--
-Sync Impact Report (2026-09-21, amendment 3)
+Sync Impact Report (2026-09-21, amendment 4)
+- Version change: 2.1.0 → 2.1.1 (PATCH: clarification of VIII, no new permission)
+- Modified: VIII. Responsible Data. Reading a chat edit needs to know what can be edited, so the
+  edit reader may also receive the editable-parameter catalogue: design parameter names (JSON
+  path and plain label), current values, units, allowed ranges or options, and flags (locked; who
+  set the value; "limited by the building rules" with the cap as a range bound). Still never sent:
+  ids, geometry, site files or site data, client documents, brief text, provenance notes, and
+  code-pack clause, pack or rule text. Values the code packs decide are still never decided by the
+  model: every edit is clamped to the caps and locks deterministically after the reading.
+- Owner policy (2026-09-21): chat edits are allowed for restricted-confidentiality projects; their
+  edit readings are never cached and the request is not quoted on stored values.
+- Follow-ups: `services/intent/src/pingala_intent/edits.py` (catalogue, prompt, apply);
+  `claude_code_llm.py` / `gemini_llm.py` / `local_llm.py` (`read_edit`); contract test
+  `services/intent/tests/unit/test_edit_llm.py::test_only_the_catalogue_and_edit_text_reach_the_cli`;
+  public API `POST /intents/{id}/edits` (200 clarifying question); CLAUDE.md "AI provider".
+- Templates: no changes required (plan Constitution Check reads this file at runtime)
+
+Previous report (amendment 3, 2026-09-21)
 - Version change: 2.0.0 → 2.1.0 (MINOR: material expansion of VIII for local/internal use only)
 - Modified: VIII. Responsible Data (the Claude Code CLI on the owner's own account may read briefs
   and edits on the owner's machine, alongside Gemini; same data boundary); Technology & Platform
@@ -141,6 +158,12 @@ product's value is speed from intent to defensible massing; clutter destroys tha
   Gemini. The same boundary applies: only brief and edit text (with the fixed prompt and output
   schema) is sent; the CLI runs without tools, MCP servers or project files, and Pingala never
   handles its credentials. Production and SaaS deployments still require an approved paid provider.
+- Chat edits (2.1.1 clarification): to read an edit, the reader may also receive the
+  editable-parameter catalogue: design parameter names, current values, units, allowed ranges or
+  options and flags (locked; who set it; "limited by the building rules" with the cap as a range
+  bound). Nothing else: no ids, geometry, site data, client documents, brief text, provenance notes
+  or code clause text. Every proposed change is clamped to locks and hard limits deterministically
+  afterwards; the model never decides a limit.
 - All other models (perception, embeddings, estimators) stay self-hosted. Adding any other external AI
   service requires a constitution amendment.
 
@@ -186,4 +209,4 @@ product's value is speed from intent to defensible massing; clutter destroys tha
 - Compliance is reviewed at every Gate (0, 1, 2) and at each release.
 - Source requirements: `docs/PRD.md`.
 
-**Version**: 2.1.0 | **Ratified**: 2026-09-17 | **Last Amended**: 2026-09-21
+**Version**: 2.1.1 | **Ratified**: 2026-09-17 | **Last Amended**: 2026-09-21

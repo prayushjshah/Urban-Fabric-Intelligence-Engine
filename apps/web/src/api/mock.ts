@@ -28,6 +28,7 @@ import { variantOptionFacts } from './variantOption';
 import { createValidationBackend, type ValidationUser } from './validation/backend';
 import {
   ApiError,
+  CANT_DO_MARKER,
   type Brief,
   type Confidentiality,
   type DesignIntent,
@@ -211,6 +212,14 @@ const setHeadline = <K extends keyof Headline>(intent: DesignIntent, key: K, val
     provenance: { source: 'user' },
   } as Headline[K];
 };
+
+/** A request too vague to act on: the mock asks, like the language-model reader. */
+const VAGUE_EDIT = /\b(better|nicer|improve|fix it|good)\b/i;
+const VAGUE_QUESTION = 'What should feel better: greener, lower buildings or quieter streets?';
+/** Moving one particular place is not possible yet. */
+const MOVE_PLACE = /\bmove\b.*\b(park|square|plaza|street|road|building|tower)s?\b/i;
+const CANT_MOVE_PLACE =
+  "One particular place can't be moved yet; the generator decides where open space goes.";
 
 const EDIT_RULES: EditRule[] = [
   {
@@ -885,13 +894,24 @@ export function createMockApi(): MockApi {
       child.parent_intent_id = parent.id;
       child.status = 'awaiting_review';
       if ('text' in edit) {
-        const matched = EDIT_RULES.filter((rule) => rule.test.test(edit.text));
+        // Like the language-model reader (constitution 2.1.1): ask instead of guessing, say what
+        // can't be done yet, and read an answer together with the question it answers.
+        const text = edit.follow_up ? `${edit.follow_up.request} ${edit.text}` : edit.text;
+        // "move the park …" is about one place, not "more park": leave it out of the rules
+        const ruleText = edit.text.replace(MOVE_PLACE, ' ');
+        const matched = EDIT_RULES.filter((rule) => rule.test.test(ruleText));
         // Prefer the first match per headline so "less dense" doesn't also trigger "denser".
         const applied = matched.slice(0, 2);
+        const unsupported = MOVE_PLACE.test(text) ? CANT_MOVE_PLACE : '';
+        if (!applied.length && !edit.follow_up && VAGUE_EDIT.test(text)) {
+          return { question: VAGUE_QUESTION };
+        }
+        if (!applied.length && unsupported) return { unsupported };
         applied.forEach((rule) => rule.apply(child));
         child.change_summary = applied.length
           ? applied.map((r) => r.summary).join(' ')
           : "I couldn't tell what to change. Try naming streets, heights, density or open space.";
+        if (unsupported) child.change_summary += ` ${CANT_DO_MARKER} ${unsupported}`;
         child.affected_stages = [...new Set(applied.flatMap((r) => r.stages))].sort(
           (a, b) => a - b,
         );

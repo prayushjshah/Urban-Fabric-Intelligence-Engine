@@ -1061,6 +1061,11 @@
   display: none;
 }
 
+/* "Can't do yet: …" under the understood line: quieter, same pill */
+.chat__status--note {
+  color: var(--color-text-muted);
+}
+
 .chat__row {
   display: flex;
   align-items: center;

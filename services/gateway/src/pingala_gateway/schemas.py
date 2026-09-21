@@ -79,14 +79,24 @@ class IntentCreate(BaseModel):
     site_id: str = Field(min_length=1)
 
 
+class EditFollowUp(BaseModel):
+    """The earlier chat request and the question it got (the designer is answering it)."""
+
+    request: str = Field(min_length=1, max_length=2_000)
+    question: str = Field(min_length=1, max_length=500)
+
+
 class IntentEdit(BaseModel):
     text: str | None = Field(default=None, min_length=1, max_length=2_000)
     patch: list[dict[str, Any]] | None = None
+    follow_up: EditFollowUp | None = None
 
     @model_validator(mode="after")
     def _one_of(self) -> IntentEdit:
         if (self.text is None) == (self.patch is None):
             raise ValueError("send either 'text' or 'patch'")
+        if self.follow_up is not None and self.text is None:
+            raise ValueError("'follow_up' goes with 'text'")
         return self
 
 
