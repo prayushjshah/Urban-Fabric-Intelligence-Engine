@@ -15,9 +15,10 @@ def test_after_beats_before_with_full_compliance(tmp_path: Path) -> None:
     assert dcpr_yield.main(["--seeds", "42", "--repeats", "1", "--json", str(out)]) == 0
     rows = {r["config"]: r for r in json.loads(out.read_text(encoding="utf-8"))["rows"]}
     before = rows["before (options off)"]
-    after = rows["amalgamation + podium (default)"]
+    after = rows["+ block typologies (default, RFC-0013)"]
     assert before["fsi_mean"] == 0.73  # kernel 0.1.0 on seed 42
-    assert after["fsi_mean"] >= 1.2
+    assert rows["amalgamation + podium"]["fsi_mean"] >= 1.2  # kernel 0.5.0 massing
+    assert after["fsi_mean"] >= 1.1  # kernel 0.6.0: gaps grow with height (RFC-0013)
     assert before["pass_rate"] == after["pass_rate"] == 1.0
     assert after["permissible_fsi"] == 2.4
     assert after["share_of_permissible"] <= 1.0

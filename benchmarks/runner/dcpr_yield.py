@@ -32,9 +32,10 @@ REPO = Path(__file__).resolve().parents[2]
 FIXTURES = REPO / "libs" / "kernel" / "tests" / "fixtures"
 DEFAULT_SEEDS = (1, 2, 3, 5, 7, 11, 42, 99, 2024, 122801817285787)
 CONFIGS: dict[str, KernelOptions] = {
-    "before (options off)": KernelOptions(amalgamate=False, podium=False),
-    "amalgamation": KernelOptions(amalgamate=True, podium=False),
-    "amalgamation + podium (default)": KernelOptions(),
+    "before (options off)": KernelOptions(amalgamate=False, podium=False, typology=False),
+    "amalgamation": KernelOptions(amalgamate=True, podium=False, typology=False),
+    "amalgamation + podium": KernelOptions(typology=False),
+    "+ block typologies (default, RFC-0013)": KernelOptions(),
 }
 
 
