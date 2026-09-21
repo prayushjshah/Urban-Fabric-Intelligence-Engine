@@ -1,0 +1,22 @@
+pingala-opengen (internal research service, UrbanLM)
+
+This package contains code adapted from Urban OpenGen:
+
+  Urban OpenGen by Differential (differential.studio)
+  Copyright 2026 Differential Sp. z o.o.
+  https://github.com/differential-studio/urban-opengen (commit db6b9d6)
+  Licensed under the Apache License, Version 2.0 (src/pingala_opengen/vendor/urban_opengen/LICENSE)
+
+Vendored files (src/pingala_opengen/vendor/urban_opengen/): tile_codec.py, vectorize.py, unet.py,
+diffusion.py, data.py. Changes: package-relative imports in data.py and vectorize.py (marked in
+each file header); everything else verbatim. Upstream NOTICE: NOTICE.upstream in that folder.
+
+Adapted (new files built on that design): fabric/model.py (UNet + style token),
+fabric/train.py (training loop following phase6/train.py), rasterise.py (renderer conventions
+of phase0/osm_tiles.py re-implemented for Data Hub layers).
+
+Not included and not redistributed:
+  - Urban OpenGen model weights and datasets (kept on D:, internal baselines only; licences in
+    services/datahub/sources.yaml and docs/data-sources.md);
+  - NVIDIA StyleGAN3 / StyleGAN2-ADA code (NVIDIA Source Code License). The GAN baseline imports
+    the network class from a separate local clone at runtime (OPENGEN_STYLEGAN3_DIR).

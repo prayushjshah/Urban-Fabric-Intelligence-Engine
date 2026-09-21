@@ -1,0 +1,58 @@
+[project]
+name = "pingala-opengen"
+version = "0.1.0"
+description = "Isolated generative-fabric runtime: Urban OpenGen baselines and the Pingala Fabric research model (internal, 127.0.0.1 only)"
+requires-python = ">=3.12,<3.13"
+# NOT a member of the root uv workspace: torch is large and must never enter the product env.
+# Sync with:  cd services/opengen && uv sync   (see README.md)
+dependencies = [
+  "numpy>=1.26",
+  "scipy>=1.13",
+  "shapely>=2.0",
+  "pillow>=10.4",
+  "pyproj>=3.6",
+  "fastapi>=0.115",
+  "uvicorn>=0.32",
+  "pydantic>=2.8",
+  "safetensors>=0.4.5",
+]
+
+[project.optional-dependencies]
+# GPU runtime. The RTX 5070 (Blackwell, sm_120) needs a CUDA 12.8+ build: the cu128 index below.
+torch = ["torch>=2.7"]
+data = ["pyarrow>=17"]
+
+[dependency-groups]
+dev = ["pytest>=8.3", "httpx>=0.27"]
+
+[tool.uv]
+# Keep this project out of the root workspace even though it lives under it.
+package = true
+
+[tool.uv.sources]
+torch = { index = "pytorch-cu128" }
+
+[[tool.uv.index]]
+name = "pytorch-cu128"
+url = "https://download.pytorch.org/whl/cu128"
+explicit = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = [
+  "gpu: needs CUDA and the downloaded weights (skipped otherwise)",
+  "weights: needs the converted safetensors under OPENGEN_WEIGHTS_DIR (skipped otherwise)",
+]
+addopts = "--import-mode=importlib"
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+extend-exclude = ["src/pingala_opengen/vendor"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/pingala_opengen"]

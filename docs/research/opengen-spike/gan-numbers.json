@@ -1,0 +1,134 @@
+{
+ "cities": {
+  "Barcelona": {
+   "mean_w1_over_sd": 0.42245454545454547,
+   "n_real": 439,
+   "sec_per_tile": 0.013,
+   "far_median_gen_vs_real": [
+    1.16,
+    1.46
+   ],
+   "coverage_median_gen_vs_real": [
+    29.2,
+    30.2
+   ]
+  },
+  "Berlin": {
+   "mean_w1_over_sd": 0.321,
+   "n_real": 614,
+   "sec_per_tile": 0.0126,
+   "far_median_gen_vs_real": [
+    1.02,
+    1.09
+   ],
+   "coverage_median_gen_vs_real": [
+    25.9,
+    25.6
+   ]
+  },
+  "Beijing": {
+   "mean_w1_over_sd": 0.20627272727272727,
+   "n_real": 368,
+   "sec_per_tile": 0.013,
+   "far_median_gen_vs_real": [
+    0.0,
+    0.0
+   ],
+   "coverage_median_gen_vs_real": [
+    0.0,
+    0.0
+   ]
+  },
+  "Addis_Ababa": {
+   "mean_w1_over_sd": 0.3112727272727273,
+   "n_real": 604,
+   "sec_per_tile": 0.0126,
+   "far_median_gen_vs_real": [
+    0.04,
+    0.08
+   ],
+   "coverage_median_gen_vs_real": [
+    0.9,
+    2.0
+   ]
+  }
+ },
+ "directions": {
+  "far": {
+   "metric": "far_proxy",
+   "alphas": [
+    -1.0,
+    -0.5,
+    0.0,
+    0.5,
+    1.0
+   ],
+   "mean_metric": [
+    0.042,
+    0.473,
+    1.812,
+    3.398,
+    6.134
+   ],
+   "slope_per_alpha": 3.046,
+   "fitted_r2": 0.5796908736228943
+  },
+  "coverage": {
+   "metric": "coverage_pct",
+   "alphas": [
+    -1.0,
+    -0.5,
+    0.0,
+    0.5,
+    1.0
+   ],
+   "mean_metric": [
+    4.697,
+    13.831,
+    29.565,
+    44.975,
+    58.061
+   ],
+   "slope_per_alpha": 26.682,
+   "fitted_r2": 0.7948843836784363
+  },
+  "green": {
+   "metric": "green_pct",
+   "alphas": [
+    -1.0,
+    -0.5,
+    0.0,
+    0.5,
+    1.0
+   ],
+   "mean_metric": [
+    1.011,
+    1.536,
+    2.323,
+    3.036,
+    3.366
+   ],
+   "slope_per_alpha": 1.178,
+   "fitted_r2": 0.5849913358688354
+  },
+  "street": {
+   "metric": "street_pct",
+   "alphas": [
+    -1.0,
+    -0.5,
+    0.0,
+    0.5,
+    1.0
+   ],
+   "mean_metric": [
+    0.044,
+    3.01,
+    17.1,
+    29.145,
+    42.01
+   ],
+   "slope_per_alpha": 20.983,
+   "fitted_r2": 0.707990825176239
+  }
+ }
+}

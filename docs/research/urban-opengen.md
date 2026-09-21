@@ -70,3 +70,32 @@ The downloads are on Google Drive with no sizes stated. Downloading needs the ow
 
    Success criterion: context-fit scores (street continuity, grain) beat the NSGA-II options on at least 3 demo sites, with no loss of compliance.
 4. **Do not use** the GAN weights.
+
+## Update 2026-09-21: downloads, safety review, baseline spike
+
+**Owner decisions (2026-09-18).** Use all Urban OpenGen assets as *internal* baselines and
+references (including the GAN, non-commercial research); build our own model, Pingala Fabric, on
+Data Hub data (plan: `docs/rfcs/0010-context-inpainting-strategy.md`). Nothing of theirs ships and
+nothing is shown in the product; licences are recorded in `services/datahub/sources.yaml`.
+
+**Downloaded** to `D:/pingala-data/external/urban-opengen/` (sizes checked first; 502 MB total,
+2,531 files, sha256 of every file in `MANIFEST.sha256.json`): inpainter `latest.pt` (372 MB),
+GAN `network-snapshot-003000.pkl` (113 MB), dataset v2 rasters for the 10 cities the Drive
+folder holds so far (Abidjan..Berlin, 12 MB), dataset v1 tiles for 4 cities (5 MB). NVIDIA
+stylegan3 cloned separately (commit c233a91) for the network class only.
+
+**Pickle review** (`services/opengen/.../pickle_review.py`, opcode scan, nothing unpickled):
+- `latest.pt`: only `collections.OrderedDict`, `torch.FloatStorage`, `torch._utils._rebuild_tensor_v2`;
+  loads with `torch.load(weights_only=True)`.
+- GAN `.pkl`: globals `torch_utils.persistence._reconstruct_persistent_obj`, `dnnlib.util.EasyDict`,
+  `torch.storage._load_from_bytes`, tensor rebuilders, numpy scalar/dtype; no os/subprocess/network
+  globals. Two embedded module sources (the code that normal unpickling `exec`-s) are
+  byte-identical to NVIDIA's `training/networks_stylegan2.py` and `training/augment.py`, with no
+  file, network, process or dynamic-code use. We still never executed them: a restricted
+  unpickler rebuilt the tensors and the network came from the reviewed clone.
+- Both converted to safetensors (checksums in `services/opengen/checksums.json`).
+
+**Spike results**: RFC-0010 section 8 and `docs/research/opengen-spike/`. In short, the inpainter
+continues the real street network far better than our kernel's options (76% vs 17% of edge stubs
+on the Mumbai demo site) but under-predicts measured heights (7 m OSM defaults) and narrows wide
+streets (8 m convention). Both gaps are what our richer data should close.

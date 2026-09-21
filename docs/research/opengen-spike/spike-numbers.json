@@ -1,0 +1,151 @@
+{
+ "mumbai-demo": {
+  "truth": {
+   "coverage": 0.355,
+   "green": 0.046,
+   "street": 0.217,
+   "height_m": 10.55,
+   "far": 1.249,
+   "bsize_m": 35.556,
+   "continuity": 0.333,
+   "buildings": 40
+  },
+  "ring": {
+   "coverage": 0.508,
+   "green": 0.032,
+   "street": 0.138,
+   "height_m": 9.786,
+   "far": 1.656,
+   "bsize_m": 40.412
+  },
+  "inpaint_withheld": {
+   "coverage": 0.411,
+   "green": 0.044,
+   "street": 0.151,
+   "height_m": 7.615,
+   "far": 1.044,
+   "bsize_m": 33.743,
+   "continuity": 0.763,
+   "buildings": 42.125,
+   "fit_err_ring": 0.353,
+   "fit_err_truth": 0.326
+  },
+  "inpaint_targets": {
+   "coverage": 0.431,
+   "green": 0.047,
+   "street": 0.153,
+   "height_m": 7.691,
+   "far": 1.108,
+   "bsize_m": 34.219,
+   "continuity": 0.745,
+   "buildings": 39.625,
+   "fit_err_ring": 0.322,
+   "fit_err_truth": 0.324
+  },
+  "kernel_options": {
+   "coverage": 0.265,
+   "green": 0.201,
+   "street": 0.271,
+   "height_m": 19.693,
+   "far": 1.738,
+   "bsize_m": 29.037,
+   "continuity": 0.173,
+   "buildings": 34.1,
+   "fit_err_ring": 0.955,
+   "fit_err_truth": 0.676,
+   "fsi_kernel": 1.336,
+   "compliant": 1.0
+  },
+  "sec_per_sample": 0.978
+ },
+ "amsterdam-jordaan": {
+  "truth": {
+   "coverage": 0.565,
+   "green": 0.0,
+   "street": 0.243,
+   "height_m": 13.107,
+   "far": 2.471,
+   "bsize_m": 26.496,
+   "continuity": 1.0,
+   "buildings": 17
+  },
+  "ring": {
+   "coverage": 0.582,
+   "green": 0.007,
+   "street": 0.239,
+   "height_m": 12.703,
+   "far": 2.464,
+   "bsize_m": 30.106
+  },
+  "inpaint_withheld": {
+   "coverage": 0.55,
+   "green": 0.0,
+   "street": 0.24,
+   "height_m": 11.897,
+   "far": 2.183,
+   "bsize_m": 30.568,
+   "continuity": 0.925,
+   "buildings": 16.0,
+   "fit_err_ring": 0.142,
+   "fit_err_truth": 0.157
+  },
+  "inpaint_targets": {
+   "coverage": 0.593,
+   "green": 0.0,
+   "street": 0.246,
+   "height_m": 12.268,
+   "far": 2.428,
+   "bsize_m": 33.14,
+   "continuity": 0.95,
+   "buildings": 14.875,
+   "fit_err_ring": 0.127,
+   "fit_err_truth": 0.16
+  },
+  "sec_per_sample": 0.962
+ },
+ "nyc-greenwich-village": {
+  "truth": {
+   "coverage": 0.471,
+   "green": 0.039,
+   "street": 0.341,
+   "height_m": 19.425,
+   "far": 3.051,
+   "bsize_m": 30.743,
+   "continuity": 1.0,
+   "buildings": 12
+  },
+  "ring": {
+   "coverage": 0.498,
+   "green": 0.002,
+   "street": 0.403,
+   "height_m": 24.48,
+   "far": 4.066,
+   "bsize_m": 32.542
+  },
+  "inpaint_withheld": {
+   "coverage": 0.543,
+   "green": 0.002,
+   "street": 0.262,
+   "height_m": 15.858,
+   "far": 2.874,
+   "bsize_m": 34.901,
+   "continuity": 1.0,
+   "buildings": 10.75,
+   "fit_err_ring": 0.794,
+   "fit_err_truth": 0.427
+  },
+  "inpaint_targets": {
+   "coverage": 0.562,
+   "green": 0.001,
+   "street": 0.295,
+   "height_m": 17.679,
+   "far": 3.318,
+   "bsize_m": 37.079,
+   "continuity": 1.0,
+   "buildings": 11.75,
+   "fit_err_ring": 0.625,
+   "fit_err_truth": 0.359
+  },
+  "sec_per_sample": 0.929
+ }
+}
