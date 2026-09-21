@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Status | In review (implemented on the feature branch; needs schema owner approval before merge) |
+| Status | Accepted (2026-09-22, schema owner @Prayush; implemented) |
 | Author(s) | Pingala engineering (for @Prayush) |
 | Schema owner reviewer | @Prayush |
 | Created | 2026-09-21 |
