@@ -520,6 +520,8 @@ def problem(code: str = "BOUNDARY_UNREADABLE") -> dict[str, Any]:
 
 GEMINI_READER = "gemini:gemini-flash-latest+rules:brief-reader-v1"
 RULES_READER = "rules:brief-reader-v1"
+#: RFC-0011: the local Claude Code CLI reader (owner's machine only, constitution 2.1.0 VIII)
+CLAUDE_CODE_READER = "claude-code:default+rules:brief-reader-v1"
 BRIEF_TEXT = ("A medieval European city with a modern twist that supports car traffic, with small squares "
               "and shops on the main streets.")
 
@@ -549,7 +551,7 @@ def brief_reading(label: str = "GS-01", reader: str = GEMINI_READER,
         "brief_id": fid(f"brief:{label}"),
         "signals": brief_signals(notes=confidentiality != "restricted"),
         "reader": reader,
-        "filled_by_rules": ["attractors"] if reader.startswith(("gemini:", "local:")) else [],
+        "filled_by_rules": ["attractors"] if reader.startswith(("gemini:", "claude-code:", "local:")) else [],
         "read_at": "2026-09-18T09:30:00Z",
         "confidentiality": confidentiality,
     }

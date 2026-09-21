@@ -1231,7 +1231,7 @@ export interface BriefReading {
   brief_id: Id;
   signals: BriefSignals;
   /**
-   * Reader chain, model first, e.g. gemini:gemini-flash-latest+rules:brief-reader-v1; rules only when the model was unavailable. Equals version_stamp.intent_model of the intent built from it
+   * Reader chain, model first, e.g. gemini:gemini-flash-latest+rules:brief-reader-v1 (claude-code:<model> = the local Claude Code CLI reader, RFC-0011); rules only when the model was unavailable. Equals version_stamp.intent_model of the intent built from it
    */
   reader: string;
   /**

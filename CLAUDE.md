@@ -14,9 +14,12 @@ Spec-driven project (GitHub Spec Kit). Read before working:
 - **Contract first**: modules talk only via the Urban Parameter Schema in `packages/schema`; changes need an RFC.
 - **Own geometry kernel** in `libs/kernel` — never Rhino.Compute. Output must be deterministic per seed.
 - **Hard constraints win**: code packs DCPR 2034 (Mumbai, first), UDCPR, GDCR; conflicts are surfaced, never silent.
-- **AI provider**: brief/edit reading uses the Google Gemini API only (constitution 2.0.0). Only brief and edit
-  text may be sent; never site files, client documents or code decisions. Key only in `.env` (`GEMINI_API_KEY`),
-  never in the repo. Self-hosted Gemma is on hold.
+- **AI provider**: brief/edit reading uses the Google Gemini API (constitution 2.1.0). For local/internal use
+  only, the Claude Code CLI on the owner's own account may read briefs instead (`LLM_PROVIDER=claude_code`,
+  `services/intent/src/pingala_intent/claude_code_llm.py`); production/SaaS still needs an approved paid
+  provider. Only brief and edit text may be sent; never site files, client documents or code decisions. Key
+  only in `.env` (`GEMINI_API_KEY`), never in the repo; Pingala never handles Claude credentials. Self-hosted
+  Gemma is on hold.
 - **Responsible data**: every dataset records source, licence, terms and date.
 
 ## Workflow

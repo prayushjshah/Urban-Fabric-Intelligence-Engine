@@ -1,4 +1,4 @@
-"""Google Gemini client for brief reading (constitution 2.0.0, VIII).
+"""Google Gemini client for brief reading (constitution 2.1.0, VIII).
 
 Only the brief (or edit) text is sent: never ids, limits, site data or any other ``Brief`` field.
 Output is constrained to the UPS ``BriefSignals`` schema (derived from the generated binding,
@@ -100,10 +100,18 @@ class IntentModelSettings(BaseSettings):
 
     model_config = SettingsConfigDict(env_file=".env", extra="ignore", case_sensitive=False)
 
-    llm_provider: Literal["gemini", "local", "rules"] = "rules"
+    llm_provider: Literal["gemini", "claude_code", "local", "rules"] = "rules"
     gemini_api_key: SecretStr | None = None
     gemini_model: str = "gemini-flash-latest"
     gemini_timeout_s: float = 30.0
+    #: Claude Code CLI (local/internal use only, constitution 2.1.0 VIII; ``claude_code_llm.py``).
+    #: Path to ``claude``/``claude.exe``; empty = ``claude`` on PATH, else the desktop app's copy.
+    claude_code_path: str | None = None
+    #: ``--model`` for the CLI (e.g. ``sonnet``); empty = let the CLI choose.
+    claude_code_model: str | None = None
+    claude_code_timeout_s: float = 60.0
+    #: Cached readings (gitignored; restricted briefs are never cached).
+    claude_code_cache_dir: str = "data/cache/claude-code-readings"
 
 
 def to_gemini_schema(schema: dict[str, Any], defs: dict[str, Any] | None = None) -> dict[str, Any]:

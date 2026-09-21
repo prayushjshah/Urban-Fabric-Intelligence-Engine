@@ -98,7 +98,9 @@ VALID["Brief"] = [
         {"uri": "s3://pingala/uploads/GS-04/reference-1.jpg", "caption": "Street in Siena", "licence": "client-supplied"}]}),
 ]
 VALID["BriefReading"] = [("gemini-and-rules", f.brief_reading()), ("rules-only", f.brief_reading("GS-02", f.RULES_READER)),
-                         ("restricted", f.brief_reading("GS-03", confidentiality="restricted"))]
+                         ("restricted", f.brief_reading("GS-03", confidentiality="restricted")),
+                         # RFC-0011: local Claude Code CLI reader (constitution 2.1.0 VIII)
+                         ("claude-code-and-rules", f.brief_reading("GS-04", f.CLAUDE_CODE_READER))]
 VALID["PrecedentMatch"] = [
     ("text-only", f.precedent_match()),
     ("all-modalities-with-metrics", f.precedent_match("pune-kasba", ("text", "feel", "form"), 0.77, True)),

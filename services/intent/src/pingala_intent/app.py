@@ -1,10 +1,11 @@
 """M5 Intent service (T069-T073): local brief reading, precedent retrieval, deterministic build.
 
 Pipeline for ``POST /intents``:
-1. Read the brief with the configured reader (Gemini API, constitution 2.0.0 VIII: only the brief
-   text is sent; the paused local Gemma path when ``LOCAL_LLM_URL`` is set). The deterministic rule
-   reader fills whatever the model left empty, and is used alone on any model failure; the reason
-   (``quota`` | ``unavailable`` | ``not_configured``) is returned in the
+1. Read the brief with the configured reader (Gemini API, constitution 2.1.0 VIII: only the brief
+   text is sent; on the owner's machine only, the local Claude Code CLI with
+   ``LLM_PROVIDER=claude_code``; the paused local Gemma path when ``LOCAL_LLM_URL`` is set). The
+   deterministic rule reader fills whatever the model left empty, and is used alone on any model
+   failure; the reason (``quota`` | ``unavailable`` | ``not_configured``) is returned in the
    ``X-Pingala-Reading-Fallback`` response header so the designer can be told (UPS has no field for
    it yet: RFC needed for ``BriefReading.fallback_reason``).
 2. Rank the knowledge library (the live in-process index the knowledge service also serves)
@@ -30,15 +31,19 @@ from pingala_knowledge.store import Filters, VectorStore
 from pingala_schema.factories import fid
 
 from pingala_intent.builder import Builder, Precedent, normalise_weights
+from pingala_intent.claude_code_llm import ClaudeCodeIntentModel
 from pingala_intent.conflicts import add_code_conflicts, apply_limits, collect_limits
 from pingala_intent.gemini_llm import FallbackReason, GeminiIntentModel, IntentModelSettings
 from pingala_intent.local_llm import LocalIntentModel, LocalModelConfig
 from pingala_intent.mock import CreateIntentRequest, Interpreted, build_app
 from pingala_intent.precedents import display_name, rank_precedents
-from pingala_intent.signals import BriefSignals, merge_signals, read_brief_rules
+from pingala_intent.signals import BriefSignals, Confidentiality, merge_signals, read_brief_rules
 
 RULES_MODEL_ID = "rules:brief-reader-v1"
 TOP_K = 3
+
+#: a configured brief reader (``None`` = rule reader only)
+IntentModel = LocalIntentModel | GeminiIntentModel | ClaudeCodeIntentModel
 
 
 @cache
@@ -74,13 +79,19 @@ class BriefRead(NamedTuple):
     fallback_reason: FallbackReason | None = None
 
 
-async def read_brief(text: str, model: LocalIntentModel | GeminiIntentModel | None) -> BriefRead:
+async def read_brief(
+    text: str, model: IntentModel | None, confidentiality: Confidentiality = "standard"
+) -> BriefRead:
     rules = read_brief_rules(text)
     if not text.strip():
         return BriefRead(rules, RULES_MODEL_ID, [])
     if model is None:
         return BriefRead(rules, RULES_MODEL_ID, [], "not_configured")
-    signals = await model.read_brief(text)
+    if isinstance(model, ClaudeCodeIntentModel):
+        # restricted briefs are never written to (or read from) the reading cache
+        signals = await model.read_brief(text, cache=confidentiality != "restricted")
+    else:
+        signals = await model.read_brief(text)
     if signals is not None:
         merged, filled = merge_signals(signals, rules)
         return BriefRead(merged, f"{model.model_id}+{RULES_MODEL_ID}", filled)
@@ -90,9 +101,15 @@ async def read_brief(text: str, model: LocalIntentModel | GeminiIntentModel | No
 
 def select_model(
     local_url: str | None, local_model: str, local_timeout_s: float
-) -> LocalIntentModel | GeminiIntentModel | None:
-    """Brief reader per ``LLM_PROVIDER``: gemini (default when a key is set) | local | rules."""
+) -> IntentModel | None:
+    """Brief reader per ``LLM_PROVIDER``: gemini (default when a key is set) | claude_code (local
+    machine only: the Claude Code CLI) | local | rules."""
     provider = IntentModelSettings()
+    if provider.llm_provider == "claude_code":
+        try:
+            return ClaudeCodeIntentModel(provider)
+        except ValueError:
+            return None  # CLI not found: rule reader, "not_configured"
     if provider.llm_provider == "gemini" or (
         provider.llm_provider == "rules" and provider.gemini_api_key is not None and not local_url
     ):
@@ -114,7 +131,7 @@ def create_app() -> FastAPI:
     async def interpret(body: CreateIntentRequest) -> Interpreted:
         store = knowledge_store()
         text = body.brief_text or ""
-        read = await read_brief(text, model)
+        read = await read_brief(text, model, body.confidentiality)
         precedents = retrieve(store, text, read.signals)
         user_id = body.actor_user_id or fid("user:brief-author")
         intent = Builder(precedents, read.signals, user_id).build(
@@ -139,5 +156,8 @@ def create_app() -> FastAPI:
         mock=False,
         interpret=interpret,
         names=names,
-        description="Brief reading (Gemini API or rules) and deterministic intent building.",
+        description=(
+            "Brief reading (Gemini API, local Claude Code CLI or rules) and deterministic "
+            "intent building."
+        ),
     )

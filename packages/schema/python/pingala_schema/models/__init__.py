@@ -1471,8 +1471,8 @@ class BriefReading(BaseModel):
     signals: BriefSignals
     reader: str = Field(
         ...,
-        description='Reader chain, model first, e.g. gemini:gemini-flash-latest+rules:brief-reader-v1; rules only when the model was unavailable. Equals version_stamp.intent_model of the intent built from it',
-        pattern='^((gemini|local):[A-Za-z0-9._-]+\\+)?rules:[a-z0-9-]+$',
+        description='Reader chain, model first, e.g. gemini:gemini-flash-latest+rules:brief-reader-v1 (claude-code:<model> = the local Claude Code CLI reader, RFC-0011); rules only when the model was unavailable. Equals version_stamp.intent_model of the intent built from it',
+        pattern='^((gemini|claude-code|local):[A-Za-z0-9._-]+\\+)?rules:[a-z0-9-]+$',
     )
     filled_by_rules: list[FilledByRule] | None = Field(
         None,
