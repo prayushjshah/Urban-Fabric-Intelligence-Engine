@@ -17,9 +17,11 @@ a before / after comparison is fair:
 - **light wells**: attached buildings deeper than 15 m from their street or covering more than 85%
   of their plot, and courtyard houses, need a court of at least :data:`LIGHT_OK_SHARE` of their
   footprint (CEPT: old-city infill with light wells of 1-5% is a known failure);
-- **breathability** (0-1) = 0.5 x floor-area share of buildings meeting the gap-to-height ratio
-  + 0.3 x share of buildings that need a light well and have one + 0.2 x coverage comfort
-  (1 up to 70% plot coverage, 0 at 100%).
+- **spacing**: pairs of plots breaking the global spacing floor after massing, and how many
+  massing repaired (:mod:`pingala_kernel.validation`), with street and height issues;
+- **breathability** (0-1) = 0.4 x floor-area share of buildings meeting the gap-to-height ratio
+  + 0.25 x share of buildings that need a light well and have one + 0.15 x coverage comfort
+  (1 up to 70% plot coverage, 0 at 100%) + 0.2 x share of plots clear of spacing violations.
 """
 
 from __future__ import annotations
@@ -193,7 +195,10 @@ def buildable_metrics(ctx: Ctx) -> dict[str, Any] | None:
     gh_ok = ok_area / all_area if all_area > 0 else 1.0
     light_ok = 1 - missing / needed if needed else 1.0
     comfort = max(0.0, min(1.0, 1 - max(0.0, coverage - 0.7) / 0.3))
-    breath = 0.5 * gh_ok + 0.3 * light_ok + 0.2 * comfort
+    report = ctx.state.get("validation")
+    bad = {i for p in report.spacing for i in (p.a, p.b)} if report is not None else set()
+    spacing_ok = 1 - len(bad) / len(grounds)
+    breath = 0.4 * gh_ok + 0.25 * light_ok + 0.15 * comfort + 0.2 * spacing_ok
     outer_all = sum(g.outer for g in grounds)
     out: dict[str, Any] = {
         "coverage": r3(coverage),
@@ -209,6 +214,13 @@ def buildable_metrics(ctx: Ctx) -> dict[str, Any] | None:
         "climate": climate_group(ctx),
         "breathability": r3(breath),
     }
+    if report is not None:
+        out.update(
+            spacing_violations=len(report.spacing),
+            spacing_repaired=report.repaired_pairs,
+            street_issues=len(report.streets),
+            heights_estimated=report.heights_estimated,
+        )
     for key, values in (
         ("setback_front_m", front),
         ("setback_side_m", side),

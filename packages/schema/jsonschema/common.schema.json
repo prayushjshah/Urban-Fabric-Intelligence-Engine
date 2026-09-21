@@ -210,8 +210,8 @@
       "description": "Unit of a limit; same values as HardConstraint.unit"
     },
     "ConstraintSource": {
-      "enum": ["code", "user", "site"],
-      "description": "Where a limit came from: code pack rule, UserLimits, or buildable envelope / site geometry"
+      "enum": ["code", "user", "site", "default"],
+      "description": "Where a limit came from: code pack rule, UserLimits, or buildable envelope / site geometry; default = Pingala's own rule where no code pack says otherwise (spacing between buildings, workable streets; RFC-0013)"
     },
     "AutoOff": {
       "enum": ["auto", "off"],

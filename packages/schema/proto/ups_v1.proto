@@ -105,6 +105,10 @@ message BuildableMetrics {
   google.protobuf.Struct typology_mix = 16;
   string climate = 17;
   double breathability = 18;
+  int64 spacing_violations = 19;
+  int64 spacing_repaired = 20;
+  int64 street_issues = 21;
+  int64 heights_estimated = 22;
 }
 
 message CitySample {

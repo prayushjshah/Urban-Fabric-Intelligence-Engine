@@ -212,7 +212,11 @@
         "light_well_share": { "type": "number", "minimum": 0, "maximum": 1, "description": "Court / light-well area over the footprint of the buildings that need one" },
         "typology_mix": { "type": "object", "additionalProperties": { "type": "number", "minimum": 0, "maximum": 1 }, "description": "BlockTypology -> share of the buildable block area" },
         "climate": { "type": "string", "description": "Climate group the design values were read for" },
-        "breathability": { "type": "number", "minimum": 0, "maximum": 1 }
+        "breathability": { "type": "number", "minimum": 0, "maximum": 1 },
+        "spacing_violations": { "type": "integer", "minimum": 0, "description": "Pairs of buildings closer than the spacing floor (3 m / 0.25 x height up to 15 m, 6 m / 0.3 x height above; party walls up to 24 m exempt) after massing" },
+        "spacing_repaired": { "type": "integer", "minimum": 0, "description": "Pairs massing brought up to the spacing floor (fewer floors or a smaller footprint)" },
+        "street_issues": { "type": "integer", "minimum": 0, "description": "Streets below the least carriageway, footpath or length for their class" },
+        "heights_estimated": { "type": "integer", "minimum": 0, "description": "Buildings whose height had to be derived" }
       }
     },
     "GuidelineRule": {

@@ -13,7 +13,7 @@ from pingala_schema.factories import fid
 from shapely import union_all
 from shapely.geometry import Point, shape
 
-from pingala_kernel import breathing, codecheck
+from pingala_kernel import breathing, codecheck, validation
 from pingala_kernel.core import Ctx, pval, r3
 from pingala_kernel.stages import context_net
 
@@ -249,6 +249,8 @@ def constraint_report(ctx: Ctx, m: dict[str, Any]) -> dict[str, Any]:
     code = codecheck.for_ctx(ctx)
     if code is not None:  # T205: design-dependent limits checked building by building
         violations.extend(code.violations())
+    # kernel 0.6.0: Pingala's own spacing floor and street workability, never silent
+    violations.extend(validation.violations(ctx))
     return {"passed": not violations, "violations": violations}
 
 

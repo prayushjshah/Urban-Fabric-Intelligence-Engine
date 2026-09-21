@@ -56,7 +56,7 @@ from shapely import affinity, clip_by_rect, union_all
 from shapely.geometry import Polygon, box
 from shapely.geometry.base import BaseGeometry
 
-from pingala_kernel import codecheck
+from pingala_kernel import codecheck, validation
 from pingala_kernel import typology as typ
 from pingala_kernel.codecheck import HIGH_RISE_M, CodeCheck, Plot
 from pingala_kernel.core import (
@@ -114,6 +114,8 @@ class Building:
     code_use: str | None = None
     #: block typology the building belongs to (RFC-0013); None = typology off
     typology: str | None = None
+    #: the height was derived (a building without floors got one), see :mod:`validation`
+    height_estimated: bool = False
 
     @property
     def height(self) -> float:
@@ -402,11 +404,12 @@ class PlotPlan:
 
     def best(self, floors: int) -> tuple[int, Polygon] | None:
         """The floor count (at most ``floors``) and footprint with the most floor area. A tall
-        typology (towers: at least 8 floors) looks below its least floors only when nothing fits
-        at or above them (e.g. the code caps the height there)."""
-        if self.design is not None and self.design.spec.min_floors > 1 and floors >= self.min_floors:
+        typology (towers: at least 8 floors) keeps to its least floors; only a code that caps the
+        height there lets it go lower (without a code, a lot too small for a tower stays open)."""
+        tall = self.design is not None and self.design.spec.min_floors > 1
+        if tall and floors >= self.min_floors:
             found = self._best(floors, self.min_floors)
-            if found is not None:
+            if found is not None or self.code is None:
                 return found
         return self._best(floors, 1)
 
@@ -497,7 +500,12 @@ class PlotPlan:
         free = 0.0 if d.spec.party_walls == 2 else d.side_at(height)
         side_free = max(code_side, free)
         rear = max(code_rear, d.rear_at(height))
-        street_side = max(self.front, side_free) if geo.corner else 0.0
+        if d.spec.gh_side and geo.access_width_m > 0:
+            # free-standing buildings keep k x height to the buildings across the street too
+            across = (d.gap_to_height * height - geo.access_width_m) / 2
+            if across > max(self.front, extra_front) + 1e-9:
+                extra_front = across
+        street_side = max(self.front, extra_front, side_free) if geo.corner else 0.0
         return side_free, code_side, rear, extra_front, street_side
 
     def attached(self, floors: int) -> bool:
@@ -645,6 +653,8 @@ class PlotPlan:
         else:
             return fp
         inner = fp.buffer(-(side / 2 + COURT_RING_M), join_style="mitre")
+        if inner.is_empty and kind == "chowk":  # a narrow house: a tighter ring of rooms
+            inner = fp.buffer(-(side / 2 + COURT_RING_MIN_M), join_style="mitre")
         if inner.is_empty and kind == "light_well" and self.fclass is not None:
             # too narrow for a well: keep the building shallow enough to light from both faces
             roads = _roads(self.ctx, self.code, True)
@@ -697,8 +707,9 @@ class PlotPlan:
 
 #: generic mode, with a typology: narrower footprints are not usable buildings
 MIN_TYPOLOGY_WIDTH_M = 4.5
-#: rooms around a chowk / light well are at least this deep
+#: rooms around a chowk / light well are at least this deep (a narrow courtyard house: 1.5 m)
 COURT_RING_M = 2.5
+COURT_RING_MIN_M = 1.5
 
 
 # ------------------------------------------------------------------------------ plot combining
@@ -1206,6 +1217,8 @@ def run(ctx: Ctx) -> None:
             )
             buildings += podiums
 
+    # every building pair and street is checked; typology mode repairs spacing (kernel 0.6.0)
+    validation.run(ctx, repair_spacing=ctx.options.typology)
     for rule in ("R-MAS-HEIGHT", "R-MAS-COVERAGE", "R-EDGE-SETBACK"):
         for b in buildings:
             b.rules.append(rule)

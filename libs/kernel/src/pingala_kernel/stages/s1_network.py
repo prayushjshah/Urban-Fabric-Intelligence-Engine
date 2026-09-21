@@ -24,7 +24,7 @@ import numpy as np
 from shapely import union_all
 from shapely.geometry import LineString, Point, shape
 
-from pingala_kernel import codecheck
+from pingala_kernel import codecheck, validation
 from pingala_kernel.core import (
     FLOOR_HEIGHT_M,
     MIN_EDGE_LENGTH_M,
@@ -362,6 +362,11 @@ def run(ctx: Ctx) -> None:
             return 0.0
         return w * float(pval(splits.get(cls), DEFAULT_CARRIAGE[cls]))
 
+    def street(cls: str, w: float, one_way: bool = False) -> tuple[float, float]:
+        """(row width, carriageway) of a new street, raised to the class minimums (kernel
+        0.6.0: least carriageway and footpaths, :mod:`pingala_kernel.validation`)."""
+        return validation.workable(cls, w, carriage(cls, w), one_way)
+
     car_level = pval(mob.get("car_access_level"), "full")
     widest = width("arterial")
 
@@ -394,8 +399,8 @@ def run(ctx: Ctx) -> None:
     candidates: list[Candidate] = []
     for axis, ln, members in raw:
         for part in lines(overlay("intersection", ln, ctx.boundary)):
-            if part.length < MIN_EDGE_LENGTH_M:
-                continue
+            if part.length < max(MIN_EDGE_LENGTH_M, validation.MIN_STREET_LENGTH_M):
+                continue  # too short to work as a street
             if any(z.intersection(part).length > 0.5 * part.length for z in locked_zone):
                 continue
             near = tuple(
@@ -428,9 +433,8 @@ def run(ctx: Ctx) -> None:
             w = width(cls)
         else:
             cls, w = inherited(c.cls, c.width)
-        edges.append(
-            Edge(snap(c.geom), cls, w, carriage(cls, w), False, False, f"R-NET-{cls}", "", c.kind)
-        )
+        w, cw = street(cls, w)
+        edges.append(Edge(snap(c.geom), cls, w, cw, False, False, f"R-NET-{cls}", "", c.kind))
     rest = [i for i in range(len(candidates)) if i not in collectors]
     n_ped = round(ped_share * len(rest))
     ped = set(rng.permutation(rest)[:n_ped].tolist()) if rest else set()
@@ -455,7 +459,8 @@ def run(ctx: Ctx) -> None:
                 cls, one_way = ctx_cls, False
             w = max(width(cls), ctx_w) if cls == ctx_cls else width(cls)
             kind = "aligned"
-        edges.append(Edge(geom, cls, w, carriage(cls, w), one_way, False, f"R-NET-{cls}", "", kind))
+        w, cw = street(cls, w, one_way)
+        edges.append(Edge(geom, cls, w, cw, one_way, False, f"R-NET-{cls}", "", kind))
 
     ctx.state["context_lines"] = {
         kind: sum(1 for e in edges if e.context == kind)

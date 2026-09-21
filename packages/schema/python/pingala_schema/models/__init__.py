@@ -444,6 +444,7 @@ class ConstraintSource(Enum):
     code = 'code'
     user = 'user'
     site = 'site'
+    default = 'default'
 
 
 class AutoOff(Enum):
@@ -745,6 +746,24 @@ class BuildableMetrics(BaseModel):
         None, description='Climate group the design values were read for'
     )
     breathability: float = Field(..., ge=0.0, le=1.0)
+    spacing_violations: int | None = Field(
+        None,
+        description='Pairs of buildings closer than the spacing floor (3 m / 0.25 x height up to 15 m, 6 m / 0.3 x height above; party walls up to 24 m exempt) after massing',
+        ge=0,
+    )
+    spacing_repaired: int | None = Field(
+        None,
+        description='Pairs massing brought up to the spacing floor (fewer floors or a smaller footprint)',
+        ge=0,
+    )
+    street_issues: int | None = Field(
+        None,
+        description='Streets below the least carriageway, footpath or length for their class',
+        ge=0,
+    )
+    heights_estimated: int | None = Field(
+        None, description='Buildings whose height had to be derived', ge=0
+    )
 
 
 class Group(Enum):
