@@ -141,7 +141,9 @@ def allocate(
 
         cands = sorted(
             (p for p in plots if use[p.id] == "residential"),
-            key=lambda p: (round(near_park(p), 1), round(p.geom.centroid.distance(centre), 1), p.id),
+            key=lambda p: (
+                round(near_park(p), 1), round(p.geom.centroid.distance(centre), 1), p.id
+            ),
         )
         got_civic = 0.0
         blocked = 0
@@ -174,7 +176,9 @@ def allocate(
     return use
 
 
-def achieved(ctx: Ctx, buildings: Sequence[Any], fclass_of: dict[str, str | None]) -> dict[str, Any]:
+def achieved(
+    ctx: Ctx, buildings: Sequence[Any], fclass_of: dict[str, str | None]
+) -> dict[str, Any]:
     """Floor-area shares per use and active ground floors per street class, measured on the
     buildings (``block_metrics.uses``)."""
     area: dict[str, float] = {}

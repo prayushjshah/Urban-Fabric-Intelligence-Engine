@@ -152,8 +152,8 @@ def home_cells(pieces: Sequence[Polygon]) -> np.ndarray:
             c = g.representative_point()
             pts.append((c.x, c.y))
             continue
-        gx, gy = np.meshgrid(xs, ys)
-        gx, gy = gx.ravel(), gy.ravel()
+        mx, my = np.meshgrid(xs, ys)
+        gx, gy = mx.ravel(), my.ravel()
         inside = shapely.contains_xy(g, gx, gy)
         if not inside.any():
             c = g.representative_point()

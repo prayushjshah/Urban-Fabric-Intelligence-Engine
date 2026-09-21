@@ -1508,11 +1508,44 @@ def fsi_shortfall(ctx: Ctx, buildings: list[Building], p: Params) -> dict[str, A
             "The set-backs, gaps and courts of the block typologies leave less floor plate than "
             f"the target needs within the character's heights: FSI {built:.2f} of {goal_fsi:.2f}."
         )
+    # W2b: the arithmetic behind it (land -> plots -> footprints -> floors)
+    site = ctx.site_area
+    fsi_buildings = [b for b in buildings if b.counts_in_fsi]
+    held = {b.parcel_id for b in fsi_buildings}
+    plots = sum(q.geom.area for q in ctx.state["parcels"] if q.id in held)
+    footprint = sum(b.footprint.area for b in fsi_buildings)
+    streets = float(overlay("intersection", ctx.state["road_union"], ctx.boundary).area)
+    public = sum(
+        s.geom.area for s in ctx.state["open_spaces"] if getattr(s, "public", True)
+    )
+    numbers: dict[str, float] = {}
+    if plots > 0 and footprint > 0:
+        floors = built * site / footprint
+        numbers = {
+            "streets_share": r3(streets / site),
+            "public_open_share": r3(public / site),
+            "built_plots_share": r3(plots / site),
+            "plot_coverage": r3(footprint / plots),
+            "mean_floors": round(floors, 1),
+            "floors_needed": round(goal_fsi * site / footprint, 1),
+        }
+        code_min = ctx.limits.open_space_min
+        text += (
+            f" Streets take {streets / site:.0%} of the site and public open space "
+            f"{public / site:.0%}"
+            + (f" (the code asks for at least {code_min:.0%})" if code_min > 0 else "")
+            + f"; built plots are {plots / site:.0%}, their buildings cover "
+            f"{footprint / plots:.0%} "
+            f"of them at {floors:.1f} floors on average (FSI {plots / site:.2f} x "
+            f"{footprint / plots:.2f} x {floors:.1f} = {built:.2f}). The same footprints would "
+            f"need {goal_fsi * site / footprint:.1f} floors to reach {goal_fsi:.2f}."
+        )
     return {
         "goal_fsi": r3(goal_fsi),
         "achieved_fsi": r3(built),
         "typologies": capped,
         "text": text,
+        **numbers,
     }
 
 
@@ -1541,11 +1574,21 @@ def allocate_uses(ctx: Ctx, code: CodeCheck | None, p: Params) -> None:
     ]
     civic_ok = None
     if code is not None:
-        ref_h = reference_floors(p) * FLOOR_HEIGHT_M
+        designs = {b.id: b.design for b in ctx.state["blocks"]}
 
         def civic_ok(info: uses.PlotInfo) -> bool:
-            plot = code.plot(by_id[info.id])
-            return plot.access_width_m > 0 and not code.blocking(plot, "civic", ref_h)
+            """The code has rules for a civic building at a height the plot's typology uses."""
+            q = by_id[info.id]
+            plot = code.plot(q)
+            if plot.access_width_m <= 0:
+                return False
+            d = designs.get(q.block_id)
+            top = d.floors_cap(p.cap_floors) if d is not None else p.cap_floors
+            low = min(top, max(p.min_floors, d.spec.min_floors if d is not None else 1))
+            return any(
+                not code.blocking(plot, "civic", f * FLOOR_HEIGHT_M)
+                for f in range(low, top + 1)
+            )
 
     ctx.state["plot_use"] = uses.allocate(ctx, infos, civic_ok)
 

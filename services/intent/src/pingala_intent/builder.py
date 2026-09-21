@@ -24,6 +24,7 @@ from __future__ import annotations
 
 import hashlib
 import math
+import re
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, replace
 from pathlib import Path
@@ -44,9 +45,11 @@ from pingala_intent.estimate import (
     library_records,
     load_profiles,
     locate_site,
+    methods_catchment,
     no_data,
+    use_estimate,
 )
-from pingala_intent.layer_stats import LayerStats, load_layer_stats
+from pingala_intent.layer_stats import LayerStats, load_layer_stats, with_uses
 from pingala_intent.precedents import CLOSE_MATCH
 from pingala_intent.signals import (
     BriefSignals,
@@ -56,6 +59,7 @@ from pingala_intent.signals import (
     signal_values,
 )
 from pingala_intent.summary import compose_summary
+from pingala_intent.use_stats import load_use_stats
 
 FLOOR_M = 3.2
 KERNEL_CHOOSES: dict[str, Any] = {
@@ -212,7 +216,7 @@ def default_layer_stats() -> LayerStats:
     lib = default_library_dir()
     build = os.environ.get("PINGALA_LAYER_STATS_AUTOBUILD", "1") != "0"
     stats: LayerStats = load_layer_stats(lib, build=build)
-    return stats
+    return with_uses(stats, load_use_stats(lib, build=build))
 
 
 def default_profiles() -> list[dict[str, Any]]:
@@ -302,6 +306,7 @@ class Builder:
             precedents, signals, store=store, brief_text=brief_text, site_context=site_context
         )
         self.seed = seed
+        self.brief_text = brief_text
         self.est = Estimator(self.data)
 
     # provenance ---------------------------------------------------------------------------
@@ -529,7 +534,17 @@ class Builder:
         if s.car_access == "none":
             # Only the parking the code still requires, underground and in podiums.
             prov = self.user_prov("The brief keeps cars out: only the parking the code requires.")
-            parking_ratio = self.pn(0.0, "spaces_per_100m2", prov)
+            # the code's minimum still applies (W2b): no data says how much parking a car-free
+            # district needs, so the placeholder stands in for it, off the streets
+            parking_ratio = self.pn(
+                NO_DATA["parking_ratio"],
+                "spaces_per_100m2",
+                no_data(
+                    "The brief keeps cars out, but the code still asks for parking: this stands "
+                    "in for its minimum (e.g. DCPR Table 21 counts spaces per flat, and flat "
+                    "sizes are not designed yet); none of it is on the streets."
+                ),
+            )
             parking_mix = {
                 "on_street": self.pn(0.0, "share", prov),
                 "podium": self.pn(0.35, "share", no_data("How parking splits is not measured.")),
@@ -752,6 +767,10 @@ class Builder:
         hierarchy_os = ["plaza", "pocket"] + (["green"] if s.green else [])
         if central_park:  # "green" first: the kernel carves a central park (stage 3)
             hierarchy_os = ["green", "plaza", "pocket"]
+        catchment = self._catchment()
+
+        # ---- uses per building (use statistics + brief; W2b, RFC-0016) --------------------
+        uses, active_p = self._uses()
 
         # ---- facade, attractors, feel: no data --------------------------------------------
         facade_note = no_data("Facades are not measured in our data yet.")
@@ -870,9 +889,7 @@ class Builder:
                 "setback": setback,
                 "hw_ratio": hw,
                 "arcade": arcade,
-                "active_frontage_share": self.pn(
-                    NO_DATA["active_frontage_share"], "share", no_data("Not measured yet.")
-                ),
+                "active_frontage_share": active_p,
             },
             "facade": {
                 **wwr,
@@ -892,7 +909,9 @@ class Builder:
                 "nmt_network": self.pe("continuous", self.user_prov("The brief puts people first."))
                 if s.pedestrian_priority
                 else self.pe("partial", no_data("Walking networks are not measured yet.")),
+                "catchment_m": catchment,
             },
+            "uses": uses,
             "feel_targets": {k: self.pn(NO_DATA["feel"], "score", feel_note, 3) for k in FEEL_KEYS},
             "conflicts": [],
             "locks": [],
@@ -909,6 +928,120 @@ class Builder:
         return intent
 
     # helpers ------------------------------------------------------------------------------
+    def _catchment(self) -> dict[str, Any]:
+        """Walking catchment of a park or square (m), from the methods dataset's open-space
+        set-cover records (their catchment radii); a people-first brief takes the lower
+        quartile (a closer park for every home)."""
+        est = methods_catchment()
+        if est is None:
+            return self.pn(
+                250.0, "m", no_data("No catchment method in the methods dataset."), 0
+            )
+        if self.signals.pedestrian_priority:
+            return self.pn(
+                est.q25,
+                "m",
+                self.user_prov("The brief puts people first: parks closer to every home.", est),
+                0,
+            )
+        return self.pn(est.value, "m", est.provenance(), 0)
+
+    def _uses(self) -> tuple[dict[str, Any], dict[str, Any]]:
+        """``uses`` (RFC-0016) and ``street_edge.active_frontage_share`` from the use statistics
+        of comparable places (precedents -> city -> region -> all), steered by the brief."""
+        s, E = self.signals, self.est
+        asked = set(s.uses or [])
+        text = self.brief_text.lower()
+
+        def floor(key: str) -> Callable[[Mapping[str, Any]], tuple[float, float] | None]:
+            def get(u: Mapping[str, Any]) -> tuple[float, float] | None:
+                fl = u.get("floor_m2") or {}
+                total = float(sum(fl.values()))
+                return (float(fl.get(key, 0.0)), total) if total > 0 else None
+
+            return get
+
+        def active(level: str | None) -> Callable[[Mapping[str, Any]], tuple[float, float] | None]:
+            def get(u: Mapping[str, Any]) -> tuple[float, float] | None:
+                act = u.get("active") or {}
+                if level is None:
+                    pairs = list(act.values())
+                elif level == "corner":
+                    pairs = [u.get("corner") or [0, 0]]
+                else:
+                    pairs = [act[level]] if level in act else []
+                a, n = sum(p[0] for p in pairs), sum(p[1] for p in pairs)
+                return (float(a), float(n)) if n > 0 else None
+
+            return get
+
+        no = no_data("Land use is not measured in comparable places.")
+        shares: dict[str, dict[str, Any]] = {}
+        used: list[Estimate] = []
+        for key, label in (("commercial", "Commercial floor area"), ("civic", "Civic floor area")):
+            e = use_estimate(E, label, floor(key), "places")
+            if e is None:
+                shares[key] = self.pn(0.0, "share", no)
+                continue
+            used.append(e)
+            if key == "commercial" and asked and not asked & {"commercial", "mixed"}:
+                shares[key] = self.pn(
+                    0.0,
+                    "share",
+                    self.user_prov(
+                        "The brief names homes, not commercial buildings: active ground floors "
+                        "only.",
+                        e,
+                    ),
+                )
+            elif key in asked:
+                shares[key] = self.pn(
+                    min(0.9, e.q75),
+                    "share",
+                    self.user_prov(f"The brief asks for {key} uses: the upper quartile.", e),
+                )
+            else:
+                shares[key] = self.pn(_clamp(e.value, 0.0, 0.9), "share", e.provenance())
+        rest = max(0.0, 1.0 - shares["commercial"]["value"] - shares["civic"]["value"])
+        shares["residential"] = self.pn(
+            rest,
+            "share",
+            combined(used, rest, "Homes: the floor area the other uses leave.").provenance()
+            if used
+            else no,
+        )
+
+        overall = use_estimate(E, "Active ground floors on streets", active(None), "buildings")
+        if overall is None:
+            active_p = self.pn(0.0, "share", no_data("Shops and services are not measured."))
+        elif asked & {"mixed", "commercial"}:
+            active_p = self.pn(
+                overall.q75,
+                "share",
+                self.user_prov("The brief asks for shops or mixed use: the upper quartile.", overall),
+            )
+        else:
+            active_p = self.pn(overall.value, "share", overall.provenance())
+
+        per_class: dict[str, dict[str, Any]] = {}
+        for lv in LEVELS:
+            e = use_estimate(E, f"Active ground floors on {lv} streets", active(lv), "buildings")
+            if e is not None:
+                per_class[lv] = self.pn(e.value, "share", e.provenance())
+        out: dict[str, Any] = {"shares": shares}
+        if per_class:
+            out["active_frontage"] = per_class
+        corner_e = use_estimate(E, "Active ground floors at corners", active("corner"), "buildings")
+        if re.search(r"\b(on|at) (every|each|all|the) (street )?corners?\b", text):
+            out["corner_active"] = self.pn(
+                1.0,
+                "share",
+                self.user_prov("The brief asks for shops on every corner.", corner_e),
+            )
+        elif corner_e is not None:
+            out["corner_active"] = self.pn(corner_e.value, "share", corner_e.provenance())
+        return out, active_p
+
     def _blocks(
         self, block_e: Estimate | None, compact_e: Estimate | None
     ) -> tuple[dict[str, Any], dict[str, Any], dict[str, Any]]:

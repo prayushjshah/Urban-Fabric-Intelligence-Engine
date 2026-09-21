@@ -78,7 +78,7 @@ def public_spaces(ctx: Ctx) -> list[Any]:
     """Open spaces a person reaches from a street: squares, parks and pockets that front one."""
     return [
         s
-        for s in ctx.state["open_spaces"]
+        for s in ctx.state.get("open_spaces", [])
         if getattr(s, "public", True) and s.kind in osp.PUBLIC_KINDS
         and osp.touches_street(ctx, s.geom)
     ]
@@ -90,7 +90,7 @@ def data_notes(ctx: Ctx) -> dict[str, Any]:
     out: dict[str, Any] = {}
     if ctx.state.get("uses_achieved"):
         out["uses"] = ctx.state["uses_achieved"]
-    spaces = ctx.state["open_spaces"]
+    spaces = ctx.state.get("open_spaces", [])
     courts = sum(s.geom.area for s in spaces if getattr(s, "court", False))
     public = public_spaces(ctx)
     homes = [

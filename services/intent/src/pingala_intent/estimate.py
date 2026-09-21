@@ -148,7 +148,7 @@ def seeded_unit(seed: int, key: str) -> float:
 
 @dataclass(frozen=True)
 class DatasetRef:
-    kind: Literal["precedent", "library", "typology_profile", "layer_stats"]
+    kind: Literal["precedent", "library", "typology_profile", "layer_stats", "use_stats", "methods"]
     id: str
     weight: float | None = None
 
@@ -885,6 +885,137 @@ class Estimator:
                 precedent_refs=_prefs(recs, refs),
             )
         return None
+
+
+# ------------------------------------------------------------------------------ methods dataset
+
+
+def methods_catchment() -> Estimate | None:
+    """A park's walking catchment (m) from the methods dataset (``libs/methods``): the radius
+    ranges (``*_r_m``) of its open-space set-cover records, which place parks so every home is
+    covered. ``None`` when the dataset has none."""
+    try:
+        from pingala_methods import load_records
+    except ImportError:  # pragma: no cover - the dataset ships with the workspace
+        return None
+    values: list[float] = []
+    ids: list[str] = []
+    for r in load_records():
+        if r.get("stage") != "open_space" or r.get("family") != "set-cover":
+            continue
+        for key, span in sorted((r.get("params") or {}).items()):
+            if key.endswith("_r_m") and isinstance(span, list) and len(span) == 2:
+                values += [float(span[0]), float(span[1])]
+                if r["id"] not in ids:
+                    ids.append(r["id"])
+    if not values:
+        return None
+    q25, med, q75 = weighted_quantiles(values, [1.0] * len(values))
+    note = (
+        f"Park catchment: median of the catchment radii ({min(values):.0f}-{max(values):.0f} m) "
+        f"of the methods dataset's open-space set-cover records ({', '.join(ids)})."
+    )
+    return Estimate(
+        med,
+        med,
+        q25,
+        q75,
+        "global",
+        "median",
+        len(ids),
+        tuple(DatasetRef("methods", f"methods:{i}") for i in ids),
+        note,
+    )
+
+
+# ------------------------------------------------------------------------------ use statistics
+
+#: an active-frontage share needs at least this many buildings behind it
+MIN_USE_BUILDINGS: Final = 30
+
+UsePool = tuple[
+    Level, str, list[tuple[Mapping[str, Any], float]], list[DatasetRef], list[SampleRecord]
+]
+
+
+def _use_pools(est: Estimator) -> list[UsePool]:
+    """Places with use statistics (POIs mapped well enough), most specific first: the
+    precedents (weighted), the site's city, its region, all places."""
+    pools: list[UsePool] = []
+    got: list[tuple[Mapping[str, Any], float]] = []
+    refs: list[DatasetRef] = []
+    recs: list[SampleRecord] = []
+    for record, weight in est.data.precedents:
+        s = est._stats_by_id.get(record.id)
+        u = s.uses if s is not None else None
+        if u and not u.get("poi_poor") and weight > 0:
+            got.append((u, weight))
+            refs.append(DatasetRef("precedent", record.id, weight))
+            recs.append(record)
+    pools.append((est._precedent_level(recs), "precedents", got, refs, recs))
+    for level in ("local", "region", "global"):
+        places = [
+            (s.uses, 1.0)
+            for s in est.data.layers.samples.values()
+            if s.uses
+            and not s.uses.get("poi_poor")
+            and est._in_group(s.city, s.region, s.climate_zone, level)  # type: ignore[arg-type]
+        ]
+        where = est.data.site.describe(level) if est.data.site else "all our places"
+        scope = "global" if level == "global" else f"{level}:{_slug(where)}"
+        ref = DatasetRef("use_stats", f"use_stats:{scope}")
+        pools.append((level, where, places, [ref], []))  # type: ignore[arg-type]
+    return pools
+
+
+def use_estimate(
+    est: Estimator,
+    what: str,
+    counts: Callable[[Mapping[str, Any]], tuple[float, float] | None],
+    unit: Literal["buildings", "places"],
+) -> Estimate | None:
+    """A share from the places' use statistics: ``counts(stats)`` gives ``(part, whole)`` per
+    place (buildings, or floor area). The value is the pooled share of the parts (weighted by
+    precedent weight in the precedent pool); the IQR is the spread of the places' own shares;
+    ``n`` is the number of buildings (``unit="buildings"``) or places behind it."""
+    for level, where, places, refs, recs in _use_pools(est):
+        rows = [(c, w) for u, w in places if (c := counts(u)) is not None and c[1] > 0]
+        if not rows:
+            continue
+        whole = sum(c[1] for c, _ in rows)
+        if unit == "buildings" and whole < MIN_USE_BUILDINGS:
+            continue
+        need = 1 if where == "precedents" else MIN_SAMPLES[level]
+        if len(rows) < need or (where == "precedents" and sum(w for _, w in rows) < MIN_MASS):
+            continue
+        shares = [c[0] / c[1] for c, _ in rows]
+        weights = [w * (c[1] if unit == "buildings" else 1.0) for c, w in rows]
+        q25, _, q75 = weighted_quantiles(shares, [w for _, w in rows])
+        pooled = sum(s * w for s, w in zip(shares, weights, strict=True)) / sum(weights)
+        n = int(whole) if unit == "buildings" else len(rows)
+        src = (
+            f"the precedents {est._names(recs)}"
+            if where == "precedents"
+            else f"{len(rows)} places in {where}"
+        )
+        per = f"{n:,} buildings" if unit == "buildings" else f"{n} place{'s' if n != 1 else ''}"
+        note = (
+            f"{what}: {round(pooled * 100)}% in {src} ({per}; mapped shops, services and "
+            "building uses)."
+        )
+        return Estimate(
+            pooled,
+            pooled,
+            min(q25, pooled),
+            max(q75, pooled),
+            level,
+            "share",
+            n,
+            tuple(refs),
+            note,
+            precedent_refs=_prefs(recs, refs),
+        )
+    return None
 
 
 def _prefs(

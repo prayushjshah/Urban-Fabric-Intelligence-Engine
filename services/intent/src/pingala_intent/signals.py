@@ -326,7 +326,7 @@ def read_brief_rules(text: str) -> BriefSignals:
     uses: list[str] = []
     for use, patterns in (
         ("residential", (r"housing", r"homes", r"residential", r"apartments")),
-        ("commercial", (r"offices?", r"commercial", r"retail", r"shops")),
+        ("commercial", (r"offices?", r"commercial", r"retail", r"shops", r"\bmarkets?\b")),
         ("civic", (r"school", r"library", r"civic", r"community")),
         ("mixed", (r"mixed[- ]use",)),
     ):
