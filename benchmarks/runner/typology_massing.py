@@ -314,7 +314,8 @@ def render(
         [xy(x, y) for x, y in boundary.exterior.coords], outline=(60, 60, 60), fill=(238, 236, 229)
     )
     for o in variant["open_spaces"]:
-        d.polygon([xy(x, y) for x, y in o["geometry"]["coordinates"][0]], fill=(200, 222, 190))
+        fill = (170, 200, 228) if o["kind"] == "water" else (200, 222, 190)
+        d.polygon([xy(x, y) for x, y in o["geometry"]["coordinates"][0]], fill=fill)
     for e in variant["network"]["edges"]:
         d.line(
             [xy(x, y) for x, y in e["geometry"]["coordinates"]],
@@ -334,6 +335,10 @@ def render(
         d.polygon([xy(x, y) for x, y in rings[0]], fill=fill, outline=(70, 60, 50))
         for h in rings[1:]:
             d.polygon([xy(x, y) for x, y in h], fill=(238, 236, 229), outline=(70, 60, 50))
+    for o in variant["open_spaces"]:  # courts inside courtyard blocks (W2b) stay green
+        if o["id"].startswith("os-court-"):
+            ring = o["geometry"]["coordinates"][0]
+            d.polygon([xy(x, y) for x, y in ring], fill=(200, 222, 190), outline=(70, 60, 50))
     d.text((6, px + 6), title, fill=(30, 30, 30))
     path.parent.mkdir(parents=True, exist_ok=True)
     img.save(path, optimize=True)

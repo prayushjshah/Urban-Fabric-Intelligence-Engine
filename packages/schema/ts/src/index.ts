@@ -918,12 +918,12 @@ export interface DataRef {
    */
   datasets: [
     {
-      kind: "precedent" | "library" | "typology_profile" | "layer_stats";
+      kind: "precedent" | "library" | "typology_profile" | "layer_stats" | "use_stats" | "methods";
       id: string;
       weight?: UnitScore;
     },
     ...{
-      kind: "precedent" | "library" | "typology_profile" | "layer_stats";
+      kind: "precedent" | "library" | "typology_profile" | "layer_stats" | "use_stats" | "methods";
       id: string;
       weight?: UnitScore;
     }[]
@@ -1517,6 +1517,13 @@ export interface DesignIntent {
     nmt_network: ParamEnum & {
       value?: "none" | "partial" | "continuous";
     };
+    /**
+     * Walking catchment of a public open space (RFC-0016, UPS 1.8.0): the kernel places parks and squares so every home is within this straight-line distance of one where the open-space budget allows. From the methods dataset's catchment / facility-location records. Absent = 250 m
+     */
+    catchment_m?: ParamNumber & {
+      value?: number;
+      unit?: "m";
+    };
   };
   feel_targets: {
     enclosure: ParamNumber & {
@@ -1549,6 +1556,84 @@ export interface DesignIntent {
   assumptions: string[];
   version_stamp: VersionStamp;
   brief_reading?: BriefReading;
+  /**
+   * Use per building (RFC-0016, UPS 1.8.0): how much floor area each use gets and where active (commercial / mixed) ground floors go. Shares come from the brief's uses and the measured land use and POIs of comparable places (use statistics); absent = the kernel's street-class rule (mixed on arterials and collectors, kernel <= 0.6)
+   */
+  uses?: {
+    /**
+     * Floor-area share per whole-building use (residential takes what the others leave). Active ground floors (shops and services under homes, use mixed) are set by street_edge.active_frontage_share and placed by active_frontage / corner_active
+     */
+    shares: {
+      /**
+       * Homes only
+       */
+      residential: ParamNumber & {
+        value?: number;
+        unit?: "share";
+      };
+      /**
+       * Whole commercial buildings (offices, retail, hotels)
+       */
+      commercial?: ParamNumber & {
+        value?: number;
+        unit?: "share";
+      };
+      /**
+       * Civic buildings (schools, clinics, community, worship)
+       */
+      civic?: ParamNumber & {
+        value?: number;
+        unit?: "share";
+      };
+    };
+    /**
+     * Share of buildings fronting each street class with an active (commercial or mixed) ground floor in comparable places; ranks where active ground floors go
+     */
+    active_frontage?: {
+      /**
+       * Active share on arterial frontage
+       */
+      arterial?: ParamNumber & {
+        value?: number;
+        unit?: "share";
+      };
+      /**
+       * Active share on collector frontage
+       */
+      collector?: ParamNumber & {
+        value?: number;
+        unit?: "share";
+      };
+      /**
+       * Active share on local frontage
+       */
+      local?: ParamNumber & {
+        value?: number;
+        unit?: "share";
+      };
+      /**
+       * Active share on lane frontage
+       */
+      lane?: ParamNumber & {
+        value?: number;
+        unit?: "share";
+      };
+      /**
+       * Active share on pedestrian frontage
+       */
+      pedestrian?: ParamNumber & {
+        value?: number;
+        unit?: "share";
+      };
+    };
+    /**
+     * Share of corner plots (near a junction) with an active ground floor
+     */
+    corner_active?: ParamNumber & {
+      value?: number;
+      unit?: "share";
+    };
+  };
 }
 /**
  * This interface was referenced by `UPS`'s JSON-Schema
@@ -1775,7 +1860,10 @@ export interface DesignVariant {
   open_spaces: {
     id: string;
     geometry: Polygon;
-    kind: "plaza" | "square" | "pocket" | "green";
+    /**
+     * water (RFC-0016, UPS 1.8.0): a mapped water body kept out of the buildable blocks; not counted in open_space_ratio
+     */
+    kind: "plaza" | "square" | "pocket" | "green" | "water";
   }[];
   attractors: {
     id: string;

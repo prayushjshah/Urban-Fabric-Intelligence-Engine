@@ -102,7 +102,7 @@
       "type": "array",
       "items": {
         "type": "object", "additionalProperties": false, "required": ["id", "geometry", "kind"],
-        "properties": { "id": { "type": "string" }, "geometry": { "$ref": "common.schema.json#/$defs/Polygon" }, "kind": { "enum": ["plaza", "square", "pocket", "green"] } }
+        "properties": { "id": { "type": "string" }, "geometry": { "$ref": "common.schema.json#/$defs/Polygon" }, "kind": { "enum": ["plaza", "square", "pocket", "green", "water"], "description": "water (RFC-0016, UPS 1.8.0): a mapped water body kept out of the buildable blocks; not counted in open_space_ratio" } }
       }
     },
     "attractors": {

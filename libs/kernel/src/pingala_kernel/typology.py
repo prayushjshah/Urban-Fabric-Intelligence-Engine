@@ -1243,9 +1243,17 @@ class Design:
     continuity: float
     plate_m: float | None
     gap_to_height: float
+    #: character height (floors): the typology's, raised to what the data measures (W2b)
+    floors_max: int | None = None
+    floors_basis: str = ""
+    #: courtyard block (code form, W2b): ring depth and block coverage from the typology data
+    ring_depth_m: float | None = None
+    ring_coverage: float | None = None
+    ring_court_share: float = 0.0
 
     def floors_cap(self, cap: int) -> int:
-        return cap if self.spec.floors_max is None else max(1, min(cap, self.spec.floors_max))
+        top = self.floors_max if self.floors_max is not None else self.spec.floors_max
+        return cap if top is None else max(1, min(cap, top))
 
     def side_at(self, height: float) -> float:
         """Side open space at ``height`` for a free side (party walls take none)."""
@@ -1398,10 +1406,62 @@ def design_for(ctx: Ctx, typology: str, index: int, climate: str) -> Design:
         plot_depth = max(plot_depth, 15.0)  # CEPT: pol / haveli plots 15-25 m deep
     if spec.courtyard == "house":
         court = max(court, LIGHT_WELL_SHARE)
+    floors_max, basis = character_floors(ctx, spec, prof)
+    ring_depth = ring_cov = None
+    ring_court = 0.0
+    if adapted:
+        # a courtyard block in the code's form (one building around a shared court on the
+        # amalgamated block): the typology's measured upper building depth and block coverage
+        q = prof.get("building_depth_m")
+        ring_depth = min(RING_DEPTH_MAX_M, max(depth, q[2] if q else depth))
+        qc = prof.get("block_coverage")
+        ring_cov = min(ctx.limits.coverage_max, max(coverage, qc[2] if qc else coverage))
+        # the court keeps at least the typology's measured interior open share of the block
+        ring_court = max(court, prof.median("interior_open_share", court))
     return Design(
         typology, spec, prof.group, climate, front, side, rear, gap, coverage, depth, frontage,
-        plot_depth, court, continuity, plate, k,
+        plot_depth, court, continuity, plate, k, floors_max, basis, ring_depth, ring_cov,
+        ring_court,
     )
+
+
+#: a courtyard block's ring is at most this deep (m): rooms lit from the street and the court
+RING_DEPTH_MAX_M: Final = 24.0
+#: an intent height counts as measured evidence for the character height from this share
+MEASURED_HEIGHT_SHARE: Final = 0.25
+
+
+def character_floors(ctx: Ctx, spec: Spec, prof: Profile) -> tuple[int | None, str]:
+    """The typology's character height (floors), raised to what the data measures (W2b):
+
+    - the profile's upper quartile of floors, when the profile's floors vary (measured; a
+      profile whose floors are one constant value is modelled and says nothing);
+    - the intent's mean height when it comes from data with at least
+      :data:`MEASURED_HEIGHT_SHARE` of its heights measured (e.g. the medieval precedents' 21 m).
+
+    ``None`` = no character cap (towers). Never above the intent's or the code's cap (applied by
+    :meth:`Design.floors_cap`)."""
+    top = spec.floors_max
+    if top is None:
+        return None, ""
+    basis = f"the typology's character ({top} floors)"
+    q = prof.get("floors")
+    if q is not None and q[2] > q[0] + 1e-9 and math.floor(q[2] + 1e-9) > top:
+        top = math.floor(q[2] + 1e-9)
+        basis = f"the typology's measured upper quartile ({top} floors, {prof.n_plots} plots)"
+    node = ctx.intent["massing"].get("height_mean")
+    prov = (node or {}).get("provenance") or {}
+    ref = prov.get("data_ref") or {}
+    share = ref.get("measured_share")
+    if prov.get("source") == "data" and share is not None and share >= MEASURED_HEIGHT_SHARE:
+        floors = math.floor(float(pval(node, 0.0)) / FLOOR_HEIGHT_M + 1e-9)
+        if floors > top:
+            top = floors
+            basis = (
+                f"the precedents' measured mean height ({float(pval(node, 0.0)):.0f} m, "
+                f"{round(share * 100)}% of heights measured)"
+            )
+    return top, basis
 
 
 __all__ = [

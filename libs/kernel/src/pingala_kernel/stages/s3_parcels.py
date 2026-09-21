@@ -1,11 +1,12 @@
 """Stage 3 — blocks, reserved open space and parcel subdivision.
 
-Blocks are the site minus the road corridors. When the intent's open-space ``hierarchy`` starts with
-``green`` (a central park, e.g. "big central park" in the brief), the blocks nearest the site's
-centre become one green first. Plaza attractors claim the block they sit in (or a square around them
-in large blocks); pocket spaces are then added from the smallest blocks until the open-space target
-is met. Remaining block area is subdivided into perimeter parcels of the intended
-frontage and depth, with an optional courtyard or deep lots in the middle.
+Blocks are the site minus the road corridors and mapped water (kept as ``water`` open space;
+kernel 0.7.0). Open space follows :mod:`pingala_kernel.openspace`: squares the brief or its
+attractors ask for, a central park when the brief asks for one, then parks where homes would be
+beyond the walking catchment of every public open space, then parks spread out until the
+open-space target (the intent's share, at least the code's minimum) is met. Remaining block area
+is subdivided into perimeter parcels of the intended frontage and depth, with an optional
+courtyard or deep lots in the middle; block land no plot covers becomes a shared green court.
 """
 
 from __future__ import annotations
@@ -14,8 +15,12 @@ import math
 from dataclasses import dataclass, field
 from typing import Any
 
-from shapely.geometry import Polygon, box
+import numpy as np
+from shapely import union_all
+from shapely.geometry import Point, Polygon, box
+from shapely.geometry.base import BaseGeometry
 
+from pingala_kernel import openspace as osp
 from pingala_kernel import typology
 from pingala_kernel.core import (
     MIN_PARCEL_AREA_M2,
@@ -32,8 +37,8 @@ from pingala_kernel.core import (
 from pingala_kernel.typology import Design
 
 STAGE = 3
-#: share of the open-space target given to the central park when the intent asks for one
-CENTRAL_PARK_SHARE = 0.6
+#: block land left between plots narrower than this (m) stays part of the plots' yards
+COURT_MIN_WIDTH_M = 4.0
 
 
 @dataclass
@@ -81,14 +86,25 @@ class OpenSpace:
     id: str
     geom: Polygon
     kind: str
+    #: a block's shared court (not a public square: left out of the public share and catchment)
+    court: bool = False
+    block_id: str | None = None
+
+    @property
+    def public(self) -> bool:
+        return not self.court and self.kind in osp.PUBLIC_KINDS
 
     def to_json(self) -> dict[str, Any]:
         return {"id": self.id, "geometry": polygon_json(self.geom), "kind": self.kind}
 
 
-def _blocks(ctx: Ctx) -> list[Block]:
+def _blocks(ctx: Ctx, water: BaseGeometry | None = None) -> list[Block]:
+    """Blocks: the site minus the road corridors and mapped water (kernel 0.7.0)."""
     min_area = float(pval(ctx.intent["blocks"].get("size_min"), 800.0)) * 0.25
-    raw = [snap(p) for p in polygons(overlay("difference", ctx.boundary, ctx.state["road_union"]))]
+    land = overlay("difference", ctx.boundary, ctx.state["road_union"])
+    if water is not None and not water.is_empty:
+        land = overlay("difference", land, water)
+    raw = [snap(p) for p in polygons(land)]
     raw = [p for g in raw for p in polygons(g) if p.area >= min_area and p.is_valid]
     raw.sort(key=geom_key)
     return [Block(f"b-{i:03d}", p) for i, p in enumerate(raw)]
@@ -116,32 +132,39 @@ def central_park_blocks(ctx: Ctx, blocks: list[Block], area_goal: float) -> list
     return chosen
 
 
+def _kind(hierarchy: list[str], area: float) -> str:
+    kind = (
+        "green"
+        if "green" in hierarchy and area > 2500
+        else ("pocket" if "pocket" in hierarchy or not hierarchy else hierarchy[0])
+    )
+    return kind if kind in ("plaza", "square", "pocket", "green") else "pocket"
+
+
 def _reserve_open_space(ctx: Ctx, blocks: list[Block]) -> list[OpenSpace]:
+    """Squares and parks (:mod:`pingala_kernel.openspace`): brief squares, a brief central park,
+    then parks by walking catchment, then parks spread out to the open-space target."""
     os_intent = ctx.intent.get("open_space", {})
     target = (
         max(float(pval(os_intent.get("ratio"), 0.1)), ctx.limits.open_space_min) * ctx.site_area
     )
+    cap = target * osp.BUDGET_CAP
     hierarchy = os_intent.get("hierarchy", ["pocket"])
     size_max = float(pval(ctx.intent["blocks"].get("size_max"), 5000.0))
+    reach = osp.catchment_m(ctx)
     spaces: list[OpenSpace] = []
     for b in blocks:
         b.buildable = [b.geom]
 
-    # A hierarchy led by "green" asks for a central park: the central blocks become one green
-    # holding CENTRAL_PARK_SHARE of the open-space target; squares and pockets follow.
-    park: set[str] = set()
-    if hierarchy and hierarchy[0] == "green" and blocks:
-        for b in central_park_blocks(ctx, blocks, target * CENTRAL_PARK_SHARE):
-            spaces.append(OpenSpace("", b.geom, "green"))
-            b.buildable = []
-            park.add(b.id)
-    ctx.state["central_park_m2"] = sum(s.geom.area for s in spaces)
+    def achieved() -> float:
+        return sum(s.geom.area for s in spaces)
 
+    # 1a. squares the brief / attractors ask for
     for att in ctx.state["attractors"]:
         if att.type not in ("plaza", "water", "view_axis"):
             continue
         host = min(
-            (b for b in blocks if b.id not in park),
+            (b for b in blocks if b.buildable == [b.geom]),
             key=lambda b: (b.geom.distance(att.position), b.id),
             default=None,
         )
@@ -152,7 +175,7 @@ def _reserve_open_space(ctx: Ctx, blocks: list[Block]) -> list[OpenSpace]:
             spaces.append(OpenSpace("", host.geom, kind))
             host.buildable = []
         else:
-            side = math.sqrt(min(host.geom.area * 0.4, max(target, 900.0)))
+            side = math.sqrt(min(host.geom.area * 0.4, max(target, osp.MIN_CARVED_M2)))
             lp = ctx.frame.to_local(att.position)
             square = ctx.frame.to_world(
                 box(lp.x - side / 2, lp.y - side / 2, lp.x + side / 2, lp.y + side / 2)
@@ -165,37 +188,144 @@ def _reserve_open_space(ctx: Ctx, blocks: list[Block]) -> list[OpenSpace]:
             if piece is None or piece.area < MIN_PARCEL_AREA_M2:
                 continue
             spaces.append(OpenSpace("", piece, kind))
-            host.buildable = [
-                p
-                for p in polygons(snap(overlay("difference", host.geom, piece.buffer(0.5))))
-                if p.area >= MIN_PARCEL_AREA_M2
-            ]
+            host.buildable = _minus(host.geom, piece)
 
-    achieved = sum(s.geom.area for s in spaces)
-    for b in sorted(blocks, key=lambda b: (b.geom.area, b.id)):
-        if achieved >= target:
+    # 1b. a central park when the brief asks for one: the central blocks, up to the budget left
+    park = 0.0
+    if hierarchy and hierarchy[0] == "green" and blocks:
+        free = [b for b in blocks if b.buildable == [b.geom]]
+        for b in central_park_blocks(ctx, free, max(0.0, target - achieved())):
+            spaces.append(OpenSpace("", b.geom, "green"))
+            b.buildable = []
+            park += b.geom.area
+    ctx.state["central_park_m2"] = park
+
+    # 2. walking catchment: a park where homes are beyond reach of every public open space
+    def homes() -> np.ndarray:
+        return osp.home_cells([p for b in blocks for p in b.buildable])
+
+    cells = homes()
+    served = osp.within(cells, [s.geom for s in spaces], reach)
+    added_catchment = 0
+    carved: set[str] = set()
+    while len(cells) and not served.all() and achieved() < cap:
+        todo = cells[~served]
+        toward = Point(float(todo[:, 0].mean()), float(todo[:, 1].mean()))
+        best: tuple[float, float, str] | None = None
+        pick: tuple[Block, Polygon] | None = None
+        for b in blocks:
+            cand: Polygon | None
+            if b.buildable == [b.geom] and b.geom.area <= size_max * 1.2:
+                cand = b.geom
+            elif b.buildable and b.id not in carved:
+                piece = max(b.buildable, key=lambda p: (p.area, geom_key(p)))
+                need = min(
+                    piece.area * osp.MAX_CARVE_SHARE,
+                    max(osp.MIN_CARVED_M2, target - achieved()),
+                )
+                cand = osp.carve_square(piece, toward, need)
+            else:
+                continue
+            if cand is None or cand.area < MIN_PARCEL_AREA_M2 or achieved() + cand.area > cap:
+                continue
+            gain = float(osp.within(todo, [cand], reach).sum())
+            key = (gain, -round(cand.area, 1), b.id)
+            if gain > 0 and (best is None or key > best):
+                best, pick = key, (b, cand)
+        if pick is None:
             break
-        if not b.buildable or b.buildable != [b.geom]:
-            continue
-        if achieved + b.geom.area > target * 1.6:
-            continue
-        kind = (
-            "green"
-            if "green" in hierarchy and b.geom.area > 2500
-            else ("pocket" if "pocket" in hierarchy or not hierarchy else hierarchy[0])
-        )
-        spaces.append(
-            OpenSpace(
-                "", b.geom, kind if kind in ("plaza", "square", "pocket", "green") else "pocket"
-            )
-        )
-        b.buildable = []
-        achieved += b.geom.area
+        _take(pick[0], pick[1], spaces, hierarchy, carved)
+        added_catchment += 1
+        cells = homes()
+        served = osp.within(cells, [s.geom for s in spaces], reach)
 
+    # 3. fill to the target, spreading parks: the block furthest from the open spaces first
+    added_fill = 0
+    while achieved() < target:
+        existing = [s.geom for s in spaces]
+        options = []
+        for b in blocks:
+            if b.buildable != [b.geom] or achieved() + b.geom.area > cap:
+                continue
+            far = min((b.geom.distance(g) for g in existing), default=0.0)
+            options.append((-round(far, 1), round(b.geom.area, 1), b.id, b))
+        if not options:
+            break
+        chosen = min(options, key=lambda o: o[:3])[3]
+        _take(chosen, chosen.geom, spaces, hierarchy, carved)
+        added_fill += 1
+
+    cells = homes()
+    served = osp.within(cells, [s.geom for s in spaces], reach)
+    ctx.state["open_space_plan"] = {
+        "catchment_m": reach,
+        "catchment_source": osp.catchment_source(ctx),
+        "target_m2": round(target, 1),
+        "planned_m2": round(achieved(), 1),
+        "catchment_parks": added_catchment,
+        "fill_parks": added_fill,
+        "planned_served_share": round(float(served.mean()), 3) if len(served) else None,
+    }
     spaces.sort(key=lambda s: geom_key(s.geom))
     for i, s in enumerate(spaces):
         s.id = f"os-{s.kind}-{i:03d}"
     return spaces
+
+
+def _minus(geom: Polygon, piece: Polygon) -> list[Polygon]:
+    return [
+        p
+        for p in polygons(snap(overlay("difference", geom, piece.buffer(0.5))))
+        if p.area >= MIN_PARCEL_AREA_M2
+    ]
+
+
+def _take(
+    block: Block, geom: Polygon, spaces: list[OpenSpace], hierarchy: list[str], carved: set[str]
+) -> None:
+    spaces.append(OpenSpace("", geom, _kind(hierarchy, geom.area)))
+    if geom is block.geom:
+        block.buildable = []
+        return
+    carved.add(block.id)
+    rest: list[Polygon] = []
+    for p in block.buildable:
+        rest += _minus(p, geom) if p.intersects(geom) else [p]
+    block.buildable = rest
+
+
+def block_courts(ctx: Ctx, blocks: list[Block], parcels: list[Parcel]) -> list[OpenSpace]:
+    """Block land no plot covers (the middle of a courtyard or perimeter block, the park between
+    towers) is a shared green court, never bare ground (W2b). Courts belong to their block, not
+    to the street: they are left out of the public open-space share and the catchment."""
+    by_block: dict[str, list[Polygon]] = {}
+    for q in parcels:
+        by_block.setdefault(q.block_id, []).append(q.geom)
+    out: list[OpenSpace] = []
+    for b in blocks:
+        if not b.buildable:
+            continue
+        taken = union_all(by_block[b.id]).buffer(0.01) if b.id in by_block else None
+        for piece in b.buildable:
+            rest = piece if taken is None else overlay("difference", piece, taken)
+            for g in polygons(snap(rest)):
+                if g.area < MIN_PARCEL_AREA_M2 or not g.is_valid:
+                    continue
+                if _short(g) < COURT_MIN_WIDTH_M:
+                    continue
+                out.append(OpenSpace("", g, "green", court=True, block_id=b.id))
+    out.sort(key=lambda s: geom_key(s.geom))
+    for i, s in enumerate(out):
+        s.id = f"os-court-{i:03d}"
+    return out
+
+
+def _short(g: Polygon) -> float:
+    rect = g.minimum_rotated_rectangle
+    if not isinstance(rect, Polygon):
+        return 0.0
+    xs = list(rect.exterior.coords)
+    return min(math.dist(xs[0], xs[1]), math.dist(xs[1], xs[2]))
 
 
 def _subdivide(ctx: Ctx, block: Block, rng: Any, counter: list[int]) -> list[Parcel]:
@@ -292,10 +422,16 @@ def assign_typologies(ctx: Ctx, blocks: list[Block]) -> None:
 
 def run(ctx: Ctx) -> None:
     rng = stage_rng(ctx.seed, STAGE)
-    blocks = _blocks(ctx)
+    water = osp.water(ctx)
+    ctx.state["water"] = water
+    blocks = _blocks(ctx, water.geom)
     spaces = _reserve_open_space(ctx, blocks)
+    if water.geom is not None:
+        for i, g in enumerate(sorted(polygons(water.geom), key=geom_key)):
+            spaces.append(OpenSpace(f"os-water-{i:03d}", g, "water"))
     if ctx.options.typology:
         assign_typologies(ctx, blocks)
     counter = [0]
     parcels = [p for b in blocks for p in _subdivide(ctx, b, rng, counter)]
+    spaces += block_courts(ctx, blocks, parcels)
     ctx.state.update(blocks=blocks, open_spaces=spaces, parcels=parcels)

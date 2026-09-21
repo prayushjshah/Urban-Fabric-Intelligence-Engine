@@ -14,6 +14,7 @@ from shapely import union_all
 from shapely.geometry import Point, shape
 
 from pingala_kernel import breathing, codecheck, validation
+from pingala_kernel import openspace as osp
 from pingala_kernel.core import Ctx, pval, r3
 from pingala_kernel.stages import context_net
 
@@ -63,12 +64,57 @@ def metrics(ctx: Ctx) -> dict[str, Any]:
             **_height_limit(ctx),
             **street_continuity(ctx),
             **typology_notes(ctx),
+            **data_notes(ctx),
         },
     }
     buildable = breathing.buildable_metrics(ctx)
     if buildable is not None:  # RFC-0013: plot vs buildable area, light and air
         out["buildable"] = buildable
         ctx.state["metrics_buildable"] = buildable  # the R-MAS-LIGHT guideline quotes it
+    return out
+
+
+def public_spaces(ctx: Ctx) -> list[Any]:
+    """Open spaces a person reaches from a street: squares, parks and pockets that front one."""
+    return [
+        s
+        for s in ctx.state["open_spaces"]
+        if getattr(s, "public", True) and s.kind in osp.PUBLIC_KINDS
+        and osp.touches_street(ctx, s.geom)
+    ]
+
+
+def data_notes(ctx: Ctx) -> dict[str, Any]:
+    """W2b (kernel 0.7.0): uses, open space by catchment, water, parking and courtyard blocks,
+    each with where its numbers came from (``block_metrics``)."""
+    out: dict[str, Any] = {}
+    if ctx.state.get("uses_achieved"):
+        out["uses"] = ctx.state["uses_achieved"]
+    spaces = ctx.state["open_spaces"]
+    courts = sum(s.geom.area for s in spaces if getattr(s, "court", False))
+    public = public_spaces(ctx)
+    homes = [
+        (b.footprint, b.gross_area)
+        for b in ctx.state["buildings"]
+        if b.counts_in_fsi and b.use in ("residential", "mixed")
+    ]
+    served = osp.served_share(ctx, homes, [s.geom for s in public])
+    plan = ctx.state.get("open_space_plan") or {}
+    water = ctx.state.get("water")
+    out["open_space"] = {
+        "public_share": r3(sum(s.geom.area for s in public) / ctx.site_area),
+        "court_share": r3(courts / ctx.site_area),
+        "catchment_m": plan.get("catchment_m", osp.catchment_m(ctx)),
+        "catchment_source": plan.get("catchment_source", osp.catchment_source(ctx)),
+        "homes_within_catchment": r3(served) if served is not None else None,
+        "catchment_parks": plan.get("catchment_parks", 0),
+        "fill_parks": plan.get("fill_parks", 0),
+        "water": water.to_json() if water is not None else None,
+    }
+    if ctx.state.get("parking_detail"):
+        out["parking"] = ctx.state["parking_detail"]
+    if ctx.state.get("courtyard_blocks"):
+        out["courtyard_blocks"] = ctx.state["courtyard_blocks"]
     return out
 
 

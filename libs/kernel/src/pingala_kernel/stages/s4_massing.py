@@ -57,7 +57,7 @@ from shapely.geometry import Point, Polygon, box
 from shapely.geometry.base import BaseGeometry
 from shapely.ops import nearest_points
 
-from pingala_kernel import codecheck, validation
+from pingala_kernel import codecheck, uses, validation
 from pingala_kernel import typology as typ
 from pingala_kernel.codecheck import HIGH_RISE_M, CodeCheck, Plot
 from pingala_kernel.core import (
@@ -321,7 +321,9 @@ class PlotPlan:
     ) -> None:
         self.ctx, self.code, self.parcel, self.params = ctx, code, parcel, params
         self.base, self.fclass, self.front = base, fclass, front
-        self.use = "mixed" if fclass in MAIN_STREETS else "residential"
+        self.use = plot_use(ctx, parcel, fclass)
+        #: a courtyard block (one building around a shared court on the whole block, W2b)
+        self.ring = ring_plot(parcel) and design is not None and design.ring_depth_m is not None
         self.plot = code.plot(parcel) if code is not None else None
         self.design = design
         self.party = party
@@ -336,6 +338,8 @@ class PlotPlan:
             self.min_floors = min(self.cap_floors, max(params.min_floors, design.spec.min_floors))
             self.depth = design.depth_m
             self.coverage = min(design.coverage, ctx.limits.coverage_max)
+            if self.ring and design.ring_coverage is not None:
+                self.coverage = min(design.ring_coverage, ctx.limits.coverage_max)
         self.field = 0.0
         self.noise = 0.0
         self.margin_scale = 1.0
@@ -359,7 +363,7 @@ class PlotPlan:
         party: BaseGeometry | None = None,
     ) -> PlotPlan | None:
         fclass = _frontage_class(ctx, parcel.geom)
-        use = "mixed" if fclass in MAIN_STREETS else "residential"
+        use = plot_use(ctx, parcel, fclass)
         front = params.setback
         depth = params.depth
         if design is not None:
@@ -383,8 +387,8 @@ class PlotPlan:
         front_zone, depth_zone = zones[key]
         geom = snap(parcel.geom.buffer(-WALL_GAP_M, join_style="mitre"))
         geom = snap(overlay("difference", geom, front_zone))
-        plate = design is not None and design.plate_m is not None
-        if fclass is not None and not plate:  # towers stand free in their lot
+        plate = design is not None and (design.plate_m is not None or ring_plot(parcel))
+        if fclass is not None and not plate:  # towers and courtyard blocks stand free
             geom = snap(overlay("intersection", geom, depth_zone))
         part = _largest(geom)
         if part is None or part.area < MIN_FOOTPRINT_M2:
@@ -536,7 +540,9 @@ class PlotPlan:
     def _carves(self) -> bool:
         """Whether the footprint may depend on height through its court (chowk / light well)."""
         d = self.design
-        return d is not None and (d.spec.courtyard == "house" or d.spec.party_walls > 0)
+        return d is not None and (
+            d.spec.courtyard == "house" or d.spec.party_walls > 0 or self.ring
+        )
 
     def _side_lines(self) -> tuple[BaseGeometry, BaseGeometry, BaseGeometry]:
         """(free side lines, party lines, rear lines) of the plot. Party lines are the boundary
@@ -607,6 +613,8 @@ class PlotPlan:
         if part is None:
             return None
         cap = self.coverage * self.parcel.geom.area
+        if self.ring:
+            return self._ring(part, floors, cap)
         if d.plate_m is not None:
             fp = self._plate(part, min(cap, d.plate_m**2))
         elif self.fclass is not None:
@@ -625,6 +633,44 @@ class PlotPlan:
         fp = self._court(fp, floors)
         out = snap(fp)
         return out if isinstance(out, Polygon) and out.is_valid and not out.is_empty else None
+
+    def _ring(self, part: Polygon, floors: int, cap: float) -> Polygon | None:
+        """A courtyard block's building: a ring of rooms along the buildable edge around one
+        shared court (W2b). The ring is as deep as the typology's measured upper building depth
+        allows while the court keeps at least ``max(6 m, k x height)`` across and the typology's
+        measured interior open share of the plot, and the ring covers at most the typology's
+        measured upper block coverage."""
+        d = self.design
+        assert d is not None and d.ring_depth_m is not None
+        height = floors * FLOOR_HEIGHT_M
+        court_min = max(typ.COURT_SIDE_M[1], d.gap_to_height * height)
+        court_area = d.ring_court_share * self.parcel.geom.area
+        least = MIN_BUILDING_WIDTH_M if self.code is not None else MIN_TYPOLOGY_WIDTH_M
+
+        def ring_at(depth: float) -> Polygon | None:
+            inner = part.buffer(-depth, join_style="mitre")
+            courts = [g for g in polygons(inner) if _short_side(g) >= court_min]
+            if not courts or sum(g.area for g in courts) < court_area:
+                return None
+            out = snap(overlay("difference", part, union_all(courts)))
+            if not isinstance(out, Polygon) or not out.is_valid or out.is_empty:
+                return None
+            return out if out.area <= cap else None
+
+        fp = ring_at(d.ring_depth_m)
+        if fp is None:  # the deepest ring that keeps the court and the coverage
+            lo, hi = least, d.ring_depth_m
+            for _ in range(14):
+                mid = (lo + hi) / 2
+                got = ring_at(mid)
+                if got is None:
+                    hi = mid
+                else:
+                    fp, lo = got, mid
+        if fp is None or fp.area < MIN_FOOTPRINT_M2:
+            return None
+        self.light[floors] = "court"
+        return fp
 
     def _angle(self) -> float:
         geo = self.geo
@@ -1442,10 +1488,15 @@ def fsi_shortfall(ctx: Ctx, buildings: list[Building], p: Params) -> dict[str, A
     if goal_fsi <= 0 or built >= goal_fsi * 0.97:
         return None
     red = ctx.state.get("fsi_redistribution") or {}
-    capped = [t for t in red.get("capped", []) if typ.SPECS[t].floors_max is not None]
+    designs = {b.design.typology: b.design for b in ctx.state["blocks"] if b.design is not None}
+    capped = [
+        t for t in red.get("capped", []) if t in designs and designs[t].floors_cap(10**6) < 10**6
+    ]
     if capped:
         caps = ", ".join(
-            f"{typ.LABELS[t]} up to {typ.SPECS[t].floors_max} floors" for t in capped
+            f"{typ.LABELS[t]} up to {designs[t].floors_cap(p.cap_floors)} floors"
+            + (f" ({designs[t].floors_basis})" if designs[t].floors_basis else "")
+            for t in capped
         )
         text = (
             f"The block typologies keep buildings low and open ({caps}, with the set-backs and "
@@ -1463,6 +1514,176 @@ def fsi_shortfall(ctx: Ctx, buildings: list[Building], p: Params) -> dict[str, A
         "typologies": capped,
         "text": text,
     }
+
+
+# ------------------------------------------------------------------------------ uses (W2b)
+
+
+def plot_use(ctx: Ctx, parcel: Parcel, fclass: str | None) -> str:
+    """The plot's use: the allocation from the intent's uses (:mod:`pingala_kernel.uses`) once
+    it has run, else the street-class rule (mixed on main streets)."""
+    plan = ctx.state.get("plot_use")
+    if plan is not None and parcel.id in plan:
+        use: str = plan[parcel.id]
+        return use
+    return uses.legacy_use(fclass)
+
+
+def allocate_uses(ctx: Ctx, code: CodeCheck | None, p: Params) -> None:
+    """Uses per plot from the intent (UPS 1.8.0); intents without ``uses`` keep the old rule."""
+    if not uses.has_uses(ctx):
+        return
+    parcels = ctx.state["parcels"]
+    by_id = {q.id: q for q in parcels}
+    infos = [
+        uses.PlotInfo(q.id, q.geom, _frontage_class(ctx, q.geom), uses.corner_of(ctx, q))
+        for q in parcels
+    ]
+    civic_ok = None
+    if code is not None:
+        ref_h = reference_floors(p) * FLOOR_HEIGHT_M
+
+        def civic_ok(info: uses.PlotInfo) -> bool:
+            plot = code.plot(by_id[info.id])
+            return plot.access_width_m > 0 and not code.blocking(plot, "civic", ref_h)
+
+    ctx.state["plot_use"] = uses.allocate(ctx, infos, civic_ok)
+
+
+# ------------------------------------------------------------------------------ courtyard blocks
+
+
+#: a courtyard block replaces its row plots when it holds this much more floor area
+RING_MIN_GAIN = 0.02
+
+
+def ring_plot(parcel: Parcel) -> bool:
+    return parcel.row.endswith(":ring")
+
+
+def _split_piece(ctx: Ctx, piece: Polygon, most: float) -> list[Polygon]:
+    """``piece`` cut across its long side into equal parts of at most ``most`` m2."""
+    n = max(1, math.ceil(piece.area / max(most, 1.0) - 1e-9))
+    if n == 1:
+        return [piece]
+    local = ctx.frame.to_local(piece)
+    minx, miny, maxx, maxy = local.bounds
+    along_x = (maxx - minx) >= (maxy - miny)
+    parts: list[Polygon] = []
+    for k in range(n):
+        if along_x:
+            x0, x1 = minx + (maxx - minx) * k / n, minx + (maxx - minx) * (k + 1) / n
+            cell = box(x0, miny - 1, x1, maxy + 1)
+        else:
+            y0, y1 = miny + (maxy - miny) * k / n, miny + (maxy - miny) * (k + 1) / n
+            cell = box(minx - 1, y0, maxx + 1, y1)
+        part = _largest(overlay("intersection", piece, ctx.frame.to_world(cell)))
+        if part is not None and part.area > 0:
+            parts.append(snap(part))
+    return parts
+
+
+def courtyard_blocks(
+    ctx: Ctx,
+    parcels: list[Parcel],
+    p: Params,
+    make_plan: Any,
+) -> list[Parcel]:
+    """FSI within the rules for typologies the code keeps from sharing walls (W2b).
+
+    Where DCPR's side open spaces turn courtyard houses or fine-grain organic fabric into free-
+    standing houses (their code form), each block piece may instead become one amalgamated plot
+    with one building around a shared court: a courtyard block whose ring is inset from the plot
+    edges by the code's open spaces, as deep as the typology's measured upper building depth,
+    covering at most its measured upper block coverage, with a court at least ``k x height``
+    across. Pieces larger than the typology's measured upper block area are cut into equal
+    courtyard blocks. The courtyard block replaces the piece's plots only when it holds at least
+    :data:`RING_MIN_GAIN` more floor area at the typology's height; decisions are recorded in
+    ``ctx.state["courtyard_blocks"]``."""
+    sel = ctx.state.get("typology")
+    adapted = set(getattr(sel, "adapted", {}) or {})
+    if not adapted:
+        return parcels
+    blocks = {b.id: b for b in ctx.state["blocks"]}
+    pieces: dict[tuple[str, int], list[Parcel]] = {}
+    for q in parcels:
+        parts = q.row.split(":")
+        if len(parts) < 3 or not parts[1].isdigit():
+            continue
+        pieces.setdefault((q.block_id, int(parts[1])), []).append(q)
+    out = list(parcels)
+    made = 0
+    before = after = 0.0
+    replaced: list[str] = []
+    for (bid, piece_no), members in sorted(pieces.items()):
+        b = blocks.get(bid)
+        d = b.design if b is not None else None
+        if b is None or d is None or d.typology not in adapted or d.ring_depth_m is None:
+            continue
+        if piece_no >= len(b.buildable):
+            continue
+        piece = b.buildable[piece_no]
+        floors = d.floors_cap(p.cap_floors)
+
+        def gross(plan: PlotPlan | None, floors: int = floors) -> float:
+            found = plan.best(floors) if plan is not None else None
+            return found[0] * float(found[1].area) if found is not None else 0.0
+
+        old = sum(gross(make_plan(q)) for q in members)
+        prof = typ.profile(d.typology, d.climate)
+        q_area = prof.get("block_area_m2")
+        most = q_area[2] if q_area else piece.area
+        members = sorted(members, key=lambda q: q.id)
+        rings: list[Parcel] = []
+        for k, part in enumerate(_split_piece(ctx, piece, most)):
+            pid = members[0].id if k == 0 else f"{members[0].id}r{k}"
+            width, depth = codecheck.plot_dimensions(part)
+            rings.append(Parcel(pid, bid, part, width, depth, f"{bid}:{piece_no}:ring"))
+        new = sum(gross(make_plan(r)) for r in rings)
+        if new <= old * (1 + RING_MIN_GAIN):
+            continue
+        gone = {q.id for q in members}
+        out = [q for q in out if q.id not in gone] + rings
+        replaced.append(f"{bid}:{piece_no}")
+        made += len(rings)
+        before += old
+        after += new
+        # the piece's middle is now the courtyard block's own court
+        ctx.state["open_spaces"] = [
+            s
+            for s in ctx.state["open_spaces"]
+            if not (getattr(s, "court", False) and s.block_id == bid and s.geom.intersects(piece))
+        ]
+    if made:
+        ctx.state["courtyard_blocks"] = {
+            "blocks": made,
+            "pieces": replaced,
+            "floor_area_rows_m2": round(before, 1),
+            "floor_area_courtyard_blocks_m2": round(after, 1),
+        }
+    out.sort(key=lambda q: q.id)
+    return out
+
+
+def ring_courts(ctx: Ctx, buildings: list[Building], plan_of: dict[str, PlotPlan]) -> None:
+    """The court inside each courtyard block is a shared green court (open space of its block)."""
+    from pingala_kernel.stages.s3_parcels import OpenSpace
+
+    spaces = list(ctx.state["open_spaces"])
+    for b in sorted(buildings, key=lambda b: b.id):
+        plan = plan_of.get(b.id)
+        if plan is None or not plan.ring or b.structure != "building":
+            continue
+        for i, hole in enumerate(b.footprint.interiors):
+            g = Polygon(hole)
+            if g.area >= MIN_FOOTPRINT_M2 and g.is_valid:
+                spaces.append(
+                    OpenSpace(
+                        f"os-court-{b.parcel_id}-{i}", snap(g), "green", court=True,
+                        block_id=plan.parcel.block_id,
+                    )
+                )
+    ctx.state["open_spaces"] = spaces
 
 
 # ------------------------------------------------------------------------------ stage
@@ -1502,7 +1723,11 @@ def run(ctx: Ctx) -> None:
 
             rows, decisions = amalgamate(ctx, raw, rows, score, width, code.min_plot())
             ctx.state["amalgamation"] = decisions
+        if ctx.options.typology and ctx.options.amalgamate:
+            rows = courtyard_blocks(ctx, rows, p, plan_for)
         ctx.state["parcels"] = rows
+    allocate_uses(ctx, code, p)
+    cache.clear()  # plans made before the uses were known
 
     plans: list[PlotPlan] = []
     unbuilt = 0
@@ -1626,6 +1851,11 @@ def run(ctx: Ctx) -> None:
         ]
     buildings.sort(key=lambda b: b.id)
     ctx.state["buildings"] = buildings
+    ring_courts(ctx, buildings, plan_of)
+    if uses.has_uses(ctx):
+        ctx.state["uses_achieved"] = uses.achieved(
+            ctx, buildings, {b.id: plan_of[b.id].fclass for b in buildings if b.id in plan_of}
+        )
     if ctx.options.typology:
         ctx.state["fsi_shortfall"] = fsi_shortfall(ctx, buildings, p)
 
