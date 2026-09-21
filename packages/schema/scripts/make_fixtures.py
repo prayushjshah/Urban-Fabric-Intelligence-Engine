@@ -77,6 +77,14 @@ VALID["CitySample"] += [("with-layers-and-source-versions", f.city_sample_with_l
 VALID["FormVector"] += [("analysed-with-analysis-versions", f.analysed_form_vector())]
 VALID["FeelVector"] += [("synthetic-seed-origin", f.synthetic_feel_vector())]
 VALID["SiteContext"] += [("design-dependent-rules", f.site_with_design_rules("GS-05"))]
+# UPS 1.4.0 (RFC-0012): surrounding context streets and features
+_USER_STREET = {**f.context_streets()[2], "source": "user", "width_estimated": False}
+VALID["SiteContext"] += [
+    ("with-context-streets", f.site_with_context_streets("GS-06", "confirmed")),
+    ("with-context-streets-and-features", f.site_with_context_streets("GS-07", features=True)),
+    ("user-drawn-context-street", {**f.site_context("GS-08", "confirmed"),
+                                   "context": {**f.site_context("GS-08")["context"], "streets": [_USER_STREET]}}),
+]
 VALID["DesignIntent"] += [("with-brief-reading-gemini", f.intent_with_brief_reading("GS-01")),
                           ("with-brief-reading-rules-only", f.intent_with_brief_reading("GS-02", f.RULES_READER)),
                           ("typology-off-and-code-conflict", f.intent_with_rfc_1_3_fields())]
@@ -173,6 +181,15 @@ INVALID["FeelVector"] += [("unknown-origin", _set("/origin", "measured"))]
 INVALID["SiteContext"] += [
     ("unknown-review-status", _set("/hard_constraints/0/review_status", "approved")),
     ("depends-on-design-not-boolean", _set("/hard_constraints/0/depends_on_design", "yes")),
+    # RFC-0012
+    ("context-street-without-source",
+     _set("/context/streets", [{k: v for k, v in f.context_streets()[0].items() if k != "source"}])),
+    ("context-street-unknown-class", _set("/context/streets", [{**f.context_streets()[0], "class": "motorway"}])),
+    ("context-street-zero-width", _set("/context/streets", [{**f.context_streets()[0], "width_m": 0}])),
+    ("context-street-polygon",
+     _set("/context/streets", [{**f.context_streets()[0], "geometry": f.context_features()[0]["geometry"]}])),
+    ("context-feature-unknown-kind", _set("/context/features", [{**f.context_features()[0], "kind": "canal"}])),
+    ("context-street-bad-source", _set("/context/streets", [{**f.context_streets()[0], "source": "OSM Overpass!"}])),
 ]
 INVALID["DesignIntent"] += [
     ("plot-amalgamation-always", _set("/massing/plot_amalgamation", f.pe("always"))),

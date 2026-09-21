@@ -134,6 +134,24 @@ message ConflictOptions {
   repeated google.protobuf.Struct patch = 2;
 }
 
+message ContextFeature {
+  string kind = 1;
+  google.protobuf.Value geometry = 2;
+  string name = 3;
+  string source = 4;
+  string version_id = 5;
+}
+
+message ContextStreet {
+  LineString geometry = 1;
+  string class = 2;
+  double width_m = 3;
+  bool width_estimated = 4;
+  string name = 5;
+  string source = 6;
+  string version_id = 7;
+}
+
 message DataVersion {
   string cell_key = 1;
   string version_id = 2;
@@ -838,6 +856,8 @@ message SiteContextContext {
   repeated SiteContextContextNeighbours neighbours = 3;
   repeated Point trees = 4;
   google.protobuf.ListValue easements = 5;
+  repeated ContextStreet streets = 6;
+  repeated ContextFeature features = 7;
 }
 
 message SiteContextContextAdjacentRoads {

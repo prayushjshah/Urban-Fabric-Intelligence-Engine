@@ -48,6 +48,9 @@ OBJECT_SCHEMAS: dict[str, tuple[str, str]] = {
     "VersionStamp": ("common.schema.json", "/$defs/VersionStamp"),
     "LayerManifest": ("city-sample.schema.json", "/$defs/LayerManifest"),
     "DesignOption": ("design-variant.schema.json", "/$defs/DesignOption"),
+    # UPS 1.4.0 (RFC-0012)
+    "ContextStreet": ("site-context.schema.json", "/$defs/ContextStreet"),
+    "ContextFeature": ("site-context.schema.json", "/$defs/ContextFeature"),
 }
 
 

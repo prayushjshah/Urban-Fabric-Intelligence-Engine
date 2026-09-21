@@ -58,6 +58,8 @@ APPENDED = {
     "DesignVariantBuildings": {"base_m": 11, "structure": 12},
     "DesignVariantScores": {"overall": 5, "open_space": 6},
     "DesignVariantMetrics": {"fsi_exempt_area_m2": 7, "fsi_permissible": 8},
+    # UPS 1.4.0 (RFC-0012)
+    "SiteContextContext": {"streets": 6, "features": 7},
     "DesignVariantConstraintReportViolations": {
         "element_ids": 5,
         "kind": 6,

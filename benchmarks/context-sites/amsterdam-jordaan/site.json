@@ -1,0 +1,5656 @@
+{
+ "id": "3VTXP5BE9210AD57F1N8G5WWEK",
+ "project_id": "1AFPPM38182SX2RS76QGAGZDPD",
+ "source_file": {
+  "format": "map_pick",
+  "uri": "s3://pingala/uploads/context:amsterdam-jordaan/boundary.dxf",
+  "checksum": "sha256:e0fb919f0d4e0d1817087b9d83ca0169ee068a4ee208b4c87257fa69469f1fb6"
+ },
+ "boundary": {
+  "type": "Polygon",
+  "coordinates": [
+   [
+    [
+     628095.979,
+     5804291.297
+    ],
+    [
+     628095.979,
+     5804531.297
+    ],
+    [
+     627855.979,
+     5804531.297
+    ],
+    [
+     627855.979,
+     5804291.297
+    ],
+    [
+     628095.979,
+     5804291.297
+    ]
+   ]
+  ]
+ },
+ "crs": "EPSG:32631",
+ "area_ha": 5.76,
+ "repairs": [],
+ "confirmed_by_user": true,
+ "context": {
+  "adjacent_roads": [
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       627851.546,
+       5804231.515
+      ],
+      [
+       627954.156,
+       5804271.906
+      ],
+      [
+       628082.324,
+       5804324.34
+      ],
+      [
+       628155.979,
+       5804353.938
+      ]
+     ]
+    },
+    "width_m": 6.25,
+    "width_estimated": true,
+    "class": "local",
+    "name": "Bloemstraat"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       627885.696,
+       5804441.981
+      ],
+      [
+       627991.294,
+       5804481.896
+      ],
+      [
+       628015.656,
+       5804490.854
+      ],
+      [
+       628141.775,
+       5804539.086
+      ],
+      [
+       628154.561,
+       5804544.061
+      ]
+     ]
+    },
+    "width_m": 8.0,
+    "width_estimated": true,
+    "class": "local",
+    "name": "Egelantiersgracht"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       628155.979,
+       5804441.612
+      ],
+      [
+       628051.623,
+       5804400.109
+      ],
+      [
+       627923.62,
+       5804348.715
+      ],
+      [
+       627795.979,
+       5804297.301
+      ]
+     ]
+    },
+    "width_m": 8.0,
+    "width_estimated": true,
+    "class": "local",
+    "name": "Bloemgracht"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       627816.71,
+       5804415.094
+      ],
+      [
+       627885.696,
+       5804441.981
+      ]
+     ]
+    },
+    "width_m": 6.25,
+    "width_estimated": true,
+    "class": "local",
+    "name": "Egelantiersgracht"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       628155.979,
+       5804493.968
+      ],
+      [
+       628033.657,
+       5804446.373
+      ],
+      [
+       627905.068,
+       5804395.019
+      ],
+      [
+       627802.306,
+       5804354.668
+      ],
+      [
+       627795.979,
+       5804354.698
+      ]
+     ]
+    },
+    "width_m": 7.5,
+    "width_estimated": true,
+    "class": "local",
+    "name": "Nieuwe Leliestraat"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       628007.86,
+       5804510.94
+      ],
+      [
+       627833.643,
+       5804443.389
+      ],
+      [
+       627828.498,
+       5804445.57
+      ]
+     ]
+    },
+    "width_m": 6.25,
+    "width_estimated": true,
+    "class": "local",
+    "name": "Egelantiersgracht"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       628133.646,
+       5804558.851
+      ],
+      [
+       628007.86,
+       5804510.94
+      ]
+     ]
+    },
+    "width_m": 8.0,
+    "width_estimated": true,
+    "class": "local",
+    "name": "Egelantiersgracht"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       627825.703,
+       5804437.796
+      ],
+      [
+       627828.498,
+       5804445.57
+      ],
+      [
+       627842.543,
+       5804486.5
+      ],
+      [
+       627845.411,
+       5804494.855
+      ],
+      [
+       627863.729,
+       5804545.589
+      ],
+      [
+       627879.905,
+       5804591.297
+      ]
+     ]
+    },
+    "width_m": 8.0,
+    "width_estimated": true,
+    "class": "local",
+    "name": "Lijnbaansgracht"
+   }
+  ],
+  "access_points": [
+   {
+    "type": "Point",
+    "coordinates": [
+     628003.943,
+     5804291.297
+    ]
+   },
+   {
+    "type": "Point",
+    "coordinates": [
+     628020.28,
+     5804531.297
+    ]
+   },
+   {
+    "type": "Point",
+    "coordinates": [
+     627975.882,
+     5804291.297
+    ]
+   },
+   {
+    "type": "Point",
+    "coordinates": [
+     627855.979,
+     5804428.537
+    ]
+   },
+   {
+    "type": "Point",
+    "coordinates": [
+     627976.108,
+     5804531.297
+    ]
+   },
+   {
+    "type": "Point",
+    "coordinates": [
+     627918.146,
+     5804531.297
+    ]
+   },
+   {
+    "type": "Point",
+    "coordinates": [
+     628070.753,
+     5804531.297
+    ]
+   },
+   {
+    "type": "Point",
+    "coordinates": [
+     627855.979,
+     5804514.634
+    ]
+   }
+  ],
+  "neighbours": [],
+  "trees": [],
+  "easements": [],
+  "streets": [
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       627761.9,
+       5804196.734
+      ],
+      [
+       627769.703,
+       5804197.103
+      ],
+      [
+       627847.092,
+       5804229.761
+      ],
+      [
+       628001.554,
+       5804291.297
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 6.25,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Bloemstraat"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       628095.979,
+       5804329.828
+      ],
+      [
+       628166.159,
+       5804358.029
+      ],
+      [
+       628173.106,
+       5804358.332
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 6.25,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Bloemstraat"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       628095.979,
+       5804521.572
+      ],
+      [
+       628260.642,
+       5804585.34
+      ],
+      [
+       628269.919,
+       5804585.326
+      ],
+      [
+       628273.545,
+       5804583.929
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 8.0,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Egelantiersgracht"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       628204.52,
+       5804453.791
+      ],
+      [
+       628199.54,
+       5804455.386
+      ],
+      [
+       628193.437,
+       5804455.138
+      ],
+      [
+       628176.932,
+       5804449.945
+      ],
+      [
+       628095.979,
+       5804417.75
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 8.0,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Bloemgracht"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       627855.979,
+       5804321.469
+      ],
+      [
+       627786.586,
+       5804293.518
+      ],
+      [
+       627778.529,
+       5804291.116
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 8.0,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Bloemgracht"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       627816.71,
+       5804415.094
+      ],
+      [
+       627855.979,
+       5804430.399
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 6.25,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Egelantiersgracht"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       628239.725,
+       5804522.884
+      ],
+      [
+       628232.126,
+       5804522.798
+      ],
+      [
+       628095.979,
+       5804470.622
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 7.5,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Nieuwe Leliestraat"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       627855.979,
+       5804375.743
+      ],
+      [
+       627802.306,
+       5804354.668
+      ],
+      [
+       627795.419,
+       5804354.7
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 7.5,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Nieuwe Leliestraat"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       627855.979,
+       5804452.05
+      ],
+      [
+       627833.643,
+       5804443.389
+      ],
+      [
+       627828.498,
+       5804445.57
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 6.25,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Egelantiersgracht"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       628133.646,
+       5804558.851
+      ],
+      [
+       628061.305,
+       5804531.297
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 8.0,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Egelantiersgracht"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       627825.703,
+       5804437.796
+      ],
+      [
+       627855.979,
+       5804524.123
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 8.0,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Lijnbaansgracht"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       627858.569,
+       5804531.297
+      ],
+      [
+       627921.696,
+       5804707.386
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 8.0,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Lijnbaansgracht"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       627845.411,
+       5804494.855
+      ],
+      [
+       627848.198,
+       5804494.003
+      ],
+      [
+       627855.979,
+       5804496.959
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 8.0,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Egelantiersstraat"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       627946.358,
+       5804531.297
+      ],
+      [
+       628310.741,
+       5804668.544
+      ],
+      [
+       628318.547,
+       5804669.549
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 8.0,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Egelantiersstraat"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       627776.014,
+       5804269.939
+      ],
+      [
+       627782.979,
+       5804270.554
+      ],
+      [
+       627855.979,
+       5804298.821
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 8.0,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Bloemgracht"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       628095.979,
+       5804395.68
+      ],
+      [
+       628184.118,
+       5804430.868
+      ],
+      [
+       628187.812,
+       5804430.786
+      ],
+      [
+       628191.786,
+       5804429.098
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 8.0,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Bloemgracht"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       628095.97,
+       5804291.297
+      ],
+      [
+       628105.488,
+       5804268.63
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 8.0,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Eerste Bloemdwarsstraat"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       627978.895,
+       5804213.466
+      ],
+      [
+       627946.404,
+       5804291.297
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 6.25,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Tweede Bloemdwarsstraat"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       627977.153,
+       5804585.952
+      ],
+      [
+       627999.483,
+       5804531.297
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 8.0,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Derde Egelantiersdwarsstraat"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       628330.175,
+       5804718.523
+      ],
+      [
+       628231.96,
+       5804681.571
+      ],
+      [
+       628103.842,
+       5804634.977
+      ],
+      [
+       627977.153,
+       5804585.952
+      ],
+      [
+       627866.951,
+       5804544.537
+      ],
+      [
+       627863.729,
+       5804545.589
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 6.25,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Tuinstraat"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       627804.204,
+       5804437.394
+      ],
+      [
+       627889.802,
+       5804681.917
+      ],
+      [
+       627866.475,
+       5804690.025
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 8.0,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Westerkade"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       627844.613,
+       5804552.326
+      ],
+      [
+       627782.756,
+       5804574.859
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 8.0,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Nieuwe Tuinstraat"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       627797.393,
+       5804133.819
+      ],
+      [
+       628169.456,
+       5804296.816
+      ]
+     ]
+    },
+    "class": "collector",
+    "width_m": 17.0,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Rozengracht"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       627819.16,
+       5804421.712
+      ],
+      [
+       627825.703,
+       5804437.796
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 8.0,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Lijnbaansgracht"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       627778.529,
+       5804291.116
+      ],
+      [
+       627779.975,
+       5804294.993
+      ],
+      [
+       627786.123,
+       5804327.883
+      ],
+      [
+       627819.16,
+       5804421.712
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 6.25,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Lijnbaansgracht"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       627754.135,
+       5804377.322
+      ],
+      [
+       627761.665,
+       5804396.326
+      ],
+      [
+       627846.125,
+       5804633.362
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 8.0,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Marnixstraat"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       628139.839,
+       5804543.621
+      ],
+      [
+       628135.877,
+       5804553.979
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 9.5,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Hilletjes Brug"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       628135.877,
+       5804553.979
+      ],
+      [
+       628133.646,
+       5804558.851
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 9.5,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Tweede Egelantiersdwarsstraat"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       628159.054,
+       5804495.164
+      ],
+      [
+       628141.775,
+       5804539.086
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 6.25,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Eerste Leliedwarsstraat"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       628260.508,
+       5804606.437
+      ],
+      [
+       628133.646,
+       5804558.851
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 6.25,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Egelantiersgracht"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       628133.646,
+       5804558.851
+      ],
+      [
+       628118.626,
+       5804596.61
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 6.25,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Tweede Egelantiersdwarsstraat"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       627804.204,
+       5804437.394
+      ],
+      [
+       627780.624,
+       5804445.54
+      ],
+      [
+       627779.581,
+       5804446.604
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 9.5,
+    "width_estimated": false,
+    "source": "osm_overpass",
+    "name": "Nieuwe Egelantiersstraat"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       627800.274,
+       5804426.363
+      ],
+      [
+       627804.204,
+       5804437.394
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 5.0,
+    "width_estimated": false,
+    "source": "osm_overpass",
+    "name": "Westerkade"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       627977.153,
+       5804585.952
+      ],
+      [
+       627958.824,
+       5804633.931
+      ]
+     ]
+    },
+    "class": "pedestrian",
+    "width_m": 6.0,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Madelievenstraat"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       627782.627,
+       5804379.108
+      ],
+      [
+       627800.274,
+       5804426.363
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 4.25,
+    "width_estimated": false,
+    "source": "osm_overpass",
+    "name": "Westerkade"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       627847.092,
+       5804229.761
+      ],
+      [
+       627874.953,
+       5804167.796
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 6.25,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Akoleienstraat"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       628159.054,
+       5804495.164
+      ],
+      [
+       628176.932,
+       5804449.945
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 8.0,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Eerste Leliedwarsstraat"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       628103.842,
+       5804634.977
+      ],
+      [
+       628118.626,
+       5804596.61
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 6.25,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Tweede Egelantiersdwarsstraat"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       627994.708,
+       5804220.142
+      ],
+      [
+       628024.577,
+       5804153.566
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 6.25,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Eerste Rozendwarsstraat"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       627968.127,
+       5804609.589
+      ],
+      [
+       627949.486,
+       5804603.017
+      ]
+     ]
+    },
+    "class": "pedestrian",
+    "width_m": 6.0,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Slootstraat"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       628170.695,
+       5804309.68
+      ],
+      [
+       628168.388,
+       5804284.479
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 8.0,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Prinsengracht"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       628168.388,
+       5804284.479
+      ],
+      [
+       628166.971,
+       5804215.387
+      ],
+      [
+       628164.7,
+       5804152.983
+      ],
+      [
+       628163.368,
+       5804070.694
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 8.0,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Prinsengracht"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       628177.474,
+       5804305.405
+      ],
+      [
+       628174.851,
+       5804304.379
+      ],
+      [
+       628169.456,
+       5804296.816
+      ]
+     ]
+    },
+    "class": "collector",
+    "width_m": 5.25,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Rozengracht"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       628177.342,
+       5804300.293
+      ],
+      [
+       628169.456,
+       5804296.816
+      ]
+     ]
+    },
+    "class": "collector",
+    "width_m": 10.5,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Rozengracht"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       628169.456,
+       5804296.816
+      ],
+      [
+       628177.191,
+       5804294.291
+      ]
+     ]
+    },
+    "class": "collector",
+    "width_m": 5.25,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Rozengracht"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       628191.786,
+       5804429.098
+      ],
+      [
+       628175.807,
+       5804394.538
+      ],
+      [
+       628173.106,
+       5804358.332
+      ],
+      [
+       628170.695,
+       5804309.68
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 8.0,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Prinsengracht"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       628171.211,
+       5804322.28
+      ],
+      [
+       628173.3,
+       5804322.869
+      ],
+      [
+       628173.705,
+       5804327.999
+      ],
+      [
+       628176.645,
+       5804328.865
+      ]
+     ]
+    },
+    "class": "pedestrian",
+    "width_m": 6.0,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Grachtenvlinder"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       627779.581,
+       5804446.604
+      ],
+      [
+       627772.176,
+       5804450.084
+      ],
+      [
+       627742.782,
+       5804460.729
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 7.5,
+    "width_estimated": false,
+    "source": "osm_overpass",
+    "name": "Nieuwe Egelantiersstraat"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       627886.223,
+       5804609.152
+      ],
+      [
+       627890.329,
+       5804607.868
+      ],
+      [
+       627958.824,
+       5804633.931
+      ],
+      [
+       628084.096,
+       5804683.442
+      ],
+      [
+       628289.64,
+       5804760.17
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 8.0,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Anjeliersstraat"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       627778.529,
+       5804291.116
+      ],
+      [
+       627772.402,
+       5804290.2
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 8.0,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Westerkade"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       627778.529,
+       5804291.116
+      ],
+      [
+       627777.608,
+       5804284.604
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 6.25,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Lijnbaansgracht"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       627777.608,
+       5804284.604
+      ],
+      [
+       627776.199,
+       5804272.526
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 6.25,
+    "width_estimated": false,
+    "source": "osm_overpass",
+    "name": "Lijnbaansgracht"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       628176.645,
+       5804328.865
+      ],
+      [
+       628200.049,
+       5804334.895
+      ]
+     ]
+    },
+    "class": "pedestrian",
+    "width_m": 6.0,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Grachtenvlinder"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       628177.191,
+       5804294.291
+      ],
+      [
+       628196.99,
+       5804301.94
+      ]
+     ]
+    },
+    "class": "collector",
+    "width_m": 5.25,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Nieuwe-Wercksbrug"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       628197.259,
+       5804308.891
+      ],
+      [
+       628177.342,
+       5804300.293
+      ]
+     ]
+    },
+    "class": "collector",
+    "width_m": 10.5,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Nieuwe-Wercksbrug"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       628197.259,
+       5804314.378
+      ],
+      [
+       628177.474,
+       5804305.405
+      ]
+     ]
+    },
+    "class": "collector",
+    "width_m": 5.25,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Nieuwe-Wercksbrug"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       627776.014,
+       5804269.939
+      ],
+      [
+       627773.494,
+       5804263.864
+      ],
+      [
+       627762.397,
+       5804203.29
+      ],
+      [
+       627761.9,
+       5804196.734
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 6.25,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Lijnbaansgracht"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       627718.483,
+       5804390.253
+      ],
+      [
+       627718.925,
+       5804395.539
+      ],
+      [
+       627742.782,
+       5804460.729
+      ],
+      [
+       627828.272,
+       5804703.723
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 8.0,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Marnixkade"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       627772.402,
+       5804290.2
+      ],
+      [
+       627766.56,
+       5804289.615
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 6.0,
+    "width_estimated": false,
+    "source": "osm_overpass",
+    "name": "Westerkade"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       627762.175,
+       5804289.289
+      ],
+      [
+       627732.452,
+       5804293.404
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 7.5,
+    "width_estimated": false,
+    "source": "osm_overpass",
+    "name": "Westerkade"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       628191.786,
+       5804429.098
+      ],
+      [
+       628196.144,
+       5804436.98
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 8.0,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Prinsengracht"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       628166.971,
+       5804215.387
+      ],
+      [
+       628161.122,
+       5804214.556
+      ],
+      [
+       628024.577,
+       5804153.566
+      ],
+      [
+       627905.47,
+       5804098.776
+      ],
+      [
+       627752.142,
+       5804030.47
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 6.25,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Rozenstraat"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       628196.144,
+       5804436.98
+      ],
+      [
+       628201.295,
+       5804446.829
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 8.0,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Prinsengracht"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       628196.99,
+       5804301.94
+      ],
+      [
+       628205.883,
+       5804304.152
+      ],
+      [
+       628213.632,
+       5804304.521
+      ],
+      [
+       628294.405,
+       5804302.519
+      ],
+      [
+       628312.986,
+       5804303.326
+      ]
+     ]
+    },
+    "class": "collector",
+    "width_m": 5.25,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Westermarkt"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       628313.098,
+       5804309.505
+      ],
+      [
+       628220.454,
+       5804312.211
+      ],
+      [
+       628206.192,
+       5804311.361
+      ],
+      [
+       628197.259,
+       5804308.891
+      ]
+     ]
+    },
+    "class": "collector",
+    "width_m": 10.5,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Westermarkt"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       628206.412,
+       5804317.065
+      ],
+      [
+       628197.259,
+       5804314.378
+      ]
+     ]
+    },
+    "class": "collector",
+    "width_m": 5.25,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Westermarkt"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       627728.29,
+       5804267.443
+      ],
+      [
+       627733.736,
+       5804301.672
+      ],
+      [
+       627736.384,
+       5804313.293
+      ],
+      [
+       627746.011,
+       5804342.345
+      ],
+      [
+       627754.657,
+       5804364.282
+      ],
+      [
+       627754.135,
+       5804377.322
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 4.75,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Marnixstraat"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       627754.135,
+       5804377.322
+      ],
+      [
+       627737.201,
+       5804335.372
+      ],
+      [
+       627729.998,
+       5804312.916
+      ],
+      [
+       627726.686,
+       5804295.925
+      ]
+     ]
+    },
+    "class": "collector",
+    "width_m": 26.55,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Marnixstraat"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       627754.135,
+       5804377.322
+      ],
+      [
+       627718.483,
+       5804390.253
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 21.8,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Tweede Marnixplantsoen"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       627846.125,
+       5804633.362
+      ],
+      [
+       627854.682,
+       5804657.378
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 18.26,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Marnixstraat"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       627958.824,
+       5804633.931
+      ],
+      [
+       627950.375,
+       5804657.361
+      ]
+     ]
+    },
+    "class": "pedestrian",
+    "width_m": 6.0,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Anjeliersstraat"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       628103.842,
+       5804634.977
+      ],
+      [
+       628084.096,
+       5804683.442
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 6.25,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Tweede Tuindwarsstraat"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       628200.049,
+       5804334.895
+      ],
+      [
+       628207.041,
+       5804335.266
+      ]
+     ]
+    },
+    "class": "pedestrian",
+    "width_m": 6.0,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Grachtenvlinder"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       628201.295,
+       5804446.829
+      ],
+      [
+       628204.52,
+       5804453.791
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 8.0,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Prinsengracht"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       628273.545,
+       5804583.929
+      ],
+      [
+       628252.739,
+       5804544.658
+      ],
+      [
+       628239.725,
+       5804522.884
+      ],
+      [
+       628204.52,
+       5804453.791
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 8.0,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Prinsengracht"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       628199.893,
+       5804128.481
+      ],
+      [
+       628205.569,
+       5804296.577
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 8.0,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Prinsengracht"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       628205.569,
+       5804296.577
+      ],
+      [
+       628206.867,
+       5804328.083
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 8.0,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Prinsengracht"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       628301.756,
+       5804315.553
+      ],
+      [
+       628294.288,
+       5804316.449
+      ],
+      [
+       628214.085,
+       5804318.5
+      ],
+      [
+       628206.412,
+       5804317.065
+      ]
+     ]
+    },
+    "class": "collector",
+    "width_m": 5.25,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Westermarkt"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       628206.867,
+       5804328.083
+      ],
+      [
+       628208.736,
+       5804378.991
+      ],
+      [
+       628210.973,
+       5804385.95
+      ],
+      [
+       628228.526,
+       5804418.603
+      ],
+      [
+       628272.025,
+       5804503.46
+      ],
+      [
+       628276.395,
+       5804508.526
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 4.5,
+    "width_estimated": false,
+    "source": "osm_overpass",
+    "name": "Prinsengracht"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       628295.423,
+       5804326.217
+      ],
+      [
+       628290.871,
+       5804332.564
+      ],
+      [
+       628213.126,
+       5804333.599
+      ],
+      [
+       628210.957,
+       5804328.479
+      ],
+      [
+       628209.059,
+       5804328.151
+      ]
+     ]
+    },
+    "class": "pedestrian",
+    "width_m": 6.0,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Westermarkt"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       627905.47,
+       5804098.776
+      ],
+      [
+       627874.953,
+       5804167.796
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 6.25,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Tweede Rozendwarsstraat"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       627725.752,
+       5804290.158
+      ],
+      [
+       627732.452,
+       5804293.404
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 6.25,
+    "width_estimated": true,
+    "source": "osm_overpass"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       627732.452,
+       5804293.404
+      ],
+      [
+       627726.686,
+       5804295.925
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 6.25,
+    "width_estimated": true,
+    "source": "osm_overpass"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       627854.682,
+       5804657.378
+      ],
+      [
+       627866.475,
+       5804690.025
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 18.33,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Marnixstraat"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       627726.686,
+       5804295.925
+      ],
+      [
+       627725.752,
+       5804290.158
+      ]
+     ]
+    },
+    "class": "collector",
+    "width_m": 10.5,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Marnixstraat"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       627726.686,
+       5804295.925
+      ],
+      [
+       627714.239,
+       5804299.186
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 32.57,
+    "width_estimated": true,
+    "source": "osm_overpass"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       627726.937,
+       5804262.622
+      ],
+      [
+       627728.29,
+       5804267.443
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 4.5,
+    "width_estimated": false,
+    "source": "osm_overpass",
+    "name": "Marnixstraat"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       627677.542,
+       5804297.477
+      ],
+      [
+       627725.752,
+       5804290.158
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 6.25,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Raampoort"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       627725.752,
+       5804290.158
+      ],
+      [
+       627722.303,
+       5804267.967
+      ]
+     ]
+    },
+    "class": "collector",
+    "width_m": 10.5,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Marnixstraat"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       627717.887,
+       5804239.662
+      ],
+      [
+       627723.471,
+       5804246.028
+      ],
+      [
+       627726.937,
+       5804262.622
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 4.75,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Marnixstraat"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       628228.526,
+       5804418.603
+      ],
+      [
+       628249.881,
+       5804407.541
+      ]
+     ]
+    },
+    "class": "pedestrian",
+    "width_m": 6.0,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Westermarkt"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       627748.741,
+       5804121.105
+      ],
+      [
+       627761.9,
+       5804196.734
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 6.25,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Lijnbaansgracht"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       627649.952,
+       5804352.796
+      ],
+      [
+       627657.09,
+       5804374.894
+      ],
+      [
+       627678.111,
+       5804430.227
+      ],
+      [
+       627751.625,
+       5804641.993
+      ],
+      [
+       627782.528,
+       5804726.118
+      ]
+     ]
+    },
+    "class": "arterial",
+    "width_m": 11.5,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Nassaukade"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       627722.303,
+       5804267.967
+      ],
+      [
+       627721.513,
+       5804262.96
+      ]
+     ]
+    },
+    "class": "collector",
+    "width_m": 10.5,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Marnixstraat"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       627721.513,
+       5804262.96
+      ],
+      [
+       627717.887,
+       5804239.662
+      ]
+     ]
+    },
+    "class": "collector",
+    "width_m": 10.5,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Marnixstraat"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       628024.577,
+       5804153.566
+      ],
+      [
+       628076.52,
+       5804040.3
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 8.0,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Eerste Laurierdwarsstraat"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       627714.239,
+       5804299.186
+      ],
+      [
+       627678.083,
+       5804303.668
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 9.5,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Raampoort"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       627701.563,
+       5804101.173
+      ],
+      [
+       627700.709,
+       5804115.474
+      ],
+      [
+       627705.764,
+       5804142.726
+      ],
+      [
+       627717.887,
+       5804239.662
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 8.0,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Marnixstraat"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       627682.128,
+       5804666.888
+      ],
+      [
+       627751.625,
+       5804641.993
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 8.0,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Van Oldenbarneveldtplein"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       628084.096,
+       5804683.442
+      ],
+      [
+       628060.669,
+       5804744.854
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 6.25,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Tweede Anjeliersdwarsstraat"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       628249.881,
+       5804407.541
+      ],
+      [
+       628312.035,
+       5804375.35
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 8.0,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Westermarkt"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       628164.7,
+       5804152.983
+      ],
+      [
+       627937.744,
+       5804051.07
+      ],
+      [
+       627928.171,
+       5804048.529
+      ],
+      [
+       627812.855,
+       5803994.777
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 8.0,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Laurierstraat"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       628259.849,
+       5804541.015
+      ],
+      [
+       628252.739,
+       5804544.658
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 8.0,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Leliesluis"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       627828.272,
+       5804703.723
+      ],
+      [
+       627866.475,
+       5804690.025
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 8.0,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Marnixplein"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       627874.601,
+       5804713.34
+      ],
+      [
+       627866.475,
+       5804690.025
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 22.05,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Marnixstraat"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       627693.756,
+       5804476.462
+      ],
+      [
+       627627.136,
+       5804501.967
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 8.0,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Eerste Hugo de Grootstraat"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       628277.801,
+       5804531.945
+      ],
+      [
+       628259.849,
+       5804541.015
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 8.0,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Leliesluis"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       628261.291,
+       5804395.741
+      ],
+      [
+       628263.628,
+       5804400.42
+      ]
+     ]
+    },
+    "class": "pedestrian",
+    "width_m": 6.0,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Westermarkt"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       627797.393,
+       5804133.819
+      ],
+      [
+       627780.438,
+       5804132.556
+      ],
+      [
+       627743.315,
+       5804119.417
+      ]
+     ]
+    },
+    "class": "collector",
+    "width_m": 5.25,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Rozengracht"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       627797.393,
+       5804133.819
+      ],
+      [
+       627741.449,
+       5804109.965
+      ]
+     ]
+    },
+    "class": "collector",
+    "width_m": 10.5,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Rozengracht"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       627739.377,
+       5804100.039
+      ],
+      [
+       627784.75,
+       5804120.993
+      ],
+      [
+       627797.393,
+       5804133.819
+      ]
+     ]
+    },
+    "class": "collector",
+    "width_m": 5.25,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Rozengracht"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       627921.696,
+       5804707.386
+      ],
+      [
+       627934.753,
+       5804704.999
+      ],
+      [
+       627943.904,
+       5804705.871
+      ],
+      [
+       628228.835,
+       5804799.923
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 8.0,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Westerstraat"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       628211.721,
+       5804808.018
+      ],
+      [
+       627939.1,
+       5804718.555
+      ],
+      [
+       627929.755,
+       5804714.651
+      ],
+      [
+       627921.696,
+       5804707.386
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 8.0,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Westerstraat"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       627921.696,
+       5804707.386
+      ],
+      [
+       627966.303,
+       5804831.297
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 8.0,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Lijnbaansgracht"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       627918.384,
+       5804708.513
+      ],
+      [
+       627909.071,
+       5804711.743
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 8.0,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Marnixplein"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       628195.117,
+       5804128.802
+      ],
+      [
+       628169.165,
+       5804129.55
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 9.5,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Reesluis"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       627678.083,
+       5804303.668
+      ],
+      [
+       627667.497,
+       5804305.318
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 8.0,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Raampoort"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       627666.862,
+       5804298.802
+      ],
+      [
+       627677.542,
+       5804297.477
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 4.75,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Raampoort"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       627758.12,
+       5804681.18
+      ],
+      [
+       627629.675,
+       5804726.092
+      ]
+     ]
+    },
+    "class": "pedestrian",
+    "width_m": 6.0,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Van Oldenbarneveldtplein"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       628276.395,
+       5804508.526
+      ],
+      [
+       628358.471,
+       5804464.035
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 8.0,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Leliegracht"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       628276.395,
+       5804508.526
+      ],
+      [
+       628278.77,
+       5804513.062
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 8.0,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Prinsengracht"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       627909.071,
+       5804711.743
+      ],
+      [
+       627877.815,
+       5804722.294
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 8.0,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Marnixplein"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       628286.849,
+       5804609.694
+      ],
+      [
+       628275.05,
+       5804609.532
+      ],
+      [
+       628260.508,
+       5804606.437
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 5.9,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Egelantiersgracht"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       628231.96,
+       5804681.571
+      ],
+      [
+       628260.508,
+       5804606.437
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 8.0,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Eerste Egelantiersdwarsstraat"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       628285.056,
+       5804527.193
+      ],
+      [
+       628277.801,
+       5804531.945
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 8.0,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Leliegracht"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       627874.601,
+       5804713.34
+      ],
+      [
+       627891.003,
+       5804758.115
+      ],
+      [
+       627906.731,
+       5804793.124
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 22.72,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Marnixplein"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       628278.77,
+       5804513.062
+      ],
+      [
+       628283.339,
+       5804521.984
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 8.0,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Grote Brouwerssluis"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       628032.544,
+       5804715.153
+      ],
+      [
+       628028.865,
+       5804726.721
+      ]
+     ]
+    },
+    "class": "pedestrian",
+    "width_m": 6.0,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Concordiahofje-Noord"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       628277.526,
+       5804590.31
+      ],
+      [
+       628273.545,
+       5804583.929
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 6.0,
+    "width_estimated": false,
+    "source": "osm_overpass",
+    "name": "Prinsengracht"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       628283.339,
+       5804521.984
+      ],
+      [
+       628285.056,
+       5804527.193
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 8.0,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Prinsengracht"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       627667.497,
+       5804305.318
+      ],
+      [
+       627645.961,
+       5804309.712
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 8.0,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Tweede Hugo de Grootstraat"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       628368.106,
+       5804483.473
+      ],
+      [
+       628285.056,
+       5804527.193
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 8.0,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Leliegracht"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       628285.056,
+       5804527.193
+      ],
+      [
+       628290.341,
+       5804539.25
+      ],
+      [
+       628360.347,
+       5804673.064
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 8.0,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Prinsengracht"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       627644.396,
+       5804301.514
+      ],
+      [
+       627666.862,
+       5804298.802
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 4.75,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Tweede Hugo de Grootstraat"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       628283.009,
+       5804600.257
+      ],
+      [
+       628277.526,
+       5804590.31
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 8.0,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Prinsengracht"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       627928.171,
+       5804048.529
+      ],
+      [
+       627905.47,
+       5804098.776
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 8.0,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Tweede Laurierdwarsstraat"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       628199.893,
+       5804128.481
+      ],
+      [
+       628294.976,
+       5804125.649
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 8.0,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Reestraat"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       628195.95,
+       5804008.825
+      ],
+      [
+       628199.893,
+       5804128.481
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 8.0,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Prinsengracht"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       628028.865,
+       5804726.721
+      ],
+      [
+       628026.764,
+       5804733.655
+      ]
+     ]
+    },
+    "class": "pedestrian",
+    "width_m": 6.0,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Concordiahofje-Noord"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       628286.849,
+       5804609.694
+      ],
+      [
+       628283.009,
+       5804600.257
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 8.0,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Prinsengracht"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       628238.138,
+       5804673.997
+      ],
+      [
+       628245.336,
+       5804676.644
+      ]
+     ]
+    },
+    "class": "pedestrian",
+    "width_m": 6.0,
+    "width_estimated": true,
+    "source": "osm_overpass"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       628231.96,
+       5804681.571
+      ],
+      [
+       628212.769,
+       5804731.441
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 6.0,
+    "width_estimated": false,
+    "source": "osm_overpass",
+    "name": "Eerste Tuindwarsstraat"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       628301.525,
+       5804295.66
+      ],
+      [
+       628293.089,
+       5804065.55
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 8.0,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Keizersgracht"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       627646.55,
+       5804315.092
+      ],
+      [
+       627650.713,
+       5804345.27
+      ],
+      [
+       627649.952,
+       5804352.796
+      ]
+     ]
+    },
+    "class": "arterial",
+    "width_m": 8.25,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Nassaukade"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       627743.315,
+       5804119.417
+      ],
+      [
+       627725.702,
+       5804112.505
+      ]
+     ]
+    },
+    "class": "collector",
+    "width_m": 8.5,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Rozengracht"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       628301.774,
+       5804325.826
+      ],
+      [
+       628301.525,
+       5804295.66
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 8.0,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Keizersgracht"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       628313.205,
+       5804314.527
+      ],
+      [
+       628301.756,
+       5804315.553
+      ]
+     ]
+    },
+    "class": "collector",
+    "width_m": 12.0,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Westermarkt"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       628358.471,
+       5804464.035
+      ],
+      [
+       628312.035,
+       5804375.35
+      ],
+      [
+       628307.383,
+       5804364.367
+      ],
+      [
+       628302.132,
+       5804348.149
+      ],
+      [
+       628301.774,
+       5804325.826
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 8.0,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Keizersgracht"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       628301.945,
+       5804336.537
+      ],
+      [
+       628308.786,
+       5804336.414
+      ]
+     ]
+    },
+    "class": "pedestrian",
+    "width_m": 6.0,
+    "width_estimated": true,
+    "source": "osm_overpass"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       627649.952,
+       5804352.796
+      ],
+      [
+       627645.717,
+       5804345.908
+      ],
+      [
+       627636.234,
+       5804303.161
+      ]
+     ]
+    },
+    "class": "arterial",
+    "width_m": 8.25,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Nassaukade"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       628318.547,
+       5804669.549
+      ],
+      [
+       628286.849,
+       5804609.694
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 8.0,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Prinsengracht"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       627627.136,
+       5804501.967
+      ],
+      [
+       627682.128,
+       5804666.888
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 6.6,
+    "width_estimated": false,
+    "source": "osm_overpass",
+    "name": "Van Oldenbarneveldtstraat"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       627745.126,
+       5804739.403
+      ],
+      [
+       627782.528,
+       5804726.118
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 8.0,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Frederik Hendrikplantsoen"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       627782.528,
+       5804726.118
+      ],
+      [
+       627788.381,
+       5804739.647
+      ],
+      [
+       627798.763,
+       5804774.171
+      ]
+     ]
+    },
+    "class": "arterial",
+    "width_m": 11.5,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Nassaukade"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       628245.336,
+       5804676.644
+      ],
+      [
+       628253.498,
+       5804679.662
+      ],
+      [
+       628255.426,
+       5804675.205
+      ]
+     ]
+    },
+    "class": "pedestrian",
+    "width_m": 6.0,
+    "width_estimated": true,
+    "source": "osm_overpass"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       627645.961,
+       5804309.712
+      ],
+      [
+       627646.55,
+       5804315.092
+      ]
+     ]
+    },
+    "class": "arterial",
+    "width_m": 8.25,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Nassaukade"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       627641.261,
+       5804234.336
+      ],
+      [
+       627644.768,
+       5804244.877
+      ],
+      [
+       627643.48,
+       5804287.991
+      ],
+      [
+       627643.964,
+       5804297.953
+      ],
+      [
+       627645.961,
+       5804309.712
+      ]
+     ]
+    },
+    "class": "arterial",
+    "width_m": 11.5,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Nassaukade"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       627645.961,
+       5804309.712
+      ],
+      [
+       627638.209,
+       5804311.592
+      ]
+     ]
+    },
+    "class": "collector",
+    "width_m": 8.25,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Tweede Hugo de Grootstraat"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       628266.943,
+       5804655.617
+      ],
+      [
+       628263.436,
+       5804664.485
+      ]
+     ]
+    },
+    "class": "pedestrian",
+    "width_m": 6.0,
+    "width_estimated": true,
+    "source": "osm_overpass"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       627636.234,
+       5804303.161
+      ],
+      [
+       627644.396,
+       5804301.514
+      ]
+     ]
+    },
+    "class": "collector",
+    "width_m": 11.5,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Tweede Hugo de Grootstraat"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       628308.786,
+       5804336.414
+      ],
+      [
+       628335.06,
+       5804336.843
+      ]
+     ]
+    },
+    "class": "pedestrian",
+    "width_m": 35.19,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Liefdesverklaring"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       628060.669,
+       5804744.854
+      ],
+      [
+       628055.893,
+       5804757.228
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 8.0,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Westerstraat"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       627741.449,
+       5804109.965
+      ],
+      [
+       627724.807,
+       5804102.922
+      ]
+     ]
+    },
+    "class": "collector",
+    "width_m": 10.5,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Rozengracht"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       628312.986,
+       5804303.326
+      ],
+      [
+       628329.442,
+       5804303.098
+      ]
+     ]
+    },
+    "class": "collector",
+    "width_m": 12.0,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Niek Engelschmanbrug"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       628329.575,
+       5804308.978
+      ],
+      [
+       628313.098,
+       5804309.505
+      ]
+     ]
+    },
+    "class": "collector",
+    "width_m": 23.58,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Niek Engelschmanbrug"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       628329.732,
+       5804314.435
+      ],
+      [
+       628313.205,
+       5804314.527
+      ]
+     ]
+    },
+    "class": "collector",
+    "width_m": 13.1,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Niek Engelschmanbrug"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       627638.209,
+       5804311.592
+      ],
+      [
+       627633.046,
+       5804312.905
+      ],
+      [
+       627617.389,
+       5804312.533
+      ]
+     ]
+    },
+    "class": "collector",
+    "width_m": 8.25,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Tweede Hugo de Grootstraat"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       627637.773,
+       5804274.266
+      ],
+      [
+       627641.261,
+       5804234.336
+      ]
+     ]
+    },
+    "class": "arterial",
+    "width_m": 8.25,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Nassaukade"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       627682.128,
+       5804666.888
+      ],
+      [
+       627618.178,
+       5804689.057
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 8.0,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Van Oldenbarneveldtplein"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       627743.114,
+       5804101.45
+      ],
+      [
+       627742.203,
+       5804087.704
+      ],
+      [
+       627738.364,
+       5804063.455
+      ],
+      [
+       627738.994,
+       5804059.932
+      ],
+      [
+       627752.142,
+       5804030.47
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 8.0,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Lijnbaansgracht"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       627725.702,
+       5804112.505
+      ],
+      [
+       627716.932,
+       5804108.705
+      ]
+     ]
+    },
+    "class": "collector",
+    "width_m": 8.5,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Rozengracht"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       627641.261,
+       5804234.336
+      ],
+      [
+       627638.556,
+       5804222.002
+      ]
+     ]
+    },
+    "class": "arterial",
+    "width_m": 11.5,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Nassaukade"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       627641.261,
+       5804234.336
+      ],
+      [
+       627636.362,
+       5804234.12
+      ],
+      [
+       627627.494,
+       5804231.219
+      ],
+      [
+       627567.651,
+       5804209.184
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 8.0,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Hugo de Grootkade"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       628163.406,
+       5804078.151
+      ],
+      [
+       628157.964,
+       5804077.342
+      ],
+      [
+       627968.767,
+       5803991.297
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 8.0,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Lauriergracht"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       627724.13,
+       5804093.289
+      ],
+      [
+       627739.377,
+       5804100.039
+      ]
+     ]
+    },
+    "class": "collector",
+    "width_m": 5.25,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Rozengracht"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       628026.998,
+       5804831.297
+      ],
+      [
+       628055.893,
+       5804757.228
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 8.0,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Tichelstraat"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       627716.932,
+       5804108.705
+      ],
+      [
+       627701.563,
+       5804101.173
+      ]
+     ]
+    },
+    "class": "collector",
+    "width_m": 8.5,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Rozengracht"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       627724.807,
+       5804102.922
+      ],
+      [
+       627701.785,
+       5804092.899
+      ]
+     ]
+    },
+    "class": "collector",
+    "width_m": 10.5,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Rozengracht"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       628163.368,
+       5804070.694
+      ],
+      [
+       628163.142,
+       5804060.794
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 5.75,
+    "width_estimated": false,
+    "source": "osm_overpass",
+    "name": "Prinsengracht"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       628212.769,
+       5804731.441
+      ],
+      [
+       628191.332,
+       5804787.808
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 6.0,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Eerste Anjeliersdwarsstraat"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       628329.442,
+       5804303.098
+      ],
+      [
+       628341.607,
+       5804307.277
+      ]
+     ]
+    },
+    "class": "collector",
+    "width_m": 8.5,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Raadhuisstraat"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       628341.607,
+       5804307.277
+      ],
+      [
+       628329.575,
+       5804308.978
+      ]
+     ]
+    },
+    "class": "collector",
+    "width_m": 23.68,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Raadhuisstraat"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       628341.607,
+       5804307.277
+      ],
+      [
+       628332.969,
+       5804313.34
+      ],
+      [
+       628329.732,
+       5804314.435
+      ]
+     ]
+    },
+    "class": "collector",
+    "width_m": 19.64,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Raadhuisstraat"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       627690.583,
+       5804759.445
+      ],
+      [
+       627745.126,
+       5804739.403
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 8.0,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Frederik Hendrikplantsoen"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       627714.524,
+       5804089.412
+      ],
+      [
+       627724.13,
+       5804093.289
+      ]
+     ]
+    },
+    "class": "collector",
+    "width_m": 5.25,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Rozengracht"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       628335.06,
+       5804336.843
+      ],
+      [
+       628342.281,
+       5804336.82
+      ]
+     ]
+    },
+    "class": "pedestrian",
+    "width_m": 36.87,
+    "width_estimated": true,
+    "source": "osm_overpass"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       628163.142,
+       5804060.794
+      ],
+      [
+       628162.307,
+       5804054.407
+      ],
+      [
+       628160.091,
+       5803998.46
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 8.0,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Prinsengracht"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       627928.171,
+       5804048.529
+      ],
+      [
+       627953.842,
+       5803991.297
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 8.0,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Tweede Laurierdwarsstraat"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       628018.069,
+       5803991.297
+      ],
+      [
+       628155.707,
+       5804054.135
+      ],
+      [
+       628162.307,
+       5804054.407
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 4.0,
+    "width_estimated": false,
+    "source": "osm_overpass",
+    "name": "Lauriergracht"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       627701.563,
+       5804101.173
+      ],
+      [
+       627701.785,
+       5804092.899
+      ]
+     ]
+    },
+    "class": "collector",
+    "width_m": 8.0,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Marnixstraat"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       627701.563,
+       5804101.173
+      ],
+      [
+       627682.46,
+       5804091.585
+      ],
+      [
+       627646.882,
+       5804076.414
+      ]
+     ]
+    },
+    "class": "collector",
+    "width_m": 5.25,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Rozengracht"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       627695.475,
+       5804082.218
+      ],
+      [
+       627701.563,
+       5804101.173
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 6.25,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Marnixstraat"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       628335.737,
+       5804124.842
+      ],
+      [
+       628341.607,
+       5804307.277
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 8.0,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Keizersgracht"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       628341.607,
+       5804307.277
+      ],
+      [
+       628356.51,
+       5804302.313
+      ],
+      [
+       628368.943,
+       5804295.704
+      ],
+      [
+       628395.116,
+       5804273.723
+      ]
+     ]
+    },
+    "class": "collector",
+    "width_m": 15.0,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Raadhuisstraat"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       628341.607,
+       5804307.277
+      ],
+      [
+       628341.941,
+       5804319.283
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 20.9,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Keizersgracht"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       628341.941,
+       5804319.283
+      ],
+      [
+       628342.373,
+       5804341.397
+      ],
+      [
+       628346.261,
+       5804356.311
+      ],
+      [
+       628393.707,
+       5804445.189
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 8.0,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Keizersgracht"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       627695.475,
+       5804082.218
+      ],
+      [
+       627714.524,
+       5804089.412
+      ]
+     ]
+    },
+    "class": "collector",
+    "width_m": 5.25,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Rozengracht"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       627804.346,
+       5804805.199
+      ],
+      [
+       627803.339,
+       5804797.305
+      ],
+      [
+       627800.677,
+       5804788.366
+      ],
+      [
+       627798.763,
+       5804774.171
+      ]
+     ]
+    },
+    "class": "arterial",
+    "width_m": 8.25,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Nassaukade"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       627798.763,
+       5804774.171
+      ],
+      [
+       627805.775,
+       5804787.931
+      ],
+      [
+       627819.837,
+       5804828.853
+      ]
+     ]
+    },
+    "class": "arterial",
+    "width_m": 5.75,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Nassaukade"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       627701.785,
+       5804092.899
+      ],
+      [
+       627702.423,
+       5804068.532
+      ],
+      [
+       627703.904,
+       5804059.233
+      ],
+      [
+       627719.341,
+       5804024.459
+      ]
+     ]
+    },
+    "class": "collector",
+    "width_m": 10.5,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Marnixstraat"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       627651.674,
+       5804072.071
+      ],
+      [
+       627701.785,
+       5804092.899
+      ]
+     ]
+    },
+    "class": "collector",
+    "width_m": 10.5,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Rozengracht"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       627870.344,
+       5804787.004
+      ],
+      [
+       627881.64,
+       5804783.736
+      ],
+      [
+       627889.982,
+       5804783.763
+      ],
+      [
+       627900.951,
+       5804788.088
+      ],
+      [
+       627906.731,
+       5804793.124
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 9.5,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Marnixplein"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       627870.344,
+       5804787.004
+      ],
+      [
+       627864.002,
+       5804793.361
+      ],
+      [
+       627855.687,
+       5804797.273
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 6.25,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Marnixplein"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       627854.039,
+       5804792.779
+      ],
+      [
+       627870.344,
+       5804787.004
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 9.5,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Marnixplein"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       627713.936,
+       5804066.66
+      ],
+      [
+       627735.117,
+       5804063.649
+      ]
+     ]
+    },
+    "class": "pedestrian",
+    "width_m": 6.0,
+    "width_estimated": true,
+    "source": "osm_overpass"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       628300.878,
+       5804125.525
+      ],
+      [
+       628294.976,
+       5804125.649
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 8.0,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Reestraat"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       627906.731,
+       5804793.124
+      ],
+      [
+       627919.871,
+       5804831.297
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 9.5,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Marnixstraat"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       627830.394,
+       5804794.836
+      ],
+      [
+       627836.475,
+       5804793.814
+      ],
+      [
+       627844.871,
+       5804794.678
+      ],
+      [
+       627849.729,
+       5804794.303
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 6.25,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Marnixplein"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       627849.729,
+       5804794.303
+      ],
+      [
+       627826.956,
+       5804802.637
+      ]
+     ]
+    },
+    "class": "collector",
+    "width_m": 10.5,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Marnixplein"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       628328.984,
+       5804125.2
+      ],
+      [
+       628300.878,
+       5804125.525
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 8.0,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Kees Fensbrug"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       627695.475,
+       5804082.218
+      ],
+      [
+       627695.133,
+       5804075.944
+      ],
+      [
+       627698.505,
+       5804056.511
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 6.25,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Marnixstraat"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       627673.729,
+       5804073.92
+      ],
+      [
+       627695.475,
+       5804082.218
+      ]
+     ]
+    },
+    "class": "collector",
+    "width_m": 5.25,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Rozengracht"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       627824.959,
+       5804796.92
+      ],
+      [
+       627830.394,
+       5804794.836
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 4.75,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Marnixplein"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       627855.687,
+       5804797.273
+      ],
+      [
+       627840.385,
+       5804802.975
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 6.25,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Marnixplein"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       627864.711,
+       5804798.587
+      ],
+      [
+       627865.103,
+       5804805.486
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 8.0,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Marnixkade"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       627811.073,
+       5804802.124
+      ],
+      [
+       627824.959,
+       5804796.92
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 6.25,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Frederik Hendrikplantsoen"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       628098.648,
+       5803991.428
+      ],
+      [
+       628084.794,
+       5804021.774
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 8.0,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Konijnenstraat"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       627840.385,
+       5804802.975
+      ],
+      [
+       627828.656,
+       5804807.478
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 6.25,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Marnixplein"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       627784.332,
+       5804822.246
+      ],
+      [
+       627826.956,
+       5804802.637
+      ]
+     ]
+    },
+    "class": "collector",
+    "width_m": 10.5,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Frederik Hendrikplantsoen"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       628191.332,
+       5804787.808
+      ],
+      [
+       628187.045,
+       5804799.971
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 8.0,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Eerste Anjeliersdwarsstraat"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       627865.103,
+       5804805.486
+      ],
+      [
+       627874.144,
+       5804831.297
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 8.0,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Marnixkade"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       627804.346,
+       5804805.199
+      ],
+      [
+       627811.073,
+       5804802.124
+      ]
+     ]
+    },
+    "class": "collector",
+    "width_m": 7.25,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Frederik Hendrikplantsoen"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       627828.656,
+       5804807.478
+      ],
+      [
+       627815.074,
+       5804814.348
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 6.25,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Frederik Hendrikplantsoen"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       627806.806,
+       5804817.75
+      ],
+      [
+       627804.346,
+       5804805.199
+      ]
+     ]
+    },
+    "class": "arterial",
+    "width_m": 8.25,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Nassaukade"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       627791.219,
+       5804811.369
+      ],
+      [
+       627804.346,
+       5804805.199
+      ]
+     ]
+    },
+    "class": "collector",
+    "width_m": 7.25,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Frederik Hendrikplantsoen"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       627752.142,
+       5804030.47
+      ],
+      [
+       627762.92,
+       5804006.352
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 6.25,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Lijnbaansgracht"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       627670.415,
+       5804766.726
+      ],
+      [
+       627690.583,
+       5804759.445
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 8.0,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Frederik Hendrikplantsoen"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       627698.505,
+       5804056.511
+      ],
+      [
+       627707.709,
+       5804038.354
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 6.25,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Marnixstraat"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       627810.075,
+       5804816.433
+      ],
+      [
+       627808.906,
+       5804810.838
+      ]
+     ]
+    },
+    "class": "collector",
+    "width_m": 10.5,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Nassaukade"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       627657.124,
+       5804067.131
+      ],
+      [
+       627673.729,
+       5804073.92
+      ]
+     ]
+    },
+    "class": "collector",
+    "width_m": 5.25,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Rozengracht"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       628179.807,
+       5804819.195
+      ],
+      [
+       628187.045,
+       5804799.971
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 6.5,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Tweede Boomdwarsstraat"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       627815.074,
+       5804814.348
+      ],
+      [
+       627795.938,
+       5804822.91
+      ]
+     ]
+    },
+    "class": "collector",
+    "width_m": 7.25,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Frederik Hendrikplantsoen"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       628335.737,
+       5804124.842
+      ],
+      [
+       628328.984,
+       5804125.2
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 8.0,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Hartenstraat"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       627773.489,
+       5804819.53
+      ],
+      [
+       627791.219,
+       5804811.369
+      ]
+     ]
+    },
+    "class": "collector",
+    "width_m": 5.25,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Frederik Hendrikplantsoen"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       627813.563,
+       5804827.922
+      ],
+      [
+       627810.075,
+       5804816.433
+      ]
+     ]
+    },
+    "class": "collector",
+    "width_m": 10.5,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Nassaukade"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       627610.901,
+       5804703.851
+      ],
+      [
+       627557.352,
+       5804559.237
+      ]
+     ]
+    },
+    "class": "collector",
+    "width_m": 10.5,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Frederik Hendrikstraat"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       627615.021,
+       5804693.427
+      ],
+      [
+       627617.754,
+       5804705.684
+      ],
+      [
+       627622.642,
+       5804719.682
+      ]
+     ]
+    },
+    "class": "collector",
+    "width_m": 7.25,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Frederik Hendrikstraat"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       627808.332,
+       5804827.147
+      ],
+      [
+       627806.806,
+       5804817.75
+      ]
+     ]
+    },
+    "class": "arterial",
+    "width_m": 5.75,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Nassaukade"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       628335.234,
+       5804110.892
+      ],
+      [
+       628335.737,
+       5804124.842
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 8.0,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Keizersgracht"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       628335.737,
+       5804124.842
+      ],
+      [
+       628345.366,
+       5804124.553
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 8.0,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Hartenstraat"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       627963.82,
+       5804824.245
+      ],
+      [
+       628002.001,
+       5804831.297
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 8.0,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Gietersstraat"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       627707.709,
+       5804038.354
+      ],
+      [
+       627712.342,
+       5804028.05
+      ]
+     ]
+    },
+    "class": "local",
+    "width_m": 4.25,
+    "width_estimated": false,
+    "source": "osm_overpass",
+    "name": "Marnixstraat"
+   },
+   {
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       627600.333,
+       5804687.616
+      ],
+      [
+       627560.771,
+       5804583.266
+      ]
+     ]
+    },
+    "class": "collector",
+    "width_m": 7.25,
+    "width_estimated": true,
+    "source": "osm_overpass",
+    "name": "Frederik Hendrikstraat"
+   }
+  ]
+ },
+ "hard_constraints": [],
+ "status": "confirmed"
+}

@@ -26,14 +26,14 @@ Receivers MUST reject envelopes with an unsupported MAJOR version with a typed e
 | `analysis.schema.json` | Analysis, MetricValue | M2 (registry) | M2, M4, M7, M8 |
 | `form-vector.schema.json` | FormVector | M2 | M4, M7 |
 | `feel-vector.schema.json` | FeelVector | M3 | M4, M7 |
-| `site-context.schema.json` | SiteContext, HardConstraint | M6 | M5, M7, M8 |
+| `site-context.schema.json` | SiteContext, HardConstraint, ContextStreet, ContextFeature (1.4.0, RFC-0012) | M6 | M5, M7, M8 |
 | `design-intent.schema.json` | DesignIntent, Conflict, Lock | M5 | M7, M8 |
 | `design-variant.schema.json` | DesignVariant, GuidelineRule | M7 | M8, M2/M3 (re-analysis) |
 | `export-bundle.schema.json` | ExportBundle | M8 | clients |
 | `brief.schema.json` (1.3.0, RFC-0003) | Brief, BriefSignals, BriefReading | M8 (brief), M5 (reading) | M5, M8, `ml/intent` |
 | `precedent.schema.json` (1.3.0, RFC-0004) | PrecedentMatch, PrecedentSearchResult, BlendResult, HeadlineMetric | M4 | M5, M8 |
 
-Current version: **UPS 1.3.0** (RFC-0003…0008). Deferred breaking changes: `docs/rfcs/ups-2.0-cleanup.md`.
+Current version: **UPS 1.4.0** (1.3.0: RFC-0003…0008; 1.4.0: RFC-0011 `claude-code:` reader prefix, RFC-0012 `context.streets` / `context.features`). Deferred breaking changes: `docs/rfcs/ups-2.0-cleanup.md`.
 
 Field-level definitions: see [data-model.md](../data-model.md).
 
