@@ -9,6 +9,8 @@ The schedule (``pingala rnd run``)::
 The orchestrator (:func:`run_phase`) starts ``python -m pingala_rnd.runner worker ...`` and waits;
 when the worker dies (native crash) it starts a new one, which resumes from the checkpoint store.
 A scenario that was running during two crashes is skipped and logged (``skipped_crash``).
+With ``workers > 1`` a phase's scenarios are split into disjoint shards (:func:`shard_of`), one
+worker process per shard at a time (keep it at 2-3 on unstable hardware).
 """
 
 from __future__ import annotations
@@ -20,6 +22,7 @@ import subprocess
 import sys
 import time
 import traceback
+import zlib
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -89,10 +92,23 @@ def phase_ids(scenarios: list[dict[str, Any]], phase: str, round_: int) -> list[
     return sorted(s["id"] for s in scenarios if s["split"] == "train" and s["round"] == round_)
 
 
+def shard_of(scenario_id: str, shards: int) -> int:
+    """Stable shard of a scenario (disjoint across the concurrent workers of one phase)."""
+    return zlib.crc32(scenario_id.encode("utf-8")) % max(1, shards)
+
+
 # ------------------------------------------------------------------------------ worker
 
 
-def worker(ws: Workspace, phase: str, round_: int, prior_round: int, limit: int | None) -> int:
+def worker(
+    ws: Workspace,
+    phase: str,
+    round_: int,
+    prior_round: int,
+    limit: int | None,
+    shard: int = 0,
+    shards: int = 1,
+) -> int:
     import faulthandler
 
     from pingala_rnd import scenarios as sc
@@ -105,7 +121,7 @@ def worker(ws: Workspace, phase: str, round_: int, prior_round: int, limit: int 
     faults = (ws.logs / "faults.log").open("a", encoding="utf-8")
     faulthandler.enable(file=faults)  # native crashes leave a Python stack here
     store = Store(ws.store)
-    todo = store.pending(phase, round_)
+    todo = [sid for sid in store.pending(phase, round_) if shard_of(sid, shards) == shard]
     if limit is not None:
         todo = todo[:limit]
     if not todo:
@@ -158,6 +174,7 @@ def run_phase(
     *,
     batch: int = 25,
     python: str | None = None,
+    workers: int = 1,
 ) -> dict[str, int]:
     store = Store(ws.store)
     store.ensure(phase, round_, prior_round, ids)
@@ -171,17 +188,23 @@ def run_phase(
         if not remaining:
             break
         launches += 1
-        cmd = [
-            python or sys.executable, "-m", "pingala_rnd.runner", "worker",
-            "--root", str(ws.root), "--source", str(ws.inputs),
-            "--phase", phase, "--round", str(round_),
-            "--prior-round", str(prior_round), "--limit", str(batch),
-        ]
-        proc = subprocess.run(cmd, check=False)
-        if proc.returncode != 0:
-            with (ws.logs / "runner.log").open("a", encoding="utf-8") as fh:
-                fh.write(f"{time.strftime('%H:%M:%S')} worker exited {proc.returncode} "
-                         f"({phase} round {round_}); restarting\n")
+        shards = max(1, workers)
+        procs = []
+        for shard in sorted({shard_of(sid, shards) for sid in remaining}):
+            cmd = [
+                python or sys.executable, "-m", "pingala_rnd.runner", "worker",
+                "--root", str(ws.root), "--source", str(ws.inputs),
+                "--phase", phase, "--round", str(round_),
+                "--prior-round", str(prior_round), "--limit", str(batch),
+                "--shard", str(shard), "--shards", str(shards),
+            ]
+            procs.append((shard, subprocess.Popen(cmd)))
+        for shard, proc in procs:
+            code = proc.wait()
+            if code != 0:
+                with (ws.logs / "runner.log").open("a", encoding="utf-8") as fh:
+                    fh.write(f"{time.strftime('%H:%M:%S')} worker exited {code} "
+                             f"({phase} round {round_}, shard {shard}/{shards}); restarting\n")
     store = Store(ws.store)
     counts: dict[str, int] = {}
     for r in store.runs(phase):
@@ -192,7 +215,11 @@ def run_phase(
 
 
 def run_all(
-    ws: Workspace, rounds: int = ROUNDS, batch: int = 25, only: int | None = None
+    ws: Workspace,
+    rounds: int = ROUNDS,
+    batch: int = 25,
+    only: int | None = None,
+    workers: int = 1,
 ) -> list[dict[str, Any]]:
     from pingala_rnd import scenarios as sc
 
@@ -202,7 +229,7 @@ def run_all(
     for phase, round_, prior_round in schedule(rounds):
         ids = phase_ids(scenarios, phase, round_)[:only]
         t0 = time.perf_counter()
-        counts = run_phase(ws, phase, round_, prior_round, ids, batch=batch)
+        counts = run_phase(ws, phase, round_, prior_round, ids, batch=batch, workers=workers)
         step = {"phase": phase, "round": round_, "prior_round": prior_round,
                 "seconds": round(time.perf_counter() - t0, 1), "counts": counts}
         out.append(step)
@@ -222,10 +249,14 @@ def main(argv: list[str] | None = None) -> int:
     w.add_argument("--round", type=int, required=True)
     w.add_argument("--prior-round", type=int, required=True)
     w.add_argument("--limit", type=int, default=None)
+    w.add_argument("--shard", type=int, default=0)
+    w.add_argument("--shards", type=int, default=1)
     args = parser.parse_args(argv)
     logging.basicConfig(level=logging.WARNING)
     ws = Workspace(args.root, args.source)
-    return worker(ws, args.phase, args.round, args.prior_round, args.limit)
+    return worker(
+        ws, args.phase, args.round, args.prior_round, args.limit, args.shard, args.shards
+    )
 
 
 if __name__ == "__main__":

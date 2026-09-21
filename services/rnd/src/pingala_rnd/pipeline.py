@@ -166,6 +166,13 @@ def build_site(
 # ------------------------------------------------------------------------------ intent
 
 
+def scenario_mode(scenario: Mapping[str, Any]) -> str:
+    """``comply`` only when the scenario sets it (``scenario["mode"]`` or ``code.mode``), else
+    ``explore``, the product default for new projects (RFC-0018)."""
+    mode = scenario.get("mode") or (scenario.get("code") or {}).get("mode")
+    return "comply" if mode == "comply" else "explore"
+
+
 class BriefReader(Protocol):
     """Pluggable brief reader (rules by default; a model provider may be added later)."""
 
@@ -199,11 +206,17 @@ def build_intent(
     text = scenario["brief"]["text"]
     signals = reader.read(text)
     precedents = retrieve(store, text, signals)
-    intent = Builder(precedents, signals, USER_ID).build(
+    # the data-driven builder as the product calls it (``pingala_intent.app``): the R&D library,
+    # the brief text (feel words, stated amounts) and the site (local -> region -> global data);
+    # Explore unless the scenario sets Comply (RFC-0018: the product default is Explore)
+    intent = Builder(
+        precedents, signals, USER_ID, store=store, brief_text=text, site_context=site
+    ).build(
         project_id=PROJECT_ID,
         brief_id=fid(f"rnd-brief:{sid}"),
         site_context_id=site["id"],
         model_id=reader.reader_id,
+        mode=scenario_mode(scenario),
     )
     intent["id"] = fid(f"rnd-intent:{sid}")
     intent["brief_reading"]["read_at"] = READ_AT
@@ -386,6 +399,7 @@ def run_scenario(
                 "gap_headline": gap.get("headline"),
                 "gap_limited": gap.get("limited", 0),
                 "judge": result,
+                "facts": option_facts(variant),
                 "form_vec": form,
                 "content_hash": variant["content_hash"],
             }
@@ -417,6 +431,9 @@ def run_scenario(
         ],
         "conflicts": [c["kind"] for c in intent["conflicts"]],
         "as_briefed": effective_params(as_briefed, {}),
+        "mode": as_briefed.get("mode"),
+        "fsi_target": intent_fsi_target(as_briefed),
+        "provenance": provenance_counts(as_briefed),
         "patched": patch,
         "prior": None
         if prior is None
@@ -443,6 +460,63 @@ def run_scenario(
         },
     )
     return run, (finals if keep_variants else {})
+
+
+def intent_fsi_target(intent: Mapping[str, Any]) -> dict[str, Any] | None:
+    """The intent's FSI target, its provenance source and density-hierarchy tier (RFC-0018)."""
+    massing = intent.get("massing") or {}
+    node = massing.get("fsi_target")
+    if not isinstance(node, dict):
+        return None
+    basis = massing.get("fsi_basis") or {}
+    return {
+        "value": node.get("value"),
+        "source": (node.get("provenance") or {}).get("source"),
+        "tier": basis.get("tier"),
+    }
+
+
+def provenance_counts(intent: Mapping[str, Any]) -> dict[str, int]:
+    """How many intent parameters carry each provenance source (``data``, ``brief``, ...)."""
+    counts: dict[str, int] = {}
+
+    def visit(node: Any) -> None:
+        if isinstance(node, dict):
+            prov = node.get("provenance")
+            if "value" in node and isinstance(prov, dict) and prov.get("source"):
+                src = str(prov["source"])
+                counts[src] = counts.get(src, 0) + 1
+                return
+            for child in node.values():
+                visit(child)
+        elif isinstance(node, list):
+            for child in node:
+                visit(child)
+
+    for key, group in intent.items():
+        if key not in ("brief_reading", "conflicts", "precedents", "version_stamp"):
+            visit(group)
+    return counts
+
+
+def option_facts(variant: Mapping[str, Any]) -> dict[str, Any]:
+    """Measured facts for the before/after report: FSI reached, the volume goal and shortfall,
+    spacing violations (kernel check of the design as built), plots at a height cap."""
+    metrics = variant.get("metrics") or {}
+    bm = metrics.get("block_metrics") or {}
+    volume = bm.get("volume") or {}
+    designed = (variant.get("previews") or {}).get("as_designed") or {}
+    return {
+        "mode": variant.get("mode"),
+        "fsi": metrics.get("fsi_achieved"),
+        "goal_m2": volume.get("goal_m2"),
+        "built_m2": volume.get("built_m2"),
+        "shortfall_m2": volume.get("shortfall_m2"),
+        "lost_to_spacing_m2": volume.get("lost_to_spacing_m2"),
+        "plots_at_cap": volume.get("plots_at_cap"),
+        "spacing_violations": designed.get("spacing_violations"),
+        "typology": bm.get("typology"),
+    }
 
 
 def summarise(options: Sequence[Mapping[str, Any]]) -> dict[str, float]:

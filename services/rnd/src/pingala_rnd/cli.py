@@ -100,11 +100,13 @@ def run(
     batch: Annotated[int, typer.Option(help="Scenarios per worker process")] = 25,
     only: Annotated[int | None, typer.Option(help="At most N scenarios per phase (smoke)")] = None,
     source: Annotated[Path | None, typer.Option(help="Inputs directory if not the root")] = None,
+    workers: Annotated[int, typer.Option(help="Concurrent worker processes (1-3)")] = 1,
 ) -> None:
     """Run the schedule (eval 0, then train r / eval r); resumes from the checkpoint store."""
     from pingala_rnd.runner import run_all
 
-    run_all(_workspace(root, source), rounds=rounds, batch=batch, only=only)
+    run_all(_workspace(root, source), rounds=rounds, batch=batch, only=only,
+            workers=max(1, min(3, workers)))
 
 
 @app.command()
