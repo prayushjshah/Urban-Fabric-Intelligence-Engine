@@ -212,7 +212,9 @@ export default function ExploreMap({
     map.getCanvas().setAttribute('tabindex', '-1');
     map.getCanvas().setAttribute('aria-label', 'World map of library places');
     map.on('load', () => setReady(true));
-    map.on('error', () => undefined);
+    map.on('error', (e) => {
+      if (import.meta.env.DEV) console.warn('[explore map]', e.error?.message ?? e);
+    });
     map.on('click', (event) => {
       const { x, y } = event.point;
       const hit = map.queryRenderedFeatures(
