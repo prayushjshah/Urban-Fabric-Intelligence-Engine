@@ -1,6 +1,6 @@
 # Typology-massing benchmark (RFC-0013)
 
-- Generated: 2026-09-21T15:46:39Z | kernel 0.6.0 | seeds 1, 7, 42 (means)
+- Generated: 2026-09-21T15:58:22Z | kernel 0.6.0 | seeds 1, 7, 42 (means)
 - Before = `blocks.typology: off` (buildings fill their plots to the intent's coverage and depth, kernel 0.5.0); after = block typologies and a buildable area per plot.
 - Coverage = footprints over their plots; gap = median distance to the nearest building (0.1 = party wall); attached = share sharing a wall; wall = frontage continuity; gap/H ok = floor-area share whose clear distance to the next building is >= k x height (k = 0.5, hot-humid); wells missing = deep / courtyard buildings without a court.
 
@@ -13,7 +13,7 @@
 | jakarta-centre/medieval-organic | before | plot = building | 0.52 | 0.61 | 0.1 | 0.69 | 0.93 | 0.000 | 0.15 | 3 | 44 | 0 | 0 | 0 / 0 | 0.32 | 0% |
 |  | after | informal fine grain 100% | 0.36 | 0.46 | 0.1 | 0.65 | 0.79 | 0.005 | 0.36 | 5 | 0 | 19 | 0 | 5 / 0 | 0.50 | 100% |
 | jakarta-centre/towers-park | before | plot = building | 0.74 | 0.25 | 1.1 | 0.51 | 0.74 | 0.000 | 0.00 | 2 | 163 | 0 | 0 | 0 / 0 | 0.15 | 0% |
-|  | after | tower in park 71%, slab 17%, open perimeter 12% | 0.40 | 0.20 | 7.3 | 0.23 | 0.33 | 0.000 | 0.91 | 0 | 0 | 1 | 0 | 0 / 0 | 0.88 | 100% |
+|  | after | tower in park 71%, slab 17%, open perimeter 12% | 0.41 | 0.21 | 7.3 | 0.23 | 0.34 | 0.000 | 0.91 | 0 | 0 | 1 | 0 | 0 / 1 | 0.88 | 100% |
 | jakarta-centre/courtyard-lowrise | before | plot = building | 0.42 | 0.65 | 0.1 | 0.75 | 0.86 | 0.000 | 0.62 | 13 | 11 | 0 | 0 | 0 / 0 | 0.54 | 0% |
 |  | after | courtyard house 100% | 0.43 | 0.50 | 0.1 | 0.72 | 0.85 | 0.100 | 0.47 | 16 | 0 | 13 | 0 | 2 / 1 | 0.69 | 100% |
 | mumbai-demo/demo | before | plot = building | 1.17 | 0.41 | 9.7 | 0.00 | 0.96 | 0.000 | 0.38 | 0 | 0 | 0 | 0 | 0 / 0 | 0.75 | 100% |
@@ -21,6 +21,6 @@
 | mumbai-demo/medieval-organic | before | plot = building | 0.74 | 0.42 | 8.2 | 0.00 | 0.92 | 0.000 | 1.00 | 0 | 0 | 0 | 0 | 3 / 0 | 1.00 | 100% |
 |  | after | informal fine grain 100% | 0.64 | 0.35 | 8.2 | 0.00 | 0.96 | 0.000 | 1.00 | 0 | 0 | 0 | 0 | 3 / 0 | 1.00 | 100% |
 | mumbai-demo/towers-park | before | plot = building | 1.24 | 0.21 | 16.8 | 0.00 | 0.78 | 0.000 | 0.04 | 0 | 9 | 0 | 0 | 7 / 0 | 0.53 | 0% |
-|  | after | tower in park 82%, slab 18% | 1.17 | 0.23 | 30.3 | 0.00 | 0.40 | 0.006 | 0.70 | 0 | 0 | 0 | 0 | 0 / 0 | 0.88 | 100% |
+|  | after | tower in park 82%, slab 18% | 1.14 | 0.23 | 28.7 | 0.00 | 0.40 | 0.007 | 0.66 | 0 | 0 | 0 | 0 | 0 / 0 | 0.86 | 100% |
 | mumbai-demo/courtyard-lowrise | before | plot = building | 0.67 | 0.38 | 8.2 | 0.00 | 0.96 | 0.000 | 1.00 | 0 | 0 | 0 | 0 | 0 / 0 | 1.00 | 100% |
 |  | after | courtyard house 100% | 0.71 | 0.42 | 8.5 | 0.00 | 0.97 | 0.065 | 1.00 | 8 | 0 | 0 | 0 | 1 / 0 | 0.95 | 100% |

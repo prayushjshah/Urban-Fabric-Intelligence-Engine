@@ -30,7 +30,7 @@ wells. The table below gives means over seeds 1, 7 and 42; the images use seed 1
 | jakarta-centre/medieval-organic | before | plot = building | 0.52 | 0.61 | 0.1 | 0.69 | 0.93 | 0.000 | 0.15 | 3 | 44 | 0 | 0 | 0 / 0 | 0.32 | 0% |
 |  | after | informal fine grain 100% | 0.36 | 0.46 | 0.1 | 0.65 | 0.79 | 0.005 | 0.36 | 5 | 0 | 19 | 0 | 5 / 0 | 0.50 | 100% |
 | jakarta-centre/towers-park | before | plot = building | 0.74 | 0.25 | 1.1 | 0.51 | 0.74 | 0.000 | 0.00 | 2 | 163 | 0 | 0 | 0 / 0 | 0.15 | 0% |
-|  | after | tower in park 71%, slab 17%, open perimeter 12% | 0.40 | 0.20 | 7.3 | 0.23 | 0.33 | 0.000 | 0.91 | 0 | 0 | 1 | 0 | 0 / 0 | 0.88 | 100% |
+|  | after | tower in park 71%, slab 17%, open perimeter 12% | 0.41 | 0.21 | 7.3 | 0.23 | 0.34 | 0.000 | 0.91 | 0 | 0 | 1 | 0 | 0 / 1 | 0.88 | 100% |
 | jakarta-centre/courtyard-lowrise | before | plot = building | 0.42 | 0.65 | 0.1 | 0.75 | 0.86 | 0.000 | 0.62 | 13 | 11 | 0 | 0 | 0 / 0 | 0.54 | 0% |
 |  | after | courtyard house 100% | 0.43 | 0.50 | 0.1 | 0.72 | 0.85 | 0.100 | 0.47 | 16 | 0 | 13 | 0 | 2 / 1 | 0.69 | 100% |
 | mumbai-demo/demo | before | plot = building | 1.17 | 0.41 | 9.7 | 0.00 | 0.96 | 0.000 | 0.38 | 0 | 0 | 0 | 0 | 0 / 0 | 0.75 | 100% |
@@ -38,7 +38,7 @@ wells. The table below gives means over seeds 1, 7 and 42; the images use seed 1
 | mumbai-demo/medieval-organic | before | plot = building | 0.74 | 0.42 | 8.2 | 0.00 | 0.92 | 0.000 | 1.00 | 0 | 0 | 0 | 0 | 3 / 0 | 1.00 | 100% |
 |  | after | informal fine grain 100% | 0.64 | 0.35 | 8.2 | 0.00 | 0.96 | 0.000 | 1.00 | 0 | 0 | 0 | 0 | 3 / 0 | 1.00 | 100% |
 | mumbai-demo/towers-park | before | plot = building | 1.24 | 0.21 | 16.8 | 0.00 | 0.78 | 0.000 | 0.04 | 0 | 9 | 0 | 0 | 7 / 0 | 0.53 | 0% |
-|  | after | tower in park 82%, slab 18% | 1.17 | 0.23 | 30.3 | 0.00 | 0.40 | 0.006 | 0.70 | 0 | 0 | 0 | 0 | 0 / 0 | 0.88 | 100% |
+|  | after | tower in park 82%, slab 18% | 1.14 | 0.23 | 28.7 | 0.00 | 0.40 | 0.007 | 0.66 | 0 | 0 | 0 | 0 | 0 / 0 | 0.86 | 100% |
 | mumbai-demo/courtyard-lowrise | before | plot = building | 0.67 | 0.38 | 8.2 | 0.00 | 0.96 | 0.000 | 1.00 | 0 | 0 | 0 | 0 | 0 / 0 | 1.00 | 100% |
 |  | after | courtyard house 100% | 0.71 | 0.42 | 8.5 | 0.00 | 0.97 | 0.065 | 1.00 | 8 | 0 | 0 | 0 | 1 / 0 | 0.95 | 100% |
 
@@ -67,7 +67,7 @@ Full numbers are in `benchmarks/reports/typology-massing-latest.{md,json}`.
   hide it.
 - FSI falls where the old massing packed buildings edge to edge (Jakarta −20 to −46%). It rises
   where typologies fit the brief (courtyard low-rise +2 to +6%). On the Mumbai demo it falls
-  7-8%: DCPR already opened gaps, and the detached typology keeps 0.5 × height. What the
+  8% (towers 8%): DCPR already opened gaps, and the detached typology keeps 0.5 × height. What the
   typologies leave short of the FSI target is reported in `block_metrics.fsi_shortfall` and in
   the asked-vs-delivered report.
 - DCPR (Comply mode) still wins: all Mumbai *after* designs pass with zero code violations. DCPR's
@@ -78,10 +78,10 @@ Full numbers are in `benchmarks/reports/typology-massing-latest.{md,json}`.
 
 | # | Finding | Before (kernel 0.5.0 massing) | After (0.6.0) |
 |---|---|---|---|
-| 1 | Spacing only with DCPR + `zone` | Generic site (GS-01), 60 m brief: tall buildings **0.1 m** apart (32 m high), **631** pairs under the floor | closest tall pair **10.1 m**, **0** pairs |
+| 1 | Spacing only with DCPR + `zone` | Generic site (GS-01), 60 m brief: tall buildings **0.1 m** apart (32 m high), **631** pairs under the floor | closest tall pair **11.2 m**, **0** pairs |
 | 2 | No side / rear / pair checks without a pack; user setbacks ignored | no spacing or side / rear check ran without a pack, so the design above read `passed`; now its **631** pairs are flagged. User rear setback 6 m: **216** buildings short, unreported | **0** short, `passed` |
 | 3 | Missing code inputs dropped silently | DCPR without `zone`: only the street-width rule ran, nothing said | **5** Table A / 18A rules reported as unchecked (`no_matching_case`, `source: code`); spacing floor still holds |
-| 4 | Plots ignore height; DCPR plots left empty | DCPR 60 m brief: median plot 1,292 m², towers to 58 m on plots sized for the intent, not for the height; the spacing floor is broken (flagged) | plots sized for height (median **2,226 m²**, 74 m frontage), point blocks up to 48 m, **0** violations; plots that can't take a typology get its fallback or are counted (`plots_open`, `plots_fallback`) |
+| 4 | Plots ignore height; DCPR plots left empty | DCPR 60 m brief: median plot 1,292 m², towers to 58 m on plots sized for the intent, not for the height; the spacing floor is broken (flagged) | plots sized for height (median **2,228 m²**, 44 m frontage), point blocks up to 48 m (FSI 1.50 vs 2.34: the shortfall is reported), **0** violations; plots that can't take a typology get its fallback or are counted (`plots_open`, `plots_fallback`) |
 | 5 | Street width from the LOWEST height; pedestrian streets as access | 150 m brief on 9 m streets: narrowest street **9 m**, towers capped at 67 m, spacing violations | narrowest street **18 m** (Reg. 19 for the tallest), towers 99 m, `passed`; pedestrian streets are no longer plot access |
 | 6 | Uniform height field text claimed "rising towards the square" | "…rising towards the main square." | "…about even across the site." (the field actually used) |
 
