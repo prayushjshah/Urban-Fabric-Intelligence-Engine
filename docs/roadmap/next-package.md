@@ -1,8 +1,62 @@
-# Next package: consolidated gap list (draft, accumulating)
+# Next package: consolidated gap list (final for owner review, 2026-09-22)
 
-This list is built from the "Gaps found" sections of each integration wave (plan: `docs/integration/data-driven-plan.md`, package model). It is finalised at the end of W4 for the owner's review.
+This list is built from the "Gaps found" sections of each integration wave (plan: `docs/integration/data-driven-plan.md`, package model), the 500-scenario re-run (`docs/rnd/results-data-era.md`) and audit v2 (`docs/audit/decision-provenance-v2.md`). The per-wave detail is kept below the summary.
 
 Categories: **data**, **interface** (schema / API contracts), **system behaviour**, **architecture**, **UI**, **logical flow across layers**. Each item gives why it matters and its evidence.
+
+## Summary (deduplicated across waves)
+
+### Data
+1. **South Asian measured heights** (Mumbai heights 1% measured; no official source): Mumbai uses global height profiles, the surroundings tier falls back, `form.fsi` confidence ~0.5. *Owner resource.*
+2. **Sale rates, population (GHSL / WorldPop), zoning / FAR maps, climate**: revenue and people briefs are "not considered"; people per floor area rests on 8 Ahmedabad CEPT cases. *Owner resources.*
+3. **Feel-word → form corpus**: the lexicon's directions are typed (`signals.py:356-384`); only the numbers come from data. *Owner resource.*
+4. **Measure what we already hold**: gap-to-height by climate from the 26,738 official heights (replaces `GAP_TO_HEIGHT`); library quantiles for precedent search targets and headline labels; block aspect; dead-end / connectivity from the OSM layers; street H/W for towers and slabs.
+5. **Library quality**: 44 of 105 places without mapped pedestrian streets; stale analysis versions (barcelona-eixample, mumbai-fort, pune-kasba); library FSI tops out at 4.86; Mumbai junction density 2.5× the kernel's.
+6. **New collection** (after approval): terrain (DEM), flood, tree canopy, parking supply and flat sizes (DCPR Table 21).
+
+### Interface (schema / API; each needs an RFC)
+1. Typed `Scores` fields for realism, fidelity, weights and positions (now untyped in `block_metrics.ranking`).
+2. A typed ask list on the intent (the ranking re-derives asks from signals); `BriefSignals` minimum storeys and spacing asks.
+3. Retire `height_field_type`; `Builder.build(mode=)` default (benchmarks still default to Comply; R&D fixed in W4).
+4. The site service should emit surrounding parks; DCPR scheme FSI at the `baseline_fsi` seam (owner's engine).
+
+### System behaviour
+1. **FSI reached in Explore**: the W4 run's top options reach the intent target on only a minority of scenarios; the binding caps are the brief's own height ask and the 24 m party-wall cap (owner decision), then the street envelope. Plots are sized before floor area is shared; no second tower per lot.
+2. **Rule reader**: English only, misses paraphrases; the dominant fidelity loss in both eras (W4 run).
+3. **Brief contradictions**: towers "residential" still gets civic floor area; pedestrian-only courtyards get 0 pedestrian streets in the as-briefed option; car-free asks met less often after W1-W3 (W4 run).
+4. **Ranking**: little Pareto pressure with 7 objectives and 8 options; learned priors add no measurable gain (W4).
+5. Explore drops the DCPR open-space minimum, so public open space can fall to 4–7%.
+6. Generation is ~2–3× slower than 0.7.0 (three massings); R&D scenarios average ~16 s.
+7. Sun, shadow and wind not modelled **and not flagged** (audit v2 #27).
+
+### Architecture
+1. One shared "places" module (site location and cue quantiles are duplicated in intent and generator; `CUE_QUANTILE` twice; floor height 3.2 m in four modules).
+2. The code check needs a mode parameter instead of a second limits view and a re-run.
+3. `gap.py` should reason from the variant's own report.
+4. A guard test for typed constants in kernel, typology, generator and judge (today it covers intent parameters only).
+5. R&D ranking reads `LIBRARY_DIR` while the judge reads the workspace library (W4 set both to the same copy).
+
+### UI
+1. Show `massing.fsi_basis` / `fsi_target` in "Why?"; make the FSI explanation one short line with details on demand.
+2. "High-rise" chip on a 7.7-floor design (headline labels typed, and read from the intent's upper height).
+3. Refine reaches 10 controls with Undo + "Breaks N rules"; "Explore mode" collides with "Explore cities"; the mode switch only on Describe.
+4. Previews: open space % does not change; faint selection in dark mode; mock plate overlap. "Character" label now means brief fidelity.
+
+### Logical flow across layers
+1. The 24 m party-wall cap and the 0.5 × H tower gap: owner decisions that drive the largest shortfalls.
+2. Optimiser genes ignore each parameter's measured IQR (already in `data_ref`); the daylight proxy and "light" objective ignore the measured H/W distributions.
+3. Gap report lacks street-pattern, grain, courtyard and uses topics; chat-edit "limited by the rules" not checked end to end in Explore.
+4. LLM and rule readers can land on different density tiers.
+
+### Suggested priority order for the next package (data collection and features together)
+1. **Owner inputs first**: integrate the DCPR engine at `baseline_fsi`; decide the 24 m party-wall cap, the tower gap and character height; sign RFC-0016/0018/0019 and the constitution amendment.
+2. **FSI reach in Explore** (system behaviour 1 + logical flow 1): share floor area before sizing plots, allow a second tower per lot, then re-run the 500 scenarios.
+3. **Measure what we hold** (data 4 + logical flow 2 + architecture 4): replace the seven typed constants with library measurements and add the constants guard test. No new collection needed.
+4. **Brief reading** (system behaviour 2-3, interface 2): batch-evaluate the Gemini reader on the 500 briefs (paid tier), add the typed ask list, fix the car-free and residential-only contradictions.
+5. **Collect South Asian heights and population** (data 1-2), with the owner's resources, then climate and the feel corpus (data 2-3).
+6. **UI clarity pass** (UI 1-4) under the disclosure contract.
+7. **Architecture clean-up** (architecture 1-3) alongside 3.
+8. **New collection** (data 6: terrain, flood, canopy, parking) once approved; flag sun/wind now (system behaviour 7).
 
 ## Owner-provided inputs expected
 
