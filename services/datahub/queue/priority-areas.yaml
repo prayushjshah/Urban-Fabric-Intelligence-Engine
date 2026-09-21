@@ -2160,3 +2160,204 @@ areas:
     region: oceania
     tags: [opengen, opengen-120]
     note: "lagoon-edge linear"
+
+  # CEPT case-study blocks (UR2001/UR3008/UR3011/UR2005/UR3014 studios, 2026-09-22):
+  # measured typology precedents for the urban block typology dataset. Priority 105.
+  - name: "Bimanagar (Satellite), Ahmedabad (CEPT case study)"
+    center: [72.526, 23.024]
+    half_size_deg: 0.0025
+    priority: 105
+    region: south_asia
+    tags: [cept-casestudy, typology-row-terrace]
+  - name: "Aranya, Indore (CEPT case study)"
+    center: [75.851, 22.772]
+    half_size_deg: 0.0025
+    priority: 105
+    region: south_asia
+    tags: [cept-casestudy, typology-row-terrace]
+  - name: "Eixample, Barcelona (CEPT case study)"
+    center: [2.164, 41.391]
+    half_size_deg: 0.0025
+    priority: 105
+    region: europe
+    tags: [cept-casestudy, typology-perimeter-closed]
+  - name: "walled city (Khadia area patch), Ahmedabad (CEPT case study)"
+    center: [72.59, 23.02]
+    half_size_deg: 0.0025
+    priority: 105
+    region: south_asia
+    tags: [cept-casestudy, typology-other]
+  - name: "Khadia III, Ahmedabad (CEPT case study)"
+    center: [72.591, 23.021]
+    half_size_deg: 0.0025
+    priority: 105
+    region: south_asia
+    tags: [cept-casestudy, typology-courtyard-house]
+  - name: "Devji Sarayji ni Pol, Khadia III, Ahmedabad (CEPT case study)"
+    center: [72.59, 23.02]
+    half_size_deg: 0.0025
+    priority: 105
+    region: south_asia
+    tags: [cept-casestudy, typology-courtyard-house]
+  - name: "Dhal ni Pol, Khadia, Ahmedabad (CEPT case study)"
+    center: [72.589, 23.02]
+    half_size_deg: 0.0025
+    priority: 105
+    region: south_asia
+    tags: [cept-casestudy, typology-courtyard-house]
+  - name: "walled city, Ahmedabad (CEPT case study)"
+    center: [72.588, 23.022]
+    half_size_deg: 0.0025
+    priority: 105
+    region: south_asia
+    tags: [cept-casestudy, typology-courtyard-house]
+  - name: "CBD Belapur Artists' Village, Navi Mumbai (CEPT case study)"
+    center: [73.041, 19.02]
+    half_size_deg: 0.0025
+    priority: 105
+    region: south_asia
+    tags: [cept-casestudy, typology-courtyard-house]
+  - name: "Superquadra (Asa Sul), Brasilia (CEPT case study)"
+    center: [-47.899, -15.813]
+    half_size_deg: 0.0025
+    priority: 105
+    region: latin_america
+    tags: [cept-casestudy, typology-slab]
+  - name: "Eixample superblock, Barcelona (CEPT case study)"
+    center: [2.16, 41.395]
+    half_size_deg: 0.0025
+    priority: 105
+    region: europe
+    tags: [cept-casestudy, typology-perimeter-closed]
+  - name: "Ghatlodiya (Karanshi Nagar), Ahmedabad (CEPT case study)"
+    center: [72.543, 23.062]
+    half_size_deg: 0.0025
+    priority: 105
+    region: south_asia
+    tags: [cept-casestudy, typology-semi-detached]
+  - name: "Sector 23, Chandigarh (CEPT case study)"
+    center: [76.766, 30.74]
+    half_size_deg: 0.0025
+    priority: 105
+    region: south_asia
+    tags: [cept-casestudy, typology-row-terrace]
+  - name: "Cite du Havre, Montreal (CEPT case study)"
+    center: [-73.5433, 45.4997]
+    half_size_deg: 0.0025
+    priority: 105
+    region: north_america
+    tags: [cept-casestudy, typology-other]
+  - name: "Bohro ki Pol, Juni Mandi, Jodhpur (CEPT case study)"
+    center: [73.023, 26.296]
+    half_size_deg: 0.0025
+    priority: 105
+    region: south_asia
+    tags: [cept-casestudy, typology-courtyard-house]
+  - name: "Gulab Sagar / Toorji ka Jhalra, Jodhpur (CEPT case study)"
+    center: [73.023, 26.295]
+    half_size_deg: 0.0025
+    priority: 105
+    region: south_asia
+    tags: [cept-casestudy, typology-courtyard-house]
+  - name: "Brahmapuri (below Mehrangarh), Jodhpur (CEPT case study)"
+    center: [73.018, 26.299]
+    half_size_deg: 0.0025
+    priority: 105
+    region: south_asia
+    tags: [cept-casestudy, typology-courtyard-house]
+  - name: "old city around Meenakshi temple, Madurai (CEPT case study)"
+    center: [78.119, 9.919]
+    half_size_deg: 0.0025
+    priority: 105
+    region: south_asia
+    tags: [cept-casestudy, typology-row-terrace]
+  - name: "old city, Madurai (CEPT case study)"
+    center: [78.119, 9.919]
+    half_size_deg: 0.0025
+    priority: 105
+    region: south_asia
+    tags: [cept-casestudy, typology-courtyard-house]
+  - name: "Durbar Square area, Lalitpur (Patan) (CEPT case study)"
+    center: [85.325, 27.673]
+    half_size_deg: 0.0025
+    priority: 105
+    region: south_asia
+    tags: [cept-casestudy, typology-courtyard-house]
+  - name: "Jubareh (Joubareh) quarter, Isfahan (CEPT case study)"
+    center: [51.688, 32.668]
+    half_size_deg: 0.0025
+    priority: 105
+    region: west_asia
+    tags: [cept-casestudy, typology-courtyard-house]
+  - name: "Ramchandraji chowkri, Ramganj Bazaar, Jaipur (CEPT case study)"
+    center: [75.833, 26.923]
+    half_size_deg: 0.0025
+    priority: 105
+    region: south_asia
+    tags: [cept-casestudy, typology-courtyard-house]
+  - name: "old city mohallas (Kurkur gali), Varanasi (CEPT case study)"
+    center: [83.01, 25.308]
+    half_size_deg: 0.0025
+    priority: 105
+    region: south_asia
+    tags: [cept-casestudy, typology-informal-fine-grain]
+  - name: "walled old town, Gondal (CEPT case study)"
+    center: [70.794, 21.961]
+    half_size_deg: 0.0025
+    priority: 105
+    region: south_asia
+    tags: [cept-casestudy, typology-perimeter-closed]
+  - name: "early 20th c. town extension, Gondal (CEPT case study)"
+    center: [70.8, 21.957]
+    half_size_deg: 0.0025
+    priority: 105
+    region: south_asia
+    tags: [cept-casestudy, typology-detached]
+  - name: "Maan Darwaja, Surat (CEPT case study)"
+    center: [72.842, 21.193]
+    half_size_deg: 0.0025
+    priority: 105
+    region: south_asia
+    tags: [cept-casestudy, typology-slab]
+  - name: "Dharavi Koliwada, Mumbai (CEPT case study)"
+    center: [72.858, 19.047]
+    half_size_deg: 0.0025
+    priority: 105
+    region: south_asia
+    tags: [cept-casestudy, typology-informal-fine-grain]
+  - name: "Kumbharwada, Dharavi, Mumbai (CEPT case study)"
+    center: [72.856, 19.041]
+    half_size_deg: 0.0025
+    priority: 105
+    region: south_asia
+    tags: [cept-casestudy, typology-informal-fine-grain]
+  - name: "Vashi Naka, Chembur, Mumbai (CEPT case study)"
+    center: [72.895, 19.034]
+    half_size_deg: 0.0025
+    priority: 105
+    region: south_asia
+    tags: [cept-casestudy, typology-slab]
+  - name: "Tara Apartments, Kalkaji, New Delhi (CEPT case study)"
+    center: [77.255, 28.538]
+    half_size_deg: 0.0025
+    priority: 105
+    region: south_asia
+    tags: [cept-casestudy, typology-row-terrace]
+  - name: "Alaknanda (Yamuna Apartments), New Delhi (CEPT case study)"
+    center: [77.252, 28.531]
+    half_size_deg: 0.0025
+    priority: 105
+    region: south_asia
+    tags: [cept-casestudy, typology-slab]
+  - name: "Asian Games Village, Siri Fort, New Delhi (CEPT case study)"
+    center: [77.217, 28.553]
+    half_size_deg: 0.0025
+    priority: 105
+    region: south_asia
+    tags: [cept-casestudy, typology-mixed]
+  - name: "Alexandra Road Estate, Camden, London (CEPT case study)"
+    center: [-0.183, 51.541]
+    half_size_deg: 0.0025
+    priority: 105
+    region: europe
+    tags: [cept-casestudy, typology-slab]
