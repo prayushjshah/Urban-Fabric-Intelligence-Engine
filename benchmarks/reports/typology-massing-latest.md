@@ -1,6 +1,6 @@
 # Typology-massing benchmark (RFC-0013)
 
-- Generated: 2026-09-21T15:19:35Z | kernel 0.6.0 | seeds 1, 7, 42 (means)
+- Generated: 2026-09-21T15:41:07Z | kernel 0.6.0 | seeds 1, 7, 42 (means)
 - Before = `blocks.typology: off` (buildings fill their plots to the intent's coverage and depth, kernel 0.5.0); after = block typologies and a buildable area per plot.
 - Coverage = footprints over their plots; gap = median distance to the nearest building (0.1 = party wall); attached = share sharing a wall; wall = frontage continuity; gap/H ok = floor-area share whose clear distance to the next building is >= k x height (k = 0.5, hot-humid); wells missing = deep / courtyard buildings without a court.
 
@@ -11,7 +11,7 @@
 | jakarta-centre/demo | before | plot = building | 0.80 | 0.63 | 0.1 | 0.69 | 0.88 | 0.000 | 0.01 | 13 | 89 | 0 | 0 | 0 / 0 | 0.21 | 0% |
 |  | after | perimeter 100% | 0.64 | 0.58 | 0.1 | 0.85 | 0.84 | 0.021 | 0.18 | 7 | 0 | 45 | 0 | 4 / 0 | 0.56 | 100% |
 | jakarta-centre/medieval-organic | before | plot = building | 0.52 | 0.61 | 0.1 | 0.69 | 0.93 | 0.000 | 0.15 | 3 | 44 | 0 | 0 | 0 / 0 | 0.32 | 0% |
-|  | after | informal fine grain 100% | 0.34 | 0.46 | 0.1 | 0.64 | 0.70 | 0.005 | 0.40 | 4 | 0 | 14 | 0 | 13 / 0 | 0.52 | 100% |
+|  | after | informal fine grain 100% | 0.36 | 0.46 | 0.1 | 0.65 | 0.79 | 0.005 | 0.36 | 5 | 0 | 19 | 0 | 5 / 0 | 0.50 | 100% |
 | jakarta-centre/towers-park | before | plot = building | 0.74 | 0.25 | 1.1 | 0.51 | 0.74 | 0.000 | 0.00 | 2 | 163 | 0 | 0 | 0 / 0 | 0.15 | 0% |
 |  | after | tower in park 71%, slab 17%, open perimeter 12% | 0.40 | 0.20 | 7.3 | 0.23 | 0.33 | 0.000 | 0.91 | 0 | 0 | 1 | 0 | 0 / 0 | 0.88 | 100% |
 | jakarta-centre/courtyard-lowrise | before | plot = building | 0.42 | 0.65 | 0.1 | 0.75 | 0.86 | 0.000 | 0.62 | 13 | 11 | 0 | 0 | 0 / 0 | 0.54 | 0% |

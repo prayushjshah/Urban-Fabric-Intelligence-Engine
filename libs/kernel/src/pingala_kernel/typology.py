@@ -848,8 +848,12 @@ def score_typologies(
             why.append(code_notes[t])
         top = SPECS[t].floors_max
         if top is not None and hmean is not None and hmean > top * FLOOR_HEIGHT_M * 1.1:
-            s *= TOO_LOW_FACTOR
+            far = hmean > top * FLOOR_HEIGHT_M * 1.5
+            s *= TOO_LOW_FACTOR / (2 if far else 1)
             why.append(f"the intent's mean height ({hmean:.0f} m) is above its {top} floors")
+        elif top is None and hmean is not None and hmean >= TALL_M * 0.8:
+            s += WEIGHTS["brief_signals"] * 1.5
+            why.append(f"the intent's mean height ({hmean:.0f} m) is a tower's")
         scores[t] = round(s, 4)
         evidence[t] = why
     return scores, evidence

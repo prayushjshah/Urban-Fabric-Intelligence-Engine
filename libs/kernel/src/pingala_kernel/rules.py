@@ -113,10 +113,10 @@ def _field_used(ctx: Ctx) -> str:
 def _field_statement(field: str) -> str:
     """How heights vary, in the words of the height field actually used (stage 4)."""
     return {
-        "attractor": ", rising towards the main square",
-        "gradient": ", rising steadily across the site",
-        "painted": ", following the painted height zones",
-    }.get(field, ", about even across the site")
+        "attractor": "rising towards the main square",
+        "gradient": "rising steadily across the site",
+        "painted": "following the painted height zones",
+    }.get(field, "about even across the site")
 
 
 def _field_rationale(field: str) -> str:
