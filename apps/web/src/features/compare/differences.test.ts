@@ -70,6 +70,43 @@ describe('differenceSummary', () => {
     expect(lines[1]).toContain('Option 3 the least');
   });
 
+  it('never calls an Explore option beyond its baseline compliant (RFC-0018)', () => {
+    const baseline = {
+      status: 'exceeds' as const,
+      label: 'DCPR 2034',
+      items: 2,
+      fsi_permissible: 2.4,
+    };
+    const lines = differenceSummary([
+      option('As briefed', {
+        mode: 'explore',
+        baseline: { ...baseline, status: 'within', items: 0 },
+      }),
+      option('Option 2', { mode: 'explore', passed: false, violations: 1 }),
+      option('Option 3', {
+        mode: 'explore',
+        baseline,
+        built_area_m2: 130_000,
+        fsi_achieved: 3.1,
+        fsi_permissible: null,
+      }),
+    ]);
+    expect(lines[0]).toBe(
+      'Option 2 breaks a limit; As briefed can be exported as compliant as it is.',
+    );
+    expect(lines[1]).toBe(
+      'Option 3 goes beyond DCPR 2034 (Explore mode: reported against it, not held to it).',
+    );
+    expect(lines[2]).toContain('(FSI 3.1; DCPR 2034 allows 2.4)');
+    expect(lines.join(' ')).not.toContain('of 2.4 allowed');
+
+    const allBeyond = differenceSummary([
+      option('A', { mode: 'explore', passed: false, violations: 2 }),
+      option('B', { mode: 'explore', baseline }),
+    ]);
+    expect(allBeyond[0]).toBe('A breaks 2 limits; none of these can be exported as compliant.');
+  });
+
   it('says so when options are nearly the same', () => {
     expect(differenceSummary([option('A'), option('B')])).toEqual([
       'These options score within a few points of each other — choose the one you like the look of.',

@@ -69,9 +69,14 @@ function unit(seed: number, salt: number): number {
   return (h % 10_000) / 10_000;
 }
 
-const limit = (site: SiteContext | null | undefined, kind: string, pick: 'min' | 'max') => {
+const limit = (
+  site: SiteContext | null | undefined,
+  kind: string,
+  pick: 'min' | 'max',
+  withCode = true,
+) => {
   const values = (site?.hard_constraints ?? [])
-    .filter((c) => c.kind === kind)
+    .filter((c) => c.kind === kind && (withCode || c.provenance.source !== 'code'))
     .map((c) => Number(c.value));
   if (!values.length) return null;
   return pick === 'min' ? Math.min(...values) : Math.max(...values);
@@ -93,8 +98,11 @@ export function deriveOption(
 ): DesignVariant {
   const seed = baseSeed + index;
   // Hard limits are feasibility filters, as in the kernel: never taller or denser than allowed.
-  const permissible = limit(site, 'fsi_max', 'min');
-  const heightCap = limit(site, 'height_max', 'min');
+  // RFC-0018 Explore mode: the code is not applied (the design is reported against it later);
+  // the designer's own and the site's limits still bind.
+  const withCode = intent.mode !== 'explore';
+  const permissible = limit(site, 'fsi_max', 'min', withCode);
+  const heightCap = limit(site, 'height_max', 'min', withCode);
   const tallestBase = Math.max(1, ...base.buildings.map((b) => b.height_m));
   const cap = Math.min(
     permissible === null ? Infinity : permissible / Math.max(base.metrics.fsi_achieved, 1e-6),
@@ -226,6 +234,7 @@ export function deriveOption(
 export function optionSummary(variant: DesignVariant): OptionSummary {
   const facts = variantOptionFacts(variant);
   const option = facts.option;
+  const baseline = variant.constraint_report.baseline;
   return {
     variant_id: variant.id,
     label: option?.label ?? 'Option',
@@ -243,6 +252,17 @@ export function optionSummary(variant: DesignVariant): OptionSummary {
     violations: variant.constraint_report.violations.length,
     front: option?.front ?? null,
     changes: Object.entries(option?.params ?? {}).map(([path, value]) => ({ path, value })),
+    ...(variant.mode ? { mode: variant.mode } : {}),
+    ...(baseline
+      ? {
+          baseline: {
+            status: baseline.status,
+            ...(baseline.label ? { label: baseline.label } : {}),
+            items: baseline.items.length,
+            fsi_permissible: baseline.fsi_permissible ?? null,
+          },
+        }
+      : {}),
   };
 }
 

@@ -1,9 +1,11 @@
 import type {
+  BaselineReport,
   Brief,
   BriefReading,
   BriefSignals,
   Confidentiality,
   DesignIntent,
+  DesignMode,
   DesignVariant,
   ExportBundle,
   HeadlineMetric,
@@ -19,12 +21,19 @@ import type {
 } from '@pingala/schema';
 
 export type {
+  /** RFC-0018, Explore mode: the design against the statutory code it was not held to. */
+  BaselineReport,
   /** `ups:Brief` (RFC-0003): the designer's words plus the latest recorded reading. */
   Brief,
   BriefReading,
   BriefSignals,
   Confidentiality,
   DesignIntent,
+  /**
+   * RFC-0018: `explore` (default for new projects) reports designs against the statutory code
+   * without applying it; `comply` makes the code bind. Absent on older records = `comply`.
+   */
+  DesignMode,
   DesignVariant,
   ExportBundle,
   HeadlineMetric,
@@ -58,17 +67,25 @@ export interface Project {
    * follow it; their stored readings keep no free text and are never used for training.
    */
   confidentiality?: Confidentiality;
+  /**
+   * RFC-0018: how the statutory code applies to new designs. New projects start in `explore`;
+   * projects made before RFC-0018 are `comply`. Each design records its own mode, so changing
+   * this never relabels designs already made.
+   */
+  mode?: DesignMode;
 }
 
 export interface ProjectCreate {
   name: string;
   units?: 'metric' | 'imperial';
+  /** RFC-0018: default `explore`. */
+  mode?: DesignMode;
 }
 
-/** Project settings (`PATCH /projects/{id}`). */
-export interface ProjectUpdate {
-  confidentiality: Confidentiality;
-}
+/** Project settings (`PATCH /projects/{id}`): either or both. */
+export type ProjectUpdate =
+  | { confidentiality: Confidentiality; mode?: DesignMode }
+  | { confidentiality?: Confidentiality; mode: DesignMode };
 
 /** A journey step as the server records it (`JourneyStep`). */
 export type JourneyStepName = 'describe' | 'review' | 'generate' | 'refine' | 'export';
@@ -218,6 +235,20 @@ export interface OptionSummary {
   unchecked?: number;
   front?: number | null;
   changes?: { path: string; value: number }[];
+  /** RFC-0018: the mode the option was made in (absent = comply). */
+  mode?: DesignMode;
+  /** RFC-0018, Explore only: the option against the statutory code it was not held to. */
+  baseline?: OptionBaseline;
+}
+
+/** The options listing's short form of a `BaselineReport`: `items` is a count. */
+export interface OptionBaseline {
+  status: BaselineReport['status'];
+  /** e.g. "DCPR 2034". */
+  label?: string;
+  /** Rules the option goes beyond. */
+  items: number;
+  fsi_permissible?: number | null;
 }
 
 export type OptionsPhase = 'exploring' | 'improving' | 'done' | 'failed' | 'cancelled';

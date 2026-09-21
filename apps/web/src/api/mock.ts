@@ -16,6 +16,7 @@ import {
   type SiteOrigin,
 } from './localData';
 import { mockBriefGap } from './mockBriefGap';
+import { BASELINE_LABELS, exploreIntent, exploreVariant, modeOf } from './mockBaseline';
 import {
   areaM2,
   centroid,
@@ -37,6 +38,7 @@ import {
   type Brief,
   type Confidentiality,
   type DesignIntent,
+  type DesignMode,
   type DesignVariant,
   type EditedIntent,
   type EditOption,
@@ -533,6 +535,8 @@ export function createMockApi(): MockApi {
       updated_at: new Date(Date.now() - p.ago).toISOString(),
       status_label: p.status_label,
       confidentiality: 'standard',
+      // RFC-0018: projects made before Explore mode existed were migrated to Comply mode
+      mode: 'comply',
     });
   }
 
@@ -560,6 +564,20 @@ export function createMockApi(): MockApi {
       brief.reading = { ...brief.reading, signals, confidentiality: level };
     }
   };
+
+  /** RFC-0018: the mode new designs of a project are made in (unknown projects: comply). */
+  const projectMode = (projectId: string): DesignMode => modeOf(projects.get(projectId));
+
+  /** An intent takes its project's mode when it is read (each keeps it afterwards). */
+  const readInMode = (intent: DesignIntent, site: SiteContext | undefined) => {
+    if (projectMode(intent.project_id) === 'explore') exploreIntent(intent, site);
+  };
+
+  /** A design takes its intent's mode (never the project's current one, FR-003). */
+  const inMode = (variant: DesignVariant, intent: DesignIntent): DesignVariant =>
+    modeOf(intent) === 'explore'
+      ? exploreVariant(variant, sites.get(intent.site_context_id))
+      : variant;
 
   const requireIntent = (id: string) => {
     const intent = intents.get(id);
@@ -733,6 +751,19 @@ export function createMockApi(): MockApi {
     mode: 'mock',
 
     seedJourney(projectId, { confirmed, withVariant }) {
+      if (hasMockMode('explore') && !projects.get(projectId)) {
+        // `?mock=explore`: a project in Explore mode whose brief asks for more than the code
+        projects.set(projectId, {
+          id: projectId,
+          name: 'Dense towers, Andheri',
+          units: 'metric',
+          created_at: nowIso(),
+          updated_at: nowIso(),
+          status_label: 'Refining the design',
+          confidentiality: 'standard',
+          mode: 'explore',
+        });
+      }
       const brief: Brief = {
         id: ulid(),
         project_id: projectId,
@@ -751,10 +782,15 @@ export function createMockApi(): MockApi {
       intent.brief_id = brief.id;
       intent.site_context_id = site.id;
       intent.status = confirmed ? 'confirmed' : 'awaiting_review';
+      if (hasMockMode('explore')) {
+        setHeadline(intent, 'height', 'high');
+        setHeadline(intent, 'density', 'high');
+      }
+      readInMode(intent, site);
       intents.set(intent.id, intent);
       let variant: DesignVariant | null = null;
       if (withVariant) {
-        variant = deriveVariant(intent, seedCounter++);
+        variant = inMode(deriveVariant(intent, seedCounter++), intent);
         variants.set(variant.id, variant);
       }
       const readingFallback = mockReadingFallback(!readBriefs.has(brief.id));
@@ -764,9 +800,11 @@ export function createMockApi(): MockApi {
 
     async listProjects() {
       await latency();
-      return [...projects.values()].sort((a, b) =>
-        (b.updated_at ?? b.created_at).localeCompare(a.updated_at ?? a.created_at),
-      );
+      // Copies, like a server's response: the client's cache must never share the records
+      // the mock later changes in place (e.g. a project's mode), or updates go unnoticed.
+      return [...projects.values()]
+        .sort((a, b) => (b.updated_at ?? b.created_at).localeCompare(a.updated_at ?? a.created_at))
+        .map((p) => ({ ...p }));
     },
 
     async createProject(input) {
@@ -779,9 +817,11 @@ export function createMockApi(): MockApi {
         updated_at: nowIso(),
         status_label: 'Describing the brief',
         confidentiality: 'standard',
+        // RFC-0018: new projects start in Explore mode (the code is reported, not applied)
+        mode: input.mode ?? 'explore',
       };
       projects.set(project.id, project);
-      return project;
+      return { ...project };
     },
 
     async updateProject(projectId, input) {
@@ -793,9 +833,13 @@ export function createMockApi(): MockApi {
           404,
         );
       }
-      project.confidentiality = input.confidentiality;
-      for (const brief of briefs.values()) {
-        if (brief.project_id === projectId) markBrief(brief, input.confidentiality);
+      if (input.mode) project.mode = input.mode;
+      const level = input.confidentiality;
+      if (level) {
+        project.confidentiality = level;
+        for (const brief of briefs.values()) {
+          if (brief.project_id === projectId) markBrief(brief, level);
+        }
       }
       return { ...project };
     },
@@ -1000,6 +1044,7 @@ export function createMockApi(): MockApi {
         setHeadline(intent, 'height', 'high');
         setHeadline(intent, 'density', 'high');
       }
+      readInMode(intent, site);
       intents.set(intent.id, intent);
       const fallback = mockReadingFallback(!readBriefs.has(brief.id));
       readBriefs.add(brief.id);
@@ -1162,14 +1207,17 @@ export function createMockApi(): MockApi {
             setTimeout(
               () => {
                 if (job.status === 'cancelled') return;
-                const option = deriveOption(
-                  deriveVariant(intent, index),
+                const option = inMode(
+                  deriveOption(
+                    deriveVariant(intent, index),
+                    intent,
+                    site,
+                    index,
+                    baseSeed,
+                    ulid(),
+                    breakRule && index === 2,
+                  ),
                   intent,
-                  site,
-                  index,
-                  baseSeed,
-                  ulid(),
-                  breakRule && index === 2,
                 );
                 variants.set(option.id, option);
                 study.ids.push(option.id);
@@ -1234,7 +1282,7 @@ export function createMockApi(): MockApi {
         setTimeout(
           () => {
             if (job.status !== 'running') return;
-            const variant = deriveVariant(intent, seedCounter++);
+            const variant = inMode(deriveVariant(intent, seedCounter++), intent);
             if (input.seed != null) variant.seed = input.seed;
             variants.set(variant.id, variant);
             job.status = 'succeeded';
@@ -1413,7 +1461,7 @@ export function createMockApi(): MockApi {
           size_bytes: sizes[format],
           checksum: template.files[0]?.checksum ?? 'sha256:mock',
         })),
-        compliant: variant?.constraint_report.passed ?? true,
+        ...exportLabels(variant),
         simplifications: input.formats.includes('geojson')
           ? ['Arcades are shown as building footprints in GeoJSON.']
           : [],
@@ -1575,6 +1623,44 @@ export function createMockApi(): MockApi {
     siteData,
     positions,
   });
+}
+
+/**
+ * What an export says about the rules (RFC-0018): an Explore design beyond its baseline is never
+ * compliant, and says so in every file; Comply designs keep today's labels.
+ */
+function exportLabels(
+  variant: DesignVariant | undefined,
+): Pick<ExportBundle, 'compliant' | 'violation_label' | 'mode' | 'baseline_note'> {
+  const report = variant?.constraint_report;
+  if (!variant || !report) return { compliant: true };
+  if (modeOf(variant) !== 'explore') {
+    return report.passed
+      ? { compliant: true }
+      : {
+          compliant: false,
+          violation_label: `NOT COMPLIANT: breaks ${report.violations.length} rule(s)`,
+        };
+  }
+  const baseline = report.baseline;
+  const label = baseline ? (baseline.label ?? BASELINE_LABELS[baseline.pack]) : null;
+  const beyond = baseline?.status === 'exceeds' ? baseline.items.length : 0;
+  const note = !label
+    ? 'Explore mode: no statutory baseline for this site.'
+    : beyond
+      ? `Explore mode: not held to ${label}; exceeds it on ${beyond} rule${beyond === 1 ? '' : 's'}.`
+      : `Explore mode: not held to ${label}; within it on every rule checked.`;
+  const compliant = report.passed && beyond === 0;
+  const labels: string[] = [];
+  if (beyond)
+    labels.push(`EXPLORE MODE, NOT COMPLIANT with ${label}: exceeds it on ${beyond} rule(s)`);
+  if (!report.passed) labels.push(`breaks ${report.violations.length} limit(s)`);
+  return {
+    compliant,
+    ...(labels.length ? { violation_label: labels.join('; ') } : {}),
+    mode: 'explore',
+    baseline_note: note,
+  };
 }
 
 /** Where the designer left a project in the mock server (T043). */

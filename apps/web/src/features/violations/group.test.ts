@@ -1,12 +1,19 @@
 import { describe, expect, it } from 'vitest';
 import {
+  baselineDeltaText,
+  baselineName,
+  baselineRules,
+  beyondRulesText,
   breaksRulesText,
   buildingsText,
   groupViolations,
+  isExplore,
   notCheckedNeeds,
   notCheckedText,
   splitReport,
+  uncheckedRules,
   violationNumbers,
+  type Baseline,
   type Unchecked,
   type Violation,
 } from './group';
@@ -176,5 +183,88 @@ describe('violation wording', () => {
     expect(old.broken).toEqual([road]);
     expect(old.unchecked.map((u) => u.needs)).toEqual([['zone']]);
     expect(notCheckedText(old.unchecked)).toBe('1 rule not checked');
+  });
+});
+
+describe('Explore mode baseline (RFC-0018)', () => {
+  const baseline: Baseline = {
+    pack: 'dcpr',
+    status: 'exceeds',
+    fsi_permissible: 2.4,
+    items: [
+      {
+        constraint_id: '01J0000000000000000000000F',
+        message: 'FSI 3.1 · DCPR Reg. 30(A), Table 12 allows 2.4 here · +29%.',
+        actual: 3.1,
+        limit: 2.4,
+        delta: 0.7,
+        delta_share: 0.2917,
+        kind: 'fsi_max',
+        outcome: 'above_max',
+        unit: 'ratio',
+        code_ref: { pack: 'dcpr', clause: 'Reg. 30(A), Table 12' },
+      },
+      {
+        constraint_id: '01J0000000000000000000000H',
+        message: 'Tallest building 70 m is above 60 m.',
+        actual: 70,
+        limit: 60,
+        delta: 10,
+        unit: 'm',
+        code_ref: { pack: 'dcpr', clause: 'Reg. 19' },
+      },
+    ],
+    unchecked: [
+      {
+        constraint_id: '01J0000000000000000000000U',
+        message: '2 rules need the zone.',
+        needs: ['zone'],
+        rule_count: 2,
+      },
+    ],
+  };
+
+  it('reads each record by its own mode (absent = comply)', () => {
+    expect(isExplore({ mode: 'explore' })).toBe(true);
+    expect(isExplore({ mode: 'comply' })).toBe(false);
+    expect(isExplore({})).toBe(false);
+    expect(isExplore(null)).toBe(false);
+  });
+
+  it('names the code: its label, else a short name for its pack', () => {
+    expect(baselineName({ ...baseline, label: 'DCPR 2034 (2026-05)' })).toBe('DCPR 2034 (2026-05)');
+    expect(baselineName(baseline)).toBe('DCPR 2034');
+    expect(baselineName({ pack: 'xyz' })).toBe('XYZ');
+    expect(baselineName(null)).toBe('the local code');
+  });
+
+  it('lists the rules a design goes beyond, grouped by clause with their delta', () => {
+    const rules = baselineRules(baseline);
+    expect(rules).toHaveLength(2);
+    const groups = groupViolations(rules);
+    expect(groups.map((g) => [g.kind, g.title])).toEqual([
+      ['code', 'Reg. 30(A), Table 12'],
+      ['code', 'Reg. 19'],
+    ]);
+    expect(groups[0]!.items[0]!.delta).toBe('+29%');
+    expect(groups[1]!.items[0]!.delta).toBe('+10 m');
+    expect(baselineRules({ ...baseline, status: 'within', items: [] })).toEqual([]);
+    expect(baselineRules(null)).toEqual([]);
+    // ordinary violations carry no delta
+    expect(groupViolations([side])[0]!.items[0]!.delta).toBeNull();
+  });
+
+  it('says how far beyond, in plain words', () => {
+    expect(beyondRulesText(1)).toBe('Beyond it on 1 rule');
+    expect(beyondRulesText(5)).toBe('Beyond it on 5 rules');
+    expect(baselineDeltaText({ delta: -0.5, unit: 'm' })).toBe('-0.5 m');
+    expect(baselineDeltaText({ delta: 0.05, unit: 'share' })).toBe('+5 points');
+    expect(baselineDeltaText({ delta: 1.2 })).toBe('+1.2');
+  });
+
+  it("adds the baseline's unchecked rules to the report's (never counted as broken)", () => {
+    const all = uncheckedRules({ passed: true, violations: [], baseline });
+    expect(notCheckedText(all)).toBe('2 rules not checked');
+    expect(uncheckedRules({ passed: true, violations: [] })).toEqual([]);
   });
 });

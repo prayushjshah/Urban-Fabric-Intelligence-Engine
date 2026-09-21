@@ -9,7 +9,15 @@ import { StepSurface } from './shared/StepSurface';
 import { PRESETS, type PresetId } from './export/presets';
 import { provisionalOf, useDataStatus } from '@/features/localData/queries';
 import { ViolationsDrawer } from '@/features/violations/ViolationsDrawer';
-import { notCheckedNeeds, notCheckedText, splitReport } from '@/features/violations/group';
+import {
+  baselineName,
+  baselineRules,
+  isExplore,
+  notCheckedNeeds,
+  notCheckedText,
+  splitReport,
+  uncheckedRules,
+} from '@/features/violations/group';
 
 const FORMAT_LABELS: Record<ExportFormat, string> = {
   '3dm': 'Rhino model (3DM)',
@@ -59,6 +67,10 @@ async function saveFiles(bundle: ExportBundle) {
  * "Download". One click: "Choose formats". A design that breaks a rule says so; the quiet
  * "Back to refine" slot then becomes "See which rules" (the broken rules grouped by clause, one
  * click), and that list ends with the way back to Refine — so the budget holds in both states.
+ *
+ * RFC-0018: the gate stays `constraint_report.passed` (in Explore mode only safety floors and the
+ * designer's own limits count). An Explore design says calmly that it is not held to the code and
+ * whether it goes beyond it; it is never presented as compliant with a code it goes beyond.
  */
 export function ExportStep({ projectId }: StepProps) {
   const journey = useJourney(projectId);
@@ -78,7 +90,16 @@ export function ExportStep({ projectId }: StepProps) {
 
   const compliant = variant.constraint_report.passed;
   // RFC-0015: rules that could not be checked are said separately, never counted as broken
-  const { broken: violations, unchecked } = splitReport(variant.constraint_report);
+  const { broken: violations } = splitReport(variant.constraint_report);
+  const unchecked = uncheckedRules(variant.constraint_report);
+  // RFC-0018: the design's own mode (switching the project later never relabels it)
+  const explore = isExplore(variant);
+  const baseline = explore ? (variant.constraint_report.baseline ?? null) : null;
+  const beyond = baselineRules(baseline).length;
+  const broken = (n: number) =>
+    explore
+      ? `${n === 1 ? 'one' : n} of your limits or safety floors`
+      : `${n} local rule${n === 1 ? '' : 's'}`;
   const backToRefine = () => sendJourney(projectId, { type: 'GO_TO', step: 'refine' });
   const useCustom = customOpen && custom.length > 0;
   const formats: ExportFormat[] = useCustom
@@ -153,7 +174,9 @@ export function ExportStep({ projectId }: StepProps) {
             ? {
                 disabledReason:
                   violations.length > 0
-                    ? 'This design breaks a local rule, so it cannot be downloaded as compliant.'
+                    ? explore
+                      ? 'This design breaks one of your limits or a safety floor, so it cannot be downloaded as compliant.'
+                      : 'This design breaks a local rule, so it cannot be downloaded as compliant.'
                     : 'This design was made before its rules could be checked. Generate it again.',
               }
             : {})}
@@ -166,9 +189,17 @@ export function ExportStep({ projectId }: StepProps) {
       <div className="export">
         {!compliant && violations.length > 0 ? (
           <ErrorNotice
-            title={`This design breaks ${violations.length} local rule${violations.length === 1 ? '' : 's'}.`}
+            title={`This design breaks ${broken(violations.length)}.`}
             message="Fix it in Refine, or download it clearly labelled as not compliant."
           />
+        ) : null}
+
+        {baseline ? (
+          <p className="provisional-note" data-testid="explore-baseline">
+            {beyond > 0
+              ? `Explore mode: not held to ${baselineName(baseline)}; this design goes beyond it on ${beyond} rule${beyond === 1 ? '' : 's'}. The files say so.`
+              : `Explore mode: not held to ${baselineName(baseline)}; this design is within it. The files say so.`}
+          </p>
         ) : null}
 
         {unchecked.length > 0 ? (
