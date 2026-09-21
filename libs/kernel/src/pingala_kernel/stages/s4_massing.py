@@ -481,10 +481,13 @@ class PlotPlan:
 
     # -------------------------------------------------------------------------- typology
 
-    def open_spaces(self, floors: int) -> tuple[float, float, float, float, float] | None:
-        """(free side, party side, rear, extra front, corner street side) at ``floors``, each the
-        larger of the code (Comply mode: a hard minimum) and the typology; None when the code
-        rules the height out."""
+    def open_spaces(
+        self, floors: int
+    ) -> tuple[float, float, float, float, float, float] | None:
+        """(free side, party side, rear, extra front, corner street side, hard rear) at
+        ``floors``, each the larger of the code or user limit (a hard minimum on every side and
+        rear line, party walls included) and the typology; None when the code rules the height
+        out."""
         d, geo = self.design, self.geo
         assert d is not None and geo is not None
         height = floors * FLOOR_HEIGHT_M
@@ -506,7 +509,7 @@ class PlotPlan:
             if across > max(self.front, extra_front) + 1e-9:
                 extra_front = across
         street_side = max(self.front, extra_front, side_free) if geo.corner else 0.0
-        return side_free, code_side, rear, extra_front, street_side
+        return side_free, code_side, rear, extra_front, street_side, code_rear
 
     def attached(self, floors: int) -> bool:
         """Built to a side plot line (a party wall) at this height."""
@@ -562,8 +565,9 @@ class PlotPlan:
         rear: float,
         extra_front: float,
         street_side: float,
+        hard_rear: float,
     ) -> Polygon | None:
-        poly = self._inset_lines(side_free, side_party, rear, extra_front, street_side)
+        poly = self._inset_lines(side_free, side_party, rear, extra_front, street_side, hard_rear)
         return self._finish_design(_largest(poly), floors)
 
     def _inset_lines(
@@ -573,6 +577,7 @@ class PlotPlan:
         rear: float,
         extra_front: float,
         street_side: float,
+        hard_rear: float,
     ) -> BaseGeometry:
         geo = self.geo
         assert geo is not None
@@ -584,6 +589,9 @@ class PlotPlan:
             (rear_lines, rear),
             (geo.corridors, extra_front),
             (geo.other_corridors, street_side),
+            # code / user limits hold on every side and rear line, party walls included
+            (geo.side_lines, side_party),
+            (geo.rear_lines, hard_rear),
         ):
             if dist > 0 and not boundary.is_empty:
                 pad = _margin(dist) * self.margin_scale

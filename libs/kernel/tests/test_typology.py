@@ -193,7 +193,7 @@ def test_detached_buildings_keep_every_setback(intent: dict, site: dict) -> None
     for b, plan in _plans(ctx):
         spaces = plan.open_spaces(b.floors)
         assert spaces is not None
-        side_free, _, rear, _, street_side = spaces
+        side_free, _, rear, _, street_side, _ = spaces
         geo = plan.geo
         assert side_free >= plan.design.gap_to_height * b.height / 2 - 1e-9
         if not geo.side_lines.is_empty:
