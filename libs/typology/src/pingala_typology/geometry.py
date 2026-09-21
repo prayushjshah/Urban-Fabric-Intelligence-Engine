@@ -35,6 +35,8 @@ REAR_MIN_DEPTH_SHARE = 0.66
 EDGE_SIMPLIFY_M = 0.25
 MIN_EDGE_M = 0.05
 SEED_INSET_M = 0.3
+CORNER_TURN_DEG = 45.0
+VORONOI_JITTER_SEED = 20260921
 
 
 def polygons(geom: BaseGeometry | None, min_area: float = 0.0) -> list[Polygon]:
@@ -66,6 +68,15 @@ def union(geoms: Sequence[BaseGeometry]) -> BaseGeometry:
         return shapely.union_all(geoms)
     except shapely.errors.GEOSException:
         return shapely.union_all([shapely.make_valid(g).buffer(0.001) for g in geoms])
+
+
+def fill_holes(geom: BaseGeometry, max_area: float) -> BaseGeometry:
+    """Drop interior rings smaller than ``max_area`` (snapping gaps between merged cells)."""
+    out = []
+    for p in polygons(geom):
+        keep = [r for r in p.interiors if Polygon(r).area >= max_area]
+        out.append(Polygon(p.exterior, keep))
+    return as_area(out)
 
 
 def as_area(parts: Sequence[Polygon]) -> BaseGeometry:
@@ -136,19 +147,34 @@ def voronoi_partition(
             key = (round(float(x), 2), round(float(y), 2))
             seen.setdefault(key, lab)
     keys = sorted(seen)
-    pts = shapely.points(np.array(keys))
-    cells = shapely.voronoi_polygons(
-        shapely.multipoints(pts), extend_to=land.envelope.buffer(10.0), ordered=True
+    # a fixed, seeded sub-centimetre jitter breaks the co-circular site sets that regular wall
+    # sampling creates (GEOS then returns degenerate cells); same keys -> same jitter
+    jitter = np.random.default_rng(VORONOI_JITTER_SEED).uniform(-0.004, 0.004, (len(keys), 2))
+    pts = shapely.points(np.array(keys) + jitter)
+    cells = list(
+        shapely.voronoi_polygons(shapely.multipoints(pts), extend_to=land.envelope.buffer(10.0))
+        .geoms
     )
+    # match each cell to the site inside it (GEOS' ``ordered`` output is not reliable for
+    # co-circular sites on regular grids)
+    site_tree = shapely.STRtree(pts)
+    cell_idx, site_idx = site_tree.query(cells, predicate="intersects")
+    owner: dict[int, int] = {}
+    for c, p in zip(cell_idx.tolist(), site_idx.tolist(), strict=True):
+        if cells[c].contains(pts[p]) and (c not in owner or p < owner[c]):
+            owner[c] = p
+    for c in range(len(cells)):  # a degenerate cell without its site: nearest site wins
+        if c not in owner and not cells[c].is_empty:
+            owner[c] = int(site_tree.query_nearest(cells[c].representative_point())[0])
     groups: dict[Hashable, list[BaseGeometry]] = {lab: [] for lab in labels}
-    for key, cell in zip(keys, cells.geoms, strict=True):
-        groups[seen[key]].append(cell)
+    for c, p in sorted(owner.items()):
+        groups[seen[keys[p]]].append(cells[c])
     out: dict[Hashable, BaseGeometry] = {}
     for lab in labels:
         if not groups[lab]:
             out[lab] = Polygon()
             continue
-        region = union(groups[lab])
+        region = fill_holes(union(groups[lab]), 1.0)
         out[lab] = as_area(polygons(region.intersection(land), 0.01))
     return out
 
@@ -159,12 +185,15 @@ class EdgeSet:
     side_a: list[LineString] = field(default_factory=list)
     side_b: list[LineString] = field(default_factory=list)
     rear: list[LineString] = field(default_factory=list)
+    street_side: list[LineString] = field(default_factory=list)  # a corner plot's other street
     cut: list[LineString] = field(default_factory=list)
-    other: list[LineString] = field(default_factory=list)  # non-front edges of a landlocked plot
+    other: list[LineString] = field(default_factory=list)  # edges of a land-locked plot
     front_dir: tuple[float, float] | None = None
     front_runs: int = 0
     corner: bool = False
+    through: bool = False  # street on the rear too
     depth_max: float | None = None
+    street_m: float = 0.0
 
     @property
     def frontage_m(self) -> float:
@@ -191,17 +220,44 @@ def _angle_between(u: tuple[float, float], seg: LineString) -> float:
     return math.degrees(math.acos(min(1.0, cos)))
 
 
+def _split_at_turns(line: LineString, max_turn_deg: float = CORNER_TURN_DEG) -> list[LineString]:
+    """Pieces of a street-edge run between turns sharper than ``max_turn_deg`` (block corners)."""
+    coords = list(line.coords)
+    pieces: list[list[tuple[float, float]]] = [[coords[0]]]
+    prev: tuple[float, float] | None = None
+    for a, b in itertools.pairwise(coords):
+        d = (b[0] - a[0], b[1] - a[1])
+        n = math.hypot(*d)
+        if n < 1e-9:
+            continue
+        d = (d[0] / n, d[1] / n)
+        if prev is not None:
+            turn = math.degrees(math.acos(max(-1.0, min(1.0, prev[0] * d[0] + prev[1] * d[1]))))
+            if turn > max_turn_deg:
+                pieces.append([a])
+        pieces[-1].append(b)
+        prev = d
+    return [LineString(p) for p in pieces if len(p) >= 2]
+
+
+def _explode(line: LineString) -> list[LineString]:
+    return [LineString([a, b]) for a, b in itertools.pairwise(line.coords)]
+
+
 def classify_edges(
     plot: BaseGeometry, street_zone: BaseGeometry, cut_zone: BaseGeometry | None
 ) -> EdgeSet:
-    """Front / side A / side B / rear / cut edges of a plot (largest part when multi-part)."""
+    """Front / side A / side B / rear / street side / cut edges of a plot (largest part).
+
+    The front is the longest straight street-edge run, except on a corner plot where it is the
+    shorter of the two street lines (the usual zoning rule for corner lots). Another street run is
+    a street *side* (corner plot) or, when parallel and at the back, the *rear* (through plot)."""
     parts = polygons(plot)
     out = EdgeSet()
     if not parts:
         return out
     main = parts[0].simplify(EDGE_SIMPLIFY_M, preserve_topology=True)
     main = Polygon(main.exterior) if isinstance(main, Polygon) else parts[0]
-    main = shapely.orient_polygons(main) if hasattr(shapely, "orient_polygons") else main
     segs = _segments(main)
     if not segs:
         return out
@@ -216,43 +272,72 @@ def classify_edges(
         if cut_zone is not None and not cut_zone.is_empty
         else np.zeros(len(segs), bool)
     )
+    street: list[LineString] = []
     rest: list[LineString] = []
     for seg, st, ct in zip(segs, in_street, in_cut, strict=True):
         if ct:
             out.cut.append(seg)
         elif st:
-            out.front.append(seg)
+            street.append(seg)
         else:
             rest.append(seg)
-    if not out.front:
+    out.street_m = sum(s.length for s in street)
+    if not street:
         out.other = rest
         return out
-    merged = linemerge(MultiLineString(out.front))
-    runs = sorted(lines(merged), key=lambda r: (-round(r.length, 3), r.bounds))
-    runs = [r for r in runs if r.length >= 1.0] or runs[:1]
-    out.front_runs = len(runs)
+    runs = [
+        piece
+        for run in lines(linemerge(MultiLineString(street)))
+        for piece in _split_at_turns(run)
+    ]
+    runs = sorted(runs, key=lambda r: (-round(r.length, 2), r.bounds))
     main_run = runs[0]
+    # corner plot: the front is the shorter of the two street lines (zoning convention for
+    # corner lots); the longer one becomes the street side
+    long_runs = [r for r in runs if r.length >= 3.0]
+    if len(long_runs) >= 2:
+        first = long_runs[0]
+        (a0, b0), (a1, b1) = first.coords[0], first.coords[-1]
+        n0 = math.hypot(a1 - a0, b1 - b0) or 1.0
+        u0 = ((a1 - a0) / n0, (b1 - b0) / n0)
+        other = next((r for r in long_runs[1:] if _angle_between(u0, r) > 45.0), None)
+        if other is not None and other.length < first.length - 0.01:
+            main_run = other
+        runs = [main_run, *[r for r in runs if r is not main_run]]
     (x0, y0), (x1, y1) = main_run.coords[0], main_run.coords[-1]
     norm = math.hypot(x1 - x0, y1 - y0)
     if norm < 1e-6:
-        out.other = rest
+        out.other = rest + street
         return out
     u = ((x1 - x0) / norm, (y1 - y0) / norm)
     out.front_dir = u
-    if len(runs) > 1:
-        out.corner = any(_angle_between(u, r) > 45.0 for r in runs[1:] if r.length >= 3.0)
+    out.front = _explode(main_run)
+    out.front_runs = sum(1 for r in runs if r.length >= 1.0) or 1
     front_ml = MultiLineString(out.front)
     verts = shapely.points(np.asarray(main.exterior.coords)[:, :2])
     out.depth_max = float(np.max(shapely.distance(front_ml, verts)))
+
+    def is_rear(seg: LineString) -> bool:
+        d = front_ml.distance(seg.interpolate(0.5, normalized=True))
+        return (
+            out.depth_max is not None
+            and out.depth_max > 0
+            and d >= REAR_MIN_DEPTH_SHARE * out.depth_max
+            and _angle_between(u, seg) <= REAR_MAX_ANGLE_DEG
+        )
+
+    for run in runs[1:]:
+        if is_rear(run):
+            out.rear.extend(_explode(run))
+            out.through = True
+        else:
+            out.street_side.extend(_explode(run))
+            if run.length >= 3.0 and _angle_between(u, run) > 45.0:
+                out.corner = True
     cx, cy = main.centroid.x, main.centroid.y
     for seg in rest:
         mid = seg.interpolate(0.5, normalized=True)
-        d = front_ml.distance(mid)
-        if (
-            out.depth_max > 0
-            and d >= REAR_MIN_DEPTH_SHARE * out.depth_max
-            and _angle_between(u, seg) <= REAR_MAX_ANGLE_DEG
-        ):
+        if is_rear(seg):
             out.rear.append(seg)
         elif (mid.x - cx) * u[0] + (mid.y - cy) * u[1] < 0:
             out.side_a.append(seg)
@@ -273,6 +358,7 @@ class Setbacks:
     side_a: float | None
     side_b: float | None
     rear: float | None
+    street_side: float | None = None
 
     @property
     def side_min(self) -> float | None:
@@ -292,6 +378,7 @@ def setbacks(footprint: BaseGeometry, edges: EdgeSet) -> Setbacks:
         distance_to(footprint, edges.side_a),
         distance_to(footprint, edges.side_b),
         distance_to(footprint, edges.rear),
+        distance_to(footprint, edges.street_side),
     )
 
 
