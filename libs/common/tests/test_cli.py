@@ -107,19 +107,8 @@ def test_data_queue_commands(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) ->
     monkeypatch.setenv("DATAHUB_DATABASE_URL", f"sqlite:///{(tmp_path / 'hub.db').as_posix()}")
     monkeypatch.setenv("DATAHUB_BACKGROUND_ORG", "org-cli")
     reset_settings()
-    add = [
-        "data",
-        "queue",
-        "add",
-        "--name",
-        "Mumbai - Dadar",
-        "--cells",
-        "g5:3803:14568",
-        "--priority",
-        "7",
-        "--region",
-        "south_asia",
-    ]
+    add = ["data", "queue", "add", "--name", "Mumbai - Dadar", "--cells", "g5:3803:14568",
+           "--priority", "7", "--region", "south_asia"]
     first = runner.invoke(cli.app, add)
     assert first.exit_code == 0, first.output
     assert "Queued: Mumbai - Dadar (1 cells)" in first.output
