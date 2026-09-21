@@ -24,6 +24,23 @@ With a code pack (T204, Constitution V) massing honours per-building limits geom
   code allows there (Reg. 19 street-width band, Table A);
 - plots with no street are left unbuilt;
 - a check ↔ repair loop (at most :data:`REPAIR_PASSES` passes) re-fits any building still reported.
+
+Plot vs buildable area (kernel 0.6.0, RFC-0013; ``blocks.typology`` not ``off``): each plot's
+buildable area follows its block's typology (:class:`pingala_kernel.typology.Design`):
+
+- front set-back = max(intent, typology, code); a corner plot keeps the larger of its front and
+  side set-back from its other streets; side open space on free sides (none on party walls of rows,
+  perimeter blocks, courtyard houses and informal fabric; one party wall per pair or run for
+  semi-detached and open perimeter blocks) and rear open space grow with height where the typology
+  breathes outward (gap between buildings >= k x height, ``k`` by climate); with a code pack every
+  side is ``max(code, typology)``, so the code's marginal open spaces are hard minimums;
+- rows keep the typology's building depth and coverage; towers and point blocks are compact plates
+  in the middle of large lots; slabs are bars along the street with rear spacing >= 1.5 k x height;
+- courtyard houses get a chowk (3-6 m) and attached buildings deeper than 15 m or covering more
+  than 85% of their plot a light well (>= 8% of the footprint), or are reported without one;
+- heights stay within the typology's character (e.g. courtyard houses <= 4 floors, towers >= 8);
+  when the FSI target is not met, floors are added where the typology allows (taller first, up to
+  the character allowance except for tall typologies), and what is still missing is reported.
 """
 
 from __future__ import annotations
@@ -35,12 +52,13 @@ from dataclasses import dataclass, field
 from typing import Any
 
 import numpy as np
-from shapely import clip_by_rect, union_all
-from shapely.geometry import Polygon
+from shapely import affinity, clip_by_rect, union_all
+from shapely.geometry import Polygon, box
 from shapely.geometry.base import BaseGeometry
 
 from pingala_kernel import codecheck
-from pingala_kernel.codecheck import HIGH_RISE_M, CodeCheck
+from pingala_kernel import typology as typ
+from pingala_kernel.codecheck import HIGH_RISE_M, CodeCheck, Plot
 from pingala_kernel.core import (
     FLOOR_HEIGHT_M,
     Ctx,
@@ -54,6 +72,7 @@ from pingala_kernel.core import (
 )
 from pingala_kernel.stages.amalgamate import amalgamate
 from pingala_kernel.stages.s3_parcels import Parcel
+from pingala_kernel.typology import Design
 
 STAGE = 4
 MIN_FOOTPRINT_M2 = 25.0
@@ -93,6 +112,8 @@ class Building:
     structure: str = "building"
     #: occupancy code rules are read for (a podium takes its tower's use); None means ``use``
     code_use: str | None = None
+    #: block typology the building belongs to (RFC-0013); None = typology off
+    typology: str | None = None
 
     @property
     def height(self) -> float:
@@ -127,6 +148,8 @@ class Building:
             out["base_m"] = r3(self.base_m)
         if self.structure != "building":
             out["structure"] = self.structure
+        if self.typology is not None:
+            out["typology"] = self.typology
         return out
 
 
@@ -171,7 +194,7 @@ class Params:
 
     def floors(self, plan: PlotPlan, low: float) -> int:
         h = low + (self.hmax - low) * plan.field + plan.noise
-        return int(min(self.cap_floors, max(self.min_floors, round(h / FLOOR_HEIGHT_M))))
+        return int(min(plan.cap_floors, max(plan.min_floors, round(h / FLOOR_HEIGHT_M))))
 
 
 # ------------------------------------------------------------------------------ geometry helpers
@@ -269,8 +292,15 @@ def _roads(ctx: Ctx, code: CodeCheck | None) -> BaseGeometry:
 # ------------------------------------------------------------------------------ plot plans
 
 
+Zones = dict[tuple[float, float], tuple[BaseGeometry, BaseGeometry]]
+
+
 class PlotPlan:
-    """One plot's buildable base footprint and the best building for a given number of floors."""
+    """One plot's buildable base footprint and the best building for a given number of floors.
+
+    With a block typology (``design``) the buildable area follows its rules (module doc); without
+    one (``blocks.typology: off``) the plot is filled to the intent's coverage and depth, exactly
+    as kernel 0.5.0 did."""
 
     def __init__(
         self,
@@ -281,16 +311,33 @@ class PlotPlan:
         base: Polygon,
         fclass: str | None,
         front: float,
+        design: Design | None = None,
+        party: BaseGeometry | None = None,
     ) -> None:
         self.ctx, self.code, self.parcel, self.params = ctx, code, parcel, params
         self.base, self.fclass, self.front = base, fclass, front
         self.use = "mixed" if fclass in MAIN_STREETS else "residential"
         self.plot = code.plot(parcel) if code is not None else None
+        self.design = design
+        self.party = party
+        self.geo: Plot | None = None
+        self.cap_floors = params.cap_floors
+        self.min_floors = params.min_floors
+        self.depth = params.depth
+        self.coverage = params.coverage
+        if design is not None:
+            self.geo = codecheck.plot_index(ctx).plot(parcel)
+            self.cap_floors = design.floors_cap(params.cap_floors)
+            self.min_floors = min(self.cap_floors, max(params.min_floors, design.spec.min_floors))
+            self.depth = design.depth_m
+            self.coverage = min(design.coverage, ctx.limits.coverage_max)
         self.field = 0.0
         self.noise = 0.0
         self.margin_scale = 1.0
+        #: floors -> light for the footprint fitted at that height (chowk / light well / missing)
+        self.light: dict[int, str | None] = {}
         self._fits: dict[int, Polygon | None] = {}
-        self._insets: dict[tuple[float, float, float], Polygon | None] = {}
+        self._insets: dict[tuple[float, ...], Polygon | None] = {}
         self._bound: float | None = None
 
     @classmethod
@@ -300,11 +347,17 @@ class PlotPlan:
         code: CodeCheck | None,
         parcel: Parcel,
         params: Params,
-        zones: dict[float, tuple[BaseGeometry, BaseGeometry]] | None = None,
+        zones: Zones | None = None,
+        design: Design | None = None,
+        party: BaseGeometry | None = None,
     ) -> PlotPlan | None:
         fclass = _frontage_class(ctx, parcel.geom)
         use = "mixed" if fclass in MAIN_STREETS else "residential"
         front = params.setback
+        depth = params.depth
+        if design is not None:
+            front = max(front, design.front_m)
+            depth = design.depth_m
         if code is not None:
             plot = code.plot(parcel)
             if plot.access_width_m <= 0:
@@ -312,22 +365,23 @@ class PlotPlan:
             ref_height = min(params.cap_floors * FLOOR_HEIGHT_M, HIGH_RISE_M)
             front = max(front, code.rules(plot, use, ref_height).front)
         zones = {} if zones is None else zones
-        if front not in zones:
+        if (front, depth) not in zones:
             roads = _roads(ctx, code)
             pad = _margin(front) if code is not None else 0.0
-            zones[front] = (
+            zones[(front, depth)] = (
                 snap(roads.buffer(front + pad)),
-                snap(roads.buffer(front + params.depth)),
+                snap(roads.buffer(front + depth)),
             )
-        front_zone, depth_zone = zones[front]
+        front_zone, depth_zone = zones[(front, depth)]
         geom = snap(parcel.geom.buffer(-WALL_GAP_M, join_style="mitre"))
         geom = snap(overlay("difference", geom, front_zone))
-        if fclass is not None:
+        plate = design is not None and design.plate_m is not None
+        if fclass is not None and not plate:  # towers stand free in their lot
             geom = snap(overlay("intersection", geom, depth_zone))
         part = _largest(geom)
         if part is None or part.area < MIN_FOOTPRINT_M2:
             return None
-        return cls(ctx, code, parcel, params, part, fclass, front)
+        return cls(ctx, code, parcel, params, part, fclass, front, design, party)
 
     # -------------------------------------------------------------------------- fitting
 
@@ -361,6 +415,8 @@ class PlotPlan:
         return self._bound
 
     def _fit(self, floors: int) -> Polygon | None:
+        if self.design is not None:
+            return self._fit_design(floors)
         if self.code is None or self.plot is None:  # same footprint at every height
             if (0.0, 0.0, 0.0) not in self._insets:
                 self._insets[(0.0, 0.0, 0.0)] = self._finish(self.base)
@@ -407,6 +463,230 @@ class PlotPlan:
             return None
         out = snap(part)
         return out if isinstance(out, Polygon) and out.is_valid and not out.is_empty else None
+
+    # -------------------------------------------------------------------------- typology
+
+    def open_spaces(self, floors: int) -> tuple[float, float, float, float, float] | None:
+        """(free side, party side, rear, extra front, corner street side) at ``floors``, each the
+        larger of the code (Comply mode: a hard minimum) and the typology; None when the code
+        rules the height out."""
+        d, geo = self.design, self.geo
+        assert d is not None and geo is not None
+        height = floors * FLOOR_HEIGHT_M
+        lim = self.ctx.limits
+        code_side, code_rear, extra_front = lim.setback_side_m, lim.setback_rear_m, 0.0
+        if self.code is not None and self.plot is not None:
+            if self.code.blocking(self.plot, self.use, height):
+                return None
+            rules = self.code.rules(self.plot, self.use, height)
+            code_side = max(code_side, rules.side)
+            code_rear = max(code_rear, rules.rear)
+            extra_front = rules.front if rules.front > self.front else 0.0
+        free = 0.0 if d.spec.party_walls == 2 else d.side_at(height)
+        side_free = max(code_side, free)
+        rear = max(code_rear, d.rear_at(height))
+        street_side = max(self.front, side_free) if geo.corner else 0.0
+        return side_free, code_side, rear, extra_front, street_side
+
+    def attached(self, floors: int) -> bool:
+        """Built to a side plot line (a party wall) at this height."""
+        spaces = self.open_spaces(floors)
+        return (
+            self.design is not None
+            and self.design.spec.party_walls > 0
+            and spaces is not None
+            and spaces[1] <= 0.0
+        )
+
+    def _fit_design(self, floors: int) -> Polygon | None:
+        spaces = self.open_spaces(floors)
+        if spaces is None:
+            return None
+        key = (*(round(x, 2) for x in spaces), float(floors if self._carves() else 0))
+        if key not in self._insets:
+            self._insets[key] = self._inset_design(floors, *spaces)
+        return self._insets[key]
+
+    def _carves(self) -> bool:
+        """Whether the footprint may depend on height through its court (chowk / light well)."""
+        d = self.design
+        return d is not None and (d.spec.courtyard == "house" or d.spec.party_walls > 0)
+
+    def _side_lines(self) -> tuple[BaseGeometry, BaseGeometry, BaseGeometry]:
+        """(free side lines, party lines, rear lines) of the plot. Party lines are the boundary
+        shared with the neighbours it is joined to (a corner plot's line to the row behind it
+        may read as a rear line; it is a party wall too)."""
+        d, geo = self.design, self.geo
+        assert d is not None and geo is not None
+        side, rear = geo.side_lines, geo.rear_lines
+        if d.spec.party_walls == 0:
+            return side, codecheck.EMPTY, rear
+        zone = self.party
+        if zone is None:
+            if d.spec.party_walls == 2:
+                return codecheck.EMPTY, side, rear
+            return side, codecheck.EMPTY, rear
+        rear_party = overlay("intersection", rear, zone) if not rear.is_empty else codecheck.EMPTY
+        rear_free = overlay("difference", rear, zone) if not rear.is_empty else codecheck.EMPTY
+        if d.spec.party_walls == 2:
+            return codecheck.EMPTY, union_all([side, rear_party]), rear_free
+        party = overlay("intersection", side, zone) if not side.is_empty else codecheck.EMPTY
+        free = overlay("difference", side, zone) if not side.is_empty else codecheck.EMPTY
+        return free, union_all([party, rear_party]), rear_free
+
+    def _inset_design(
+        self,
+        floors: int,
+        side_free: float,
+        side_party: float,
+        rear: float,
+        extra_front: float,
+        street_side: float,
+    ) -> Polygon | None:
+        poly = self._inset_lines(side_free, side_party, rear, extra_front, street_side)
+        return self._finish_design(_largest(poly), floors)
+
+    def _inset_lines(
+        self,
+        side_free: float,
+        side_party: float,
+        rear: float,
+        extra_front: float,
+        street_side: float,
+    ) -> BaseGeometry:
+        geo = self.geo
+        assert geo is not None
+        free, party, rear_lines = self._side_lines()
+        poly: BaseGeometry = self.base
+        for boundary, dist in (
+            (free, side_free),
+            (party, side_party),
+            (rear_lines, rear),
+            (geo.corridors, extra_front),
+            (geo.other_corridors, street_side),
+        ):
+            if dist > 0 and not boundary.is_empty:
+                pad = _margin(dist) * self.margin_scale
+                poly = overlay("difference", poly, boundary.buffer(dist + pad, quad_segs=8))
+        return poly
+
+    def _finish_design(self, part: Polygon | None, floors: int) -> Polygon | None:
+        d = self.design
+        assert d is not None
+        if part is None:
+            return None
+        cap = self.coverage * self.parcel.geom.area
+        if d.plate_m is not None:
+            fp = self._plate(part, min(cap, d.plate_m**2))
+        elif self.fclass is not None:
+            fp = _trim_rear(part, _roads(self.ctx, self.code), self.front, self.depth, cap)
+        else:
+            fp = _shrink_to(part, cap)
+        if fp is None or fp.area < MIN_FOOTPRINT_M2 or not fp.is_valid:
+            return None
+        least = MIN_BUILDING_WIDTH_M if self.code is not None else MIN_TYPOLOGY_WIDTH_M
+        if _short_side(fp) < least:
+            return None
+        fp = self._court(fp, floors)
+        out = snap(fp)
+        return out if isinstance(out, Polygon) and out.is_valid and not out.is_empty else None
+
+    def _angle(self) -> float:
+        geo = self.geo
+        if geo is not None and geo.front_angle is not None:
+            return math.degrees(geo.front_angle)
+        return self.ctx.frame.angle_deg
+
+    def _square(self, centre: Any, side: float) -> Polygon:
+        sq = box(centre.x - side / 2, centre.y - side / 2, centre.x + side / 2, centre.y + side / 2)
+        rotated: Polygon = affinity.rotate(sq, self._angle(), origin=centre)
+        return rotated
+
+    def _plate(self, part: Polygon, area: float) -> Polygon | None:
+        """A compact tower plate of about ``area`` in the middle of the buildable area."""
+        side = math.sqrt(max(area, 0.0))
+        for _ in range(6):
+            inner = part.buffer(-side / 2)
+            if not inner.is_empty:
+                c = inner.centroid
+                if not inner.contains(c):
+                    c = inner.representative_point()
+                return _largest(overlay("intersection", self._square(c, side), part))
+            side *= 0.85
+        return _shrink_to(part, area)
+
+    def _court(self, fp: Polygon, floors: int) -> Polygon:
+        """Carve the typology's chowk, or a light well into a deep / fully built attached
+        building; record which (or that none fits) for the light and air report."""
+        d = self.design
+        assert d is not None
+        self.light[floors] = None
+        if d.spec.courtyard == "house":
+            kind, area = "chowk", d.court_share * self.parcel.geom.area
+            side = min(max(math.sqrt(area), typ.COURT_SIDE_M[0]), typ.COURT_SIDE_M[1])
+        elif self.attached(floors) and (
+            self._depth_of(fp) > typ.DEEP_M
+            or fp.area / max(self.parcel.geom.area, 1.0) > typ.FULLY_BUILT
+        ):
+            kind, area = "light_well", typ.LIGHT_WELL_SHARE * fp.area
+            side = max(math.sqrt(area), typ.COURT_SIDE_M[0])
+        else:
+            return fp
+        inner = fp.buffer(-(side / 2 + COURT_RING_M), join_style="mitre")
+        if inner.is_empty and kind == "light_well" and self.fclass is not None:
+            # too narrow for a well: keep the building shallow enough to light from both faces
+            roads = _roads(self.ctx, self.code)
+            minx, miny, maxx, maxy = fp.bounds
+            reach = self.front + typ.DEEP_M + 1.0
+            local = clip_by_rect(roads, minx - reach, miny - reach, maxx + reach, maxy + reach)
+            zone = local.buffer(self.front + typ.DEEP_M - 0.5, quad_segs=4)
+            shallow = _largest(overlay("intersection", fp, zone))
+            if (
+                shallow is not None
+                and shallow.area >= MIN_FOOTPRINT_M2
+                and self._depth_of(shallow) <= typ.DEEP_M
+                and shallow.area / max(self.parcel.geom.area, 1.0) <= typ.FULLY_BUILT
+            ):
+                self.light[floors] = "shallow"
+                return shallow
+        if inner.is_empty:
+            self.light[floors] = "missing"
+            return fp
+        c = inner.centroid if inner.contains(inner.centroid) else inner.representative_point()
+        carved = overlay("difference", fp, self._square(c, side))
+        if not isinstance(carved, Polygon) or not carved.is_valid or len(carved.interiors) != 1:
+            self.light[floors] = "missing"
+            return fp
+        self.light[floors] = kind
+        return carved
+
+    def podium_slab(self) -> Polygon | None:
+        """A one-level podium's footprint: the buildable area at podium height within the
+        typology's coverage (the tower plate above is much smaller)."""
+        if self.design is None:
+            return None
+        spaces = self.open_spaces(PODIUM_FLOORS)
+        if spaces is None:
+            return None
+        part = _largest(self._inset_lines(*spaces))
+        if part is None:
+            return None
+        return _shrink_to(part, self.coverage * self.parcel.geom.area)
+
+    def _depth_of(self, fp: Polygon) -> float:
+        """Depth of the footprint away from its street (extent across the front's bearing)."""
+        geo = self.geo
+        if geo is None or geo.front_angle is None:
+            return 0.0
+        local = affinity.rotate(fp, -math.degrees(geo.front_angle), origin=(0, 0))
+        _, miny, _, maxy = local.bounds
+        return float(maxy - miny)
+
+
+#: generic mode, with a typology: narrower footprints are not usable buildings
+MIN_TYPOLOGY_WIDTH_M = 4.5
+#: rooms around a chowk / light well are at least this deep
+COURT_RING_M = 2.5
 
 
 # ------------------------------------------------------------------------------ plot combining
@@ -646,6 +926,161 @@ def _front_clause(code: CodeCheck, plans: dict[str, PlotPlan]) -> str:
     return ""
 
 
+# ------------------------------------------------------------------------------ typology
+
+
+def _end_row(parcel: Parcel) -> bool:
+    return parcel.row.endswith((":3", ":4"))
+
+
+def party_zones(
+    parcels: list[Parcel], designs: dict[str, Design | None]
+) -> dict[str, BaseGeometry]:
+    """The zone around the boundary a plot shares with the neighbours it is joined to (built as
+    party walls): every touching plot of the block for rows, perimeter blocks, courtyard houses and
+    informal fabric (so a corner plot joins the row behind it), the run partners for semi-detached
+    pairs and open perimeter runs."""
+    rows: dict[str, list[Parcel]] = {}
+    by_block: dict[str, list[Parcel]] = {}
+    for parcel in parcels:
+        rows.setdefault(parcel.row or parcel.id, []).append(parcel)
+        by_block.setdefault(parcel.block_id, []).append(parcel)
+    out: dict[str, BaseGeometry] = {}
+    for key in sorted(rows):
+        members = sorted(rows[key], key=lambda q: q.id)
+        design = designs.get(members[0].block_id)
+        if design is None or design.spec.party_walls == 0:
+            continue
+        run_len = design.spec.run
+        for k, parcel in enumerate(members):
+            if design.spec.party_walls == 2:
+                # the row, and the plots closing a perimeter block's ends (rows 3 and 4)
+                group = [
+                    q
+                    for q in by_block[parcel.block_id]
+                    if q is not parcel
+                    and (q.row == parcel.row or _end_row(q) or _end_row(parcel))
+                ]
+            else:
+                group = [
+                    q
+                    for j, q in enumerate(members)
+                    if j // run_len == k // run_len and q is not parcel
+                ]
+            touching = [q.geom for q in group if q.geom.distance(parcel.geom) < 0.05]
+            if touching:
+                out[parcel.id] = union_all([g.buffer(0.3) for g in touching])
+    return out
+
+
+def redistribute(
+    ctx: Ctx, buildings: list[Building], plan_of: dict[str, PlotPlan], p: Params
+) -> dict[str, Any]:
+    """Floors added where the typology allows when the FSI target is not met (typology mode).
+
+    Plots are raised one floor at a time, strongest height pull first (ties by id), within the
+    plot's typology cap and code; low-rise typologies stop at the character's mean-height
+    allowance, tall typologies (towers, point blocks) may use the intent's maximum height. What
+    is still missing is reported (``block_metrics.fsi_shortfall``), never hidden."""
+    goal = min(p.fsi_target, ctx.limits.fsi_max) * ctx.site_area
+    total = sum(b.gross_area for b in buildings if b.counts_in_fsi)
+    added = 0
+    if total < goal and buildings:
+        bound = p.hmean + MEAN_HEIGHT_ALLOWANCE * p.hvar
+        heights = sum(b.height for b in buildings)
+        order = sorted(buildings, key=lambda b: (-plan_of[b.id].field, b.id))
+        progress = True
+        while total < goal and progress:
+            progress = False
+            for b in order:
+                if total >= goal:
+                    break
+                plan = plan_of[b.id]
+                if plan.design is None or b.floors >= plan.cap_floors:
+                    continue
+                tall = plan.design.spec.floors_max is None
+                if not tall and (heights + FLOOR_HEIGHT_M) / len(buildings) > bound + 1e-9:
+                    continue
+                found = plan.best(b.floors + 1)
+                if found is None:
+                    continue
+                floors, fp = found
+                gain = floors * fp.area - b.gross_area
+                if floors <= b.floors or gain <= 1e-6:
+                    continue
+                heights += (floors - b.floors) * FLOOR_HEIGHT_M
+                added += floors - b.floors
+                b.floors, b.footprint = floors, fp
+                total += gain
+                progress = True
+    capped = sorted(
+        {plan_of[b.id].design.typology for b in buildings  # type: ignore[union-attr]
+         if plan_of[b.id].design is not None and b.floors >= plan_of[b.id].cap_floors}
+    )
+    return {"added_floors": added, "goal_m2": goal, "reached_m2": total, "capped": capped}
+
+
+def typology_podiums(buildings: list[Building], plan_of: dict[str, PlotPlan]) -> list[Building]:
+    """Point blocks on podiums without a code pack: a one-level parking podium around each
+    tower plate where the lot holds one (podium floors are parking, not FSI)."""
+    out: list[Building] = []
+    for b in sorted(buildings, key=lambda b: b.id):
+        plan = plan_of[b.id]
+        if plan.design is None or not plan.design.spec.podium or b.base_m > 0:
+            continue
+        slab = plan.podium_slab()
+        if slab is None or not slab.buffer(0.01).contains(b.footprint):
+            continue
+        ring = snap(overlay("difference", slab, b.footprint))
+        if not isinstance(ring, Polygon) or not ring.is_valid or ring.area < MIN_PODIUM_PARKING_M2:
+            continue
+        b.base_m = PODIUM_FLOORS * FLOOR_HEIGHT_M
+        podium = Building(
+            f"{b.id}-podium",
+            b.parcel_id,
+            ring,
+            PODIUM_FLOORS,
+            "parking",
+            plan.fclass,
+            structure="podium",
+            code_use=b.use,
+            typology=b.typology,
+        )
+        plan_of[podium.id] = plan
+        out.append(podium)
+    return out
+
+
+def fsi_shortfall(ctx: Ctx, buildings: list[Building], p: Params) -> dict[str, Any] | None:
+    """Why the FSI target is not met under the typologies (for the asked-vs-delivered report)."""
+    goal_fsi = min(p.fsi_target, ctx.limits.fsi_max)
+    built = sum(b.gross_area for b in buildings if b.counts_in_fsi) / ctx.site_area
+    if goal_fsi <= 0 or built >= goal_fsi * 0.97:
+        return None
+    red = ctx.state.get("fsi_redistribution") or {}
+    capped = [t for t in red.get("capped", []) if typ.SPECS[t].floors_max is not None]
+    if capped:
+        caps = ", ".join(
+            f"{typ.LABELS[t]} up to {typ.SPECS[t].floors_max} floors" for t in capped
+        )
+        text = (
+            f"The block typologies keep buildings low and open ({caps}, with the set-backs and "
+            "gaps their light and air need), so the design reaches FSI "
+            f"{built:.2f} of {goal_fsi:.2f}."
+        )
+    else:
+        text = (
+            "The set-backs, gaps and courts of the block typologies leave less floor plate than "
+            f"the target needs within the character's heights: FSI {built:.2f} of {goal_fsi:.2f}."
+        )
+    return {
+        "goal_fsi": r3(goal_fsi),
+        "achieved_fsi": r3(built),
+        "typologies": capped,
+        "text": text,
+    }
+
+
 # ------------------------------------------------------------------------------ stage
 
 
@@ -653,13 +1088,17 @@ def run(ctx: Ctx) -> None:
     rng = stage_rng(ctx.seed, STAGE)
     code = codecheck.for_ctx(ctx)
     p = Params.from_ctx(ctx)
-    zones: dict[float, tuple[BaseGeometry, BaseGeometry]] = {}
+    zones: Zones = {}
     cache: dict[tuple[str, str], PlotPlan | None] = {}
+    designs = {b.id: b.design for b in ctx.state["blocks"]}
 
-    def plan_for(parcel: Parcel) -> PlotPlan | None:
+    def plan_for(parcel: Parcel, party: BaseGeometry | None = None) -> PlotPlan | None:
+        design = designs.get(parcel.block_id)
+        if party is not None:  # joined to its run partners: its own plan
+            return PlotPlan.create(ctx, code, parcel, p, zones, design, party)
         key = (parcel.id, f"{parcel.geom.bounds}:{parcel.geom.area:.3f}")
         if key not in cache:
-            cache[key] = PlotPlan.create(ctx, code, parcel, p, zones)
+            cache[key] = PlotPlan.create(ctx, code, parcel, p, zones, design)
         return cache[key]
 
     if code is not None:
@@ -683,8 +1122,9 @@ def run(ctx: Ctx) -> None:
 
     plans: list[PlotPlan] = []
     unbuilt = 0
+    party = party_zones(ctx.state["parcels"], designs)
     for parcel in ctx.state["parcels"]:
-        plan = plan_for(parcel)
+        plan = plan_for(parcel, party.get(parcel.id))
         if plan is not None:
             plans.append(plan)
         elif code is not None and code.plot(parcel).access_width_m <= 0:
@@ -708,15 +1148,21 @@ def run(ctx: Ctx) -> None:
             floors,
             plan.use,
             plan.fclass,
+            typology=plan.design.typology if plan.design is not None else None,
         )
         if code is not None and plan.plot is not None and floors < desired:
             limited.update(_limiting_clauses(code, plan, desired))
         buildings.append(b)
         plan_of[b.id] = plan
     ctx.state["code_height_clauses"] = limited
+    if ctx.options.typology:
+        ctx.state["fsi_redistribution"] = redistribute(ctx, buildings, plan_of, p)
     _cap_fsi(ctx, buildings, p)
     ctx.state["buildings"] = buildings
+    ctx.state["plan_of"] = plan_of
 
+    if code is None and ctx.options.typology:
+        buildings += typology_podiums(buildings, plan_of)
     if code is not None:
         ctx.state["code_repair_passes"] = _repair(ctx, code, buildings, plan_of)
         ctx.state["code_massing"] = _code_summary(ctx, code, buildings, plan_of, unbuilt)
@@ -730,6 +1176,9 @@ def run(ctx: Ctx) -> None:
     for rule in ("R-MAS-HEIGHT", "R-MAS-COVERAGE", "R-EDGE-SETBACK"):
         for b in buildings:
             b.rules.append(rule)
+    for b in buildings:
+        if b.typology is not None:
+            b.rules += ["R-BLK-TYPOLOGY", "R-MAS-BUILDABLE", "R-MAS-LIGHT"]
     for b in buildings:
         if b.base_m > 0 or b.structure == "podium":
             b.rules.append("R-MAS-PODIUM")
@@ -745,6 +1194,8 @@ def run(ctx: Ctx) -> None:
         ]
     buildings.sort(key=lambda b: b.id)
     ctx.state["buildings"] = buildings
+    if ctx.options.typology:
+        ctx.state["fsi_shortfall"] = fsi_shortfall(ctx, buildings, p)
 
 
 def add_podiums(
@@ -806,6 +1257,7 @@ def add_podiums(
             plan.fclass,
             structure="podium",
             code_use=b.use,
+            typology=b.typology,
         )
         b.base_m = base
         if code.findings(plan.plot, b) or code.findings(plan.plot, podium):

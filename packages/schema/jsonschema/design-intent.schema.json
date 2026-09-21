@@ -875,6 +875,62 @@
               }
             }
           ]
+        },
+        "typology": {
+          "allOf": [
+            {
+              "$ref": "common.schema.json#/$defs/ParamEnum"
+            },
+            {
+              "properties": {
+                "value": {
+                  "$ref": "common.schema.json#/$defs/TypologyPreference"
+                }
+              }
+            }
+          ],
+          "description": "RFC-0013 (UPS 1.5.0). Block typology preference: auto (default when absent) = the kernel chooses per block from the brief, climate, context and code; a typology = every block that can host it; mixed = the two best-fitting typologies side by side; off = no typology (buildings fill their plots to the intent's coverage and depth, kernel <= 0.5.0)"
+        },
+        "typology_mix": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "weights",
+            "provenance"
+          ],
+          "description": "RFC-0013 (UPS 1.5.0). A weighted mix of block typologies (shares of the buildable block area, normalised by the kernel); wins over typology auto / mixed",
+          "properties": {
+            "weights": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 10,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "typology",
+                  "weight"
+                ],
+                "properties": {
+                  "typology": {
+                    "$ref": "common.schema.json#/$defs/BlockTypology"
+                  },
+                  "weight": {
+                    "type": "number",
+                    "exclusiveMinimum": 0,
+                    "maximum": 1
+                  }
+                }
+              }
+            },
+            "provenance": {
+              "$ref": "common.schema.json#/$defs/Provenance"
+            },
+            "locked": {
+              "type": "boolean",
+              "default": false
+            }
+          }
         }
       }
     },

@@ -127,6 +127,43 @@ export type RuleId = string;
  */
 export type ReviewStatus = "extracted" | "needs_expert_review" | "verified";
 /**
+ * DesignIntent.blocks.typology values (RFC-0013): auto, off, mixed, or one BlockTypology
+ *
+ * This interface was referenced by `UPS`'s JSON-Schema
+ * via the `definition` "TypologyPreference".
+ */
+export type TypologyPreference =
+  | "auto"
+  | "off"
+  | "mixed"
+  | "closed_perimeter_block"
+  | "open_perimeter_block"
+  | "terrace_row"
+  | "semi_detached"
+  | "detached_pavilion"
+  | "courtyard_house"
+  | "tower_in_park"
+  | "slab"
+  | "point_block_on_podium"
+  | "informal_organic";
+/**
+ * Urban block typology (RFC-0013); the vocabulary of the typology dataset (libs/typology)
+ *
+ * This interface was referenced by `UPS`'s JSON-Schema
+ * via the `definition` "BlockTypology".
+ */
+export type BlockTypology =
+  | "closed_perimeter_block"
+  | "open_perimeter_block"
+  | "terrace_row"
+  | "semi_detached"
+  | "detached_pavilion"
+  | "courtyard_house"
+  | "tower_in_park"
+  | "slab"
+  | "point_block_on_podium"
+  | "informal_organic";
+/**
  * auto = the kernel decides where the code pack permits it (default when absent); off = never (RFC-0007)
  *
  * This interface was referenced by `UPS`'s JSON-Schema
@@ -257,6 +294,7 @@ export interface UPS {
   DesignOption?: DesignOption;
   ContextStreet?: ContextStreet;
   ContextFeature?: ContextFeature;
+  BuildableMetrics?: BuildableMetrics;
 }
 /**
  * This interface was referenced by `UPS`'s JSON-Schema
@@ -474,6 +512,10 @@ export interface KernelOptions {
    * Tower-on-podium where the code pack permits it and FSI floor area is kept
    */
   podium?: boolean;
+  /**
+   * Block typologies and a buildable area per plot (RFC-0013); written only when false (blocks.typology off)
+   */
+  typology?: boolean;
 }
 /**
  * This interface was referenced by `UPS`'s JSON-Schema
@@ -1030,6 +1072,264 @@ export interface DesignIntent {
       value?: number;
       unit?: "share";
     };
+    /**
+     * RFC-0013 (UPS 1.5.0). Block typology preference: auto (default when absent) = the kernel chooses per block from the brief, climate, context and code; a typology = every block that can host it; mixed = the two best-fitting typologies side by side; off = no typology (buildings fill their plots to the intent's coverage and depth, kernel <= 0.5.0)
+     */
+    typology?: ParamEnum & {
+      value?: TypologyPreference;
+    };
+    /**
+     * RFC-0013 (UPS 1.5.0). A weighted mix of block typologies (shares of the buildable block area, normalised by the kernel); wins over typology auto / mixed
+     */
+    typology_mix?: {
+      /**
+       * @minItems 1
+       * @maxItems 10
+       */
+      weights:
+        | [
+            {
+              typology: BlockTypology;
+              weight: number;
+            }
+          ]
+        | [
+            {
+              typology: BlockTypology;
+              weight: number;
+            },
+            {
+              typology: BlockTypology;
+              weight: number;
+            }
+          ]
+        | [
+            {
+              typology: BlockTypology;
+              weight: number;
+            },
+            {
+              typology: BlockTypology;
+              weight: number;
+            },
+            {
+              typology: BlockTypology;
+              weight: number;
+            }
+          ]
+        | [
+            {
+              typology: BlockTypology;
+              weight: number;
+            },
+            {
+              typology: BlockTypology;
+              weight: number;
+            },
+            {
+              typology: BlockTypology;
+              weight: number;
+            },
+            {
+              typology: BlockTypology;
+              weight: number;
+            }
+          ]
+        | [
+            {
+              typology: BlockTypology;
+              weight: number;
+            },
+            {
+              typology: BlockTypology;
+              weight: number;
+            },
+            {
+              typology: BlockTypology;
+              weight: number;
+            },
+            {
+              typology: BlockTypology;
+              weight: number;
+            },
+            {
+              typology: BlockTypology;
+              weight: number;
+            }
+          ]
+        | [
+            {
+              typology: BlockTypology;
+              weight: number;
+            },
+            {
+              typology: BlockTypology;
+              weight: number;
+            },
+            {
+              typology: BlockTypology;
+              weight: number;
+            },
+            {
+              typology: BlockTypology;
+              weight: number;
+            },
+            {
+              typology: BlockTypology;
+              weight: number;
+            },
+            {
+              typology: BlockTypology;
+              weight: number;
+            }
+          ]
+        | [
+            {
+              typology: BlockTypology;
+              weight: number;
+            },
+            {
+              typology: BlockTypology;
+              weight: number;
+            },
+            {
+              typology: BlockTypology;
+              weight: number;
+            },
+            {
+              typology: BlockTypology;
+              weight: number;
+            },
+            {
+              typology: BlockTypology;
+              weight: number;
+            },
+            {
+              typology: BlockTypology;
+              weight: number;
+            },
+            {
+              typology: BlockTypology;
+              weight: number;
+            }
+          ]
+        | [
+            {
+              typology: BlockTypology;
+              weight: number;
+            },
+            {
+              typology: BlockTypology;
+              weight: number;
+            },
+            {
+              typology: BlockTypology;
+              weight: number;
+            },
+            {
+              typology: BlockTypology;
+              weight: number;
+            },
+            {
+              typology: BlockTypology;
+              weight: number;
+            },
+            {
+              typology: BlockTypology;
+              weight: number;
+            },
+            {
+              typology: BlockTypology;
+              weight: number;
+            },
+            {
+              typology: BlockTypology;
+              weight: number;
+            }
+          ]
+        | [
+            {
+              typology: BlockTypology;
+              weight: number;
+            },
+            {
+              typology: BlockTypology;
+              weight: number;
+            },
+            {
+              typology: BlockTypology;
+              weight: number;
+            },
+            {
+              typology: BlockTypology;
+              weight: number;
+            },
+            {
+              typology: BlockTypology;
+              weight: number;
+            },
+            {
+              typology: BlockTypology;
+              weight: number;
+            },
+            {
+              typology: BlockTypology;
+              weight: number;
+            },
+            {
+              typology: BlockTypology;
+              weight: number;
+            },
+            {
+              typology: BlockTypology;
+              weight: number;
+            }
+          ]
+        | [
+            {
+              typology: BlockTypology;
+              weight: number;
+            },
+            {
+              typology: BlockTypology;
+              weight: number;
+            },
+            {
+              typology: BlockTypology;
+              weight: number;
+            },
+            {
+              typology: BlockTypology;
+              weight: number;
+            },
+            {
+              typology: BlockTypology;
+              weight: number;
+            },
+            {
+              typology: BlockTypology;
+              weight: number;
+            },
+            {
+              typology: BlockTypology;
+              weight: number;
+            },
+            {
+              typology: BlockTypology;
+              weight: number;
+            },
+            {
+              typology: BlockTypology;
+              weight: number;
+            },
+            {
+              typology: BlockTypology;
+              weight: number;
+            }
+          ];
+      provenance: Provenance;
+      locked?: boolean;
+    };
   };
   massing: {
     fsi_target: ParamNumber & {
@@ -1355,6 +1655,20 @@ export interface DesignVariant {
     id: string;
     geometry: Polygon;
     courtyard?: boolean;
+    /**
+     * Urban block typology (RFC-0013); the vocabulary of the typology dataset (libs/typology)
+     */
+    typology?:
+      | "closed_perimeter_block"
+      | "open_perimeter_block"
+      | "terrace_row"
+      | "semi_detached"
+      | "detached_pavilion"
+      | "courtyard_house"
+      | "tower_in_park"
+      | "slab"
+      | "point_block_on_podium"
+      | "informal_organic";
   }[];
   parcels: {
     id: string;
@@ -1393,6 +1707,20 @@ export interface DesignVariant {
      * podium = a parking podium (DCPR Reg. 37(31)) whose footprint rings its tower; always use: parking (RFC-0007)
      */
     structure?: "building" | "podium";
+    /**
+     * Urban block typology (RFC-0013); the vocabulary of the typology dataset (libs/typology)
+     */
+    typology?:
+      | "closed_perimeter_block"
+      | "open_perimeter_block"
+      | "terrace_row"
+      | "semi_detached"
+      | "detached_pavilion"
+      | "courtyard_house"
+      | "tower_in_park"
+      | "slab"
+      | "point_block_on_podium"
+      | "informal_organic";
   }[];
   open_spaces: {
     id: string;
@@ -1421,6 +1749,10 @@ export interface DesignVariant {
      * Provided open space against the larger of the code minimum and the intent's target (RFC-0008)
      */
     open_space?: number;
+    /**
+     * Light and air between buildings: gap-to-height, light wells of deep attached buildings and plot coverage (RFC-0013; metrics.buildable)
+     */
+    breathability?: number;
   };
   metrics: {
     fsi_achieved: number;
@@ -1439,6 +1771,7 @@ export interface DesignVariant {
      * Strictest fsi_max hard constraint the variant was checked against; absent when the site has none (RFC-0008)
      */
     fsi_permissible?: number;
+    buildable?: BuildableMetrics;
   };
   constraint_report: {
     passed: boolean;
@@ -1478,6 +1811,67 @@ export interface GuidelineRule {
   rationale: string;
   provenance: Provenance;
   applies_to?: string[];
+}
+/**
+ * Plot vs buildable area, measured on the variant (RFC-0013). Set-backs are medians of the distance from each building to its plot's front / side / rear lines; gaps are each building's distance to its nearest neighbour (0 = party wall)
+ *
+ * This interface was referenced by `UPS`'s JSON-Schema
+ * via the `definition` "BuildableMetrics".
+ */
+export interface BuildableMetrics {
+  /**
+   * Building footprints over the area of the plots they stand on
+   */
+  coverage: number;
+  setback_front_m?: number;
+  setback_side_m?: number;
+  setback_rear_m?: number;
+  gap_median_m?: number;
+  gap_p10_m?: number;
+  /**
+   * Buildings sharing a wall with a neighbour
+   */
+  attached_share?: number;
+  /**
+   * Share of block street edges with a building within the street-wall band
+   */
+  frontage_continuity?: number;
+  /**
+   * Courts and light wells inside footprints over the footprints' outer area
+   */
+  courtyard_share?: number;
+  /**
+   * Median of each free-standing face's clear distance to the next building over the taller one's height
+   */
+  gap_to_height_median?: number;
+  /**
+   * The least ratio the site's climate asks for
+   */
+  gap_to_height_min?: number;
+  /**
+   * Floor-area share of buildings meeting gap_to_height_min
+   */
+  gap_to_height_ok_share?: number;
+  /**
+   * Attached buildings deeper than 15 m or covering more than 85% of their plot, plus courtyard houses
+   */
+  light_well_needed?: number;
+  light_well_missing?: number;
+  /**
+   * Court / light-well area over the footprint of the buildings that need one
+   */
+  light_well_share?: number;
+  /**
+   * BlockTypology -> share of the buildable block area
+   */
+  typology_mix?: {
+    [k: string]: number;
+  };
+  /**
+   * Climate group the design values were read for
+   */
+  climate?: string;
+  breathability: number;
 }
 /**
  * How a design option (US4) was made, so it can be regenerated byte for byte and promoted into the working intent (RFC-0008). Absent on variants that are not options

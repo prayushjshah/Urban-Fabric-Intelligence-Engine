@@ -3,6 +3,12 @@
 Baseline (kernel 0.1.0, every small plot massed on its own): FSI 0.73-0.92 on the Mumbai demo.
 With amalgamation the same sites and seeds reach FSI 1.20-1.49, still with no DCPR violations and
 within the character's mean-height allowance. See docs/dcpr-yield.md for the full table.
+
+Kernel 0.6.0 (RFC-0013) gives each block a typology: on the Mumbai demo DCPR rules out party
+walls, so blocks are detached buildings whose gaps grow with height (>= 0.5 x height in the
+hot-humid climate, wider than Table A above ~15 m). FSI falls to about 1.17 in exchange for
+light and air (floor area meeting the gap-to-height ratio: 8% -> 98%); the floor is now 1.1.
+``OFF`` switches typologies off too, so it still reproduces kernel 0.1.0.
 """
 
 from __future__ import annotations
@@ -24,9 +30,10 @@ from shapely.geometry import LineString, box, shape
 
 FIXTURES = Path(__file__).parent / "fixtures"
 SEEDS = [1, 42, 122801817285787]
-#: locked minimum achieved FSI on the Mumbai demo with the default options (was 0.73 before)
-MIN_DEMO_FSI = 1.2
-OFF = KernelOptions(amalgamate=False, podium=False)
+#: locked minimum achieved FSI on the Mumbai demo with the default options (was 0.73 before;
+#: 1.2 until kernel 0.5.0, see the module doc)
+MIN_DEMO_FSI = 1.1
+OFF = KernelOptions(amalgamate=False, podium=False, typology=False)
 
 
 @pytest.fixture

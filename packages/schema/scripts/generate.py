@@ -38,6 +38,8 @@ TOP_LEVEL = [
     "HeadlineMetric", "FeelScores", "CodeRef", "LayerManifest", "DesignOption",
     # UPS 1.4.0 (RFC-0011, RFC-0012)
     "ContextStreet", "ContextFeature",
+    # UPS 1.5.0 (RFC-0013)
+    "BuildableMetrics",
 ]
 
 

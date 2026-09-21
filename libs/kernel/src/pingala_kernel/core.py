@@ -21,7 +21,7 @@ from shapely.geometry import LineString, MultiPolygon, Point, Polygon, shape
 from shapely.geometry.base import BaseGeometry
 from shapely.geometry.polygon import orient
 
-KERNEL_VERSION = "0.5.0"
+KERNEL_VERSION = "0.6.0"
 PRECISION_M = 0.001
 FLOOR_HEIGHT_M = 3.2
 MIN_PARCEL_AREA_M2 = 40.0
@@ -237,22 +237,34 @@ class KernelOptions:
     - ``podium``: put a parking podium under a set-back tower on plots where the pack permits a
       podium and it costs no FSI floor area or height allowance.
 
-    The options a variant was made with are written to ``VersionStamp.kernel_options``.
+    - ``typology`` (kernel 0.6.0, RFC-0013): blocks get a block typology and plots a buildable
+      area inside them (set-backs per side, gaps, coverage, courtyards; :mod:`pingala_kernel.
+      typology`). Off (``blocks.typology: off``) = buildings fill their plots to the intent's
+      coverage and depth, exactly as kernel 0.5.0 did.
+
+    The options a variant was made with are written to ``VersionStamp.kernel_options``
+    (``typology`` only when off, so stamps of the defaults keep their shape).
     """
 
     amalgamate: bool = True
     podium: bool = True
+    typology: bool = True
 
     @classmethod
     def from_intent(cls, intent: dict[str, Any]) -> KernelOptions:
         massing = intent.get("massing") or {}
+        blocks = intent.get("blocks") or {}
         return cls(
             amalgamate=pval(massing.get("plot_amalgamation"), "auto") != "off",
             podium=pval(massing.get("podium"), "auto") != "off",
+            typology=pval(blocks.get("typology"), "auto") != "off",
         )
 
     def to_json(self) -> dict[str, bool]:
-        return {"amalgamate": self.amalgamate, "podium": self.podium}
+        out = {"amalgamate": self.amalgamate, "podium": self.podium}
+        if not self.typology:
+            out["typology"] = False
+        return out
 
 
 DEFAULT_OPTIONS = KernelOptions()

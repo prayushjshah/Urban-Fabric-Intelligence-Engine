@@ -4,9 +4,10 @@ from, or the code clause / user limit that overrode it."""
 from __future__ import annotations
 
 import copy
+import statistics
 from typing import Any
 
-from pingala_kernel import codecheck
+from pingala_kernel import codecheck, typology
 from pingala_kernel.core import FLOOR_HEIGHT_M, Ctx, pval, r3
 from pingala_kernel.stages import context_net
 from pingala_kernel.stages.s1_network import CONTEXT_RULE, DEFAULT_ROW
@@ -98,6 +99,144 @@ def _context_rule(ctx: Ctx) -> dict[str, Any] | None:
         },
         "applies_to": sorted(e.id for e in continued),
     }
+
+
+def _designs(ctx: Ctx) -> list[Any]:
+    return [b.design for b in ctx.state["blocks"] if b.design is not None]
+
+
+def _span(values: list[float], unit: str) -> str:
+    lo, hi = min(values), max(values)
+    if abs(hi - lo) < 0.05 * max(abs(hi), 1.0):
+        return f"{_fmt(lo)}{unit}"
+    return f"{_fmt(lo)}–{_fmt(hi)}{unit}"
+
+
+def _pct(x: float) -> str:
+    return f"{round(x * 100)}%"
+
+
+def typology_rules(ctx: Ctx) -> list[dict[str, Any]]:
+    """R-BLK-TYPOLOGY, R-MAS-BUILDABLE and R-MAS-LIGHT (RFC-0013): which block typologies the
+    design uses and why, the buildable area they leave on each plot, and light and air."""
+    sel = ctx.state.get("typology")
+    blocks = [b for b in ctx.state["blocks"] if b.design is not None]
+    if sel is None or not blocks:
+        return []
+    by_typ: dict[str, list[Any]] = {}
+    for b in blocks:
+        by_typ.setdefault(b.design.typology, []).append(b)
+    order = sorted(by_typ, key=lambda t: (-len(by_typ[t]), t))
+    parts = [f"{typology.LABELS[t]} ({_count(len(by_typ[t]), 'block', 'blocks')})" for t in order]
+    notes = [f"Chosen from {sel.summary()}", f"{sel.climate.text()}"]
+    if sel.context is not None and sel.context.typology is not None:
+        notes.append(
+            f"the {sel.context.buildings} surrounding buildings read as "
+            f"{typology.LABELS[sel.context.typology]}"
+        )
+    fallbacks = sorted({a.reason for a in sel.blocks.values() if a.source == "fallback"})
+    notes += fallbacks
+    if sel.code and sel.district not in sel.code:
+        notes.append("rows and courts were set aside: " + sel.code[sorted(sel.code)[0]])
+    elif sel.district in sel.code:
+        notes.append(sel.code[sel.district])
+    notes += [sel.excluded[t] for t in sorted(sel.excluded)][:2]
+    blocks_intent = ctx.intent.get("blocks") or {}
+    if sel.preference in typology.TYPOLOGIES or sel.preference == "mixed":
+        prov = _prov(blocks_intent.get("typology"))
+    elif blocks_intent.get("typology_mix"):
+        prov = _prov(blocks_intent.get("typology_mix"))
+    else:
+        prov = {"source": "default", "note": typology.provenance_note()}
+    rules: list[dict[str, Any]] = [
+        {
+            "id": "R-BLK-TYPOLOGY",
+            "group": "blocks",
+            "statement": "Blocks are laid out as " + ", ".join(parts) + ".",
+            "rationale": (
+                "; ".join(notes)
+                + ". Each typology's set-backs, gaps, coverage and courts come from measured "
+                "blocks of that typology in this climate."
+            ),
+            "provenance": prov,
+            "applies_to": sorted(b.id for b in blocks),
+        }
+    ]
+    lines = []
+    for t in order:
+        ds = [b.design for b in by_typ[t]]
+        spec = typology.SPECS[t]
+        side = "party walls" if spec.party_walls == 2 else f"side {_span([d.side_m for d in ds], ' m')}"
+        if spec.party_walls == 1:
+            side += " (joined in pairs)" if spec.run == 2 else f" (joined in runs of {spec.run})"
+        court = ""
+        if spec.courtyard == "house":
+            court = ", a chowk in every house"
+        elif spec.courtyard == "block":
+            court = ", the block's middle left open"
+        if spec.plate_m is not None:
+            court += f", plates about {_fmt(statistics.median(d.plate_m or 0 for d in ds))} m"
+        lines.append(
+            f"{typology.LABELS[t].capitalize()}: front {_span([d.front_m for d in ds], ' m')}, "
+            f"{side}, rear {_span([d.rear_m for d in ds], ' m')}, cover up to "
+            f"{_span([d.coverage * 100 for d in ds], '%')}{court}"
+        )
+    code = codecheck.for_ctx(ctx)
+    summary = ctx.state.get("code_massing")
+    code_note = ""
+    code_prov = None
+    if code is not None:
+        code_note = (
+            " Where the code asks for more open space around a building (it grows with height), "
+            "the code's value is kept: party walls become side open spaces."
+        )
+        if summary and summary.get("open_space_clause"):
+            code_prov = _clause_prov(
+                ctx, summary["open_space_clause"], "Code open spaces are hard minimums."
+            )
+    rules.append(
+        {
+            "id": "R-MAS-BUILDABLE",
+            "group": "massing",
+            "statement": "The plot is not the building. " + "; ".join(lines) + ".",
+            "rationale": (
+                "Each plot keeps the open space its block typology needs on each side; side gaps "
+                "and rear yards of free-standing buildings grow with height." + code_note
+            ),
+            "provenance": code_prov or {"source": "default", "note": typology.provenance_note()},
+        }
+    )
+    bm = (ctx.state.get("metrics_buildable") or {})
+    k = typology.GAP_TO_HEIGHT.get(sel.climate.group, typology.GAP_TO_HEIGHT["unknown"])
+    statement = (
+        f"Buildings keep at least {_fmt(k)} x their height to the next building they don't share "
+        "a wall with"
+    )
+    if bm:
+        statement += f" ({_pct(bm.get('gap_to_height_ok_share', 0.0))} of floor area does)"
+        needed, missing = bm.get("light_well_needed", 0), bm.get("light_well_missing", 0)
+        if needed:
+            statement += (
+                f"; {_count(needed, 'deep or courtyard building needs', 'deep or courtyard buildings need')}"
+                " a court or light well"
+                + (f", {missing} without one" if missing else ", and each has one")
+            )
+    statement += "."
+    rules.append(
+        {
+            "id": "R-MAS-LIGHT",
+            "group": "massing",
+            "statement": statement,
+            "rationale": (
+                f"Light and air for a {sel.climate.group.replace('_', '-')} climate: gaps and yards "
+                "grow with height; deep attached buildings get a light well of at least "
+                f"{round(typology.LIGHT_WELL_SHARE * 100)}% of the footprint (dense infill with light "
+                "wells of 1-5% of the plot is a known failure). Shortfalls are reported, not hidden."
+            ),
+            "provenance": {"source": "default", "note": typology.provenance_note()},
+        }
+    )
+    return rules
 
 
 def build(ctx: Ctx) -> list[dict[str, Any]]:
@@ -199,15 +338,22 @@ def build(ctx: Ctx) -> list[dict[str, Any]]:
             }
         )
         cov = min(float(pval(m.get("ground_coverage"), 0.5)), ctx.limits.coverage_max)
+        designs = _designs(ctx)
+        cov_statement = f"Buildings cover at most {round(cov * 100)}% of each plot and are no deeper than {_fmt(float(pval(m.get('building_depth'), 15)))} m from the street edge."
+        if designs:
+            covs = [d.coverage for d in designs]
+            depths = [d.depth_m for d in designs]
+            cov_statement = f"Buildings cover at most {_span([c * 100 for c in covs], '%')} of their plots and rows are no deeper than {_span(depths, ' m')} from the street edge, by block typology."
         rules.append(
             {
                 "id": "R-MAS-COVERAGE",
                 "group": "massing",
-                "statement": f"Buildings cover at most {round(cov * 100)}% of each plot and are no deeper than {_fmt(float(pval(m.get('building_depth'), 15)))} m from the street edge.",
+                "statement": cov_statement,
                 "rationale": "Keeps rear yards and courtyards open for light and air.",
                 "provenance": _prov(m.get("ground_coverage")),
             }
         )
+        rules += typology_rules(ctx)
         setback = max(ctx.limits.setback_front_m, float(pval(edge.get("setback"), 0.0)))
         code_setback = (
             ctx.limits.setback_front_m >= float(pval(edge.get("setback"), 0.0))
@@ -219,12 +365,18 @@ def build(ctx: Ctx) -> list[dict[str, Any]]:
             front_prov = _clause_prov(
                 ctx, summary["front_clause"], f"Front set-back of {_fmt(setback)} m."
             )
+        front_statement = f"Building fronts sit {_fmt(setback)} m back from the street boundary."
+        front_rationale = "Meets the front setback while keeping a continuous street wall."
+        if designs:
+            fronts = [max(setback, d.front_m) for d in designs]
+            front_statement = f"Building fronts sit {_span(fronts, ' m')} back from the street boundary."
+            front_rationale = "Front set-backs follow each block's typology (a continuous wall for rows and perimeter blocks, front gardens and forecourts for detached buildings and towers); where the code asks for more, the code's set-back is kept."
         rules.append(
             {
                 "id": "R-EDGE-SETBACK",
                 "group": "street_edge",
-                "statement": f"Building fronts sit {_fmt(setback)} m back from the street boundary.",
-                "rationale": "Meets the front setback while keeping a continuous street wall.",
+                "statement": front_statement,
+                "rationale": front_rationale,
                 "provenance": front_prov
                 or (_code_prov(ctx, "setback_front_m") if code_setback else None)
                 or _prov(edge.get("setback")),

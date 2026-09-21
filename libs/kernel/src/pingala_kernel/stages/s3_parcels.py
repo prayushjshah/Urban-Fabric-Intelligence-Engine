@@ -16,6 +16,7 @@ from typing import Any
 
 from shapely.geometry import Polygon, box
 
+from pingala_kernel import typology
 from pingala_kernel.core import (
     MIN_PARCEL_AREA_M2,
     Ctx,
@@ -28,6 +29,7 @@ from pingala_kernel.core import (
     snap,
     stage_rng,
 )
+from pingala_kernel.typology import Design
 
 STAGE = 3
 #: share of the open-space target given to the central park when the intent asks for one
@@ -40,9 +42,18 @@ class Block:
     geom: Polygon
     courtyard: bool = False
     buildable: list[Polygon] = field(default_factory=list)
+    #: block typology and its buildable-area rules (kernel 0.6.0, RFC-0013); None = typology off
+    design: Design | None = None
 
     def to_json(self) -> dict[str, Any]:
-        return {"id": self.id, "geometry": polygon_json(self.geom), "courtyard": self.courtyard}
+        out: dict[str, Any] = {
+            "id": self.id,
+            "geometry": polygon_json(self.geom),
+            "courtyard": self.courtyard,
+        }
+        if self.design is not None:
+            out["typology"] = self.design.typology
+        return out
 
 
 @dataclass
@@ -188,11 +199,19 @@ def _reserve_open_space(ctx: Ctx, blocks: list[Block]) -> list[OpenSpace]:
 
 
 def _subdivide(ctx: Ctx, block: Block, rng: Any, counter: list[int]) -> list[Parcel]:
+    """Rows of plots along the block's long sides (a middle row, or an open courtyard, between
+    them). With a typology the frontage, depth and courtyard follow its design values: block
+    courts stay open for perimeter blocks and towers in a park, large lots (towers, slabs,
+    podiums) split the block in two, and informal fabric gets irregular narrow plots."""
     blocks_intent = ctx.intent["blocks"]
+    design = block.design
     frontage = float(pval(blocks_intent.get("parcel_frontage"), 12.0))
     depth = float(pval(blocks_intent.get("parcel_depth"), 25.0))
     irregular = float(pval(blocks_intent.get("shape_irregularity"), 0.0))
     courtyard_p = float(pval(blocks_intent.get("courtyard_presence"), 0.0))
+    if design is not None:
+        frontage, depth = design.frontage_m, design.plot_depth_m
+        irregular = max(irregular, design.spec.irregularity_min)
     parcels: list[Parcel] = []
     for piece_no, piece in enumerate(block.buildable):
         local = ctx.frame.to_local(piece)
@@ -200,15 +219,27 @@ def _subdivide(ctx: Ctx, block: Block, rng: Any, counter: list[int]) -> list[Par
         height = maxy - miny
         cells: list[tuple[Polygon, float, float, int]] = []
         rows: list[tuple[float, float]] = []
+        large = design is not None and design.spec.lots == "large"
+        ends: tuple[float, float] | None = None
         if height <= depth * 1.3:
             rows.append((miny, maxy))
+        elif large and height <= depth * 2.6:
+            half = (miny + maxy) / 2  # two lots deep: each half of the block
+            rows += [(miny, half), (half, maxy)]
         else:
             d = min(depth, height / 2)
             rows += [(miny, miny + d), (maxy - d, maxy)]
             middle = (miny + d, maxy - d)
             if middle[1] - middle[0] > 6.0:
-                if rng.random() < courtyard_p and middle[1] - middle[0] < depth * 2.5:
-                    block.courtyard = True
+                drawn = rng.random() < courtyard_p  # drawn in every mode: streams stay aligned
+                if design is not None and design.spec.courtyard == "block":
+                    block.courtyard = True  # the block's middle is the court / park
+                    if design.spec.party_walls == 2 and _generic(ctx):
+                        ends = middle  # a closed perimeter: plots close the block's ends
+                elif (design is not None and large) or (
+                    drawn and middle[1] - middle[0] < depth * 2.5
+                ):
+                    block.courtyard = True  # a park between towers / slabs, or a courtyard
                 else:
                     rows.append(middle)
         for row_no, (y0, y1) in enumerate(rows):
@@ -224,6 +255,10 @@ def _subdivide(ctx: Ctx, block: Block, rng: Any, counter: list[int]) -> list[Par
                 x1 = maxx if maxx - (x + w) < frontage * 0.5 else x + w
                 cells.append((box(x, y0, x1, y1), x1 - x, y1 - y0, row_no))
                 x = x1
+        if ends is not None:  # rows 3 and 4: the ends of a closed perimeter block
+            w = min(depth, (maxx - minx) / 3)
+            cells.append((box(minx, ends[0], minx + w, ends[1]), ends[1] - ends[0], w, 3))
+            cells.append((box(maxx - w, ends[0], maxx, ends[1]), ends[1] - ends[0], w, 4))
         for cell, w, h, row_no in cells:
             for part in polygons(snap(overlay("intersection", ctx.frame.to_world(cell), piece))):
                 if part.area < MIN_PARCEL_AREA_M2 or not part.is_valid:
@@ -234,10 +269,33 @@ def _subdivide(ctx: Ctx, block: Block, rng: Any, counter: list[int]) -> list[Par
     return parcels
 
 
+def _generic(ctx: Ctx) -> bool:
+    """No code pack the kernel checks (a code's side open spaces would open the ends anyway)."""
+    from pingala_kernel import codecheck  # stage 4's module; imported late (no import cycle)
+
+    return codecheck.for_ctx(ctx) is None
+
+
+def assign_typologies(ctx: Ctx, blocks: list[Block]) -> None:
+    """Choose each buildable block's typology and draw its design values (kernel 0.6.0)."""
+    buildable = [b for b in blocks if b.buildable]
+    if not buildable:
+        return
+    geoms = [(b.id, max(b.buildable, key=lambda p: (p.area, geom_key(p)))) for b in buildable]
+    selection = typology.select(ctx, geoms)
+    ctx.state["typology"] = selection
+    for i, b in enumerate(blocks):
+        assigned = selection.blocks.get(b.id)
+        if assigned is not None:
+            b.design = typology.design_for(ctx, assigned.typology, i, selection.climate.group)
+
+
 def run(ctx: Ctx) -> None:
     rng = stage_rng(ctx.seed, STAGE)
     blocks = _blocks(ctx)
     spaces = _reserve_open_space(ctx, blocks)
+    if ctx.options.typology:
+        assign_typologies(ctx, blocks)
     counter = [0]
     parcels = [p for b in blocks for p in _subdivide(ctx, b, rng, counter)]
     ctx.state.update(blocks=blocks, open_spaces=spaces, parcels=parcels)

@@ -351,6 +351,39 @@ class KernelOptions(BaseModel):
         None,
         description='Tower-on-podium where the code pack permits it and FSI floor area is kept',
     )
+    typology: bool | None = Field(
+        None,
+        description='Block typologies and a buildable area per plot (RFC-0013); written only when false (blocks.typology off)',
+    )
+
+
+class BlockTypology(Enum):
+    closed_perimeter_block = 'closed_perimeter_block'
+    open_perimeter_block = 'open_perimeter_block'
+    terrace_row = 'terrace_row'
+    semi_detached = 'semi_detached'
+    detached_pavilion = 'detached_pavilion'
+    courtyard_house = 'courtyard_house'
+    tower_in_park = 'tower_in_park'
+    slab = 'slab'
+    point_block_on_podium = 'point_block_on_podium'
+    informal_organic = 'informal_organic'
+
+
+class TypologyPreference(Enum):
+    auto = 'auto'
+    off = 'off'
+    mixed = 'mixed'
+    closed_perimeter_block = 'closed_perimeter_block'
+    open_perimeter_block = 'open_perimeter_block'
+    terrace_row = 'terrace_row'
+    semi_detached = 'semi_detached'
+    detached_pavilion = 'detached_pavilion'
+    courtyard_house = 'courtyard_house'
+    tower_in_park = 'tower_in_park'
+    slab = 'slab'
+    point_block_on_podium = 'point_block_on_podium'
+    informal_organic = 'informal_organic'
 
 
 class FeelScores(BaseModel):
@@ -560,6 +593,14 @@ class Value5(StrEnum):
     coarse = 'coarse'
 
 
+class Weight(BaseModel):
+    model_config = ConfigDict(
+        extra='forbid',
+    )
+    typology: BlockTypology
+    weight: float = Field(..., gt=0.0, le=1.0)
+
+
 class Value6(StrEnum):
     uniform = 'uniform'
     attractor = 'attractor'
@@ -635,6 +676,75 @@ class Value10(StrEnum):
     none = 'none'
     partial = 'partial'
     continuous = 'continuous'
+
+
+class TypologyMix1(RootModel[float]):
+    root: float = Field(..., ge=0.0, le=1.0)
+
+
+class BuildableMetrics(BaseModel):
+    model_config = ConfigDict(
+        extra='forbid',
+    )
+    coverage: float = Field(
+        ...,
+        description='Building footprints over the area of the plots they stand on',
+        ge=0.0,
+        le=1.0,
+    )
+    setback_front_m: float | None = Field(None, ge=0.0)
+    setback_side_m: float | None = Field(None, ge=0.0)
+    setback_rear_m: float | None = Field(None, ge=0.0)
+    gap_median_m: float | None = Field(None, ge=0.0)
+    gap_p10_m: float | None = Field(None, ge=0.0)
+    attached_share: float | None = Field(
+        None, description='Buildings sharing a wall with a neighbour', ge=0.0, le=1.0
+    )
+    frontage_continuity: float | None = Field(
+        None,
+        description='Share of block street edges with a building within the street-wall band',
+        ge=0.0,
+        le=1.0,
+    )
+    courtyard_share: float | None = Field(
+        None,
+        description="Courts and light wells inside footprints over the footprints' outer area",
+        ge=0.0,
+        le=1.0,
+    )
+    gap_to_height_median: float | None = Field(
+        None,
+        description="Median of each free-standing face's clear distance to the next building over the taller one's height",
+        ge=0.0,
+    )
+    gap_to_height_min: float | None = Field(
+        None, description="The least ratio the site's climate asks for", ge=0.0
+    )
+    gap_to_height_ok_share: float | None = Field(
+        None,
+        description='Floor-area share of buildings meeting gap_to_height_min',
+        ge=0.0,
+        le=1.0,
+    )
+    light_well_needed: int | None = Field(
+        None,
+        description='Attached buildings deeper than 15 m or covering more than 85% of their plot, plus courtyard houses',
+        ge=0,
+    )
+    light_well_missing: int | None = Field(None, ge=0)
+    light_well_share: float | None = Field(
+        None,
+        description='Court / light-well area over the footprint of the buildings that need one',
+        ge=0.0,
+        le=1.0,
+    )
+    typology_mix: dict[str, TypologyMix1] | None = Field(
+        None, description='BlockTypology -> share of the buildable block area'
+    )
+    climate: str | None = Field(
+        None, description='Climate group the design values were read for'
+    )
+    breathability: float = Field(..., ge=0.0, le=1.0)
 
 
 class Group(Enum):
@@ -736,6 +846,10 @@ class Block(BaseModel):
     id: str
     geometry: Polygon
     courtyard: bool | None = None
+    typology: BlockTypology | None = Field(
+        None,
+        description="The block's typology (RFC-0013); absent when typologies are off or the block is open space",
+    )
 
 
 class Parcel(BaseModel):
@@ -810,6 +924,10 @@ class Building(BaseModel):
         'building',
         description='podium = a parking podium (DCPR Reg. 37(31)) whose footprint rings its tower; always use: parking (RFC-0007)',
     )
+    typology: BlockTypology | None = Field(
+        None,
+        description='Typology of the block the building belongs to; its buildable area (set-backs, gaps, coverage, courts) follows it (RFC-0013)',
+    )
 
 
 class Kind3(Enum):
@@ -862,6 +980,12 @@ class Scores(BaseModel):
         ge=0.0,
         le=1.0,
     )
+    breathability: float | None = Field(
+        None,
+        description='Light and air between buildings: gap-to-height, light wells of deep attached buildings and plot coverage (RFC-0013; metrics.buildable)',
+        ge=0.0,
+        le=1.0,
+    )
 
 
 class BuiltAreaByUse(RootModel[float]):
@@ -888,6 +1012,7 @@ class Metrics(BaseModel):
         description='Strictest fsi_max hard constraint the variant was checked against; absent when the site has none (RFC-0008)',
         ge=0.0,
     )
+    buildable: BuildableMetrics | None = None
 
 
 class Violation(BaseModel):
@@ -1943,6 +2068,19 @@ class CourtyardPresence(ParamNumber):
     unit: Literal['share']
 
 
+class Typology(ParamEnum):
+    value: TypologyPreference
+
+
+class TypologyMix(BaseModel):
+    model_config = ConfigDict(
+        extra='forbid',
+    )
+    weights: list[Weight] = Field(..., max_length=10, min_length=1)
+    provenance: Provenance
+    locked: bool | None = False
+
+
 class Blocks(BaseModel):
     model_config = ConfigDict(
         extra='forbid',
@@ -1954,6 +2092,14 @@ class Blocks(BaseModel):
     parcel_depth: ParcelDepth
     grain: Grain
     courtyard_presence: CourtyardPresence
+    typology: Typology | None = Field(
+        None,
+        description="RFC-0013 (UPS 1.5.0). Block typology preference: auto (default when absent) = the kernel chooses per block from the brief, climate, context and code; a typology = every block that can host it; mixed = the two best-fitting typologies side by side; off = no typology (buildings fill their plots to the intent's coverage and depth, kernel <= 0.5.0)",
+    )
+    typology_mix: TypologyMix | None = Field(
+        None,
+        description='RFC-0013 (UPS 1.5.0). A weighted mix of block typologies (shares of the buildable block area, normalised by the kernel); wins over typology auto / mixed',
+    )
 
 
 class FsiTarget(ParamNumber):
@@ -2472,3 +2618,4 @@ class UPS(BaseModel):
     DesignOption_1: DesignOption | None = Field(None, alias='DesignOption')
     ContextStreet_1: ContextStreet | None = Field(None, alias='ContextStreet')
     ContextFeature_1: ContextFeature | None = Field(None, alias='ContextFeature')
+    BuildableMetrics_1: BuildableMetrics | None = Field(None, alias='BuildableMetrics')

@@ -1,0 +1,1114 @@
+"""Block typologies: which one each block gets, and the buildable area it implies (kernel 0.6.0).
+
+The plot is not the building. A block typology decides how buildings sit on their plots: set-backs
+per side, the gap between buildings, ground coverage, building depth, courtyards and how
+continuous the street wall is (CEPT lesson 1, ``docs/research/cept-block-typologies.md``). Values
+come from the unified urban block typology dataset (``libs/typology``): median and IQR per
+typology x climate group, committed as a snapshot in ``data/typology_profiles.json`` (exported
+with ``pingala typology export-kernel``; the kernel reads nothing else from disk).
+
+**Selection** (per block, deterministic, every choice carries its reasons):
+
+1. an explicit preference in the intent wins (``blocks.typology``, or a weighted
+   ``blocks.typology_mix``; UPS 1.5.0, RFC-0013), unless a block can't host it (then its
+   fallback, with the reason);
+2. otherwise each typology is scored from the evidence (:data:`WEIGHTS`): brief words (style
+   keywords, the summary, precedent names and places), the height / courtyard signals of the brief
+   reading, how well the intent's precedent-derived parameters (coverage, wall continuity, mean
+   height, courtyards, FSI, plot frontage) fit the typology's profile, how common the typology is
+   in the site's climate, and the typology of the surrounding buildings
+   (``SiteContext.context.neighbours``, classified with ``pingala_typology.classify`` when that
+   package is installed). Typologies the height limit rules out are dropped;
+3. when the runner-up scores within :data:`MIX_MARGIN` of the best, the district is mixed: blocks
+   on main streets take the denser typology, inner blocks the other;
+4. a block too small for its typology (towers need room around them) takes the typology's
+   fallback.
+
+**Design values** per block (:class:`Design`): the profile of the site's climate group (the
+``all`` group when the climate group has fewer than :data:`MIN_PLOTS` plots or the metric is
+missing); set-backs, gaps and courtyards are drawn from the IQR by a triangular draw around the
+median, seeded per block (``SeedSequence([seed, 31, block index])``); coverage, building depth and
+plot frontage / depth start from the intent's value clamped into the IQR and move halfway to a
+seeded draw (a value the designer set or locked is kept as is). Practical floors per typology
+(:class:`Spec`) keep the result buildable. Light and air (:data:`GAP_TO_HEIGHT`): where the
+typology breathes outward, side gaps and rear yards grow with height so the gap between buildings
+is at least ``k x height`` (``k`` by climate); where it breathes inward (courtyard houses, informal
+fine grain) courts and light wells do the work, and shortfalls are measured and reported
+(:mod:`pingala_kernel.breathing`), never hidden.
+
+With a code pack (Comply mode) the code's marginal open spaces are hard minimums: massing uses
+``max(code, typology)`` side by side (:mod:`pingala_kernel.stages.s4_massing`).
+"""
+
+from __future__ import annotations
+
+import json
+import math
+import re
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass, field
+from functools import cache
+from importlib import resources
+from typing import Any, Final
+
+import numpy as np
+from shapely.geometry import Polygon, shape
+
+from pingala_kernel.core import FLOOR_HEIGHT_M, Ctx, pval
+
+#: randomness stream of the per-block design draws (independent of the stage streams)
+DESIGN_STREAM: Final = 31
+#: a climate profile is used when it has at least this many plots (else the ``all`` profile)
+MIN_PLOTS: Final = 30
+#: runner-up within this share of the best score -> a mixed district
+MIX_MARGIN: Final = 0.12
+#: evidence weights of the selection score
+WEIGHTS: Final[dict[str, float]] = {
+    "brief_words": 3.0,
+    "brief_signals": 1.0,
+    "intent_fit": 2.0,
+    "climate": 0.6,
+    "context": 1.25,
+}
+#: a tall typology needs buildings of at least this height (m) to be itself
+TALL_M: Final = 30.0
+#: surrounding buildings needed before their typology counts as evidence
+MIN_NEIGHBOURS: Final = 8
+
+TYPOLOGIES: Final = (
+    "closed_perimeter_block",
+    "open_perimeter_block",
+    "terrace_row",
+    "semi_detached",
+    "detached_pavilion",
+    "courtyard_house",
+    "tower_in_park",
+    "slab",
+    "point_block_on_podium",
+    "informal_organic",
+)
+LABELS: Final[dict[str, str]] = {
+    "closed_perimeter_block": "closed perimeter blocks",
+    "open_perimeter_block": "open perimeter blocks",
+    "terrace_row": "terraces",
+    "semi_detached": "semi-detached pairs",
+    "detached_pavilion": "detached buildings",
+    "courtyard_house": "courtyard houses",
+    "tower_in_park": "towers in a park",
+    "slab": "slabs",
+    "point_block_on_podium": "point blocks on podiums",
+    "informal_organic": "fine-grain organic fabric",
+}
+#: UPS ``blocks.typology`` values (RFC-0013): ``auto`` = the kernel chooses; ``off`` = no
+#: typology (buildings fill their plots to the intent's coverage and depth, kernel <= 0.5.0);
+#: ``mixed`` = the two best-scoring typologies side by side
+PREFERENCES: Final = ("auto", "off", "mixed", *TYPOLOGIES)
+
+
+@dataclass(frozen=True)
+class Spec:
+    """How a typology sits on its plots (design rules; the numbers come from the profiles).
+
+    ``party_walls``: 2 = built to both side plot lines (rows), 1 = buildings joined in runs of
+    ``run`` with gaps between runs, 0 = free-standing. ``courtyard``: ``block`` (the block's middle
+    stays an open court), ``house`` (a chowk in every plot, CEPT 3-6 m), ``none``. ``lots``:
+    ``rows`` (plots along the street) or ``large`` (few big lots per block). ``floors_max``: the
+    typology's character height (``None`` = the intent's maximum). ``gh_side`` / ``gh_rear``:
+    side gaps / rear yards grow with height (gap >= k x height). ``min_block_m2``: smallest block
+    the typology makes sense on, else ``fallback``. ``plate_m``: tower plate (``large`` lots).
+    """
+
+    party_walls: int
+    run: int
+    courtyard: str
+    lots: str
+    floors_max: int | None
+    gh_side: bool
+    gh_rear: bool
+    min_block_m2: float
+    fallback: str | None
+    front_min_m: float = 0.0
+    side_min_m: float = 0.0
+    rear_min_m: float = 0.0
+    plate_m: float | None = None
+    min_floors: int = 1
+    irregularity_min: float = 0.0
+    podium: bool = False
+
+
+SPECS: Final[dict[str, Spec]] = {
+    "closed_perimeter_block": Spec(2, 0, "block", "rows", 8, False, True, 1200.0,
+                                   "terrace_row", rear_min_m=1.5),
+    "open_perimeter_block": Spec(1, 3, "block", "rows", 8, True, True, 1500.0,
+                                 "detached_pavilion", side_min_m=2.0, rear_min_m=1.5),
+    "terrace_row": Spec(2, 0, "none", "rows", 5, False, True, 0.0, None, rear_min_m=1.5),
+    "semi_detached": Spec(1, 2, "none", "rows", 4, True, True, 0.0, None,
+                          front_min_m=1.5, side_min_m=1.5, rear_min_m=1.5),
+    "detached_pavilion": Spec(0, 1, "none", "rows", 6, True, True, 0.0, None,
+                              front_min_m=1.5, side_min_m=1.5, rear_min_m=1.5),
+    "courtyard_house": Spec(2, 0, "house", "rows", 4, False, False, 0.0, "terrace_row"),
+    "tower_in_park": Spec(0, 1, "block", "large", None, True, True, 3000.0, "slab",
+                          front_min_m=3.0, side_min_m=4.0, rear_min_m=4.0, plate_m=24.0,
+                          min_floors=8),
+    "slab": Spec(0, 1, "none", "large", 12, True, True, 2000.0, "open_perimeter_block",
+                 front_min_m=3.0, side_min_m=4.0, rear_min_m=4.0),
+    "point_block_on_podium": Spec(0, 1, "none", "large", None, True, True, 1500.0,
+                                  "detached_pavilion", front_min_m=1.5, side_min_m=3.0,
+                                  rear_min_m=3.0, plate_m=22.0, min_floors=8, podium=True),
+    "informal_organic": Spec(2, 0, "none", "rows", 4, False, False, 0.0, None,
+                             rear_min_m=0.75, irregularity_min=0.5),
+}
+
+#: least gap between buildings as a share of the taller one's height, by climate group. Humid
+#: climates need air movement and cold / oceanic ones sun, so gaps are wider; hot-dry fabric
+#: shades itself and stays compact (0.3). ``unknown`` takes the middle value.
+GAP_TO_HEIGHT: Final[dict[str, float]] = {
+    "hot_humid": 0.5,
+    "subtropical_humid": 0.45,
+    "temperate_oceanic": 0.45,
+    "cold": 0.5,
+    "mediterranean": 0.35,
+    "hot_dry": 0.3,
+    "unknown": 0.4,
+}
+#: slabs face each other along their length: spacing >= SLAB_FACTOR x k x height
+SLAB_FACTOR: Final = 1.5
+#: a building attached on its sides and deeper than this (m) from the street, or covering more
+#: than FULLY_BUILT of its plot, needs a light well (CEPT: old-city infill at FSI 4+ with light
+#: wells of 1-5% of the plot is a known failure)
+DEEP_M: Final = 15.0
+FULLY_BUILT: Final = 0.85
+#: light well / chowk: least share of the footprint and side (m); courtyard-house chowks 3-6 m
+LIGHT_WELL_SHARE: Final = 0.08
+COURT_SIDE_M: Final = (3.0, 6.0)
+
+#: words that name a typology (mirrors ``pingala_typology.classify.TYPOLOGY_WORDS``, plus style
+#: words briefs use for them); matched as whole words / phrases in lower case
+WORDS: Final[dict[str, tuple[str, ...]]] = {
+    "closed_perimeter_block": (
+        "perimeter", "perimeter block", "perimeter blocks", "closed block", "eixample",
+        "courtyard block", "courtyard blocks", "street wall", "street walls", "mansion block",
+        "european block",
+    ),
+    "open_perimeter_block": ("open block", "open blocks", "open perimeter", "open perimeter block"),
+    "terrace_row": (
+        "terrace", "terraces", "terraced", "row house", "row houses", "rowhouse", "rowhouses",
+        "townhouse", "townhouses", "brownstone", "brownstones", "shophouse", "shophouses", "chawl",
+        "chawls",
+    ),
+    "detached_pavilion": (
+        "detached", "villa", "villas", "bungalow", "bungalows", "pavilion", "pavilions", "plotted",
+        "suburban", "garden city",
+    ),
+    "semi_detached": ("semi detached", "semi-detached", "duplex", "duplexes", "twin house"),
+    "courtyard_house": (
+        "courtyard house", "courtyard houses", "haveli", "havelis", "hutong", "hutongs",
+        "siheyuan", "riad", "riads", "pol", "pols", "wada", "wadas", "chowk", "chowks",
+        "courtyard", "courtyards",
+    ),
+    "tower_in_park": (
+        "tower", "towers", "tower in park", "towers in a park", "high rise", "high-rise",
+        "skyscraper", "skyscrapers",
+    ),
+    "slab": ("slab", "slabs", "zeilenbau", "housing estate", "superquadra", "bar block"),
+    "point_block_on_podium": ("podium", "point block", "point blocks", "podium tower"),
+    "informal_organic": (
+        "informal", "organic", "slum", "basti", "kampung", "gali", "galis", "medina",
+        "fine grain", "fine-grain", "medieval", "winding", "old town", "old city", "mohalla",
+        "kasbah", "village", "narrow lanes",
+    ),
+}
+#: precedent places whose fabric is one typology (matched in precedent names and places)
+PLACES: Final[dict[str, str]] = {
+    "barcelona": "closed_perimeter_block",
+    "eixample": "closed_perimeter_block",
+    "siena": "informal_organic",
+    "fes": "informal_organic",
+    "cairo": "informal_organic",
+    "varanasi": "informal_organic",
+    "dharavi": "informal_organic",
+    "jodhpur": "courtyard_house",
+    "jaipur": "courtyard_house",
+    "ahmedabad pol": "courtyard_house",
+    "beijing": "courtyard_house",
+    "marrakech": "courtyard_house",
+    "yazd": "courtyard_house",
+    "london": "terrace_row",
+    "amsterdam": "terrace_row",
+    "jordaan": "terrace_row",
+    "greenwich village": "terrace_row",
+    "chinatown": "terrace_row",
+    "yanaka": "detached_pavilion",
+    "toa payoh": "point_block_on_podium",
+    "punggol": "point_block_on_podium",
+    "brasilia": "slab",
+    "alexandra road": "slab",
+}
+#: brief height / courtyard signals -> typologies they support
+TALL_TYPOLOGIES: Final = ("tower_in_park", "point_block_on_podium", "slab")
+LOW_TYPOLOGIES: Final = (
+    "courtyard_house", "terrace_row", "detached_pavilion", "semi_detached", "informal_organic",
+)
+#: intent parameter -> (profile metric, weight, least spread) for the intent-fit evidence
+FIT: Final[dict[str, tuple[str, float, float]]] = {
+    "ground_coverage": ("coverage", 1.0, 0.08),
+    "wall_continuity": ("frontage_continuity", 1.5, 0.1),
+    "height_mean": ("height_m", 1.0, 3.0),
+    "courtyard_presence": ("courtyard_block_share", 0.75, 0.15),
+    "fsi_target": ("far", 0.75, 0.4),
+    "parcel_frontage": ("frontage_m", 0.75, 3.0),
+}
+MAIN_STREETS: Final = ("arterial", "collector")
+
+
+# ------------------------------------------------------------------------------ profiles
+
+
+@cache
+def snapshot() -> dict[str, Any]:
+    """The committed profile snapshot (``data/typology_profiles.json``)."""
+    text = resources.files("pingala_kernel").joinpath("data/typology_profiles.json").read_text(
+        encoding="utf-8"
+    )
+    data: dict[str, Any] = json.loads(text)
+    return data
+
+
+def provenance_note() -> str:
+    s = snapshot()
+    status = ", ".join(f"{v} {k}" for k, v in sorted((s.get("data_status") or {}).items()))
+    return (
+        f"Block typology profiles: {s.get('dataset')} {s.get('extraction_version')} built "
+        f"{str(s.get('built_at') or '')[:10]} ({status} blocks); licences: "
+        f"{', '.join(s.get('licence_refs') or [])}."
+    )
+
+
+@dataclass(frozen=True)
+class Profile:
+    """One typology's numbers for one climate group (metric -> (q25, median, q75))."""
+
+    typology: str
+    group: str
+    values: dict[str, tuple[float, float, float]]
+    n_plots: int
+    n_blocks: int
+
+    def get(self, metric: str) -> tuple[float, float, float] | None:
+        return self.values.get(metric)
+
+    def median(self, metric: str, default: float) -> float:
+        v = self.values.get(metric)
+        return v[1] if v else default
+
+
+@cache
+def profile(typology: str, climate: str) -> Profile:
+    """The climate group's profile when it has at least :data:`MIN_PLOTS` plots, else ``all``;
+    a metric missing from the climate group comes from ``all``."""
+    groups = snapshot()["profiles"].get(typology, {})
+    base = groups.get("all", {})
+    local = groups.get(climate, {})
+    use_local = local and int(local.get("n_plots", 0)) >= MIN_PLOTS
+    chosen = local if use_local else base
+    values: dict[str, tuple[float, float, float]] = {}
+    for src in (base, chosen):
+        for k, v in src.items():
+            if isinstance(v, list) and len(v) == 3:
+                values[k] = (float(v[0]), float(v[1]), float(v[2]))
+    for k in ("courtyard_block_share",):
+        x = chosen.get(k, base.get(k))
+        if isinstance(x, int | float):
+            values[k] = (float(x), float(x), float(x))
+    return Profile(
+        typology,
+        climate if use_local else "all",
+        values,
+        int(chosen.get("n_plots", 0)),
+        int(chosen.get("n_blocks", 0)),
+    )
+
+
+def climate_prior(climate: str) -> dict[str, float]:
+    """How common each typology's blocks are in the climate group (0-1, most common = 1)."""
+    counts = {
+        t: float((snapshot()["profiles"].get(t, {}).get(climate) or {}).get("n_blocks", 0))
+        for t in TYPOLOGIES
+    }
+    top = max(counts.values(), default=0.0)
+    return {t: (c / top if top > 0 else 0.0) for t, c in counts.items()}
+
+
+# ------------------------------------------------------------------------------ climate
+
+#: city -> (lon, lat, Koppen): the dataset's cities and the Indian cities the code packs cover
+CITIES: Final[dict[str, tuple[float, float, str]]] = {
+    "Mumbai": (72.88, 19.08, "Am"), "Pune": (73.86, 18.52, "Aw"), "Surat": (72.83, 21.17, "Aw"),
+    "Ahmedabad": (72.57, 23.02, "BSh"), "Jaipur": (75.79, 26.91, "BSh"),
+    "Jodhpur": (73.02, 26.24, "BWh"), "Delhi": (77.21, 28.61, "Cwa"),
+    "Chandigarh": (76.78, 30.73, "Cwa"), "Varanasi": (83.0, 25.32, "Cwa"),
+    "Kolkata": (88.36, 22.57, "Aw"), "Chennai": (80.27, 13.08, "As"),
+    "Bengaluru": (77.59, 12.97, "Aw"), "Hyderabad": (78.49, 17.39, "BSh"),
+    "Nagpur": (79.09, 21.15, "Aw"), "Kochi": (76.27, 9.93, "Am"), "Dhaka": (90.41, 23.81, "Aw"),
+    "Karachi": (67.0, 24.86, "BWh"), "Lalitpur": (85.32, 27.67, "Cwb"),
+    "Singapore": (103.82, 1.35, "Af"), "Jakarta": (106.85, -6.21, "Am"),
+    "Kuala Lumpur": (101.69, 3.14, "Af"), "Bangkok": (100.5, 13.76, "Aw"),
+    "Manila": (120.98, 14.6, "Aw"), "Hanoi": (105.85, 21.03, "Cwa"),
+    "Shanghai": (121.47, 31.23, "Cfa"), "Beijing": (116.4, 39.9, "Dwa"),
+    "Tokyo": (139.69, 35.69, "Cfa"), "Kyoto": (135.77, 35.01, "Cfa"),
+    "Osaka": (135.5, 34.69, "Cfa"), "Istanbul": (28.98, 41.01, "Csa"),
+    "Yazd": (54.37, 31.9, "BWh"), "Cairo": (31.24, 30.04, "BWh"),
+    "Alexandria": (29.92, 31.2, "BWh"), "Marrakech": (-7.99, 31.63, "BSh"),
+    "Abidjan": (-4.01, 5.35, "Am"), "Addis Ababa": (38.76, 9.03, "Cwb"),
+    "Dar es Salaam": (39.28, -6.79, "Aw"), "Zanzibar City": (39.19, -6.16, "Aw"),
+    "Lamu": (40.9, -2.27, "As"), "Johannesburg": (28.05, -26.2, "Cwb"),
+    "Athens": (23.73, 37.98, "Csa"), "Barcelona": (2.17, 41.39, "Csa"),
+    "Siena": (11.33, 43.32, "Csa"), "Paris": (2.35, 48.86, "Cfb"),
+    "London": (-0.13, 51.51, "Cfb"), "Amsterdam": (4.9, 52.37, "Cfb"),
+    "Rotterdam": (4.48, 51.92, "Cfb"), "Berlin": (13.4, 52.52, "Cfb"),
+    "Copenhagen": (12.57, 55.68, "Cfb"), "Stockholm": (18.07, 59.33, "Dfb"),
+    "Helsinki": (24.94, 60.17, "Dfb"), "Zurich": (8.54, 47.37, "Cfb"),
+    "New York": (-74.0, 40.71, "Cfa"), "Savannah": (-81.1, 32.08, "Cfa"),
+    "Havana": (-82.37, 23.11, "Aw"), "Caracas": (-66.9, 10.48, "Aw"),
+    "Cartagena": (-75.51, 10.39, "Aw"), "Bogota": (-74.07, 4.71, "Cfb"),
+    "Lima": (-77.04, -12.05, "BWh"), "Belo Horizonte": (-43.94, -19.92, "Cwa"),
+    "Sao Paulo": (-46.63, -23.55, "Cfa"), "Porto Alegre": (-51.23, -30.03, "Cfa"),
+    "Buenos Aires": (-58.38, -34.6, "Cfa"), "Oaxaca": (-96.73, 17.07, "Cwb"),
+    "Adelaide": (138.6, -34.93, "Csa"), "Melbourne": (144.96, -37.81, "Cfb"),
+    "Auckland": (174.76, -36.85, "Cfb"),
+}
+#: a site takes the climate of the nearest listed city within this distance
+CLIMATE_RADIUS_KM: Final = 600.0
+
+
+def climate_group(koppen: str | None) -> str:
+    """Koppen class -> broad group (same rule as ``pingala_typology.places.climate_group``)."""
+    k = (koppen or "").strip()
+    if not k:
+        return "unknown"
+    if k[0] == "A":
+        return "hot_humid"
+    if k[0] == "B":
+        return "hot_dry" if k.endswith("h") else "cold"
+    if k[0] in "DE":
+        return "cold"
+    if k[0] == "C":
+        if k.startswith("Cs"):
+            return "mediterranean"
+        if k in ("Cfb", "Cfc"):
+            return "temperate_oceanic"
+        return "subtropical_humid"
+    return "unknown"
+
+
+def utm_to_lonlat(x: float, y: float, zone: int, south: bool) -> tuple[float, float]:
+    """WGS 84 / UTM -> (lon, lat) in degrees (Snyder's inverse series; ~1 m, ample here)."""
+    a, f, k0 = 6378137.0, 1 / 298.257223563, 0.9996
+    e2 = f * (2 - f)
+    ep2 = e2 / (1 - e2)
+    x -= 500000.0
+    if south:
+        y -= 10000000.0
+    m = y / k0
+    mu = m / (a * (1 - e2 / 4 - 3 * e2**2 / 64 - 5 * e2**3 / 256))
+    e1 = (1 - math.sqrt(1 - e2)) / (1 + math.sqrt(1 - e2))
+    phi1 = (
+        mu
+        + (3 * e1 / 2 - 27 * e1**3 / 32) * math.sin(2 * mu)
+        + (21 * e1**2 / 16 - 55 * e1**4 / 32) * math.sin(4 * mu)
+        + (151 * e1**3 / 96) * math.sin(6 * mu)
+        + (1097 * e1**4 / 512) * math.sin(8 * mu)
+    )
+    s, c, t = math.sin(phi1), math.cos(phi1), math.tan(phi1)
+    n1 = a / math.sqrt(1 - e2 * s * s)
+    t1 = t * t
+    c1 = ep2 * c * c
+    r1 = a * (1 - e2) / (1 - e2 * s * s) ** 1.5
+    d = x / (n1 * k0)
+    lat = phi1 - (n1 * t / r1) * (
+        d**2 / 2
+        - (5 + 3 * t1 + 10 * c1 - 4 * c1**2 - 9 * ep2) * d**4 / 24
+        + (61 + 90 * t1 + 298 * c1 + 45 * t1**2 - 252 * ep2 - 3 * c1**2) * d**6 / 720
+    )
+    lon0 = math.radians((zone - 1) * 6 - 180 + 3)
+    lon = lon0 + (
+        d
+        - (1 + 2 * t1 + c1) * d**3 / 6
+        + (5 - 2 * c1 + 28 * t1 - 3 * c1**2 + 8 * ep2 + 24 * t1**2) * d**5 / 120
+    ) / c
+    return math.degrees(lon), math.degrees(lat)
+
+
+def site_lonlat(site: Mapping[str, Any]) -> tuple[float, float] | None:
+    """The site's centre in degrees, from its UTM (EPSG:326zz / 327zz) or WGS 84 boundary."""
+    crs = str(site.get("crs") or "")
+    m = re.fullmatch(r"EPSG:32([67])(\d{2})", crs)
+    try:
+        c = shape(site["boundary"]).centroid
+    except (KeyError, ValueError, TypeError):
+        return None
+    if m:
+        return utm_to_lonlat(c.x, c.y, int(m.group(2)), m.group(1) == "7")
+    if crs in ("EPSG:4326", "OGC:CRS84"):
+        return c.x, c.y
+    return None
+
+
+def _km(a: tuple[float, float], b: tuple[float, float]) -> float:
+    lon1, lat1, lon2, lat2 = map(math.radians, (*a, *b))
+    h = (
+        math.sin((lat2 - lat1) / 2) ** 2
+        + math.cos(lat1) * math.cos(lat2) * math.sin((lon2 - lon1) / 2) ** 2
+    )
+    return 2 * 6371.0 * math.asin(math.sqrt(min(1.0, h)))
+
+
+@dataclass(frozen=True)
+class Climate:
+    group: str
+    koppen: str | None = None
+    city: str | None = None
+    km: float | None = None
+
+    def text(self) -> str:
+        if self.city is None:
+            return "climate unknown (no listed city within 600 km)"
+        return f"{self.group.replace('_', '-')} climate ({self.koppen}, near {self.city})"
+
+
+def site_climate(site: Mapping[str, Any]) -> Climate:
+    """Climate group of the nearest listed city within :data:`CLIMATE_RADIUS_KM`."""
+    ll = site_lonlat(site)
+    if ll is None:
+        return Climate("unknown")
+    best = min(CITIES.items(), key=lambda kv: (_km(ll, kv[1][:2]), kv[0]))
+    km = _km(ll, best[1][:2])
+    if km > CLIMATE_RADIUS_KM:
+        return Climate("unknown")
+    return Climate(climate_group(best[1][2]), best[1][2], best[0], round(km, 1))
+
+
+# ------------------------------------------------------------------------------ evidence
+
+
+def _norm(text: str) -> str:
+    return re.sub(r"[-_]+", " ", text.lower())
+
+
+def _phrase(text: str, phrase: str) -> bool:
+    """Whole-word match; hyphens and underscores read as spaces ("high-rise" = "high rise")."""
+    return re.search(rf"(?<![a-z]){re.escape(_norm(phrase))}(?![a-z])", _norm(text)) is not None
+
+
+def brief_texts(intent: Mapping[str, Any]) -> dict[str, str]:
+    """Lower-case texts the brief evidence is read from (never sent anywhere)."""
+    signals = (intent.get("brief_reading") or {}).get("signals") or {}
+    keywords = " ; ".join(str(k) for k in signals.get("style_keywords") or [])
+    places = " ; ".join(
+        [str(p) for p in signals.get("precedent_places") or []]
+        + [str(p.get("name", "")) for p in intent.get("precedents") or []]
+    )
+    return {
+        "keywords": keywords.lower(),
+        "summary": str(intent.get("summary") or "").lower(),
+        "places": places.lower(),
+    }
+
+
+def word_evidence(intent: Mapping[str, Any]) -> dict[str, tuple[float, list[str]]]:
+    """typology -> (0-1 strength, words found). Style keywords count fully, the summary 0.7,
+    precedent places 0.6; strength saturates at 1."""
+    texts = brief_texts(intent)
+    out: dict[str, tuple[float, list[str]]] = {}
+    for typ in TYPOLOGIES:
+        found: list[str] = []
+        strength = 0.0
+        for source, factor in (("keywords", 1.0), ("summary", 0.7)):
+            hits = [w for w in WORDS[typ] if _phrase(texts[source], w)]
+            # a longer phrase already counts its words: keep the most specific hits
+            hits = [w for w in hits if not any(w != o and w in o for o in hits)]
+            if hits:
+                strength += factor * min(1.0, 0.7 + 0.3 * len(hits))
+                found += hits
+        places = [p for p, t in PLACES.items() if t == typ and _phrase(texts["places"], p)]
+        if places:
+            strength += 0.6
+            found += places
+        if found:
+            out[typ] = (min(1.0, strength), sorted(set(found)))
+    return out
+
+
+def signal_evidence(intent: Mapping[str, Any]) -> dict[str, tuple[float, str]]:
+    """Height and courtyard signals of the brief reading -> typologies they support."""
+    s = (intent.get("brief_reading") or {}).get("signals") or {}
+    out: dict[str, tuple[float, str]] = {}
+    storeys = s.get("storeys_max")
+    level = s.get("height")
+    if isinstance(storeys, int):  # a number of storeys says more than a word
+        level = "high" if storeys >= 12 else ("low" if storeys <= 4 else "mid")
+    if level == "high":
+        for t in TALL_TYPOLOGIES:
+            out[t] = (1.0, "the brief asks for tall buildings")
+    elif level == "low":
+        for t in LOW_TYPOLOGIES:
+            out[t] = (1.0, "the brief asks for low buildings")
+    if s.get("density") == "high" and level != "high":
+        # CEPT lesson 5: dense low-rise is real; try rows and courts before towers
+        for t in ("closed_perimeter_block", "courtyard_house", "terrace_row"):
+            v, why = out.get(t, (0.0, ""))
+            out[t] = (min(1.0, v + 0.5), (why + "; " if why else "") + "dense but not tall")
+    if s.get("courtyards"):
+        for t, v in (("courtyard_house", 1.0), ("closed_perimeter_block", 0.5)):
+            w, why = out.get(t, (0.0, ""))
+            lead = why + "; " if why else ""
+            out[t] = (min(1.0, w + v), lead + "the brief asks for courtyards")
+    return out
+
+
+def _intent_value(intent: Mapping[str, Any], name: str) -> float | None:
+    for group in ("massing", "street_edge", "blocks"):
+        node = (intent.get(group) or {}).get(name)
+        if isinstance(node, dict) and isinstance(node.get("value"), int | float):
+            return float(node["value"])
+    return None
+
+
+def intent_fit(intent: Mapping[str, Any], climate: str) -> dict[str, float]:
+    """typology -> 0-1: how well the intent's precedent-derived parameters sit in its profile
+    (``exp(-mean z^2 / 2)``, ``z`` = distance to the median over the half IQR, floored)."""
+    out: dict[str, float] = {}
+    for typ in TYPOLOGIES:
+        prof = profile(typ, climate)
+        total = weight = 0.0
+        for name, (metric, w, spread) in FIT.items():
+            x = _intent_value(intent, name)
+            q = prof.get(metric)
+            if x is None or q is None:
+                continue
+            half = max((q[2] - q[0]) / 2, spread)
+            z = (x - q[1]) / half
+            total += w * z * z
+            weight += w
+        out[typ] = math.exp(-(total / weight) / 2) if weight else 0.0
+    return out
+
+
+@dataclass(frozen=True)
+class ContextReading:
+    typology: str | None
+    confidence: float
+    buildings: int
+    reason: str
+
+
+def context_typology(site: Mapping[str, Any], boundary: Polygon) -> ContextReading:
+    """The surrounding buildings' typology (``context.neighbours``), classified with the typology
+    dataset's rules (``pingala_typology.classify.classify_block``) on features measured here."""
+    neighbours = (site.get("context") or {}).get("neighbours") or []
+    if len(neighbours) < MIN_NEIGHBOURS:
+        return ContextReading(None, 0.0, len(neighbours), "too few surrounding buildings known")
+    try:
+        from pingala_typology.classify import classify_block
+    except ImportError:  # optional: the kernel runs without the typology package
+        return ContextReading(None, 0.0, len(neighbours), "typology classifier not installed")
+    row = context_features(neighbours, boundary, (site.get("context") or {}).get("streets") or [])
+    label = classify_block(row)
+    typ = label.typology if label.typology in TYPOLOGIES else None
+    if label.typology == "mixed" and label.secondary in TYPOLOGIES:
+        typ = label.secondary
+    conf = label.confidence * (0.5 if label.typology == "mixed" else 1.0)
+    return ContextReading(typ, round(conf, 3), len(neighbours), label.reasons[:160])
+
+
+def context_features(
+    neighbours: Sequence[Mapping[str, Any]],
+    boundary: Polygon,
+    streets: Sequence[Mapping[str, Any]] = (),
+) -> dict[str, Any]:
+    """Block-row features of the surrounding buildings (the ones ``classify_block`` reads that
+    can be measured without their blocks; frontage continuity is left unknown). Coverage is over
+    the 60 m band around the site less its streets (``context.streets``, when known)."""
+    from shapely import STRtree, union_all
+
+    polys: list[Polygon] = []
+    heights: list[float] = []
+    measured = 0
+    for nb in neighbours:
+        g = shape(nb["footprint"])
+        if not isinstance(g, Polygon) or g.is_empty or not g.is_valid:
+            continue
+        polys.append(g)
+        if nb.get("height_m") is not None:
+            heights.append(float(nb["height_m"]))
+            measured += 0 if nb.get("height_estimated", True) else 1
+    if not polys:
+        return {"building_count": 0, "coverage": 0.0}
+    tree = STRtree(polys)
+    touching: list[int] = []
+    gaps: list[float] = []
+    for i, p in enumerate(polys):
+        near = [j for j in tree.query(p.buffer(30.0)) if j != i]
+        d = sorted(p.distance(polys[j]) for j in near)
+        touching.append(sum(1 for x in d if x <= 0.3))
+        free = [x for x in d if x > 0.3]
+        if free:
+            gaps.append(free[0])
+    band = boundary.buffer(60.0).difference(boundary)
+    if streets:
+        corridors = union_all(
+            [shape(s["geometry"]).buffer(float(s.get("width_m", 8.0)) / 2) for s in streets]
+        )
+        band = band.difference(corridors)
+    area = sum(p.area for p in polys)
+    hull_area = max(band.area, 1.0)
+    areas = sorted(p.area for p in polys)
+    n = len(polys)
+
+    def elong(p: Polygon) -> tuple[float, float]:
+        r = p.minimum_rotated_rectangle
+        if not isinstance(r, Polygon):
+            return 1.0, 0.0
+        xs = list(r.exterior.coords)
+        a, b = math.dist(xs[0], xs[1]), math.dist(xs[1], xs[2])
+        return max(a, b) / max(min(a, b), 0.1), max(a, b)
+
+    slabs = sum(1 for p in polys if (lambda e: e[0] >= 3.0 and e[1] >= 40.0)(elong(p)))
+    return {
+        "building_count": n,
+        "coverage": min(1.0, area / hull_area),
+        "footprint_median_m2": float(np.median(areas)),
+        "height_median_m": float(np.median(heights)) if heights else None,
+        "height_measured_share": measured / n,
+        "gap_median_m": float(np.median(gaps)) if gaps else 0.0,
+        "party_wall_share": sum(1 for t in touching if t > 0) / n,
+        "party_wall_1_share": sum(1 for t in touching if t == 1) / n,
+        "party_wall_2_share": sum(1 for t in touching if t >= 2) / n,
+        "courtyards_per_ha": sum(len(p.interiors) for p in polys) / (hull_area / 10_000),
+        "building_density_per_ha": n / (hull_area / 10_000),
+        "slab_share": slabs / n,
+        "tall_share": (sum(1 for h in heights if h >= TALL_M) / len(heights)) if heights else 0.0,
+        "podium_tower": 0.0,
+    }
+
+
+# ------------------------------------------------------------------------------ selection
+
+
+@dataclass(frozen=True)
+class Assignment:
+    typology: str
+    source: str  # "intent" | "mix" | "auto" | "fallback"
+    reason: str
+
+
+@dataclass
+class Selection:
+    """The district's typology choice with its evidence, and each block's typology."""
+
+    climate: Climate
+    preference: str
+    district: str
+    runner_up: str | None
+    mixed: bool
+    scores: dict[str, float]
+    evidence: dict[str, list[str]]
+    context: ContextReading | None
+    blocks: dict[str, Assignment] = field(default_factory=dict)
+    excluded: dict[str, str] = field(default_factory=dict)
+    #: typologies whose party walls the code pack rules out, with the clause
+    code: dict[str, str] = field(default_factory=dict)
+
+    def mix(self, areas: Mapping[str, float]) -> dict[str, float]:
+        """typology -> share of the buildable block area."""
+        total = sum(areas.get(b, 0.0) for b in self.blocks) or 1.0
+        out: dict[str, float] = {}
+        for bid, a in sorted(self.blocks.items()):
+            out[a.typology] = out.get(a.typology, 0.0) + areas.get(bid, 0.0) / total
+        return {k: round(v, 3) for k, v in sorted(out.items())}
+
+    def summary(self) -> str:
+        lead = f"{LABELS[self.district]}"
+        if self.mixed and self.runner_up:
+            lead += f" mixed with {LABELS[self.runner_up]}"
+        why = "; ".join(self.evidence.get(self.district, [])[:4])
+        return f"{lead} ({why})" if why else lead
+
+
+def preference(intent: Mapping[str, Any]) -> str:
+    return str(pval((intent.get("blocks") or {}).get("typology"), "auto"))
+
+
+def typology_mix(intent: Mapping[str, Any]) -> dict[str, float]:
+    mix = (intent.get("blocks") or {}).get("typology_mix") or {}
+    items = mix.get("weights") if isinstance(mix, dict) else None
+    out: dict[str, float] = {}
+    for it in items or []:
+        if it.get("typology") in TYPOLOGIES and float(it.get("weight", 0)) > 0:
+            out[it["typology"]] = out.get(it["typology"], 0.0) + float(it["weight"])
+    total = sum(out.values())
+    return {k: v / total for k, v in sorted(out.items())} if total > 0 else {}
+
+
+def height_cap_m(ctx: Ctx) -> float:
+    hmax = float(pval(ctx.intent["massing"].get("height_max"), 18.0))
+    return min(hmax, ctx.limits.height_max_m)
+
+
+def excluded_typologies(ctx: Ctx) -> dict[str, str]:
+    """Typologies the heights rule out: the height limit is below a tall typology's least
+    height (a tower lower than 8 floors is not one), or the intent's least height is above a
+    low typology's character height (a courtyard house is not 60 m tall)."""
+    cap = height_cap_m(ctx)
+    hmin = float(pval(ctx.intent["massing"].get("height_min"), 6.0))
+    out = {}
+    for t, spec in SPECS.items():
+        if spec.min_floors * FLOOR_HEIGHT_M > cap + 1e-9:
+            out[t] = (
+                f"{LABELS[t]} need at least {spec.min_floors} floors "
+                f"({spec.min_floors * FLOOR_HEIGHT_M:.0f} m); heights here stop at {cap:.0f} m"
+            )
+        elif spec.floors_max is not None and hmin > spec.floors_max * FLOOR_HEIGHT_M + 1e-9:
+            out[t] = (
+                f"{LABELS[t]} stay within {spec.floors_max} floors; the intent asks for "
+                f"buildings of at least {hmin:.0f} m"
+            )
+    return out
+
+
+#: typologies built on party walls score this share where the code asks for side open spaces
+CODE_PARTY_FACTOR: Final = 0.5
+#: a typology whose character height is well below the intent's mean height scores this share
+TOO_LOW_FACTOR: Final = 0.6
+
+
+def code_party_walls(ctx: Ctx, climate: str) -> dict[str, str]:
+    """Typologies whose party walls the site's code pack rules out (Comply mode): the pack asks for
+    side open space at the typology's typical height and plot (e.g. DCPR Reg. 41 Table A)."""
+    from pingala_kernel import codecheck  # imported late: codecheck -> stages -> typology
+
+    code = codecheck.for_ctx(ctx)
+    if code is None:
+        return {}
+    out: dict[str, str] = {}
+    for t, spec in SPECS.items():
+        if spec.party_walls == 0:
+            continue
+        prof = profile(t, climate)
+        height = min(height_cap_m(ctx), prof.median("height_m", 9.6))
+        rules = code.nominal_rules(
+            height, prof.median("plot_area_m2", 200.0), prof.median("frontage_m", 10.0)
+        )
+        if rules.side > 0:
+            clause = next(r.clause for r in rules.requirements if r.kind == "setback_side")
+            out[t] = (
+                f"{code.pack.upper()} {clause} asks for {rules.side:g} m of side open space at "
+                f"{height:.0f} m, so {LABELS[t]} can't share walls here"
+            )
+    return out
+
+
+def score_typologies(
+    ctx: Ctx, climate: Climate, context: ContextReading | None
+) -> tuple[dict[str, float], dict[str, list[str]]]:
+    words = word_evidence(ctx.intent)
+    signals = signal_evidence(ctx.intent)
+    fit = intent_fit(ctx.intent, climate.group)
+    prior = climate_prior(climate.group) if climate.group != "unknown" else {}
+    code_notes = code_party_walls(ctx, climate.group)
+    hmean = _intent_value(ctx.intent, "height_mean")
+    scores: dict[str, float] = {}
+    evidence: dict[str, list[str]] = {}
+    for t in TYPOLOGIES:
+        s = 0.0
+        why: list[str] = []
+        if t in words:
+            s += WEIGHTS["brief_words"] * words[t][0]
+            why.append("brief: " + ", ".join(f"'{w}'" for w in words[t][1][:3]))
+        if t in signals:
+            s += WEIGHTS["brief_signals"] * signals[t][0]
+            why.append(signals[t][1])
+        s += WEIGHTS["intent_fit"] * fit[t]
+        if fit[t] >= 0.5:
+            why.append(f"the intent's coverage, wall and heights fit its profile ({fit[t]:.2f})")
+        if prior:
+            s += WEIGHTS["climate"] * prior.get(t, 0.0)
+            if prior.get(t, 0.0) >= 0.5:
+                why.append(f"common in the {climate.group.replace('_', '-')} climate")
+        if context is not None and context.typology == t:
+            s += WEIGHTS["context"] * context.confidence
+            why.append(f"the surrounding buildings are {LABELS[t]}")
+        if t in code_notes:
+            s *= CODE_PARTY_FACTOR
+            why.append(code_notes[t])
+        top = SPECS[t].floors_max
+        if top is not None and hmean is not None and hmean > top * FLOOR_HEIGHT_M * 1.1:
+            s *= TOO_LOW_FACTOR
+            why.append(f"the intent's mean height ({hmean:.0f} m) is above its {top} floors")
+        scores[t] = round(s, 4)
+        evidence[t] = why
+    return scores, evidence
+
+
+def _block_is_main(ctx: Ctx, geom: Polygon) -> bool:
+    for e in ctx.state.get("edges", []):
+        if e.cls in MAIN_STREETS and geom.distance(e.geom) - e.row_width / 2 < 1.5:
+            return True
+    return False
+
+
+def _density_rank(t: str) -> float:
+    spec = SPECS[t]
+    floors = spec.floors_max or 20
+    cov = profile(t, "unknown").median("coverage", 0.5)
+    return floors * cov
+
+
+def _fits(t: str, area: float) -> bool:
+    return area >= SPECS[t].min_block_m2
+
+
+def _fallback(t: str, area: float, excluded: Mapping[str, str]) -> tuple[str, list[str]]:
+    chain: list[str] = []
+    cur = t
+    while (not _fits(cur, area) or cur in excluded) and SPECS[cur].fallback is not None:
+        nxt = SPECS[cur].fallback
+        assert nxt is not None
+        chain.append(cur)
+        cur = nxt
+        if cur in chain:
+            break
+    return cur, chain
+
+
+def select(ctx: Ctx, blocks: Sequence[tuple[str, Polygon]]) -> Selection:
+    """Choose each buildable block's typology (``blocks`` = (id, geometry), sorted by id)."""
+    climate = site_climate(ctx.site)
+    pref = preference(ctx.intent)
+    context = context_typology(ctx.site, ctx.boundary)
+    scores, evidence = score_typologies(ctx, climate, context)
+    excluded = excluded_typologies(ctx)
+    ranked = sorted(
+        (t for t in TYPOLOGIES if t not in excluded), key=lambda t: (-scores[t], t)
+    )
+    best = ranked[0] if ranked else "detached_pavilion"
+    second = ranked[1] if len(ranked) > 1 else None
+    mix = typology_mix(ctx.intent)
+    mixed = False
+    source = "auto"
+    if pref in TYPOLOGIES:
+        best, source = pref, "intent"
+        second = None
+        evidence[best] = ["the intent asks for it", *evidence.get(best, [])]
+    elif pref == "mixed":
+        mixed = second is not None
+    elif second is not None and scores[second] >= (1 - MIX_MARGIN) * scores[best]:
+        mixed = True
+    sel = Selection(
+        climate,
+        pref,
+        best,
+        second,
+        mixed,
+        scores,
+        evidence,
+        context,
+        excluded=excluded,
+        code=code_party_walls(ctx, climate.group),
+    )
+    areas = {bid: float(g.area) for bid, g in blocks}
+
+    wanted: dict[str, str] = {}
+    if mix:
+        # largest blocks first, each to the typology furthest below its share
+        got = dict.fromkeys(mix, 0.0)
+        total = sum(areas.values()) or 1.0
+        for bid, _ in sorted(blocks, key=lambda b: (-areas[b[0]], b[0])):
+            t = max(mix, key=lambda t: (mix[t] - got[t] / total, t))
+            wanted[bid] = t
+            got[t] += areas[bid]
+        source = "mix"
+    elif mixed and second is not None:
+        dense, other = sorted((best, second), key=lambda t: (-_density_rank(t), t))
+        for bid, geom in blocks:
+            wanted[bid] = dense if _block_is_main(ctx, geom) else other
+    else:
+        wanted = {bid: best for bid, _ in blocks}
+
+    for bid, _geom in blocks:
+        t = wanted[bid]
+        chosen, chain = _fallback(t, areas[bid], excluded)
+        if chain:
+            why = (
+                f"{LABELS[t]} need a block of at least {SPECS[t].min_block_m2:.0f} m2 "
+                f"(this one is {areas[bid]:.0f} m2)"
+                if not _fits(t, areas[bid])
+                else excluded.get(t, "")
+            )
+            sel.blocks[bid] = Assignment(chosen, "fallback", why)
+        else:
+            reason = {
+                "intent": "the intent asks for it",
+                "mix": "the intent's typology mix",
+                "auto": "; ".join(evidence.get(t, [])[:3]) or "best overall fit",
+            }[source]
+            if mixed and source == "auto":
+                reason = (
+                    "main-street block: the denser typology"
+                    if _block_is_main(ctx, _geom)
+                    else "inner block"
+                ) + f" of a mixed district; {reason}"
+            sel.blocks[bid] = Assignment(t, source, reason)
+    return sel
+
+
+# ------------------------------------------------------------------------------ design values
+
+
+def _tri(q: tuple[float, float, float], u: float) -> float:
+    """Triangular draw over [q25, q75] with its mode at the median (inverse CDF of ``u``)."""
+    lo, mode, hi = q
+    if hi - lo < 1e-9:
+        return mode
+    mode = min(max(mode, lo), hi)
+    cut = (mode - lo) / (hi - lo)
+    if u < cut:
+        return lo + math.sqrt(u * (hi - lo) * (mode - lo))
+    return hi - math.sqrt((1 - u) * (hi - lo) * (hi - mode))
+
+
+def _user_set(node: Any) -> bool:
+    if not isinstance(node, dict):
+        return False
+    return bool(node.get("locked")) or (node.get("provenance") or {}).get("source") == "user"
+
+
+@dataclass(frozen=True)
+class Design:
+    """One block's buildable-area rules (metres, shares) and where they came from."""
+
+    typology: str
+    spec: Spec
+    profile_group: str
+    climate: str
+    front_m: float
+    side_m: float
+    rear_m: float
+    gap_m: float
+    coverage: float
+    depth_m: float
+    frontage_m: float
+    plot_depth_m: float
+    court_share: float
+    continuity: float
+    plate_m: float | None
+    gap_to_height: float
+
+    def floors_cap(self, cap: int) -> int:
+        return cap if self.spec.floors_max is None else max(1, min(cap, self.spec.floors_max))
+
+    def side_at(self, height: float) -> float:
+        """Side open space at ``height`` for a free side (party walls take none)."""
+        need = self.gap_to_height * height / 2 if self.spec.gh_side else 0.0
+        return max(self.side_m, self.gap_m / 2, need)
+
+    def rear_at(self, height: float) -> float:
+        k = self.gap_to_height * (SLAB_FACTOR if self.typology == "slab" else 1.0)
+        need = k * height / 2 if self.spec.gh_rear else 0.0
+        return max(self.rear_m, need)
+
+    def to_json(self) -> dict[str, Any]:
+        def r(x: float) -> float:
+            return round(float(x), 2)
+
+        return {
+            "typology": self.typology,
+            "profile": f"{self.typology}:{self.profile_group}",
+            "front_m": r(self.front_m),
+            "side_m": r(self.side_m),
+            "rear_m": r(self.rear_m),
+            "gap_m": r(self.gap_m),
+            "coverage": r(self.coverage),
+            "depth_m": r(self.depth_m),
+            "gap_to_height": self.gap_to_height,
+        }
+
+
+def design_for(ctx: Ctx, typology: str, index: int, climate: str) -> Design:
+    """Seeded design values for block ``index`` (see the module doc)."""
+    spec = SPECS[typology]
+    prof = profile(typology, climate)
+    rng = np.random.default_rng(
+        np.random.SeedSequence([ctx.seed & 0xFFFFFFFFFFFFFFFF, DESIGN_STREAM, index])
+    )
+    u = [float(x) for x in rng.random(12)]
+    intent = ctx.intent
+    m, edge, blk = intent["massing"], intent["street_edge"], intent["blocks"]
+
+    def draw(metric: str, k: int, default: float) -> float:
+        q = prof.get(metric)
+        return _tri(q, u[k]) if q else default
+
+    def steer(node: Any, metric: str, k: int, default: float) -> float:
+        value = pval(node, None)
+        q = prof.get(metric)
+        if value is not None and _user_set(node):
+            return float(value)
+        if q is None:
+            return float(value) if value is not None else default
+        if value is None:
+            return _tri(q, u[k])
+        return (min(max(float(value), q[0]), q[2]) + _tri(q, u[k])) / 2
+
+    party = spec.party_walls == 2
+    front = max(
+        draw("setback_front_m", 0, 0.0), spec.front_min_m, float(pval(edge.get("setback"), 0.0))
+    )
+    side = 0.0 if party else max(draw("setback_side_m", 1, 0.0), spec.side_min_m)
+    rear = max(draw("setback_rear_m", 2, 0.0), spec.rear_min_m)
+    gap = 0.0 if party else max(draw("gap_m", 3, 0.0), 2 * side)
+    coverage = min(
+        steer(m.get("ground_coverage"), "coverage", 4, 0.5), ctx.limits.coverage_max
+    )
+    depth = min(40.0, max(6.0, steer(m.get("building_depth"), "building_depth_m", 5, 15.0)))
+    frontage = max(4.5, steer(blk.get("parcel_frontage"), "frontage_m", 6, 12.0))
+    plot_depth = max(6.0, steer(blk.get("parcel_depth"), "plot_depth_m", 7, 25.0))
+    court = draw("courtyard_share", 8, 0.0)
+    continuity = draw("frontage_continuity", 9, 0.5)
+    plate = None
+    if spec.plate_m is not None:
+        plate = min(32.0, max(16.0, draw("building_depth_m", 10, spec.plate_m)))
+        # a tower lot holds the plate and its open space on every side
+        frontage = max(frontage, plate + 2 * side)
+        plot_depth = max(plot_depth, plate + front + rear)
+    if typology == "slab":
+        depth = min(max(depth, 10.0), 16.0)  # CEPT: slab depth ~10-15 m
+    if typology == "courtyard_house":
+        plot_depth = max(plot_depth, 15.0)  # CEPT: pol / haveli plots 15-25 m deep
+    if spec.courtyard == "house":
+        court = max(court, LIGHT_WELL_SHARE)
+    k = GAP_TO_HEIGHT.get(climate, GAP_TO_HEIGHT["unknown"])
+    return Design(
+        typology, spec, prof.group, climate, front, side, rear, gap, coverage, depth, frontage,
+        plot_depth, court, continuity, plate, k,
+    )
+
+
+__all__ = [
+    "GAP_TO_HEIGHT",
+    "LABELS",
+    "PREFERENCES",
+    "SPECS",
+    "TYPOLOGIES",
+    "Assignment",
+    "Climate",
+    "Design",
+    "Profile",
+    "Selection",
+    "Spec",
+    "design_for",
+    "profile",
+    "select",
+    "site_climate",
+    "snapshot",
+]

@@ -161,8 +161,17 @@
       "description": "Kernel typology switches a variant was generated with (RFC-0007); absent = kernel defaults",
       "properties": {
         "amalgamate": { "type": "boolean", "description": "Plot amalgamation where the code pack permits more floor area" },
-        "podium": { "type": "boolean", "description": "Tower-on-podium where the code pack permits it and FSI floor area is kept" }
+        "podium": { "type": "boolean", "description": "Tower-on-podium where the code pack permits it and FSI floor area is kept" },
+        "typology": { "type": "boolean", "description": "Block typologies and a buildable area per plot (RFC-0013); written only when false (blocks.typology off)" }
       }
+    },
+    "BlockTypology": {
+      "enum": ["closed_perimeter_block", "open_perimeter_block", "terrace_row", "semi_detached", "detached_pavilion", "courtyard_house", "tower_in_park", "slab", "point_block_on_podium", "informal_organic"],
+      "description": "Urban block typology (RFC-0013); the vocabulary of the typology dataset (libs/typology)"
+    },
+    "TypologyPreference": {
+      "enum": ["auto", "off", "mixed", "closed_perimeter_block", "open_perimeter_block", "terrace_row", "semi_detached", "detached_pavilion", "courtyard_house", "tower_in_park", "slab", "point_block_on_podium", "informal_organic"],
+      "description": "DesignIntent.blocks.typology values (RFC-0013): auto, off, mixed, or one BlockTypology"
     },
     "FeelScores": {
       "type": "object", "additionalProperties": false,

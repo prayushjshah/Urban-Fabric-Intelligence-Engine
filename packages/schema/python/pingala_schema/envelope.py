@@ -8,7 +8,7 @@ from typing import Any
 from pingala_schema.ids import new_id, new_trace_id
 from pingala_schema.validate import validate
 
-UPS_VERSION = "1.4.0"  # RFC-0011 (claude-code reader) + RFC-0012 (context streets)
+UPS_VERSION = "1.5.0"  # RFC-0013 (block typologies, buildable area); 1.4.0: RFC-0011 + RFC-0012
 SUPPORTED_MAJOR = 1
 
 

@@ -13,7 +13,7 @@ from pingala_schema.factories import fid
 from shapely import union_all
 from shapely.geometry import Point, shape
 
-from pingala_kernel import codecheck
+from pingala_kernel import breathing, codecheck
 from pingala_kernel.core import Ctx, pval, r3
 from pingala_kernel.stages import context_net
 
@@ -32,7 +32,7 @@ def metrics(ctx: Ctx) -> dict[str, Any]:
     built = sum(b.gross_area for b in buildings if b.counts_in_fsi)
     exempt = sum(b.gross_area for b in buildings if not b.counts_in_fsi)
     blocks = ctx.state["blocks"]
-    return {
+    out: dict[str, Any] = {
         "fsi_achieved": r3(built / ctx.site_area),
         "built_area_m2": round(built, 1),
         "built_area_by_use": {k: round(v, 1) for k, v in sorted(by_use.items())},
@@ -62,8 +62,34 @@ def metrics(ctx: Ctx) -> dict[str, Any]:
             "central_park_m2": round(ctx.state.get("central_park_m2", 0.0), 1),
             **_height_limit(ctx),
             **street_continuity(ctx),
+            **typology_notes(ctx),
         },
     }
+    buildable = breathing.buildable_metrics(ctx)
+    if buildable is not None:  # RFC-0013: plot vs buildable area, light and air
+        out["buildable"] = buildable
+        ctx.state["metrics_buildable"] = buildable  # the R-MAS-LIGHT guideline quotes it
+    return out
+
+
+def typology_notes(ctx: Ctx) -> dict[str, Any]:
+    """RFC-0013 notes for "asked vs delivered": the district's typology and why, floors added
+    to reach the FSI target, and what the typologies still leave short of it."""
+    sel = ctx.state.get("typology")
+    if sel is None:
+        return {}
+    out: dict[str, Any] = {
+        "typology": sel.district,
+        "typology_reason": sel.summary(),
+        "climate_group": sel.climate.group,
+    }
+    red = ctx.state.get("fsi_redistribution") or {}
+    if red.get("added_floors"):
+        out["fsi_redistributed_floors"] = int(red["added_floors"])
+    short = ctx.state.get("fsi_shortfall")
+    if short:
+        out["fsi_shortfall"] = short
+    return out
 
 
 def street_continuity(ctx: Ctx) -> dict[str, Any]:
@@ -264,7 +290,7 @@ def scores(ctx: Ctx, m: dict[str, Any]) -> dict[str, float]:
     ]
     character = statistics.fmean(parts)
     overall = 0.3 * yield_ + 0.3 * walk + 0.3 * character + 0.1 * daylight
-    return {
+    out = {
         k: r3(v)
         for k, v in {
             "yield": yield_,
@@ -274,6 +300,9 @@ def scores(ctx: Ctx, m: dict[str, Any]) -> dict[str, float]:
             "overall": overall,
         }.items()
     }
+    if "buildable" in m:  # RFC-0013: light and air (the generator weighs it into overall)
+        out["breathability"] = r3(m["buildable"]["breathability"])
+    return out
 
 
 __all__ = ["LIMIT_KINDS", "constraint_report", "limit_labels", "metrics", "scores", "shape"]

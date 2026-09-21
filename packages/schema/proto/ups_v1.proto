@@ -86,6 +86,27 @@ message BriefSignals {
   repeated string notes = 20;
 }
 
+message BuildableMetrics {
+  double coverage = 1;
+  double setback_front_m = 2;
+  double setback_side_m = 3;
+  double setback_rear_m = 4;
+  double gap_median_m = 5;
+  double gap_p10_m = 6;
+  double attached_share = 7;
+  double frontage_continuity = 8;
+  double courtyard_share = 9;
+  double gap_to_height_median = 10;
+  double gap_to_height_min = 11;
+  double gap_to_height_ok_share = 12;
+  int64 light_well_needed = 13;
+  int64 light_well_missing = 14;
+  double light_well_share = 15;
+  google.protobuf.Struct typology_mix = 16;
+  string climate = 17;
+  double breathability = 18;
+}
+
 message CitySample {
   string id = 1;
   string name = 2;
@@ -225,6 +246,19 @@ message DesignIntentBlocks {
   ParamNumber parcel_depth = 5;
   ParamEnum grain = 6;
   ParamNumber courtyard_presence = 7;
+  ParamEnum typology = 8;
+  DesignIntentBlocksTypologyMix typology_mix = 9;
+}
+
+message DesignIntentBlocksTypologyMix {
+  repeated DesignIntentBlocksTypologyMixWeights weights = 1;
+  Provenance provenance = 2;
+  bool locked = 3;
+}
+
+message DesignIntentBlocksTypologyMixWeights {
+  string typology = 1;
+  double weight = 2;
 }
 
 message DesignIntentDiff {
@@ -398,6 +432,7 @@ message DesignVariantBlocks {
   string id = 1;
   Polygon geometry = 2;
   bool courtyard = 3;
+  string typology = 4;
 }
 
 message DesignVariantBuildings {
@@ -413,6 +448,7 @@ message DesignVariantBuildings {
   repeated string rule_refs = 10;
   double base_m = 11;
   string structure = 12;
+  string typology = 13;
 }
 
 message DesignVariantBuildingsFacade {
@@ -458,6 +494,7 @@ message DesignVariantMetrics {
   google.protobuf.Struct block_metrics = 6;
   double fsi_exempt_area_m2 = 7;
   double fsi_permissible = 8;
+  BuildableMetrics buildable = 9;
 }
 
 message DesignVariantNetwork {
@@ -508,6 +545,7 @@ message DesignVariantScores {
   double daylight_proxy = 4;
   double overall = 5;
   double open_space = 6;
+  double breathability = 7;
 }
 
 message Envelope {
@@ -648,6 +686,7 @@ message HeadlineMetric {
 message KernelOptions {
   bool amalgamate = 1;
   bool podium = 2;
+  bool typology = 3;
 }
 
 message LayerCounts {

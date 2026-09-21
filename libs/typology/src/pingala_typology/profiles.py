@@ -293,3 +293,93 @@ def build_profiles(
         profile["card"] = card(profile)
         out.append(profile)
     return sorted(out, key=lambda p: p["id"])
+
+
+# ------------------------------------------------------------------------------ kernel snapshot
+
+#: plot / block metrics the geometry kernel designs with (``pingala_kernel.typology``)
+KERNEL_PLOT_METRICS: Final = (
+    "setback_front_m",
+    "setback_side_m",
+    "setback_rear_m",
+    "gap_m",
+    "coverage",
+    "building_depth_m",
+    "building_width_m",
+    "height_m",
+    "floors",
+    "far",
+    "plot_area_m2",
+    "frontage_m",
+    "plot_depth_m",
+)
+KERNEL_BLOCK_METRICS: Final = (
+    "frontage_continuity",
+    "courtyard_share",
+    "block_coverage",
+    "interior_open_share",
+    "block_area_m2",
+)
+KERNEL_GROUPS: Final = ("all", "climate")
+
+
+def kernel_snapshot(
+    profiles: Iterable[Mapping[str, Any]], manifest: Mapping[str, Any] | None = None
+) -> dict[str, Any]:
+    """The compact, committed copy of the profiles the geometry kernel designs with.
+
+    The kernel is pure (no I/O beyond its own package data), so it cannot read the dataset on
+    disk; this snapshot carries, per typology x (``all`` | climate group), ``[q25, median, q75]``
+    of the plot metrics it uses (setbacks, gaps, coverage, depths, frontage, heights, FAR) and the
+    block metrics (frontage continuity, courtyard share, ...), the sample counts, and the
+    dataset's provenance (build date, extraction version, data status mix, licence references).
+    Deterministic: same profiles -> byte-identical JSON.
+    """
+    manifest = manifest or {}
+    out: dict[str, dict[str, Any]] = {}
+    licences: set[str] = set()
+    for p in sorted(profiles, key=lambda p: p["id"]):
+        kind, value = p["group"]["kind"], p["group"]["value"]
+        if kind not in KERNEL_GROUPS:
+            continue
+        values: dict[str, Any] = {"n_blocks": p["n_blocks"], "n_plots": p["n_plots"]}
+        for key in KERNEL_PLOT_METRICS:
+            d = (p.get("metrics") or {}).get(key)
+            if d:
+                values[key] = [d["q25"], d["median"], d["q75"]]
+        for key in KERNEL_BLOCK_METRICS:
+            d = (p.get("block_metrics") or {}).get(key)
+            if d:
+                values[key] = [d["q25"], d["median"], d["q75"]]
+        if p.get("courtyard_share") is not None:
+            values["courtyard_block_share"] = p["courtyard_share"]
+        licences |= set(p.get("licence_refs") or [])
+        out.setdefault(p["typology"], {})[value] = values
+    return {
+        "dataset": manifest.get("dataset", "pingala-typology"),
+        "extraction_version": manifest.get("extraction_version", EXTRACTION_VERSION),
+        "built_at": manifest.get("built_at"),
+        "data_status": manifest.get("data_status", {}),
+        "licence_refs": sorted(licences),
+        "note": (
+            "Median and IQR ([q25, median, q75]) per block typology, for all places and per "
+            "climate group; exported with `pingala typology export-kernel`."
+        ),
+        "profiles": {t: dict(sorted(g.items())) for t, g in sorted(out.items())},
+    }
+
+
+def snapshot_json(snapshot: Mapping[str, Any]) -> str:
+    """Readable JSON for the snapshot: one line per ``[q25, median, q75]`` triple."""
+    import json
+    import re
+
+    text = json.dumps(snapshot, indent=1)
+    return (
+        re.sub(
+            r"\[\s+(-?[\d.e+-]+),\s+(-?[\d.e+-]+),\s+(-?[\d.e+-]+)\s+\]",
+            r"[\1, \2, \3]",
+            text,
+        )
+        + "\n"
+    )

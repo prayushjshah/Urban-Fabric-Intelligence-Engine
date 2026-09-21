@@ -39,7 +39,10 @@
       "type": "array",
       "items": {
         "type": "object", "additionalProperties": false, "required": ["id", "geometry"],
-        "properties": { "id": { "type": "string" }, "geometry": { "$ref": "common.schema.json#/$defs/Polygon" }, "courtyard": { "type": "boolean" } }
+        "properties": {
+          "id": { "type": "string" }, "geometry": { "$ref": "common.schema.json#/$defs/Polygon" }, "courtyard": { "type": "boolean" },
+          "typology": { "$ref": "common.schema.json#/$defs/BlockTypology", "description": "The block's typology (RFC-0013); absent when typologies are off or the block is open space" }
+        }
       }
     },
     "parcels": {
@@ -85,6 +88,10 @@
           "structure": {
             "enum": ["building", "podium"], "default": "building",
             "description": "podium = a parking podium (DCPR Reg. 37(31)) whose footprint rings its tower; always use: parking (RFC-0007)"
+          },
+          "typology": {
+            "$ref": "common.schema.json#/$defs/BlockTypology",
+            "description": "Typology of the block the building belongs to; its buildable area (set-backs, gaps, coverage, courts) follows it (RFC-0013)"
           }
         },
         "if": { "required": ["structure"], "properties": { "structure": { "const": "podium" } } },
@@ -121,6 +128,10 @@
         "open_space": {
           "type": "number", "minimum": 0, "maximum": 1,
           "description": "Provided open space against the larger of the code minimum and the intent's target (RFC-0008)"
+        },
+        "breathability": {
+          "type": "number", "minimum": 0, "maximum": 1,
+          "description": "Light and air between buildings: gap-to-height, light wells of deep attached buildings and plot coverage (RFC-0013; metrics.buildable)"
         }
       }
     },
@@ -140,7 +151,8 @@
         "fsi_permissible": {
           "type": "number", "minimum": 0,
           "description": "Strictest fsi_max hard constraint the variant was checked against; absent when the site has none (RFC-0008)"
-        }
+        },
+        "buildable": { "$ref": "#/$defs/BuildableMetrics" }
       }
     },
     "constraint_report": {
@@ -178,6 +190,31 @@
     "option": { "$ref": "#/$defs/DesignOption" }
   },
   "$defs": {
+    "BuildableMetrics": {
+      "type": "object", "additionalProperties": false,
+      "required": ["coverage", "breathability"],
+      "description": "Plot vs buildable area, measured on the variant (RFC-0013). Set-backs are medians of the distance from each building to its plot's front / side / rear lines; gaps are each building's distance to its nearest neighbour (0 = party wall)",
+      "properties": {
+        "coverage": { "type": "number", "minimum": 0, "maximum": 1, "description": "Building footprints over the area of the plots they stand on" },
+        "setback_front_m": { "type": "number", "minimum": 0 },
+        "setback_side_m": { "type": "number", "minimum": 0 },
+        "setback_rear_m": { "type": "number", "minimum": 0 },
+        "gap_median_m": { "type": "number", "minimum": 0 },
+        "gap_p10_m": { "type": "number", "minimum": 0 },
+        "attached_share": { "type": "number", "minimum": 0, "maximum": 1, "description": "Buildings sharing a wall with a neighbour" },
+        "frontage_continuity": { "type": "number", "minimum": 0, "maximum": 1, "description": "Share of block street edges with a building within the street-wall band" },
+        "courtyard_share": { "type": "number", "minimum": 0, "maximum": 1, "description": "Courts and light wells inside footprints over the footprints' outer area" },
+        "gap_to_height_median": { "type": "number", "minimum": 0, "description": "Median of each free-standing face's clear distance to the next building over the taller one's height" },
+        "gap_to_height_min": { "type": "number", "minimum": 0, "description": "The least ratio the site's climate asks for" },
+        "gap_to_height_ok_share": { "type": "number", "minimum": 0, "maximum": 1, "description": "Floor-area share of buildings meeting gap_to_height_min" },
+        "light_well_needed": { "type": "integer", "minimum": 0, "description": "Attached buildings deeper than 15 m or covering more than 85% of their plot, plus courtyard houses" },
+        "light_well_missing": { "type": "integer", "minimum": 0 },
+        "light_well_share": { "type": "number", "minimum": 0, "maximum": 1, "description": "Court / light-well area over the footprint of the buildings that need one" },
+        "typology_mix": { "type": "object", "additionalProperties": { "type": "number", "minimum": 0, "maximum": 1 }, "description": "BlockTypology -> share of the buildable block area" },
+        "climate": { "type": "string", "description": "Climate group the design values were read for" },
+        "breathability": { "type": "number", "minimum": 0, "maximum": 1 }
+      }
+    },
     "GuidelineRule": {
       "type": "object", "additionalProperties": false, "required": ["id", "group", "statement", "rationale", "provenance"],
       "properties": {

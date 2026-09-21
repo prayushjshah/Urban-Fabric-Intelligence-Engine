@@ -149,6 +149,14 @@ class Plot:
     corridors: BaseGeometry
     side_lines: BaseGeometry
     rear_lines: BaseGeometry
+    #: corridors of the streets other than the access street (a corner plot's street sides)
+    other_corridors: BaseGeometry = field(default_factory=Polygon)
+    #: bearing (radians) of the longest boundary part facing a street (the plot's front)
+    front_angle: float | None = None
+
+    @property
+    def corner(self) -> bool:
+        return not self.other_corridors.is_empty
 
 
 @dataclass(frozen=True)
@@ -167,15 +175,14 @@ class Finding:
 
 
 @dataclass
-class CodeCheck:
+class PlotIndex:
+    """Plot geometry for any site, with or without a code pack: which boundary parts of a plot
+    face a street (front), its side and rear lines, the access street, and corner streets."""
+
     ctx: Ctx
-    pack: str
-    base_inputs: tuple[tuple[str, Any], ...]
     _plots: dict[tuple[str, str], Plot] = field(default_factory=dict)
     _streets: list[Street] | None = None
     _unions: dict[tuple[int, ...], tuple[BaseGeometry, BaseGeometry]] = field(default_factory=dict)
-
-    # -------------------------------------------------------------------------- plots
 
     def streets(self) -> list[Street]:
         if self._streets is None:
@@ -223,6 +230,7 @@ class CodeCheck:
         else:
             front, other, corridors = [], [ring], Polygon()
         side, rear = _split_side_rear(front, other)
+        others, angle = _corner_streets(ring, near)
         return Plot(
             parcel_id=parcel.id,
             geom=geom,
@@ -233,7 +241,71 @@ class CodeCheck:
             corridors=corridors,
             side_lines=side,
             rear_lines=rear,
+            other_corridors=union_all([s.corridor for s in others]) if others else Polygon(),
+            front_angle=angle,
         )
+
+
+def plot_index(ctx: Ctx) -> PlotIndex:
+    """The generation's plot geometry index (shared by massing, the code check and metrics)."""
+    if "plot_index" not in ctx.state:
+        ctx.state["plot_index"] = PlotIndex(ctx)
+    index: PlotIndex = ctx.state["plot_index"]
+    return index
+
+
+#: a street is a corner street when it meets the access street at more than this angle
+CORNER_ANGLE_DEG = 20.0
+
+
+def _bearing(seg: tuple[tuple[float, float], tuple[float, float]]) -> float:
+    (ax, ay), (bx, by) = seg
+    return math.atan2(by - ay, bx - ax) % math.pi
+
+
+def _corner_streets(ring: LineString, near: list[Street]) -> tuple[list[Street], float | None]:
+    """The streets other than the access street that meet the plot at an angle (a corner plot),
+    and the bearing of the access street's frontage. The access street is the widest one the
+    plot faces, then the one with the longest frontage."""
+    found: list[tuple[float, float, int, float]] = []
+    for i, s in enumerate(near):
+        segs = _segments(lines(overlay("intersection", ring, s.zone)))
+        if not segs:
+            continue
+        longest = max(segs, key=lambda sg: (math.dist(*sg), sg))
+        length = sum(math.dist(*sg) for sg in segs)
+        found.append((s.width, length, i, _bearing(longest)))
+    if not found:
+        return [], None
+    primary = max(found, key=lambda f: (f[0], round(f[1], 3), -f[2]))
+    others = []
+    for _width, length, i, bearing in found:
+        if i == primary[2] or length < 1.0:
+            continue
+        diff = abs(bearing - primary[3]) % math.pi
+        diff = min(diff, math.pi - diff)
+        if math.degrees(diff) > CORNER_ANGLE_DEG:
+            others.append(near[i])
+    return others, primary[3]
+
+
+@dataclass
+class CodeCheck:
+    ctx: Ctx
+    pack: str
+    base_inputs: tuple[tuple[str, Any], ...]
+
+    # -------------------------------------------------------------------------- plots
+
+    @property
+    def index(self) -> PlotIndex:
+        return plot_index(self.ctx)
+
+    def streets(self) -> list[Street]:
+        return self.index.streets()
+
+    def plot(self, parcel: ParcelLike) -> Plot:
+        return self.index.plot(parcel)
 
     # -------------------------------------------------------------------------- rules
 
@@ -284,6 +356,21 @@ class CodeCheck:
         rules = _evaluate(self.pack, tuple(sorted(values.items())))
         found = [r for r in rules.requirements if r.kind == "road_width_min"]
         return max(found, key=lambda r: (r.value, r.rule_id), default=None)
+
+    def nominal_rules(self, height: float, area_m2: float, width_m: float) -> Rules:
+        """What the pack asks of a residential building of ``height`` on a nominal plot (site
+        inputs plus the plot size), for choosing a block typology before plots exist."""
+        values = dict(self.base_inputs)
+        values.update(
+            plot_area_m2=round(area_m2, 1),
+            plot_width_m=round(width_m, 1),
+            plot_depth_m=round(area_m2 / max(width_m, 1.0), 1),
+            building_height_m=round(height, 2),
+            building_type="high_rise" if height > HIGH_RISE_M + 1e-9 else "ordinary",
+            use="residential",
+            structure="building",
+        )
+        return _evaluate(self.pack, tuple(sorted(values.items())))
 
     def min_plot(self) -> MinPlot:
         """Smallest detached residential/commercial plot the pack allows (e.g. DCPR Table No 10)."""
@@ -570,9 +657,11 @@ __all__ = [
     "CodeCheck",
     "Finding",
     "Plot",
+    "PlotIndex",
     "Requirement",
     "Rules",
     "for_ctx",
     "message",
     "plot_dimensions",
+    "plot_index",
 ]

@@ -264,4 +264,6 @@ def test_yield_never_exceeds_fsi_limit(mumbai_site: dict, mumbai_intent: dict) -
     assert v["metrics"]["fsi_achieved"] <= 2.4 + 1e-6
     # Honest DCPR yield: Table A open spaces and 4.5 m front set-backs cost floor area; plot
     # amalgamation recovers much of it (0.73 before, see docs/dcpr-yield.md and test_yield.py).
-    assert v["metrics"]["fsi_achieved"] >= 1.2
+    # Kernel 0.6.0 (RFC-0013): detached buildings also keep gaps >= 0.5 x height (hot-humid),
+    # wider than Table A above ~15 m, so the floor is 1.1 (1.17-1.18 measured; was 1.2).
+    assert v["metrics"]["fsi_achieved"] >= 1.1

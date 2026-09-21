@@ -5,6 +5,7 @@
     pingala typology profiles [--typology T] [--group all|climate|region] [--json]
     pingala typology query --context "hot humid, dense, residential" --k 3 [--budget 200]
     pingala typology render [--block ID ...]            # PNG sheets to docs/research/typology
+    pingala typology export-kernel [--dest PATH]        # profile snapshot the kernel designs with
 
 The Data Hub database is always opened read-only. Provisional areas are used with
 ``--include-provisional`` or in the R&D working mode
@@ -187,3 +188,29 @@ def render_cmd(
     written = render_blocks(_root(out), block or [], dest)
     for p in written:
         typer.echo(str(p))
+
+
+KERNEL_SNAPSHOT = Path("libs/kernel/src/pingala_kernel/data/typology_profiles.json")
+
+
+@app.command("export-kernel")
+def export_kernel_cmd(
+    out: Annotated[Path | None, typer.Option(help="Dataset directory")] = None,
+    dest: Annotated[Path, typer.Option(help="Snapshot JSON to write")] = KERNEL_SNAPSHOT,
+) -> None:
+    """Write the compact profile snapshot the geometry kernel designs with (commit it)."""
+    from pingala_typology.profiles import kernel_snapshot, snapshot_json
+    from pingala_typology.query import load_profiles
+
+    root = _root(out)
+    path = root / "profiles.jsonl"
+    if not path.exists():
+        _fail(f"No profiles at {path}; run `pingala typology build --all` first.")
+    manifest_path = root / "manifest.json"
+    manifest = (
+        json.loads(manifest_path.read_text(encoding="utf-8")) if manifest_path.exists() else {}
+    )
+    snap = kernel_snapshot(load_profiles(path), manifest)
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    dest.write_text(snapshot_json(snap), encoding="utf-8", newline="\n")
+    typer.echo(f"{dest}: {sum(len(g) for g in snap['profiles'].values())} profiles")

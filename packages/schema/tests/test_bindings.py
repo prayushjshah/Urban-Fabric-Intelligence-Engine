@@ -55,9 +55,13 @@ APPENDED = {
     "DesignIntentMassing": {"plot_amalgamation": 10, "podium": 11},
     "Conflict": {"rule_kind": 8, "code_ref": 9},
     "DesignVariant": {"content_hash": 20, "option": 21},
-    "DesignVariantBuildings": {"base_m": 11, "structure": 12},
-    "DesignVariantScores": {"overall": 5, "open_space": 6},
-    "DesignVariantMetrics": {"fsi_exempt_area_m2": 7, "fsi_permissible": 8},
+    "DesignVariantBuildings": {"base_m": 11, "structure": 12, "typology": 13},
+    "DesignVariantScores": {"overall": 5, "open_space": 6, "breathability": 7},
+    "DesignVariantMetrics": {"fsi_exempt_area_m2": 7, "fsi_permissible": 8, "buildable": 9},
+    # UPS 1.5.0 (RFC-0013)
+    "DesignVariantBlocks": {"courtyard": 3, "typology": 4},
+    "DesignIntentBlocks": {"courtyard_presence": 7, "typology": 8, "typology_mix": 9},
+    "KernelOptions": {"podium": 2, "typology": 3},
     # UPS 1.4.0 (RFC-0012)
     "SiteContextContext": {"streets": 6, "features": 7},
     "DesignVariantConstraintReportViolations": {
