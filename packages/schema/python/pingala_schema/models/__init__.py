@@ -304,6 +304,8 @@ class Kind(StrEnum):
     library = 'library'
     typology_profile = 'typology_profile'
     layer_stats = 'layer_stats'
+    use_stats = 'use_stats'
+    methods = 'methods'
 
 
 class Dataset(BaseModel):
@@ -1015,6 +1017,7 @@ class Kind4(Enum):
     square = 'square'
     pocket = 'pocket'
     green = 'green'
+    water = 'water'
 
 
 class OpenSpace1(BaseModel):
@@ -1023,7 +1026,10 @@ class OpenSpace1(BaseModel):
     )
     id: str
     geometry: Polygon
-    kind: Kind4
+    kind: Kind4 = Field(
+        ...,
+        description='water (RFC-0016, UPS 1.8.0): a mapped water body kept out of the buildable blocks; not counted in open_space_ratio',
+    )
 
 
 class Attractor1(BaseModel):
@@ -1491,7 +1497,7 @@ class Kind6(Enum):
     open_space_min = 'open_space_min'
 
 
-class Unit57(Enum):
+class Unit67(Enum):
     ratio = 'ratio'
     share = 'share'
     m = 'm'
@@ -1614,7 +1620,7 @@ class Source1(Enum):
     user = 'user'
 
 
-class Shares(RootModel[float]):
+class Shares1(RootModel[float]):
     root: float = Field(..., ge=0.0, le=1.0)
 
 
@@ -1628,7 +1634,7 @@ class ZoneBasis(BaseModel):
     )
     source: Source1
     note: str = Field(..., min_length=1)
-    shares: dict[str, Shares] | None = Field(
+    shares: dict[str, Shares1] | None = Field(
         None,
         description='Zone -> share of the mapped land use in the context band (data)',
     )
@@ -2439,6 +2445,11 @@ class NmtNetwork(ParamEnum):
     value: Value10
 
 
+class CatchmentM(ParamNumber):
+    value: float = Field(..., ge=50.0, le=2000.0)
+    unit: Literal['m']
+
+
 class OpenSpace(BaseModel):
     model_config = ConfigDict(
         extra='forbid',
@@ -2447,6 +2458,10 @@ class OpenSpace(BaseModel):
     hierarchy: list[HierarchyEnum] | None = None
     tree_cover_target: TreeCoverTarget
     nmt_network: NmtNetwork
+    catchment_m: CatchmentM | None = Field(
+        None,
+        description="Walking catchment of a public open space (RFC-0016, UPS 1.8.0): the kernel places parks and squares so every home is within this straight-line distance of one where the open-space budget allows. From the methods dataset's catchment / facility-location records. Absent = 250 m",
+    )
 
 
 class Enclosure(ParamNumber):
@@ -2491,6 +2506,74 @@ class FeelTargets(BaseModel):
     liveliness: Liveliness
 
 
+class Residential(ParamNumber):
+    value: float = Field(..., ge=0.0, le=1.0)
+    unit: Literal['share']
+
+
+class Commercial(ParamNumber):
+    value: float = Field(..., ge=0.0, le=1.0)
+    unit: Literal['share']
+
+
+class Civic(ParamNumber):
+    value: float = Field(..., ge=0.0, le=1.0)
+    unit: Literal['share']
+
+
+class Shares(BaseModel):
+    model_config = ConfigDict(
+        extra='forbid',
+    )
+    residential: Residential = Field(..., description='Homes only')
+    commercial: Commercial | None = Field(
+        None, description='Whole commercial buildings (offices, retail, hotels)'
+    )
+    civic: Civic | None = Field(
+        None, description='Civic buildings (schools, clinics, community, worship)'
+    )
+
+
+class ActiveFrontage(BaseModel):
+    model_config = ConfigDict(
+        extra='forbid',
+    )
+    arterial: Arterial1 | None = Field(
+        None, description='Active share on arterial frontage'
+    )
+    collector: Collector1 | None = Field(
+        None, description='Active share on collector frontage'
+    )
+    local: Local1 | None = Field(None, description='Active share on local frontage')
+    lane: Lane1 | None = Field(None, description='Active share on lane frontage')
+    pedestrian: Pedestrian1 | None = Field(
+        None, description='Active share on pedestrian frontage'
+    )
+
+
+class CornerActive(ParamNumber):
+    value: float = Field(..., ge=0.0, le=1.0)
+    unit: Literal['share']
+
+
+class Uses(BaseModel):
+    model_config = ConfigDict(
+        extra='forbid',
+    )
+    shares: Shares = Field(
+        ...,
+        description='Floor-area share per whole-building use (residential takes what the others leave). Active ground floors (shops and services under homes, use mixed) are set by street_edge.active_frontage_share and placed by active_frontage / corner_active',
+    )
+    active_frontage: ActiveFrontage | None = Field(
+        None,
+        description='Share of buildings fronting each street class with an active (commercial or mixed) ground floor in comparable places; ranks where active ground floors go',
+    )
+    corner_active: CornerActive | None = Field(
+        None,
+        description='Share of corner plots (near a junction) with an active ground floor',
+    )
+
+
 class DesignIntent(BaseModel):
     model_config = ConfigDict(
         extra='forbid',
@@ -2525,6 +2608,10 @@ class DesignIntent(BaseModel):
     assumptions: list[str]
     version_stamp: VersionStamp
     brief_reading: BriefReading | None = None
+    uses: Uses | None = Field(
+        None,
+        description="Use per building (RFC-0016, UPS 1.8.0): how much floor area each use gets and where active (commercial / mixed) ground floors go. Shares come from the brief's uses and the measured land use and POIs of comparable places (use statistics); absent = the kernel's street-class rule (mixed on arterials and collectors, kernel <= 0.6)",
+    )
 
 
 class GuidelineRule(BaseModel):
@@ -2648,7 +2735,7 @@ class HardConstraint(BaseModel):
     id: str = Field(..., description='ULID', pattern='^[0-9A-HJKMNP-TV-Z]{26}$')
     kind: Kind6
     value: float
-    unit: Unit57 | None = None
+    unit: Unit67 | None = None
     applies_to: AppliesTo
     provenance: Provenance
     strictest_of: list[Id] | None = None

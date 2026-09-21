@@ -245,6 +245,7 @@ message DesignIntent {
   repeated string assumptions = 24;
   VersionStamp version_stamp = 25;
   BriefReading brief_reading = 26;
+  DesignIntentUses uses = 27;
 }
 
 message DesignIntentAttractors {
@@ -391,6 +392,7 @@ message DesignIntentOpenSpace {
   repeated string hierarchy = 2;
   ParamNumber tree_cover_target = 3;
   ParamEnum nmt_network = 4;
+  ParamNumber catchment_m = 5;
 }
 
 message DesignIntentPrecedents {
@@ -408,6 +410,26 @@ message DesignIntentStreetEdge {
   ParamNumber hw_ratio = 4;
   ParamEnum arcade = 5;
   ParamNumber active_frontage_share = 6;
+}
+
+message DesignIntentUses {
+  DesignIntentUsesShares shares = 1;
+  DesignIntentUsesActiveFrontage active_frontage = 2;
+  ParamNumber corner_active = 3;
+}
+
+message DesignIntentUsesActiveFrontage {
+  ParamNumber arterial = 1;
+  ParamNumber collector = 2;
+  ParamNumber local = 3;
+  ParamNumber lane = 4;
+  ParamNumber pedestrian = 5;
+}
+
+message DesignIntentUsesShares {
+  ParamNumber residential = 1;
+  ParamNumber commercial = 2;
+  ParamNumber civic = 3;
 }
 
 message DesignOption {

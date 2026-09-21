@@ -8,6 +8,7 @@ import statistics
 from typing import Any
 
 from pingala_kernel import codecheck, typology
+from pingala_kernel import openspace as osp
 from pingala_kernel.core import FLOOR_HEIGHT_M, Ctx, pval, r3
 from pingala_kernel.stages import context_net
 from pingala_kernel.stages.s1_network import CONTEXT_RULE, DEFAULT_ROW
@@ -298,6 +299,107 @@ def typology_rules(ctx: Ctx) -> list[dict[str, Any]]:
     return rules
 
 
+def _served(ctx: Ctx) -> float | None:
+    """Share of the homes' floor area within the walking catchment of a public open space."""
+    from pingala_kernel.evaluate import public_spaces  # late: evaluate imports this module
+
+    homes = [
+        (b.footprint, b.gross_area)
+        for b in ctx.state["buildings"]
+        if b.counts_in_fsi and b.use in ("residential", "mixed")
+    ]
+    return osp.served_share(ctx, homes, [s.geom for s in public_spaces(ctx)])
+
+
+USE_WORDS = {
+    "mixed": "homes over active ground floors (shops, services)",
+    "commercial": "commercial buildings",
+    "civic": "civic buildings",
+    "residential": "homes",
+}
+
+
+def _use_rule(ctx: Ctx) -> dict[str, Any] | None:
+    """R-USE-ALLOC: how much of each use there is, where it went and why (W2b)."""
+    got = ctx.state.get("uses_achieved")
+    plan = ctx.state.get("use_plan")
+    if not got or not plan:
+        return None
+    shares = got.get("floor_area_share") or {}
+    parts = [
+        f"{round(v * 100)}% {USE_WORDS.get(k, k)}"
+        for k, v in sorted(shares.items(), key=lambda kv: (-kv[1], kv[0]))
+        if v > 0
+    ]
+    node = ctx.intent.get("uses") or {}
+    active = node.get("active_frontage") or {}
+    measured = []
+    for cls in ("arterial", "collector", "local", "lane", "pedestrian"):
+        if cls in active:
+            ref = (active[cls].get("provenance") or {}).get("data_ref") or {}
+            count = f" (n={ref['n']})" if ref.get("n") else ""
+            measured.append(f"{round(float(pval(active[cls], 0.0)) * 100)}% on {cls}s{count}")
+    corner = node.get("corner_active")
+    corner_text = (
+        f", {round(float(pval(corner, 0.0)) * 100)}% at corners" if corner is not None else ""
+    )
+    rationale = (
+        f"{round(plan['targets']['active_ground_floors'] * 100)}% of the plots on a street get "
+        "an active ground floor, the street classes and corners where comparable places have "
+        f"most of them first ({', '.join(measured) or 'no frontage data'}{corner_text})."
+    )
+    if plan.get("civic_note"):
+        rationale += " " + plan["civic_note"]
+    return {
+        "id": "R-USE-ALLOC",
+        "group": "massing",
+        "statement": "Floor area: " + ", ".join(parts) + ".",
+        "rationale": rationale,
+        "provenance": _prov(ctx.intent.get("street_edge", {}).get("active_frontage_share")),
+        "applies_to": sorted(b.id for b in ctx.state["buildings"] if b.use != "residential"),
+    }
+
+
+def _parking_rule(ctx: Ctx) -> dict[str, Any]:
+    """R-MOB-PARKING: spaces by where they are (W2b: podiums as built, the rest underground)."""
+    i = ctx.intent
+    d = ctx.state.get("parking_detail") or {}
+    park = ctx.state["parking"]
+    statement = f"{ctx.state['parking_required']} parking spaces, mostly underground or in podiums."
+    rationale = "Keeps streets for people while meeting the parking norm."
+    if d:
+        where = [
+            f"{park['on_street']} on the street" if park["on_street"] else "none on the street",
+            f"{park['podium']} in podiums",
+            f"{park['basement']} underground"
+            + (
+                f" ({_count(d['basement_levels'], 'basement level', 'basement levels')})"
+                if d["basement_levels"]
+                else ""
+            ),
+        ]
+        statement = f"{d['required']} parking spaces: " + ", ".join(where) + "."
+        rationale = (
+            f"Podium spaces are the podiums actually built ({_fmt(d['podium_floor_area_m2'])} m² "
+            f"at {d['space_basis']}); the rest goes underground."
+        )
+        if d.get("car_free"):
+            rationale = (
+                "The brief keeps cars out, so no space is on the street; the parking the code "
+                "still requires is underground or in podiums. " + rationale
+            )
+    ratio = i["mobility"].get("parking", {}).get("ratio_per_100m2")
+    code = _code_prov(ctx, "parking_min_per_100m2")
+    by_code = code is not None and ctx.limits.parking_min_per_100m2 >= float(pval(ratio, 0.0))
+    return {
+        "id": "R-MOB-PARKING",
+        "group": "mobility",
+        "statement": statement,
+        "rationale": rationale,
+        "provenance": code if by_code and code is not None else _prov(ratio),
+    }
+
+
 def build(ctx: Ctx) -> list[dict[str, Any]]:
     i = ctx.intent
     net, m, edge, fac = i["network"], i["massing"], i["street_edge"], i["facade"]
@@ -536,16 +638,66 @@ def build(ctx: Ctx) -> list[dict[str, Any]]:
             if park > 0
             else "anchored by the main square"
         )
+        public = [s for s in ctx.state["open_spaces"] if getattr(s, "public", True)]
+        plan = ctx.state.get("open_space_plan") or {}
+        reach = plan.get("catchment_m", osp.catchment_m(ctx))
+        served = _served(ctx)
+        reach_text = (
+            f" {round(served * 100)}% of the homes' floor area is within {_fmt(reach)} m of one."
+            if served is not None
+            else ""
+        )
         rules.append(
             {
                 "id": "R-OS-RATIO",
                 "group": "open_space",
-                "statement": f"{round(ctx.state['open_space_ratio'] * 100)}% of the site is public open space, {anchor}.",
-                "rationale": "Squares and pocket spaces give the district places to gather and rest.",
+                "statement": f"{round(ctx.state['open_space_ratio'] * 100)}% of the site is public open space, {anchor}.{reach_text}",
+                "rationale": (
+                    "Parks and squares go where homes would otherwise be out of walking reach "
+                    f"({_fmt(reach)} m: {plan.get('catchment_source', osp.catchment_source(ctx))}), "
+                    "then spread out until the open-space share is met."
+                ),
                 "provenance": _prov(i["open_space"].get("ratio")),
-                "applies_to": [s.id for s in ctx.state["open_spaces"]],
+                "applies_to": [s.id for s in public],
             }
         )
+        courts = [s for s in ctx.state["open_spaces"] if getattr(s, "court", False)]
+        if courts:
+            rules.append(
+                {
+                    "id": "R-OS-COURTS",
+                    "group": "open_space",
+                    "statement": (
+                        f"{_count(len(courts), 'shared green court', 'shared green courts')} "
+                        f"({_fmt(sum(s.geom.area for s in courts) / 10_000)} ha) inside the blocks."
+                    ),
+                    "rationale": (
+                        "Block land no plot covers is planted as a court for the block's "
+                        "residents; courts are not counted as public open space."
+                    ),
+                    "provenance": _prov(i["blocks"].get("courtyard_presence")),
+                    "applies_to": [s.id for s in courts],
+                }
+            )
+    water = ctx.state.get("water")
+    if water is not None:
+        rules.append(
+            {
+                "id": "R-OS-WATER",
+                "group": "open_space",
+                "statement": water.note(),
+                "rationale": (
+                    "Mapped water stays open and out of the buildable blocks; flooding and "
+                    "drainage need hydrology data Pingala does not have yet."
+                ),
+                # the water bodies are the site's own mapped context; flood has no data at all
+                "provenance": {"source": "default", "note": "Not considered: no data. " + osp.FLOOD_NOTE},
+                "applies_to": [s.id for s in ctx.state["open_spaces"] if s.kind == "water"],
+            }
+        )
+    use_rule = _use_rule(ctx)
+    if use_rule is not None:
+        rules.append(use_rule)
     trees = ctx.state.get("trees") or []
     if trees:
         street = sum(1 for t in trees if t.kind == "street")
@@ -559,7 +711,12 @@ def build(ctx: Ctx) -> list[dict[str, Any]]:
                     f"{_count(len(trees) - street, 'park tree', 'park trees')} shade about "
                     f"{cover}% of the site."
                 ),
-                "rationale": "Trees along the footpaths and in the parks give shade and a greener street scene.",
+                "rationale": (
+                    "Trees along the footpaths and in the parks give shade and a greener street "
+                    "scene. Planting is made denser until the crowns cover the target share, "
+                    "which follows the measured green ground of comparable places; tree crowns "
+                    "themselves are not mapped in our data, so canopy is not measured."
+                ),
                 "provenance": _prov(i["open_space"].get("tree_cover_target")),
                 # UPS has no tree layer yet: positions and crown radii travel with this guideline
                 "diagram_spec": {
@@ -574,15 +731,7 @@ def build(ctx: Ctx) -> list[dict[str, Any]]:
                 },
             }
         )
-    rules.append(
-        {
-            "id": "R-MOB-PARKING",
-            "group": "mobility",
-            "statement": f"{ctx.state['parking_required']} parking spaces, mostly underground or in podiums.",
-            "rationale": "Keeps streets for people while meeting the parking norm.",
-            "provenance": _prov(i["mobility"].get("parking", {}).get("ratio_per_100m2")),
-        }
-    )
+    rules.append(_parking_rule(ctx))
     if local_data_is_provisional(ctx.site):
         _mark_provisional(rules)
     return rules

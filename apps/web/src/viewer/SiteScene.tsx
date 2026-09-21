@@ -681,11 +681,13 @@ export function SiteScene({
   const spaceColor = useMemo(() => {
     const green = new THREE.Color(colors.openSpace);
     const paved = new THREE.Color(colors.plaza);
+    const blue = new THREE.Color(colors.water);
     return (i: number) => {
       const kind = spaces[i]?.kind;
+      if (kind === 'water') return blue; // mapped water kept out of the blocks (RFC-0016)
       return kind === 'plaza' || kind === 'square' ? paved : green;
     };
-  }, [spaces, colors.openSpace, colors.plaza]);
+  }, [spaces, colors.openSpace, colors.plaza, colors.water]);
 
   const water = useMemo(
     () =>

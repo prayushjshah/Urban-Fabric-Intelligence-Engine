@@ -32,6 +32,15 @@
 | **W3** | #23 option ranking, judge v2 (brief fidelity checked on the measured form: organicness, block size, height distribution), realism against the data distributions | precedent library, typology | The judge penalises an "organic" brief that produces a grid, and ranking objectives are measured against real distributions. |
 | **W4** | Re-run the 500 scenarios; rebuild design memory (data era); re-run the audit (v2); live end-to-end in the preview; update STATUS; investor-ready checklist | all | Audit v2 shows no HARD-CODED rows where data exists. Before/after scores against the archived preset-era baseline. The live journey and exports work. |
 
+## Status
+
+| Wave | Status |
+|---|---|
+| W0 | Done |
+| W1 | Done (`2437ff8`): every intent value carries data, brief, user or code provenance |
+| W2a | Done (`53b3c61`, `docs/research/w2a/README.md`): unchecked is not broken, zone from data, no empty plots, brief-faithful typologies |
+| W2b | Done (kernel 0.7.0, UPS 1.8.0 / RFC-0016, `docs/research/w2b/README.md`): use per building from brief + use statistics (#17, #24); parks by walking catchment from the methods dataset, block courts instead of bare land (#18); tree density from the measured green share, canopy said to be unmapped (#19); parking in the podiums built, the rest underground, car-free = none on the street (#20); mapped water out of the blocks (#26); unwired parameters hidden (B9); FSI recovered within DCPR by courtyard blocks and data-backed character heights. Still partial: #16 height field (attractor Gaussian), civic uses under DCPR (Table A has no civic row up to 32 m: reported, not placed), DCPR Table 21 parking (flat sizes not designed: a no-data stand-in) |
+
 ## NO DATA yet (flagged, not faked)
 
 These rows stay honest gaps until the owner approves collecting the data:

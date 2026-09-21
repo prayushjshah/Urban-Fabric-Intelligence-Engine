@@ -369,7 +369,11 @@ def _plant_space(
 
 
 def _layouts(ctx: Ctx) -> list[ParkLayout]:
-    return [_layout(ctx, i, s.geom, s.kind) for i, s in enumerate(ctx.state["open_spaces"])]
+    return [
+        _layout(ctx, i, s.geom, s.kind)
+        for i, s in enumerate(ctx.state["open_spaces"])
+        if s.kind != "water"
+    ]
 
 
 def _plant(ctx: Ctx, layouts: list[ParkLayout], step: int) -> list[Tree]:
@@ -458,7 +462,9 @@ def plant_trees(ctx: Ctx) -> tuple[list[Tree], float]:
 
 def run(ctx: Ctx) -> None:
     spaces = ctx.state["open_spaces"]
-    ctx.state["open_space_ratio"] = min(1.0, sum(s.geom.area for s in spaces) / ctx.site_area)
+    # public open space (squares, parks, pockets); block courts and water are reported apart
+    public = [s for s in spaces if getattr(s, "public", True)]
+    ctx.state["open_space_ratio"] = min(1.0, sum(s.geom.area for s in public) / ctx.site_area)
     edges = ctx.state["edges"]
     ctx.state["nmt_length_m"] = sum(
         e.geom.length * (1 if e.cls == "pedestrian" else 2)

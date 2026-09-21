@@ -193,7 +193,6 @@ class ParamSpec:
 
 
 HEADLINE = r"density|dense|height|tall|street character"
-FEEL = r"feel|enclos|intimate|complex|legib|readable|human|scale|transparen|lively|livel|vibrant"
 PARKING = r"parking|garage|car|basement|podium"
 FACADE = r"fa[cç]ade|window|glass|glaz|roof|bay|rhythm|floors? (at|of) the (base|top)"
 BLOCKS = r"block|plot|parcel|courtyard|grain|lot"
@@ -207,6 +206,23 @@ _LEVEL_LABEL = {
     "lane": "lane width",
     "pedestrian": "pedestrian path width",
 }
+
+#: Intent parameters no stage of the kernel reads yet (audit B9): hidden from the catalogue, so no
+#: chat edit appears to change a design while doing nothing (W2b). They stay in the intent with
+#: their provenance. ``/street_edge/active_frontage_share`` is wired (the uses allocation, W2b).
+NOT_WIRED: tuple[str, ...] = (
+    "/network/connectivity_index",
+    "/network/dead_end_ratio",
+    "/mobility/cycle_network",
+    "/mobility/transit_stops",
+    "/blocks/grain",
+    "/street_edge/hw_ratio",
+    "/street_edge/build_to_line",
+    "/open_space/nmt_network",
+    "/facade/vertical_rhythm",
+    "/facade/material_palette",
+    "/feel_targets",
+)
 
 SPECS: tuple[ParamSpec, ...] = (
     ParamSpec("/headline/density", "overall density", options=("low", "medium", "high")),
@@ -228,16 +244,10 @@ SPECS: tuple[ParamSpec, ...] = (
     *(ParamSpec(f"/network/row_width_by_level/{lv}", _LEVEL_LABEL[lv], 3, 60) for lv in _LEVELS),
     ParamSpec("/network/intersection_spacing", "distance between junctions", 20, 400),
     ParamSpec("/network/organicness", "winding streets (0 grid, 1 organic)", 0, 1),
-    ParamSpec("/network/connectivity_index", "street connectivity", 0, 1, keywords=STREETS),
-    ParamSpec("/network/dead_end_ratio", "dead-end share", 0, 1, keywords=r"dead|cul"),
     ParamSpec("/network/block_perimeter_max", "largest block perimeter", 80, 1600, keywords=BLOCKS),
     ParamSpec("/network/hierarchy_levels", "street hierarchy levels", 1, 5, keywords=r"hierarch"),
     ParamSpec("/mobility/car_access_level", "car access", options=("none", "limited", "full")),
     ParamSpec("/mobility/pedestrian_only_share", "pedestrian-only street share", 0, 1),
-    ParamSpec("/mobility/cycle_network", "cycle network", options=("none", "shared", "segregated")),
-    ParamSpec(
-        "/mobility/transit_stops", "transit stops", 0, None, keywords=r"transit|bus|metro|stop"
-    ),
     ParamSpec("/mobility/one_way_ratio", "one-way street share", 0, 1, keywords=r"one[- ]way"),
     ParamSpec(
         "/mobility/parking/ratio_per_100m2", "parking spaces per 100 m2", 0, 10, keywords=PARKING
@@ -247,17 +257,14 @@ SPECS: tuple[ParamSpec, ...] = (
     ),
     ParamSpec("/blocks/size_min", "smallest block", 200, 40000, keywords=BLOCKS),
     ParamSpec("/blocks/size_max", "largest block", 200, 40000, keywords=BLOCKS),
-    ParamSpec("/blocks/grain", "plot grain", options=("fine", "medium", "coarse")),
     ParamSpec("/blocks/courtyard_presence", "courtyard share", 0, 1),
     ParamSpec("/blocks/parcel_frontage", "plot frontage", 4, 200, keywords=BLOCKS),
     ParamSpec("/blocks/parcel_depth", "plot depth", 4, 200, keywords=BLOCKS),
     ParamSpec("/blocks/shape_irregularity", "block irregularity", 0, 1, keywords=BLOCKS),
     ParamSpec("/street_edge/setback", "front setback", 0, 30),
-    ParamSpec("/street_edge/hw_ratio", "street enclosure (height/width)", 0.1, 5),
     ParamSpec("/street_edge/arcade", "arcades", options=("none", "partial", "continuous")),
     ParamSpec("/street_edge/active_frontage_share", "shopfront (active) share", 0, 1),
     ParamSpec("/street_edge/wall_continuity", "continuous street wall", 0, 1, keywords=STREETS),
-    ParamSpec("/street_edge/build_to_line", "build-to line", 0, 30, keywords=r"build[- ]to|line"),
     ParamSpec("/facade/wwr_ground", "ground-floor glazing", 0, 1),
     ParamSpec("/facade/wwr_middle", "upper-floor glazing", 0, 1, keywords=FACADE),
     ParamSpec("/facade/wwr_top", "top-floor glazing", 0, 1, keywords=FACADE),
@@ -266,22 +273,6 @@ SPECS: tuple[ParamSpec, ...] = (
     ParamSpec("/facade/base_floors", "base floors", 0, 10, keywords=FACADE),
     ParamSpec("/open_space/ratio", "open space share", 0, 1),
     ParamSpec("/open_space/tree_cover_target", "tree cover", 0, 1),
-    ParamSpec(
-        "/open_space/nmt_network",
-        "walking/cycling paths",
-        options=("none", "partial", "continuous"),
-    ),
-    *(
-        ParamSpec(f"/feel_targets/{k}", f"feel: {k.replace('_', ' ')}", 0, 1, keywords=FEEL)
-        for k in (
-            "enclosure",
-            "complexity",
-            "legibility",
-            "human_scale",
-            "transparency",
-            "liveliness",
-        )
-    ),
 )
 
 #: headline enums are listed only when the text talks in those terms (the numbers carry the design)

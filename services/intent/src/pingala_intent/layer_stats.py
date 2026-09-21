@@ -207,6 +207,8 @@ class SampleLayerStats:
     oneway_m: float
     cycleway_m: float
     green_share: float | None
+    #: land use and active frontage of the place (``use_stats.py``, W2b); None = not computed
+    uses: Mapping[str, Any] | None = None
 
     @property
     def street_m(self) -> float:
@@ -266,8 +268,21 @@ def parse_layer_stats(raw: Mapping[str, Any]) -> LayerStats:
             oneway_m=float(s.get("oneway_m") or 0.0),
             cycleway_m=float(s.get("cycleway_m") or 0.0),
             green_share=s.get("green_share"),
+            uses=s.get("uses"),
         )
     return LayerStats(samples, str(raw.get("source") or ""))
+
+
+def with_uses(stats: LayerStats, uses: Mapping[str, Mapping[str, Any]]) -> LayerStats:
+    """``stats`` with each sample's use statistics attached (``use_stats.json``, by key)."""
+    if not uses:
+        return stats
+    from dataclasses import replace
+
+    samples = {
+        k: replace(s, uses=uses.get(k, s.uses)) for k, s in stats.samples.items()
+    }
+    return LayerStats(samples, stats.source)
 
 
 def load_layer_stats(library_dir: Path, *, build: bool = True) -> LayerStats:

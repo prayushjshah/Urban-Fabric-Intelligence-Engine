@@ -111,7 +111,13 @@ def test_car_free_brief_prioritises_pedestrians() -> None:
     assert green["source"] == "user" and green["data_ref"]["quantile"] == CUE_QUANTILE["green"]
     plain = build("courtyard neighbourhood")
     assert ped["value"] >= plain["mobility"]["pedestrian_only_share"]["value"]
-    assert intent["mobility"]["parking"]["ratio_per_100m2"]["value"] == 0  # only the code minimum
+    # W2b: the code still asks for parking; the placeholder stands in for its minimum, and none
+    # of it is on the streets
+    parking = intent["mobility"]["parking"]
+    assert parking["ratio_per_100m2"]["value"] > 0
+    assert parking["ratio_per_100m2"]["provenance"]["source"] == "default"
+    assert "code still asks for parking" in parking["ratio_per_100m2"]["provenance"]["note"]
+    assert parking["type_mix"]["on_street"]["value"] == 0
 
 
 def test_weights_sum_to_one_and_follow_similarity() -> None:

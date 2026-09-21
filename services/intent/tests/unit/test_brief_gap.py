@@ -290,6 +290,30 @@ def test_gap_explains_a_typology_density_shortfall() -> None:
     assert density["reason"]
 
 
+def test_gap_explains_the_precedents_fsi_it_cannot_reach() -> None:
+    """W2b: a brief that names no density still gets the precedents' FSI it implies, and why the
+    design falls short of it, with the kernel's numbers."""
+    site = _site()
+    intent = _intent(BRIEF_A, site)
+    text = (
+        "The block typologies keep buildings low and open (fine-grain organic fabric up to 6 "
+        "floors). Streets take 27% of the site and public open space 27%; built plots are 35%."
+    )
+    variant = _variant(
+        intent,
+        floors=6,
+        block={
+            "height_limited_buildings": 0,
+            "height_limit_clause": None,
+            "fsi_shortfall": {"goal_fsi": 2.25, "achieved_fsi": 1.12, "text": text},
+        },
+    )
+    density = {i["topic"]: i for i in brief_gap(intent, variant, site)["items"]}["density"]
+    assert density["status"] == "limited"
+    assert density["asked"] == "The precedents' built intensity (FSI 2.25)"
+    assert text in density["text"]
+
+
 def test_gap_is_quiet_when_the_brief_is_met() -> None:
     site = _site()
     c = _intent(BRIEF_C, site)

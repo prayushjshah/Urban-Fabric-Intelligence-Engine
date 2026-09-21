@@ -1,5 +1,5 @@
 {
- "note": "Fixture library for the data-driven intent tests (W1): 36 library samples with their real measured metrics ({analysis_id: [value, confidence]}) and layer statistics (street widths and carriageway splits per class, thinned to at most 40 per class; lengths; green share) copied from a local `pingala library build --include-provisional` run (2026-09-21). Derived statistics only; source data: OpenStreetMap (ODbL) and official building heights, see each sample's description.",
+ "note": "Fixture library for the data-driven intent tests (W1): 36 library samples with their real measured metrics ({analysis_id: [value, confidence]}) and layer statistics (street widths and carriageway splits per class, thinned to at most 40 per class; lengths; green share) copied from a local `pingala library build --include-provisional` run (2026-09-21). Derived statistics only; source data: OpenStreetMap (ODbL) and official building heights, see each sample's description. W2b: each sample's layer_stats carries its use statistics (use_stats.json: floor area by use, active ground floors per street class and at corners; OpenStreetMap, ODbL, derived statistics only).",
  "samples": [
   {
    "key": "dh-new-york-hudson-yards-chelsea",
@@ -229,7 +229,46 @@
     "cycleway_m": 0.0,
     "green_share": 0.1366,
     "trees_mapped": 87,
-    "area_ha": 23.4312
+    "area_ha": 23.4312,
+    "uses": {
+     "n_buildings": 161,
+     "n_pois": 21,
+     "poi_per_ha": 0.9,
+     "poi_poor": true,
+     "floor_m2": {
+      "residential": 382348.6,
+      "mixed": 10821.7,
+      "commercial": 354528.8,
+      "civic": 134713.0,
+      "industrial": 0.0
+     },
+     "active": {
+      "arterial": [
+       10,
+       22
+      ],
+      "collector": [
+       1,
+       10
+      ],
+      "local": [
+       6,
+       115
+      ],
+      "lane": [
+       2,
+       4
+      ]
+     },
+     "corner": [
+      11,
+      44
+     ],
+     "fronting": [
+      19,
+      151
+     ]
+    }
    }
   },
   {
@@ -429,7 +468,46 @@
     "cycleway_m": 0.0,
     "green_share": 0.0441,
     "trees_mapped": 152,
-    "area_ha": 23.4193
+    "area_ha": 23.4193,
+    "uses": {
+     "n_buildings": 426,
+     "n_pois": 187,
+     "poi_per_ha": 7.98,
+     "poi_poor": false,
+     "floor_m2": {
+      "residential": 90648.6,
+      "mixed": 46028.6,
+      "commercial": 245.7,
+      "civic": 15421.2,
+      "industrial": 0.0
+     },
+     "active": {
+      "arterial": [
+       57,
+       66
+      ],
+      "collector": [
+       6,
+       83
+      ],
+      "local": [
+       47,
+       274
+      ],
+      "lane": [
+       0,
+       2
+      ]
+     },
+     "corner": [
+      61,
+      84
+     ],
+     "fronting": [
+      110,
+      425
+     ]
+    }
    }
   },
   {
@@ -597,7 +675,42 @@
     "cycleway_m": 1816.0,
     "green_share": 0.0392,
     "trees_mapped": 1,
-    "area_ha": 30.7504
+    "area_ha": 30.7504,
+    "uses": {
+     "n_buildings": 130,
+     "n_pois": 9,
+     "poi_per_ha": 0.29,
+     "poi_poor": true,
+     "floor_m2": {
+      "residential": 764757.9,
+      "mixed": 11185.8,
+      "commercial": 0.0,
+      "civic": 127458.0,
+      "industrial": 0.0
+     },
+     "active": {
+      "collector": [
+       0,
+       17
+      ],
+      "local": [
+       0,
+       4
+      ],
+      "lane": [
+       0,
+       20
+      ]
+     },
+     "corner": [
+      0,
+      8
+     ],
+     "fronting": [
+      0,
+      41
+     ]
+    }
    }
   },
   {
@@ -722,7 +835,46 @@
     "cycleway_m": 2787.9,
     "green_share": 0.003,
     "trees_mapped": 60,
-    "area_ha": 19.1338
+    "area_ha": 19.1338,
+    "uses": {
+     "n_buildings": 25,
+     "n_pois": 22,
+     "poi_per_ha": 1.15,
+     "poi_poor": true,
+     "floor_m2": {
+      "residential": 13057.7,
+      "mixed": 129011.8,
+      "commercial": 306869.3,
+      "civic": 1730.1,
+      "industrial": 3863.4
+     },
+     "active": {
+      "collector": [
+       4,
+       6
+      ],
+      "local": [
+       1,
+       1
+      ],
+      "lane": [
+       3,
+       6
+      ],
+      "pedestrian": [
+       3,
+       5
+      ]
+     },
+     "corner": [
+      11,
+      17
+     ],
+     "fronting": [
+      8,
+      13
+     ]
+    }
    }
   },
   {
@@ -924,7 +1076,50 @@
     "cycleway_m": 3090.7,
     "green_share": 0.0004,
     "trees_mapped": 88,
-    "area_ha": 23.2057
+    "area_ha": 23.2057,
+    "uses": {
+     "n_buildings": 328,
+     "n_pois": 314,
+     "poi_per_ha": 13.53,
+     "poi_poor": false,
+     "floor_m2": {
+      "residential": 183125.9,
+      "mixed": 244453.6,
+      "commercial": 151566.9,
+      "civic": 14022.4,
+      "industrial": 0.0
+     },
+     "active": {
+      "arterial": [
+       20,
+       31
+      ],
+      "collector": [
+       64,
+       110
+      ],
+      "local": [
+       74,
+       104
+      ],
+      "lane": [
+       31,
+       65
+      ],
+      "pedestrian": [
+       6,
+       9
+      ]
+     },
+     "corner": [
+      53,
+      79
+     ],
+     "fronting": [
+      189,
+      310
+     ]
+    }
    }
   },
   {
@@ -1172,7 +1367,42 @@
     "cycleway_m": 1958.6,
     "green_share": 0.0566,
     "trees_mapped": 299,
-    "area_ha": 18.8662
+    "area_ha": 18.8662,
+    "uses": {
+     "n_buildings": 166,
+     "n_pois": 82,
+     "poi_per_ha": 4.35,
+     "poi_poor": false,
+     "floor_m2": {
+      "residential": 146345.7,
+      "mixed": 88357.9,
+      "commercial": 18607.9,
+      "civic": 14418.8,
+      "industrial": 0.0
+     },
+     "active": {
+      "arterial": [
+       5,
+       12
+      ],
+      "collector": [
+       10,
+       14
+      ],
+      "local": [
+       34,
+       93
+      ]
+     },
+     "corner": [
+      22,
+      33
+     ],
+     "fronting": [
+      49,
+      119
+     ]
+    }
    }
   },
   {
@@ -1402,7 +1632,50 @@
     "cycleway_m": 2826.9,
     "green_share": 0.0011,
     "trees_mapped": 58,
-    "area_ha": 20.3797
+    "area_ha": 20.3797,
+    "uses": {
+     "n_buildings": 200,
+     "n_pois": 253,
+     "poi_per_ha": 12.41,
+     "poi_poor": false,
+     "floor_m2": {
+      "residential": 130297.8,
+      "mixed": 295565.9,
+      "commercial": 302138.4,
+      "civic": 4875.7,
+      "industrial": 0.0
+     },
+     "active": {
+      "arterial": [
+       1,
+       2
+      ],
+      "collector": [
+       14,
+       19
+      ],
+      "local": [
+       42,
+       73
+      ],
+      "lane": [
+       57,
+       77
+      ],
+      "pedestrian": [
+       12,
+       19
+      ]
+     },
+     "corner": [
+      74,
+      106
+     ],
+     "fronting": [
+      114,
+      171
+     ]
+    }
    }
   },
   {
@@ -1512,7 +1785,46 @@
     "cycleway_m": 0.0,
     "green_share": 0.1017,
     "trees_mapped": 4,
-    "area_ha": 30.3101
+    "area_ha": 30.3101,
+    "uses": {
+     "n_buildings": 385,
+     "n_pois": 187,
+     "poi_per_ha": 6.17,
+     "poi_poor": false,
+     "floor_m2": {
+      "residential": 37663.7,
+      "mixed": 11871.7,
+      "commercial": 6082.5,
+      "civic": 15405.4,
+      "industrial": 0.0
+     },
+     "active": {
+      "collector": [
+       6,
+       50
+      ],
+      "local": [
+       41,
+       170
+      ],
+      "lane": [
+       9,
+       79
+      ],
+      "pedestrian": [
+       11,
+       15
+      ]
+     },
+     "corner": [
+      47,
+      176
+     ],
+     "fronting": [
+      56,
+      299
+     ]
+    }
    }
   },
   {
@@ -1620,7 +1932,42 @@
     "cycleway_m": 0.0,
     "green_share": 0.0176,
     "trees_mapped": 1,
-    "area_ha": 26.2834
+    "area_ha": 26.2834,
+    "uses": {
+     "n_buildings": 1101,
+     "n_pois": 200,
+     "poi_per_ha": 7.61,
+     "poi_poor": false,
+     "floor_m2": {
+      "residential": 50878.1,
+      "mixed": 9883.0,
+      "commercial": 30734.1,
+      "civic": 2821.7,
+      "industrial": 0.0
+     },
+     "active": {
+      "local": [
+       28,
+       99
+      ],
+      "lane": [
+       72,
+       349
+      ],
+      "pedestrian": [
+       309,
+       465
+      ]
+     },
+     "corner": [
+      349,
+      639
+     ],
+     "fronting": [
+      100,
+      448
+     ]
+    }
    }
   },
   {
@@ -1707,7 +2054,42 @@
     "cycleway_m": 0.0,
     "green_share": 0.0,
     "trees_mapped": 0,
-    "area_ha": 28.3998
+    "area_ha": 28.3998,
+    "uses": {
+     "n_buildings": 994,
+     "n_pois": 10,
+     "poi_per_ha": 0.35,
+     "poi_poor": true,
+     "floor_m2": {
+      "residential": 173835.8,
+      "mixed": 72.3,
+      "commercial": 0.0,
+      "civic": 3310.6,
+      "industrial": 0.0
+     },
+     "active": {
+      "collector": [
+       0,
+       216
+      ],
+      "local": [
+       0,
+       302
+      ],
+      "lane": [
+       1,
+       211
+      ]
+     },
+     "corner": [
+      1,
+      302
+     ],
+     "fronting": [
+      1,
+      729
+     ]
+    }
    }
   },
   {
@@ -1804,7 +2186,42 @@
     "cycleway_m": 0.0,
     "green_share": 0.0005,
     "trees_mapped": 0,
-    "area_ha": 26.2419
+    "area_ha": 26.2419,
+    "uses": {
+     "n_buildings": 45,
+     "n_pois": 44,
+     "poi_per_ha": 1.68,
+     "poi_poor": true,
+     "floor_m2": {
+      "residential": 15673.6,
+      "mixed": 1306.2,
+      "commercial": 0.0,
+      "civic": 10683.1,
+      "industrial": 0.0
+     },
+     "active": {
+      "local": [
+       1,
+       24
+      ],
+      "lane": [
+       1,
+       4
+      ],
+      "pedestrian": [
+       1,
+       17
+      ]
+     },
+     "corner": [
+      1,
+      32
+     ],
+     "fronting": [
+      2,
+      28
+     ]
+    }
    }
   },
   {
@@ -1981,7 +2398,42 @@
     "cycleway_m": 0.0,
     "green_share": 0.0375,
     "trees_mapped": 2,
-    "area_ha": 22.5324
+    "area_ha": 22.5324,
+    "uses": {
+     "n_buildings": 317,
+     "n_pois": 450,
+     "poi_per_ha": 19.97,
+     "poi_poor": false,
+     "floor_m2": {
+      "residential": 39367.2,
+      "mixed": 130657.9,
+      "commercial": 103.2,
+      "civic": 53991.8,
+      "industrial": 0.0
+     },
+     "active": {
+      "local": [
+       72,
+       201
+      ],
+      "lane": [
+       1,
+       3
+      ],
+      "pedestrian": [
+       55,
+       98
+      ]
+     },
+     "corner": [
+      123,
+      270
+     ],
+     "fronting": [
+      73,
+      204
+     ]
+    }
    }
   },
   {
@@ -2195,7 +2647,46 @@
     "cycleway_m": 460.5,
     "green_share": 0.0199,
     "trees_mapped": 141,
-    "area_ha": 20.9761
+    "area_ha": 20.9761,
+    "uses": {
+     "n_buildings": 529,
+     "n_pois": 450,
+     "poi_per_ha": 21.45,
+     "poi_poor": false,
+     "floor_m2": {
+      "residential": 27598.0,
+      "mixed": 73882.6,
+      "commercial": 5481.1,
+      "civic": 40169.2,
+      "industrial": 0.0
+     },
+     "active": {
+      "collector": [
+       2,
+       8
+      ],
+      "local": [
+       10,
+       20
+      ],
+      "lane": [
+       4,
+       14
+      ],
+      "pedestrian": [
+       305,
+       460
+      ]
+     },
+     "corner": [
+      268,
+      398
+     ],
+     "fronting": [
+      16,
+      42
+     ]
+    }
    }
   },
   {
@@ -2315,7 +2806,46 @@
     "cycleway_m": 0.0,
     "green_share": 0.0367,
     "trees_mapped": 5,
-    "area_ha": 25.0839
+    "area_ha": 25.0839,
+    "uses": {
+     "n_buildings": 1344,
+     "n_pois": 108,
+     "poi_per_ha": 4.31,
+     "poi_poor": false,
+     "floor_m2": {
+      "residential": 88495.2,
+      "mixed": 10167.5,
+      "commercial": 95.7,
+      "civic": 20730.3,
+      "industrial": 0.0
+     },
+     "active": {
+      "collector": [
+       6,
+       91
+      ],
+      "local": [
+       32,
+       358
+      ],
+      "lane": [
+       18,
+       753
+      ],
+      "pedestrian": [
+       13,
+       52
+      ]
+     },
+     "corner": [
+      57,
+      855
+     ],
+     "fronting": [
+      56,
+      1202
+     ]
+    }
    }
   },
   {
@@ -2440,7 +2970,46 @@
     "cycleway_m": 0.0,
     "green_share": 0.0363,
     "trees_mapped": 19,
-    "area_ha": 27.3281
+    "area_ha": 27.3281,
+    "uses": {
+     "n_buildings": 1534,
+     "n_pois": 365,
+     "poi_per_ha": 13.36,
+     "poi_poor": false,
+     "floor_m2": {
+      "residential": 84656.3,
+      "mixed": 17710.7,
+      "commercial": 2650.8,
+      "civic": 11468.7,
+      "industrial": 60.1
+     },
+     "active": {
+      "collector": [
+       56,
+       203
+      ],
+      "local": [
+       109,
+       758
+      ],
+      "lane": [
+       0,
+       6
+      ],
+      "pedestrian": [
+       2,
+       7
+      ]
+     },
+     "corner": [
+      78,
+      380
+     ],
+     "fronting": [
+      165,
+      967
+     ]
+    }
    }
   },
   {
@@ -2545,7 +3114,46 @@
     "cycleway_m": 0.0,
     "green_share": 0.0471,
     "trees_mapped": 2,
-    "area_ha": 24.9869
+    "area_ha": 24.9869,
+    "uses": {
+     "n_buildings": 127,
+     "n_pois": 86,
+     "poi_per_ha": 3.44,
+     "poi_poor": false,
+     "floor_m2": {
+      "residential": 53669.3,
+      "mixed": 5788.2,
+      "commercial": 81924.8,
+      "civic": 9798.8,
+      "industrial": 0.0
+     },
+     "active": {
+      "arterial": [
+       4,
+       6
+      ],
+      "collector": [
+       6,
+       7
+      ],
+      "local": [
+       73,
+       85
+      ],
+      "lane": [
+       11,
+       24
+      ]
+     },
+     "corner": [
+      85,
+      102
+     ],
+     "fronting": [
+      94,
+      122
+     ]
+    }
    }
   },
   {
@@ -2639,7 +3247,46 @@
     "cycleway_m": 0.0,
     "green_share": 0.0397,
     "trees_mapped": 2,
-    "area_ha": 29.1632
+    "area_ha": 29.1632,
+    "uses": {
+     "n_buildings": 186,
+     "n_pois": 76,
+     "poi_per_ha": 2.61,
+     "poi_poor": false,
+     "floor_m2": {
+      "residential": 73390.7,
+      "mixed": 1394.3,
+      "commercial": 97995.0,
+      "civic": 6997.0,
+      "industrial": 0.0
+     },
+     "active": {
+      "arterial": [
+       4,
+       6
+      ],
+      "collector": [
+       6,
+       10
+      ],
+      "local": [
+       84,
+       98
+      ],
+      "lane": [
+       15,
+       44
+      ]
+     },
+     "corner": [
+      93,
+      129
+     ],
+     "fronting": [
+      109,
+      158
+     ]
+    }
    }
   },
   {
@@ -2738,7 +3385,42 @@
     "cycleway_m": 0.0,
     "green_share": 0.0,
     "trees_mapped": 7,
-    "area_ha": 29.1604
+    "area_ha": 29.1604,
+    "uses": {
+     "n_buildings": 962,
+     "n_pois": 11,
+     "poi_per_ha": 0.38,
+     "poi_poor": true,
+     "floor_m2": {
+      "residential": 148280.3,
+      "mixed": 6660.9,
+      "commercial": 4599.7,
+      "civic": 9043.3,
+      "industrial": 0.0
+     },
+     "active": {
+      "collector": [
+       5,
+       81
+      ],
+      "local": [
+       19,
+       556
+      ],
+      "lane": [
+       13,
+       120
+      ]
+     },
+     "corner": [
+      19,
+      342
+     ],
+     "fronting": [
+      37,
+      757
+     ]
+    }
    }
   },
   {
@@ -2840,7 +3522,46 @@
     "cycleway_m": 0.0,
     "green_share": 0.0221,
     "trees_mapped": 0,
-    "area_ha": 29.1598
+    "area_ha": 29.1598,
+    "uses": {
+     "n_buildings": 313,
+     "n_pois": 42,
+     "poi_per_ha": 1.44,
+     "poi_poor": true,
+     "floor_m2": {
+      "residential": 73083.6,
+      "mixed": 13438.2,
+      "commercial": 4098.4,
+      "civic": 769.7,
+      "industrial": 0.0
+     },
+     "active": {
+      "arterial": [
+       1,
+       2
+      ],
+      "collector": [
+       15,
+       85
+      ],
+      "local": [
+       2,
+       98
+      ],
+      "lane": [
+       8,
+       73
+      ]
+     },
+     "corner": [
+      22,
+      151
+     ],
+     "fronting": [
+      26,
+      258
+     ]
+    }
    }
   },
   {
@@ -2934,7 +3655,46 @@
     "cycleway_m": 0.0,
     "green_share": 0.0141,
     "trees_mapped": 0,
-    "area_ha": 29.1481
+    "area_ha": 29.1481,
+    "uses": {
+     "n_buildings": 295,
+     "n_pois": 39,
+     "poi_per_ha": 1.34,
+     "poi_poor": true,
+     "floor_m2": {
+      "residential": 57009.4,
+      "mixed": 4970.2,
+      "commercial": 24760.9,
+      "civic": 8318.9,
+      "industrial": 0.0
+     },
+     "active": {
+      "arterial": [
+       5,
+       48
+      ],
+      "collector": [
+       10,
+       33
+      ],
+      "local": [
+       6,
+       80
+      ],
+      "lane": [
+       2,
+       46
+      ]
+     },
+     "corner": [
+      18,
+      126
+     ],
+     "fronting": [
+      23,
+      207
+     ]
+    }
    }
   },
   {
@@ -3038,7 +3798,42 @@
     "cycleway_m": 0.0,
     "green_share": 0.0235,
     "trees_mapped": 0,
-    "area_ha": 29.1418
+    "area_ha": 29.1418,
+    "uses": {
+     "n_buildings": 302,
+     "n_pois": 109,
+     "poi_per_ha": 3.74,
+     "poi_poor": false,
+     "floor_m2": {
+      "residential": 117260.5,
+      "mixed": 16704.9,
+      "commercial": 6620.3,
+      "civic": 14489.5,
+      "industrial": 0.0
+     },
+     "active": {
+      "collector": [
+       26,
+       56
+      ],
+      "local": [
+       12,
+       184
+      ],
+      "lane": [
+       1,
+       16
+      ]
+     },
+     "corner": [
+      27,
+      170
+     ],
+     "fronting": [
+      39,
+      256
+     ]
+    }
    }
   },
   {
@@ -3143,7 +3938,38 @@
     "cycleway_m": 191.8,
     "green_share": 0.0265,
     "trees_mapped": 137,
-    "area_ha": 18.9398
+    "area_ha": 18.9398,
+    "uses": {
+     "n_buildings": 676,
+     "n_pois": 224,
+     "poi_per_ha": 11.83,
+     "poi_poor": false,
+     "floor_m2": {
+      "residential": 212576.5,
+      "mixed": 84537.9,
+      "commercial": 43180.6,
+      "civic": 7668.6,
+      "industrial": 839.2
+     },
+     "active": {
+      "local": [
+       237,
+       602
+      ],
+      "pedestrian": [
+       0,
+       5
+      ]
+     },
+     "corner": [
+      114,
+      251
+     ],
+     "fronting": [
+      237,
+      602
+     ]
+    }
    }
   },
   {
@@ -3286,7 +4112,42 @@
     "cycleway_m": 1638.9,
     "green_share": 0.0,
     "trees_mapped": 12,
-    "area_ha": 18.9373
+    "area_ha": 18.9373,
+    "uses": {
+     "n_buildings": 996,
+     "n_pois": 190,
+     "poi_per_ha": 10.03,
+     "poi_poor": false,
+     "floor_m2": {
+      "residential": 303717.9,
+      "mixed": 79106.9,
+      "commercial": 4875.5,
+      "civic": 10383.7,
+      "industrial": 830.3
+     },
+     "active": {
+      "collector": [
+       30,
+       47
+      ],
+      "local": [
+       179,
+       884
+      ],
+      "pedestrian": [
+       2,
+       30
+      ]
+     },
+     "corner": [
+      140,
+      494
+     ],
+     "fronting": [
+      209,
+      931
+     ]
+    }
    }
   },
   {
@@ -3538,7 +4399,46 @@
     "cycleway_m": 1842.7,
     "green_share": 0.0345,
     "trees_mapped": 5,
-    "area_ha": 23.4424
+    "area_ha": 23.4424,
+    "uses": {
+     "n_buildings": 322,
+     "n_pois": 262,
+     "poi_per_ha": 11.18,
+     "poi_poor": false,
+     "floor_m2": {
+      "residential": 299665.7,
+      "mixed": 268832.3,
+      "commercial": 4502.7,
+      "civic": 63018.2,
+      "industrial": 0.0
+     },
+     "active": {
+      "arterial": [
+       20,
+       42
+      ],
+      "collector": [
+       2,
+       15
+      ],
+      "local": [
+       110,
+       257
+      ],
+      "lane": [
+       1,
+       2
+      ]
+     },
+     "corner": [
+      59,
+      130
+     ],
+     "fronting": [
+      133,
+      316
+     ]
+    }
    }
   },
   {
@@ -3782,7 +4682,46 @@
     "cycleway_m": 457.9,
     "green_share": 0.003,
     "trees_mapped": 176,
-    "area_ha": 24.4328
+    "area_ha": 24.4328,
+    "uses": {
+     "n_buildings": 222,
+     "n_pois": 544,
+     "poi_per_ha": 22.27,
+     "poi_poor": false,
+     "floor_m2": {
+      "residential": 176783.1,
+      "mixed": 538191.6,
+      "commercial": 372889.7,
+      "civic": 21256.3,
+      "industrial": 0.0
+     },
+     "active": {
+      "collector": [
+       17,
+       21
+      ],
+      "local": [
+       18,
+       22
+      ],
+      "lane": [
+       107,
+       139
+      ],
+      "pedestrian": [
+       35,
+       39
+      ]
+     },
+     "corner": [
+      125,
+      146
+     ],
+     "fronting": [
+      142,
+      182
+     ]
+    }
    }
   },
   {
@@ -4009,7 +4948,42 @@
     "cycleway_m": 3676.6,
     "green_share": 0.0099,
     "trees_mapped": 3,
-    "area_ha": 30.7524
+    "area_ha": 30.7524,
+    "uses": {
+     "n_buildings": 124,
+     "n_pois": 125,
+     "poi_per_ha": 4.06,
+     "poi_poor": false,
+     "floor_m2": {
+      "residential": 387715.1,
+      "mixed": 18477.1,
+      "commercial": 132895.2,
+      "civic": 11696.2,
+      "industrial": 0.0
+     },
+     "active": {
+      "collector": [
+       2,
+       11
+      ],
+      "local": [
+       5,
+       12
+      ],
+      "lane": [
+       19,
+       60
+      ]
+     },
+     "corner": [
+      8,
+      35
+     ],
+     "fronting": [
+      26,
+      83
+     ]
+    }
    }
   },
   {
@@ -4165,7 +5139,46 @@
     "cycleway_m": 161.6,
     "green_share": 0.135,
     "trees_mapped": 140,
-    "area_ha": 19.3099
+    "area_ha": 19.3099,
+    "uses": {
+     "n_buildings": 146,
+     "n_pois": 27,
+     "poi_per_ha": 1.4,
+     "poi_poor": true,
+     "floor_m2": {
+      "residential": 444692.4,
+      "mixed": 48318.0,
+      "commercial": 45115.8,
+      "civic": 20515.1,
+      "industrial": 0.0
+     },
+     "active": {
+      "arterial": [
+       3,
+       7
+      ],
+      "collector": [
+       0,
+       10
+      ],
+      "local": [
+       14,
+       55
+      ],
+      "lane": [
+       6,
+       46
+      ]
+     },
+     "corner": [
+      18,
+      86
+     ],
+     "fronting": [
+      23,
+      118
+     ]
+    }
    }
   },
   {
@@ -4281,7 +5294,46 @@
     "cycleway_m": 0.0,
     "green_share": 0.0446,
     "trees_mapped": 160,
-    "area_ha": 29.2058
+    "area_ha": 29.2058,
+    "uses": {
+     "n_buildings": 1009,
+     "n_pois": 24,
+     "poi_per_ha": 0.82,
+     "poi_poor": true,
+     "floor_m2": {
+      "residential": 138084.7,
+      "mixed": 1209.8,
+      "commercial": 1218.6,
+      "civic": 3064.2,
+      "industrial": 0.0
+     },
+     "active": {
+      "arterial": [
+       1,
+       18
+      ],
+      "collector": [
+       2,
+       115
+      ],
+      "local": [
+       5,
+       671
+      ],
+      "lane": [
+       0,
+       93
+      ]
+     },
+     "corner": [
+      7,
+      562
+     ],
+     "fronting": [
+      8,
+      897
+     ]
+    }
    }
   },
   {
@@ -4379,7 +5431,42 @@
     "cycleway_m": 0.0,
     "green_share": 0.0074,
     "trees_mapped": 1,
-    "area_ha": 27.8935
+    "area_ha": 27.8935,
+    "uses": {
+     "n_buildings": 1040,
+     "n_pois": 79,
+     "poi_per_ha": 2.83,
+     "poi_poor": false,
+     "floor_m2": {
+      "residential": 60041.4,
+      "mixed": 6817.4,
+      "commercial": 0.0,
+      "civic": 558.8,
+      "industrial": 0.0
+     },
+     "active": {
+      "local": [
+       28,
+       708
+      ],
+      "lane": [
+       5,
+       76
+      ],
+      "pedestrian": [
+       0,
+       19
+      ]
+     },
+     "corner": [
+      21,
+      431
+     ],
+     "fronting": [
+      33,
+      784
+     ]
+    }
    }
   },
   {
@@ -4477,7 +5564,46 @@
     "cycleway_m": 0.0,
     "green_share": 0.0585,
     "trees_mapped": 1,
-    "area_ha": 27.0969
+    "area_ha": 27.0969,
+    "uses": {
+     "n_buildings": 1309,
+     "n_pois": 53,
+     "poi_per_ha": 1.96,
+     "poi_poor": true,
+     "floor_m2": {
+      "residential": 78453.8,
+      "mixed": 15629.6,
+      "commercial": 3952.0,
+      "civic": 22454.4,
+      "industrial": 0.0
+     },
+     "active": {
+      "collector": [
+       24,
+       93
+      ],
+      "local": [
+       24,
+       869
+      ],
+      "lane": [
+       9,
+       75
+      ],
+      "pedestrian": [
+       1,
+       5
+      ]
+     },
+     "corner": [
+      30,
+      621
+     ],
+     "fronting": [
+      57,
+      1037
+     ]
+    }
    }
   },
   {
@@ -4573,7 +5699,46 @@
     "cycleway_m": 0.0,
     "green_share": 0.0683,
     "trees_mapped": 0,
-    "area_ha": 26.541
+    "area_ha": 26.541,
+    "uses": {
+     "n_buildings": 301,
+     "n_pois": 16,
+     "poi_per_ha": 0.6,
+     "poi_poor": true,
+     "floor_m2": {
+      "residential": 53028.7,
+      "mixed": 5321.7,
+      "commercial": 0.0,
+      "civic": 3364.2,
+      "industrial": 0.0
+     },
+     "active": {
+      "collector": [
+       4,
+       47
+      ],
+      "local": [
+       1,
+       166
+      ],
+      "lane": [
+       1,
+       20
+      ],
+      "pedestrian": [
+       0,
+       36
+      ]
+     },
+     "corner": [
+      5,
+      150
+     ],
+     "fronting": [
+      6,
+      233
+     ]
+    }
    }
   },
   {
@@ -4717,7 +5882,46 @@
     "cycleway_m": 4818.8,
     "green_share": 0.0658,
     "trees_mapped": 45,
-    "area_ha": 17.5278
+    "area_ha": 17.5278,
+    "uses": {
+     "n_buildings": 27,
+     "n_pois": 52,
+     "poi_per_ha": 2.97,
+     "poi_poor": false,
+     "floor_m2": {
+      "residential": 84648.4,
+      "mixed": 11279.2,
+      "commercial": 205114.2,
+      "civic": 0.0,
+      "industrial": 32.5
+     },
+     "active": {
+      "arterial": [
+       0,
+       1
+      ],
+      "collector": [
+       2,
+       3
+      ],
+      "local": [
+       4,
+       7
+      ],
+      "lane": [
+       1,
+       6
+      ]
+     },
+     "corner": [
+      4,
+      8
+     ],
+     "fronting": [
+      7,
+      17
+     ]
+    }
    }
   },
   {
@@ -4916,7 +6120,42 @@
     "cycleway_m": 445.8,
     "green_share": 0.0416,
     "trees_mapped": 295,
-    "area_ha": 18.8827
+    "area_ha": 18.8827,
+    "uses": {
+     "n_buildings": 291,
+     "n_pois": 116,
+     "poi_per_ha": 6.14,
+     "poi_poor": false,
+     "floor_m2": {
+      "residential": 159500.2,
+      "mixed": 95496.4,
+      "commercial": 25808.9,
+      "civic": 15770.8,
+      "industrial": 0.0
+     },
+     "active": {
+      "collector": [
+       20,
+       34
+      ],
+      "local": [
+       51,
+       130
+      ],
+      "lane": [
+       4,
+       13
+      ]
+     },
+     "corner": [
+      37,
+      53
+     ],
+     "fronting": [
+      75,
+      177
+     ]
+    }
    }
   },
   {
@@ -5017,7 +6256,50 @@
     "cycleway_m": 0.0,
     "green_share": 0.0,
     "trees_mapped": 0,
-    "area_ha": 26.7246
+    "area_ha": 26.7246,
+    "uses": {
+     "n_buildings": 388,
+     "n_pois": 18,
+     "poi_per_ha": 0.67,
+     "poi_poor": true,
+     "floor_m2": {
+      "residential": 71539.4,
+      "mixed": 2233.9,
+      "commercial": 9003.0,
+      "civic": 1650.3,
+      "industrial": 0.0
+     },
+     "active": {
+      "arterial": [
+       2,
+       3
+      ],
+      "collector": [
+       0,
+       4
+      ],
+      "local": [
+       55,
+       345
+      ],
+      "lane": [
+       0,
+       3
+      ],
+      "pedestrian": [
+       1,
+       16
+      ]
+     },
+     "corner": [
+      43,
+      286
+     ],
+     "fronting": [
+      57,
+      355
+     ]
+    }
    }
   },
   {
@@ -5215,7 +6497,42 @@
     "cycleway_m": 0.0,
     "green_share": 0.0041,
     "trees_mapped": 3,
-    "area_ha": 28.7542
+    "area_ha": 28.7542,
+    "uses": {
+     "n_buildings": 2837,
+     "n_pois": 656,
+     "poi_per_ha": 22.81,
+     "poi_poor": false,
+     "floor_m2": {
+      "residential": 151465.8,
+      "mixed": 70478.5,
+      "commercial": 0.0,
+      "civic": 2766.7,
+      "industrial": 0.0
+     },
+     "active": {
+      "collector": [
+       91,
+       538
+      ],
+      "local": [
+       483,
+       1481
+      ],
+      "lane": [
+       71,
+       394
+      ]
+     },
+     "corner": [
+      338,
+      1098
+     ],
+     "fronting": [
+      645,
+      2413
+     ]
+    }
    }
   },
   {
@@ -5322,7 +6639,50 @@
     "cycleway_m": 0.0,
     "green_share": 0.0164,
     "trees_mapped": 7,
-    "area_ha": 27.4952
+    "area_ha": 27.4952,
+    "uses": {
+     "n_buildings": 663,
+     "n_pois": 87,
+     "poi_per_ha": 3.16,
+     "poi_poor": false,
+     "floor_m2": {
+      "residential": 113002.3,
+      "mixed": 10608.2,
+      "commercial": 1183.2,
+      "civic": 8427.3,
+      "industrial": 0.0
+     },
+     "active": {
+      "arterial": [
+       7,
+       51
+      ],
+      "collector": [
+       3,
+       39
+      ],
+      "local": [
+       6,
+       254
+      ],
+      "lane": [
+       28,
+       102
+      ],
+      "pedestrian": [
+       0,
+       3
+      ]
+     },
+     "corner": [
+      31,
+      203
+     ],
+     "fronting": [
+      44,
+      446
+     ]
+    }
    }
   }
  ]

@@ -1614,6 +1614,26 @@
               }
             }
           ]
+        },
+        "catchment_m": {
+          "allOf": [
+            {
+              "$ref": "common.schema.json#/$defs/ParamNumber"
+            },
+            {
+              "properties": {
+                "value": {
+                  "type": "number",
+                  "minimum": 50,
+                  "maximum": 2000
+                },
+                "unit": {
+                  "const": "m"
+                }
+              }
+            }
+          ],
+          "description": "Walking catchment of a public open space (RFC-0016, UPS 1.8.0): the kernel places parks and squares so every home is within this straight-line distance of one where the open-space budget allows. From the methods dataset's catchment / facility-location records. Absent = 250 m"
         }
       }
     },
@@ -1768,6 +1788,214 @@
     },
     "brief_reading": {
       "$ref": "brief.schema.json#/$defs/BriefReading"
+    },
+    "uses": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "shares"
+      ],
+      "description": "Use per building (RFC-0016, UPS 1.8.0): how much floor area each use gets and where active (commercial / mixed) ground floors go. Shares come from the brief's uses and the measured land use and POIs of comparable places (use statistics); absent = the kernel's street-class rule (mixed on arterials and collectors, kernel <= 0.6)",
+      "properties": {
+        "shares": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "residential"
+          ],
+          "description": "Floor-area share per whole-building use (residential takes what the others leave). Active ground floors (shops and services under homes, use mixed) are set by street_edge.active_frontage_share and placed by active_frontage / corner_active",
+          "properties": {
+            "residential": {
+              "allOf": [
+                {
+                  "$ref": "common.schema.json#/$defs/ParamNumber"
+                },
+                {
+                  "properties": {
+                    "value": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    },
+                    "unit": {
+                      "const": "share"
+                    }
+                  }
+                }
+              ],
+              "description": "Homes only"
+            },
+            "commercial": {
+              "allOf": [
+                {
+                  "$ref": "common.schema.json#/$defs/ParamNumber"
+                },
+                {
+                  "properties": {
+                    "value": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    },
+                    "unit": {
+                      "const": "share"
+                    }
+                  }
+                }
+              ],
+              "description": "Whole commercial buildings (offices, retail, hotels)"
+            },
+            "civic": {
+              "allOf": [
+                {
+                  "$ref": "common.schema.json#/$defs/ParamNumber"
+                },
+                {
+                  "properties": {
+                    "value": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    },
+                    "unit": {
+                      "const": "share"
+                    }
+                  }
+                }
+              ],
+              "description": "Civic buildings (schools, clinics, community, worship)"
+            }
+          }
+        },
+        "active_frontage": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [],
+          "description": "Share of buildings fronting each street class with an active (commercial or mixed) ground floor in comparable places; ranks where active ground floors go",
+          "properties": {
+            "arterial": {
+              "allOf": [
+                {
+                  "$ref": "common.schema.json#/$defs/ParamNumber"
+                },
+                {
+                  "properties": {
+                    "value": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    },
+                    "unit": {
+                      "const": "share"
+                    }
+                  }
+                }
+              ],
+              "description": "Active share on arterial frontage"
+            },
+            "collector": {
+              "allOf": [
+                {
+                  "$ref": "common.schema.json#/$defs/ParamNumber"
+                },
+                {
+                  "properties": {
+                    "value": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    },
+                    "unit": {
+                      "const": "share"
+                    }
+                  }
+                }
+              ],
+              "description": "Active share on collector frontage"
+            },
+            "local": {
+              "allOf": [
+                {
+                  "$ref": "common.schema.json#/$defs/ParamNumber"
+                },
+                {
+                  "properties": {
+                    "value": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    },
+                    "unit": {
+                      "const": "share"
+                    }
+                  }
+                }
+              ],
+              "description": "Active share on local frontage"
+            },
+            "lane": {
+              "allOf": [
+                {
+                  "$ref": "common.schema.json#/$defs/ParamNumber"
+                },
+                {
+                  "properties": {
+                    "value": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    },
+                    "unit": {
+                      "const": "share"
+                    }
+                  }
+                }
+              ],
+              "description": "Active share on lane frontage"
+            },
+            "pedestrian": {
+              "allOf": [
+                {
+                  "$ref": "common.schema.json#/$defs/ParamNumber"
+                },
+                {
+                  "properties": {
+                    "value": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    },
+                    "unit": {
+                      "const": "share"
+                    }
+                  }
+                }
+              ],
+              "description": "Active share on pedestrian frontage"
+            }
+          }
+        },
+        "corner_active": {
+          "allOf": [
+            {
+              "$ref": "common.schema.json#/$defs/ParamNumber"
+            },
+            {
+              "properties": {
+                "value": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "unit": {
+                  "const": "share"
+                }
+              }
+            }
+          ],
+          "description": "Share of corner plots (near a junction) with an active ground floor"
+        }
+      }
     }
   },
   "$defs": {
