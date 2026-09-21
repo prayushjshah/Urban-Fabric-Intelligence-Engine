@@ -1,0 +1,44 @@
+# Data-driven integration plan
+
+**Date:** 2026-09-22
+**Owner directive:** integrate everything we have built, end to end, so the output is data-driven and shippable to investors. No new features, UI or data creation until this is done. Where data exists, nothing may fall back to typed-in scripts. Where data does not exist, say so.
+**Source:** `docs/audit/decision-provenance.md`. Row numbers `#1`–`#28` below refer to its summary table.
+
+## Rules for every decision
+
+1. **Where numbers come from, in order.** A number always comes from real data, never from a preset:
+   1. local data (the site's city or area);
+   2. same climate zone or region;
+   3. the global distribution of all our data.
+
+   Each level uses medians and interquartile ranges, varied deterministically by seed within the IQR.
+2. **Provenance on every value.** Each value records its source:
+   - `data` (with `level: local | region | global`, the dataset id and the statistic);
+   - `brief`, `user` or `code` (hard limit).
+
+   `default` is only allowed for the rows marked NO DATA below, and it must be shown to the user as "not considered: no data".
+3. **The code stays a hard limit** in Comply mode. Data never overrides it.
+4. **Safety floors are global** and are never silent: spacing between buildings scales with height, streets must be workable, and every building has a height.
+5. **Archetype presets are removed as a numeric source.** Their names may survive only as labels for typologies that are backed by data.
+6. **A guard test fails the build** if any generated value that has data available carries `default` or preset provenance.
+
+## Waves: sequential, each verified on real sites before the next
+
+| Wave | Scope (audit rows) | Main datasets | Done when |
+|---|---|---|---|
+| **W0** (running) | #14 footprint in plot, #15 spacing, #22 compliance, part of #13, #16, #28; safety floors; workable streets (#10, #11, part of #7); plots sized to height | typology profiles, CEPT case studies | No building pair below the spacing floor on the study sites. The compliance report checks spacing and setbacks. Several typologies are visible. |
+| **W1** | #2–#9, #12, #13, #20: brief + precedents → parameters | precedent library (measured metrics), typology profiles, Data Hub street widths per class and region | No preset numbers remain. Every intent value carries data, brief, user or code provenance. Three different precedents give measurably different parameters. |
+| **W2** | #16 height field, #17 and #24 use per building (from brief use shares plus land-use and POI statistics), #18 open-space location (catchment method from `libs/methods` + typology open-space share), #19 trees, #20 parking tied to podiums, #26 water removed from buildable blocks (`context.features`), dead parameters wired or hidden | Data Hub land use and POIs, methods dataset, typology | Use, open space and height all trace to data. Each dead parameter either changes the design or is hidden. |
+| **W3** | #23 option ranking, judge v2 (brief fidelity checked on the measured form: organicness, block size, height distribution), realism against the data distributions | precedent library, typology | The judge penalises an "organic" brief that produces a grid, and ranking objectives are measured against real distributions. |
+| **W4** | Re-run the 500 scenarios; rebuild design memory (data era); re-run the audit (v2); live end-to-end in the preview; update STATUS; investor-ready checklist | all | Audit v2 shows no HARD-CODED rows where data exists. Before/after scores against the archived preset-era baseline. The live journey and exports work. |
+
+## NO DATA yet (flagged, not faked)
+
+These rows stay honest gaps until the owner approves collecting the data:
+
+| Row | What | Shown to the user as |
+|---|---|---|
+| #25 | Terrain and slope | "not considered: no terrain data". A DEM stage exists but is not collected by default. |
+| #27 | Sun path and wind | Sun position can be computed from the location, but shadow and daylight analysis is a new feature, so it stays out of scope. |
+| #26 | Flood and drainage | Beyond mapped water bodies |
+| — | Climate | Its sources were paused for licence reasons |
