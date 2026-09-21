@@ -231,6 +231,58 @@ async def test_suggestions_for_mumbai_and_unknown_location(
     assert "pin" in suggestion["message"]
 
 
+def _drawn(lon: float, lat: float, w_m: float = 300, h_m: float = 200) -> dict[str, Any]:
+    """A WGS84 rectangle as the map site picker sends it (``w_m`` x ``h_m`` metres)."""
+    import math
+
+    dlon = w_m / (111_320 * math.cos(math.radians(lat)))
+    dlat = h_m / 110_574
+    ring = [
+        [lon, lat],
+        [lon + dlon, lat],
+        [lon + dlon, lat + dlat],
+        [lon, lat + dlat],
+        [lon, lat],
+    ]
+    return {"type": "Polygon", "coordinates": [ring]}
+
+
+@pytest.mark.parametrize(
+    ("lon", "lat", "pack", "planned"),
+    [
+        (72.8479, 19.1136, "dcpr", None),  # Andheri, Mumbai
+        (72.5714, 23.0225, "none", "gdcr"),  # Ahmedabad
+        (-0.1276, 51.5072, "none", None),  # London
+    ],
+)
+async def test_drawn_site_resolves_statutory_coverage(
+    client: ContractClient, lon: float, lat: float, pack: str, planned: str | None
+) -> None:
+    site = await client.call(
+        "POST", "/sites", expect=201, ups="SiteContext", json={"geometry": _drawn(lon, lat)}
+    )
+    assert site["area_ha"] == pytest.approx(6.0, rel=0.01)
+    suggestion = await client.call("GET", f"/sites/{site['id']}/suggestions", expect=200)
+    resolved = suggestion["jurisdiction"]
+    assert resolved["code_pack"] == pack
+    assert (resolved["planned"] or {}).get("code_pack") == planned
+    if pack == "none":
+        # Generic limits, and nothing claims local rules were checked.
+        assert suggestion["code_pack"] == {
+            "id": "generic",
+            "title": suggestion["code_pack"]["title"],
+            "available": True,
+            "reason": resolved["message"],
+        }
+        assert suggestion["inputs"] == {}
+        assert "aren't in Pingala yet" in suggestion["message"]
+        assert "DCPR" not in json.dumps(suggestion)
+        check = await client.call("GET", f"/sites/{site['id']}/code-check", expect=200)
+        assert check["pack"] == "generic"
+    else:
+        assert suggestion["code_pack"]["id"] == "dcpr" and resolved["covered"]
+
+
 async def test_confirm_with_map_pin_and_units(client: ContractClient, make_rect: Rect) -> None:
     local = await client.call(
         "POST", "/sites", expect=201, json={"geometry": make_rect(300, 200, 0, 0)}

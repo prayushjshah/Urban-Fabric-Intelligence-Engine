@@ -349,3 +349,38 @@ sources:
     rate_limit_setting: rate_default_per_min
     verify: false
     retrieved: 2026-09-18
+  # Map site picker (Describe → "or draw on map"). Not Data Hub stages: the browser loads the
+  # basemap and the gateway proxies place search. Listed so every external source is registered.
+  openfreemap_basemap:
+    name: "OpenFreeMap vector basemap (Liberty style)"
+    layers: [basemap_tiles]
+    access_mode: official_api
+    licence: "ODbL-1.0 (OpenStreetMap data); OpenMapTiles schema/styles; OpenFreeMap service MIT"
+    terms_url: "https://openfreemap.org/"
+    attribution: "OpenFreeMap © OpenMapTiles Data from OpenStreetMap"
+    register_row: "OpenFreeMap vector basemap"
+    status: enabled
+    rate_limit_setting: rate_default_per_min
+    verify: false
+    retrieved: 2026-09-21
+    notes: >-
+      Read 2026-09-21: no registration, API keys or cookies; no limits on map views or requests;
+      commercial use allowed; attribution required (MapLibre's attribution control shows the
+      style's attribution). Tiles are rendered in the designer's browser only; nothing is stored.
+  nominatim_geocoding:
+    name: "Nominatim place search (OpenStreetMap Foundation public instance)"
+    layers: [geocoding]
+    access_mode: official_api
+    licence: ODbL-1.0
+    terms_url: "https://operations.osmfoundation.org/policies/nominatim/"
+    attribution: "© OpenStreetMap contributors"
+    register_row: "Nominatim place search"
+    status: enabled
+    rate_limit_setting: rate_default_per_min
+    verify: false
+    retrieved: 2026-09-21
+    notes: >-
+      Gateway proxy GET /v1/geocode (routes/geocode.py). Policy read 2026-09-21: max 1 request/s,
+      identifying User-Agent (INGEST_USER_AGENT, no e-mail), results cached, no autocomplete, no
+      bulk or systematic queries, attribution shown, switchable by configuration (GEOCODER_URL).
+      Production volumes need a self-hosted Nominatim.

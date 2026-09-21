@@ -11,12 +11,22 @@ the designer confirms; they are never used to apply a code silently (Constitutio
 
 DCPR area type (Table 12) suggestion: the Island City ends at Mahim Creek / Sion, taken as latitude
 19.04 N, and east of the Island City (lon > 72.875: Wadala-Trombay / M ward) counts as suburbs.
+
+Statutory coverage (``COVERAGE`` / ``resolve``): which of these outlines Pingala can actually
+check a design against. ``suggest`` names the region's code (the Data Hub validators use it);
+``resolve`` says whether Pingala has that code's rules. Only packs with rule files are available
+(today DCPR 2034 for Greater Mumbai); UDCPR and GDCR are listed as planned. A site anywhere else,
+or in a planned area, resolves to ``none``: designs still generate with generic limits, and
+nothing is claimed about local rules. The outlines are Pingala's own hand-traced approximations,
+not external boundary data (see docs/data-sources.md, "Statutory coverage outlines").
 """
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from dataclasses import dataclass
 from functools import cache
+from typing import Any, Final, Literal
 
 from shapely.geometry import Point, Polygon
 from shapely.prepared import PreparedGeometry, prep
@@ -120,3 +130,92 @@ def suggest(lon: float, lat: float) -> Suggestion:
         "We don't have local building rules for this location yet. Enter your own FSI, height "
         "and setback limits; no local code will be applied.",
     )
+
+
+# ---------------------------------------------------------------------------------------------
+# Statutory coverage registry
+
+CoverageStatus = Literal["available", "planned"]
+
+#: Pack id recorded when no statutory rules cover the site (``generic`` limits are used instead).
+NONE: Final = "none"
+
+NOT_COVERED_MESSAGE: Final = (
+    "Statutory guidelines for this location aren't in Pingala yet, so designs aren't checked "
+    "against local rules."
+)
+
+
+@dataclass(frozen=True)
+class Coverage:
+    """A code pack and the area it governs."""
+
+    code_pack: str
+    title: str
+    region: str
+    status: CoverageStatus
+    outline: tuple[tuple[float, float], ...]
+
+
+#: Most specific first: Greater Mumbai lies inside the Maharashtra outline.
+COVERAGE: tuple[Coverage, ...] = (
+    Coverage("dcpr", "Mumbai DCPR 2034", "Greater Mumbai", "available", GREATER_MUMBAI),
+    Coverage(
+        "udcpr",
+        "Maharashtra UDCPR 2020",
+        "Maharashtra outside Greater Mumbai",
+        "planned",
+        MAHARASHTRA,
+    ),
+    Coverage("gdcr", "Gujarat GDCR", "Gujarat", "planned", GUJARAT),
+)
+
+
+@dataclass(frozen=True)
+class Jurisdiction:
+    """Statutory rules resolved for a location: ``code_pack`` is a pack id or ``"none"``."""
+
+    code_pack: str
+    covered: bool
+    region: str | None
+    message: str
+    planned: Coverage | None = None
+
+    def to_api(self) -> dict[str, Any]:
+        planned = self.planned
+        return {
+            "code_pack": self.code_pack,
+            "covered": self.covered,
+            "region": self.region,
+            "message": self.message,
+            "planned": None
+            if planned is None
+            else {
+                "code_pack": planned.code_pack,
+                "title": planned.title,
+                "region": planned.region,
+                "status": "planned",
+            },
+        }
+
+
+def resolve(lon: float, lat: float, available: Iterable[str] | None = None) -> Jurisdiction:
+    """Statutory coverage at a point. ``available`` (pack ids that really have rules, from the
+    catalogue) overrides the registry status, so a pack is never claimed without its rules."""
+    usable_ids = set(available) if available is not None else None
+    point = Point(lon, lat)
+    for entry in COVERAGE:
+        if not _shape(entry.outline).contains(point):
+            continue
+        usable = (
+            entry.code_pack in usable_ids if usable_ids is not None else entry.status == "available"
+        )
+        if usable:
+            return Jurisdiction(
+                entry.code_pack,
+                True,
+                entry.region,
+                f"The site looks to be in {entry.region}, so {entry.title} applies.",
+            )
+        return Jurisdiction(NONE, False, entry.region, NOT_COVERED_MESSAGE, planned=entry)
+    return Jurisdiction(NONE, False, None, NOT_COVERED_MESSAGE)

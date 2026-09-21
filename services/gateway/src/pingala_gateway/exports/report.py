@@ -20,6 +20,13 @@ KIND_LABELS = {
     "open_space_min": "Minimum open space",
 }
 PACK_LABELS = {"dcpr": "DCPR 2034", "udcpr": "UDCPR", "gdcr": "GDCR", "generic": "Generic"}
+#: Said wherever a design on a ``generic`` site would otherwise name a code (Constitution V).
+NO_STATUTORY_CHECK = "None: no statutory check"
+NO_STATUTORY_NOTICE = (
+    "No statutory check: this design was not checked against local statutory rules (Pingala "
+    "doesn't have them for this site's location yet, or none were chosen). Only the designer's "
+    "own limits and generic site limits were applied."
+)
 #: shown next to a code rule a planner has not verified yet (RFC-0006 review_status)
 UNVERIFIED = "not yet verified by a planner"
 UNIT_LABELS = {"ratio": "ratio", "share": "share", "m": "m", "spaces_per_100m2": "per 100 m²"}
@@ -76,6 +83,13 @@ class ExportReport:
     def compliant(self) -> bool:
         return bool(self.variant["constraint_report"]["passed"])
 
+    @property
+    def statutory_check(self) -> bool:
+        """Whether the design was checked against a statutory code pack. ``generic`` (no local
+        rules in Pingala for the site, or none chosen) is never presented as a statutory check."""
+        pack = ((self.site or {}).get("code_pack") or {}).get("id")
+        return bool(pack) and pack != "generic"
+
     def site_area_m2(self) -> float | None:
         if self.site and self.site.get("area_ha") is not None:
             return round(float(self.site["area_ha"]) * 10_000, 1)
@@ -90,7 +104,13 @@ class ExportReport:
             ["Variant", v["id"], ""],
             ["Seed", str(v["seed"]), ""],
             ["Site area", self.site_area_m2(), "m²"],
-            ["Code pack", PACK_LABELS.get(pack.get("id", ""), pack.get("id", "not set")), ""],
+            [
+                "Code pack",
+                PACK_LABELS.get(pack.get("id", ""), pack.get("id", "not set"))
+                if self.statutory_check
+                else NO_STATUTORY_CHECK,
+                "",
+            ],
             ["Zone", pack.get("zone", ""), ""],
             ["FSI achieved", m["fsi_achieved"], "ratio"],
             ["Built-up area", m["built_area_m2"], "m²"],
@@ -117,7 +137,7 @@ class ExportReport:
             ["Score: daylight (proxy)", s["daylight_proxy"], "0-1"],
             [
                 "Hard constraints",
-                "all met"
+                ("all met" if self.statutory_check else "designer's limits met; no statutory check")
                 if self.compliant
                 else f"NOT COMPLIANT: {len(v['constraint_report']['violations'])} broken",
                 "",
@@ -230,7 +250,8 @@ class ExportReport:
                     f"{pack}, {u.get('clause', '')}".strip(", "),
                 ]
             )
-        if self.code_check is None:
+        # A generic (no statutory rules) site has no code check to miss; the book says so instead.
+        if self.code_check is None and (self.site is None or self.statutory_check):
             rows.append(
                 [
                     "NOT CHECKED",

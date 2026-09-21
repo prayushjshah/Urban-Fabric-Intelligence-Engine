@@ -36,7 +36,16 @@ Extra endpoints (to be added to the M6 contract docs):
     {site_id, location: {lon, lat, basis} | null, needs_map_pin,
      code_pack: {id, title, available, reason},
      inputs: {area_type?: {value, label, reason}},
-     reading_notes: [str], message}
+     reading_notes: [str], message,
+     jurisdiction?: {code_pack: <pack id> | "none", covered, region, message,
+                     planned: {code_pack, title, region, status: "planned"} | null}}
+
+  ``jurisdiction`` is the statutory coverage resolved from the location (``jurisdiction.resolve``;
+  absent while the location is unknown). Outside every available pack (anywhere but Greater Mumbai
+  today) it is ``"none"`` and ``code_pack`` is ``generic``: designs use generic limits and make no
+  claim about local rules. UPS ``SiteContext`` is closed (``additionalProperties: false``), so the
+  resolved jurisdiction is carried here, and on the site only once the designer applies a pack
+  (``code_pack.id``, where ``generic`` = none); carrying it on ``SiteContext`` needs an RFC.
 
 ``RoadInput`` = ``{width_m, side?: north|south|east|west, geometry?: LineString, class?, name?,
 width_estimated?}``. Storage is in memory for now (like the generator); uploads are fingerprinted
@@ -218,20 +227,25 @@ def _suggestions(record: SiteRecord) -> dict[str, Any]:
             "building rules.",
         }
     lon, lat = location
-    suggestion = jurisdiction.suggest(lon, lat)
     options = {p["id"]: p for p in catalogue.available()}
-    pack = options.get(suggestion.code_pack)
+    resolved = jurisdiction.resolve(lon, lat, available=options)
+    # No statutory rules here (or only planned ones): generic limits, with no claim about local
+    # rules (Constitution V). A planned pack travels in ``jurisdiction.planned``.
+    suggestion = (
+        jurisdiction.suggest(lon, lat)
+        if resolved.covered
+        else jurisdiction.Suggestion(catalogue.GENERIC_ID, resolved.message)
+    )
+    pack = options[resolved.code_pack if resolved.covered else catalogue.GENERIC_ID]
     code_pack = {
-        "id": suggestion.code_pack,
-        "title": pack["title"] if pack else suggestion.code_pack.upper(),
-        "available": pack is not None,
-        "reason": suggestion.reason,
+        "id": pack["id"],
+        "title": pack["title"],
+        "available": True,
+        "reason": resolved.message,
     }
-    message = suggestion.reason
-    if pack is None:
-        message += " Those rules aren't available yet, so enter your own limits for now."
+    message = resolved.message
     inputs: dict[str, Any] = {}
-    if suggestion.area_type and pack is not None:
+    if suggestion.area_type:
         labels: dict[str, str] = next(
             (i.get("labels", {}) for i in pack["inputs"] if i["name"] == "area_type"), {}
         )
@@ -250,6 +264,7 @@ def _suggestions(record: SiteRecord) -> dict[str, Any]:
         "inputs": inputs,
         "reading_notes": notes,
         "message": message,
+        "jurisdiction": resolved.to_api(),
     }
 
 
@@ -260,9 +275,9 @@ def _code_check(record: SiteRecord, pack_id: str | None, zone: str | None) -> di
         pack_id = applied_pack
         if pack_id is None:
             lonlat = record.prepared.lonlat
-            pack_id = jurisdiction.suggest(*lonlat).code_pack if lonlat else catalogue.GENERIC_ID
-            if pack_id not in {p["id"] for p in catalogue.available()}:
-                pack_id = catalogue.GENERIC_ID
+            ids = {p["id"] for p in catalogue.available()}
+            resolved = jurisdiction.resolve(*lonlat, available=ids) if lonlat else None
+            pack_id = resolved.code_pack if resolved and resolved.covered else catalogue.GENERIC_ID
     summary = catalogue.require_pack(pack_id)
     applied = pack_id == applied_pack and zone is None
     if applied:

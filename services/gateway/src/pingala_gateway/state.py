@@ -31,6 +31,8 @@ class GatewayState:
     exports: dict[str, dict[str, Any]] = field(default_factory=dict)
     #: Export bytes by (export_id, format) -> storage key.
     export_keys: dict[tuple[str, str], str] = field(default_factory=dict)
+    #: Place search client (``routes.geocode.Geocoder``), made on first use.
+    geocoder: Any = None
 
 
 def get_state(request: Request) -> GatewayState:

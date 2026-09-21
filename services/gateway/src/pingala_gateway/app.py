@@ -27,6 +27,7 @@ from pingala_gateway.db.session import Database
 from pingala_gateway.modules import ModuleRegistry
 from pingala_gateway.routes import (
     design,
+    geocode,
     library,
     local_data,
     projects,
@@ -96,6 +97,8 @@ def create_app(settings: Settings | None = None, database: Database | None = Non
         if settings.mocked_modules:
             log.warning("Mocked modules: %s", ", ".join(sorted(settings.mocked_modules)))
         yield
+        if state.geocoder is not None:
+            await state.geocoder.aclose()
         await state.modules.aclose()
         await state.db.dispose()
 
@@ -139,6 +142,7 @@ def create_app(settings: Settings | None = None, database: Database | None = Non
         design.router,
         variants.router,
         library.router,
+        geocode.router,
         local_data.router,
         validate.router,
     ):

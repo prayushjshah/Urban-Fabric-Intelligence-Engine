@@ -135,6 +135,43 @@ def test_jurisdiction_suggestions(lon: float, lat: float, pack: str, area_type: 
     assert suggestion.reason
 
 
+@pytest.mark.parametrize(
+    ("lon", "lat", "pack", "planned"),
+    [
+        (72.8479, 19.1136, "dcpr", None),  # Andheri, Mumbai
+        (72.8258, 18.9220, "dcpr", None),  # Colaba
+        (72.5714, 23.0225, "none", "gdcr"),  # Ahmedabad: GDCR planned
+        (73.8567, 18.5204, "none", "udcpr"),  # Pune: UDCPR planned
+        (72.9981, 19.0771, "none", "udcpr"),  # Vashi, Navi Mumbai (outside Greater Mumbai)
+        (-0.1276, 51.5072, "none", None),  # London
+        (77.5946, 12.9716, "none", None),  # Bengaluru
+    ],
+)
+def test_statutory_coverage_resolution(
+    lon: float, lat: float, pack: str, planned: str | None
+) -> None:
+    resolved = jurisdiction.resolve(lon, lat)
+    assert resolved.code_pack == pack
+    assert resolved.covered is (pack != "none")
+    body = resolved.to_api()
+    assert (body["planned"] or {}).get("code_pack") == planned
+    if pack == "none":
+        assert body["message"] == jurisdiction.NOT_COVERED_MESSAGE
+        assert "DCPR" not in body["message"]
+    else:
+        assert "DCPR 2034" in body["message"]
+
+
+def test_coverage_never_claims_a_pack_without_rules() -> None:
+    # The catalogue decides: a registry "available" pack without rule files is not covered.
+    resolved = jurisdiction.resolve(72.8479, 19.1136, available={"generic"})
+    assert resolved.code_pack == "none" and resolved.planned is not None
+    # And a pack that gains rules becomes available with no registry edit.
+    assert jurisdiction.resolve(72.5714, 23.0225, available={"gdcr"}).code_pack == "gdcr"
+    statuses = {c.code_pack: c.status for c in jurisdiction.COVERAGE}
+    assert statuses == {"dcpr": "available", "udcpr": "planned", "gdcr": "planned"}
+
+
 def test_outlines_are_valid_polygons() -> None:
     for ring in (jurisdiction.GREATER_MUMBAI, jurisdiction.GUJARAT, jurisdiction.MAHARASHTRA):
         assert Polygon(ring).is_valid

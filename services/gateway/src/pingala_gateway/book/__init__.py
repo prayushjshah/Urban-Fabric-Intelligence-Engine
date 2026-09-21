@@ -20,6 +20,7 @@ from typing import Any
 from pingala_gateway.book.pdf import MM, RGB, PdfDocument
 from pingala_gateway.exports.model import LAYER_COLOURS, LAYERS, ExportModel
 from pingala_gateway.exports.report import (
+    NO_STATUTORY_NOTICE,
     UNVERIFIED,
     ExportReport,
     source_label,
@@ -115,6 +116,9 @@ def write_book(model: ExportModel, report: ExportReport) -> bytes:
     doc.space(10)
     if model.notice:
         doc.paragraph(f"NOTICE: {model.notice}", 10, colour=NOTICE_TEXT, background=NOTICE_BG)
+        doc.space(6)
+    if report.site is not None and not report.statutory_check:
+        doc.paragraph(NO_STATUTORY_NOTICE, 10, colour=NOTICE_TEXT, background=NOTICE_BG)
         doc.space(6)
     if not report.compliant:
         count = len(variant["constraint_report"]["violations"])

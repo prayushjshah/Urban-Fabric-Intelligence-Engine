@@ -111,6 +111,18 @@ class Settings(BaseSettings):
     #: Minimum pause between two Overpass requests (requests are never made concurrently).
     overpass_min_interval_s: float = 2.0
     overpass_max_retries: int = 4
+    #: Place search for the map site picker (``GET /v1/geocode``): a Nominatim-compatible
+    #: ``/search`` endpoint. The public OSMF instance allows at most 1 request/s, needs an
+    #: identifying User-Agent (``ingest_user_agent``) and caching, and forbids autocomplete
+    #: (https://operations.osmfoundation.org/policies/nominatim/). Point it at a self-hosted
+    #: Nominatim for production volumes; empty = place search off.
+    geocoder_url: str = "https://nominatim.openstreetmap.org"
+    #: Minimum pause between two upstream searches (never below 1 s for the public instance).
+    geocoder_min_interval_s: float = Field(default=1.0, ge=0)
+    geocoder_timeout_s: float = 10.0
+    #: How long a search answer is reused (seconds) and how many answers are kept.
+    geocoder_cache_ttl_s: float = 7 * 24 * 3600
+    geocoder_cache_size: int = 1000
     #: Largest area of a single Overpass request; bigger tiles are split.
     ingest_max_request_km2: float = 1.0
     #: Largest tile one ``pingala ingest`` run accepts (keeps runs polite and small).

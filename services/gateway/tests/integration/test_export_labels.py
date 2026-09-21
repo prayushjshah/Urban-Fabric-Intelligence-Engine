@@ -106,6 +106,30 @@ def test_xlsx_and_book_group_violations_by_clause() -> None:
     assert "Table A" in text and "not yet verified by a planner" in text
 
 
+def test_generic_site_exports_say_no_statutory_check() -> None:
+    """A site outside every available code pack (generic limits) never reads as code-checked."""
+    site = copy.deepcopy(f.site_context("GS-01"))
+    variant = f.design_variant("GS-01", 42)
+    site["code_pack"] = {"id": "generic", "version": "1.0.0"}
+    site["hard_constraints"] = [
+        hc for hc in site["hard_constraints"] if hc["provenance"]["source"] != "code"
+    ]
+    files, _ = render_files(variant, ["xlsx", "pdf_book"], site, None)
+    wb = openpyxl.load_workbook(io.BytesIO(files["xlsx"]))
+    summary = {r[0]: r[1] for r in wb["Summary"].iter_rows(min_row=2, values_only=True)}
+    assert summary["Code pack"] == "None: no statutory check"
+    if variant["constraint_report"]["passed"]:
+        assert summary["Hard constraints"] == "designer's limits met; no statutory check"
+    text = _pdf_text(files["pdf_book"])
+    assert "No statutory check" in text
+    assert "Code pack None: no statutory check" in text
+    assert "code check was unavailable" not in text
+
+    site["code_pack"] = {"id": "dcpr", "version": "2034"}
+    files, _ = render_files(variant, ["pdf_book"], site, None)
+    assert "No statutory check" not in _pdf_text(files["pdf_book"])
+
+
 def test_design_dependent_constraint_is_listed_once_as_per_building() -> None:
     site = copy.deepcopy(f.site_context("GS-01"))
     site["hard_constraints"].append(
