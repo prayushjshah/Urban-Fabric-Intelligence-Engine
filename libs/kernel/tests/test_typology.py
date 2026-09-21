@@ -313,7 +313,8 @@ def test_off_keeps_plots_as_buildings_and_metrics_compare(intent: dict, site: di
         bm = v["metrics"]["buildable"]
         assert 0 <= bm["breathability"] <= 1
         assert v["scores"]["breathability"] == bm["breathability"]
-    assert on["metrics"]["buildable"]["breathability"] > off["metrics"]["buildable"]["breathability"]
+    breath = [v["metrics"]["buildable"]["breathability"] for v in (off, on)]
+    assert breath[1] > breath[0]
     assert "kernel_options" in on["version_stamp"]
     assert "typology" not in on["version_stamp"]["kernel_options"]
 

@@ -125,7 +125,8 @@ def test_missing_code_inputs_are_reported(mumbai_intent: dict, mumbai_site: dict
     s["code_pack"]["inputs"].pop("zone", None)
     s["code_pack"].pop("zone", None)
     v = generate(mumbai_intent, s, seed=1)
-    unchecked = [x for x in v["constraint_report"]["violations"] if x["outcome"] == "no_matching_case"]
+    report = v["constraint_report"]["violations"]
+    unchecked = [x for x in report if x["outcome"] == "no_matching_case"]
     assert unchecked and "zone" in unchecked[0]["message"]
     assert unchecked[0]["code_ref"]["pack"] == "dcpr" and v["constraint_report"]["passed"] is False
     # the buildings still keep the global spacing floor

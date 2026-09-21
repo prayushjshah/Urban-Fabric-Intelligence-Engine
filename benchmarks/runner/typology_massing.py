@@ -264,7 +264,9 @@ COLOURS: dict[str | None, tuple[int, int, int]] = {
 }
 
 
-def render(site: dict[str, Any], variant: dict[str, Any], path: Path, title: str, px: int = 720) -> None:
+def render(
+    site: dict[str, Any], variant: dict[str, Any], path: Path, title: str, px: int = 720
+) -> None:
     """Plan: surrounding streets and buildings (grey), streets, plots (thin), open space (green),
     buildings coloured by typology with courts and light wells cut out, podiums grey."""
     from PIL import Image, ImageDraw
@@ -280,22 +282,34 @@ def render(site: dict[str, Any], variant: dict[str, Any], path: Path, title: str
     img = Image.new("RGB", (px, px + 24), bg)
     d = ImageDraw.Draw(img)
     for s in site["context"].get("streets", []):
-        d.line([xy(x, y) for x, y in s["geometry"]["coordinates"]], fill=(222, 220, 214),
-               width=max(1, int(s["width_m"] * scale)))
+        d.line(
+            [xy(x, y) for x, y in s["geometry"]["coordinates"]],
+            fill=(222, 220, 214),
+            width=max(1, int(s["width_m"] * scale)),
+        )
     for n in site["context"].get("neighbours", []):
         d.polygon([xy(x, y) for x, y in n["footprint"]["coordinates"][0]], fill=(214, 211, 204))
-    d.polygon([xy(x, y) for x, y in boundary.exterior.coords], outline=(60, 60, 60), fill=(238, 236, 229))
+    d.polygon(
+        [xy(x, y) for x, y in boundary.exterior.coords], outline=(60, 60, 60), fill=(238, 236, 229)
+    )
     for o in variant["open_spaces"]:
         d.polygon([xy(x, y) for x, y in o["geometry"]["coordinates"][0]], fill=(200, 222, 190))
     for e in variant["network"]["edges"]:
-        d.line([xy(x, y) for x, y in e["geometry"]["coordinates"]], fill=(255, 255, 255),
-               width=max(2, int(e["row_width_m"] * scale)))
+        d.line(
+            [xy(x, y) for x, y in e["geometry"]["coordinates"]],
+            fill=(255, 255, 255),
+            width=max(2, int(e["row_width_m"] * scale)),
+        )
     for p in variant["parcels"]:
         d.polygon([xy(x, y) for x, y in p["geometry"]["coordinates"][0]], outline=(212, 208, 198))
     order = sorted(variant["buildings"], key=lambda b: b.get("structure") != "podium")
     for b in order:
         rings = b["footprint"]["coordinates"]
-        fill = (175, 175, 175) if b.get("structure") == "podium" else COLOURS.get(b.get("typology"), COLOURS[None])
+        fill = (
+            (175, 175, 175)
+            if b.get("structure") == "podium"
+            else COLOURS.get(b.get("typology"), COLOURS[None])
+        )
         d.polygon([xy(x, y) for x, y in rings[0]], fill=fill, outline=(70, 60, 50))
         for h in rings[1:]:
             d.polygon([xy(x, y) for x, y in h], fill=(238, 236, 229), outline=(70, 60, 50))

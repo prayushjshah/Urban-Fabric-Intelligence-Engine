@@ -109,7 +109,9 @@ def _items(
 def _area_centre(db: str, name: str) -> tuple[float, float]:
     con = _connect(db)
     try:
-        cells = json.loads(con.execute("select cells from areas where name=?", (name,)).fetchone()[0])
+        cells = json.loads(
+            con.execute("select cells from areas where name=?", (name,)).fetchone()[0]
+        )
         bbs = [
             json.loads(con.execute("select bbox from cells where key=?", (c,)).fetchone()[0])
             for c in cells
@@ -158,7 +160,10 @@ def square(db: str, name: str) -> tuple[dict[str, Any], list[dict]]:
     site.pop("user_limits", None)
     site["hard_constraints"] = []
     site.pop("buildable_envelope", None)
-    site["boundary"] = {"type": "Polygon", "coordinates": [[list(c) for c in boundary.exterior.coords]]}
+    site["boundary"] = {
+        "type": "Polygon",
+        "coordinates": [[list(c) for c in boundary.exterior.coords]],
+    }
     site["crs"] = crs
     site["area_ha"] = round(boundary.area / 10_000, 3)
     site["repairs"] = []
@@ -191,7 +196,9 @@ def main(argv: list[str] | None = None) -> int:
         site, prov = build()
         d = a.out / name
         d.mkdir(parents=True, exist_ok=True)
-        (d / "site.json").write_text(json.dumps(site, indent=1) + "\n", encoding="utf-8", newline="\n")
+        (d / "site.json").write_text(
+            json.dumps(site, indent=1) + "\n", encoding="utf-8", newline="\n"
+        )
         (d / "provenance.json").write_text(
             json.dumps(prov, indent=1) + "\n", encoding="utf-8", newline="\n"
         )
