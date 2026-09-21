@@ -80,23 +80,48 @@ class IntentCreate(BaseModel):
 
 
 class EditFollowUp(BaseModel):
-    """The earlier chat request and the question it got (the designer is answering it)."""
+    """The earlier chat request and the question it got (the designer is answering it in their
+    own words). ``turn_id`` names the edit turn that asked (its options go along as context), or
+    the undone edit the designer is saying more about."""
 
     request: str = Field(min_length=1, max_length=2_000)
     question: str = Field(min_length=1, max_length=500)
+    turn_id: str | None = Field(default=None, min_length=1, max_length=26)
+
+
+class EditChoice(BaseModel):
+    """The designer picked one of the options an edit turn offered."""
+
+    turn_id: str = Field(min_length=1, max_length=26)
+    option_id: str = Field(min_length=1, max_length=32)
 
 
 class IntentEdit(BaseModel):
     text: str | None = Field(default=None, min_length=1, max_length=2_000)
     patch: list[dict[str, Any]] | None = None
     follow_up: EditFollowUp | None = None
+    choice: EditChoice | None = None
 
     @model_validator(mode="after")
     def _one_of(self) -> IntentEdit:
-        if (self.text is None) == (self.patch is None):
-            raise ValueError("send either 'text' or 'patch'")
+        kinds = sum(x is not None for x in (self.text, self.patch, self.choice))
+        if kinds != 1:
+            raise ValueError("send one of 'text', 'patch' or 'choice'")
         if self.follow_up is not None and self.text is None:
             raise ValueError("'follow_up' goes with 'text'")
+        return self
+
+
+class EditFeedbackRequest(BaseModel):
+    """What happened to a chat edit: ``undone`` (Undo) and/or an explicit thumbs up/down."""
+
+    outcome: Literal["undone"] | None = None
+    rating: Literal["up", "down"] | None = None
+
+    @model_validator(mode="after")
+    def _something(self) -> EditFeedbackRequest:
+        if self.outcome is None and self.rating is None:
+            raise ValueError("send 'outcome' or 'rating'")
         return self
 
 

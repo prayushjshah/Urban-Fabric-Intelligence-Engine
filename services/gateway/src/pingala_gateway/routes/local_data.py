@@ -95,6 +95,7 @@ async def poll_local_data(
         return []
     return local_data_events(project_id, status, watch)
 
+
 router = APIRouter(tags=["local-data"])
 
 

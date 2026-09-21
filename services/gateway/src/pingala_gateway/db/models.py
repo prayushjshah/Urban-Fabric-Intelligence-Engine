@@ -18,6 +18,7 @@ from sqlalchemy import (
     Text,
     UniqueConstraint,
 )
+from sqlalchemy import true as sa_true
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 NAMING = {
@@ -37,8 +38,21 @@ RESOURCE_KINDS = ("site", "intent", "variant", "job", "export", "fingerprint")
 JOURNEY_STEPS = ("describe", "review", "generate", "refine", "export")
 SHARE_PERMISSIONS = ("view", "view_comment", "view_export")
 
-#: Tables protected by the org_id row-level security policy (migration 0003).
-TENANT_TABLES = ("projects", "briefs", "share_links", "project_resources", "versions")
+#: Tables protected by the org_id row-level security policy (migration 0003; ``edit_turns`` from
+#: migration 0007). ``edit_feedback`` is deliberately not one: it is the anonymised,
+#: cross-organisation training pool (hashed references only, no org_id).
+TENANT_TABLES = (
+    "projects",
+    "briefs",
+    "share_links",
+    "project_resources",
+    "versions",
+    "edit_turns",
+)
+#: Outcome of a pooled chat edit: ``pending`` (applied, nothing happened yet), ``kept`` (a later
+#: edit, generation or export followed), ``undone`` (Undo), ``none`` (nothing was applied).
+EDIT_OUTCOMES = ("pending", "kept", "undone", "none")
+EDIT_RATINGS = ("up", "down")
 
 
 def utcnow() -> datetime:
@@ -63,7 +77,12 @@ class Organisation(Base):
     id: Mapped[str] = _id()
     name: Mapped[str] = mapped_column(String(200), nullable=False)
     sso_config: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
-    training_opt_in: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    #: Pool this organisation's anonymised chat-edit feedback into the cross-organisation training
+    #: set (constitution VIII 2.1.2): on by default, the per-organisation opt-out (migration 0007).
+    #: Client uploads are never used for training without explicit opt-in, whatever this says.
+    training_opt_in: Mapped[bool] = mapped_column(
+        Boolean, default=True, server_default=sa_true(), nullable=False
+    )
     created_at: Mapped[datetime] = _created()
 
 
@@ -242,3 +261,76 @@ class Version(Base):
     snapshot: Mapped[dict[str, Any]] = mapped_column(JSON, nullable=False)
     created_by: Mapped[str] = mapped_column(ForeignKey("users.id"), nullable=False)
     created_at: Mapped[datetime] = _created()
+
+
+class EditTurn(Base):
+    """One chat edit in a project (operational state of the follow-up loop, org-scoped): the
+    intent it edited, the question and pre-validated options it offered (a picked option is
+    applied from here, valid only for this intent version), the intent it made, and the pooled
+    feedback record it feeds. Deleted with its project (FK cascade)."""
+
+    __tablename__ = "edit_turns"
+
+    id: Mapped[str] = _id()
+    org_id: Mapped[str] = mapped_column(ForeignKey("organisations.id"), index=True, nullable=False)
+    project_id: Mapped[str] = mapped_column(
+        ForeignKey("projects.id", ondelete="CASCADE"), index=True, nullable=False
+    )
+    #: the intent version this edit was made on (options are valid for it only)
+    intent_id: Mapped[str] = mapped_column(String(64), nullable=False)
+    #: the intent the edit made (``None``: a question, or nothing changed)
+    child_intent_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    #: the request (``None`` for restricted projects: no free text kept)
+    request: Mapped[str | None] = mapped_column(Text, nullable=True)
+    question: Mapped[str | None] = mapped_column(Text, nullable=True)
+    #: pre-validated options as shown: ``[{id, label, description, changes, disabled?, reason?}]``
+    options: Mapped[list[dict[str, Any]] | None] = mapped_column(JSON, nullable=True)
+    chosen_option_id: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    #: read by a language model (not the rules, not a picked option)
+    interpreted: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    #: the pooled record (``edit_feedback.id``); ``None`` when the organisation opted out
+    feedback_id: Mapped[str | None] = mapped_column(String(26), nullable=True)
+    created_by: Mapped[str] = mapped_column(ForeignKey("users.id"), nullable=False)
+    created_at: Mapped[datetime] = _created()
+
+
+class EditFeedback(Base):
+    """The anonymised, cross-organisation training pool of chat-edit interpretations (feedback
+    loop). No raw ids: organisation, project, user and text are salted hashes (de-duplication and
+    counting). Restricted projects contribute without free text (no edit text, question, option
+    descriptions or custom answer). Deleting a project keeps its pooled records but strips any
+    free text left in them (``edit_feedback.strip_project_text``)."""
+
+    __tablename__ = "edit_feedback"
+    __table_args__ = (
+        CheckConstraint("outcome IN ('pending', 'kept', 'undone', 'none')", name="outcome"),
+        CheckConstraint("rating IS NULL OR rating IN ('up', 'down')", name="rating"),
+        Index("ix_edit_feedback_project_ref", "project_ref"),
+    )
+
+    id: Mapped[str] = _id()
+    created_at: Mapped[datetime] = _created()
+    org_ref: Mapped[str] = mapped_column(String(64), nullable=False)
+    project_ref: Mapped[str] = mapped_column(String(64), nullable=False)
+    user_ref: Mapped[str] = mapped_column(String(64), nullable=False)
+    restricted: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    #: the edit text (``None``: restricted, or stripped when the project was deleted)
+    text: Mapped[str | None] = mapped_column(Text, nullable=True)
+    text_ref: Mapped[str] = mapped_column(String(64), nullable=False)
+    ambiguity_class: Mapped[str] = mapped_column(String(32), nullable=False)
+    catalogue_digest: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    reader: Mapped[str] = mapped_column(String(128), nullable=False)
+    interpreted: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    #: the pooled record of the question this one answers (the designer's own words)
+    follow_up_of: Mapped[str | None] = mapped_column(String(26), nullable=True)
+    question: Mapped[str | None] = mapped_column(Text, nullable=True)
+    options_shown: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    #: ``[{id, label, description?, changes, disabled?}]`` (restricted: no description)
+    options: Mapped[list[dict[str, Any]] | None] = mapped_column(JSON, nullable=True)
+    chosen_option_id: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    custom_answer: Mapped[str | None] = mapped_column(Text, nullable=True)
+    #: ``[{path, value}]`` of the applied edit (no provenance)
+    applied_patch: Mapped[list[dict[str, Any]] | None] = mapped_column(JSON, nullable=True)
+    outcome: Mapped[str] = mapped_column(String(16), default="none", nullable=False)
+    rating: Mapped[str | None] = mapped_column(String(8), nullable=True)
+    resolved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

@@ -143,6 +143,9 @@ class Settings(BaseSettings):
     #: Shared secret for signed actor headers between services and the Data Hub. Empty = derive
     #: from ``dev_auth_secret`` (development only).
     datahub_service_secret: SecretStr | None = None
+    #: Salt of the hashed org / project / user / text references in the edit-feedback pool (never
+    #: raw ids). Empty = derive from ``dev_auth_secret`` (development only; set it in production).
+    edit_pool_salt: SecretStr | None = None
     #: Surrounding band collected around a site for on-demand requests (metres).
     context_band_m: float = Field(default=300.0, ge=0, le=1000)
     #: Distinct validator approvals needed before an area merges (org default; allowed 2..5).
@@ -264,6 +267,13 @@ class Settings(BaseSettings):
         if secret is not None and secret.get_secret_value():
             return secret.get_secret_value()
         return "datahub:" + self.dev_auth_secret.get_secret_value()
+
+    def pool_salt(self) -> str:
+        """Salt of the edit-feedback pool's hashed references."""
+        salt = self.edit_pool_salt
+        if salt is not None and salt.get_secret_value():
+            return salt.get_secret_value()
+        return "edit-pool:" + self.dev_auth_secret.get_secret_value()
 
     def module_url(self, module: str) -> str | None:
         url: str | None = getattr(self, f"{module}_url")

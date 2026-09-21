@@ -125,6 +125,10 @@ async def test_every_operation_matches_spec(gateway: GatewayHarness) -> None:
     confirm_site_id = await fresh_site()
     confirm_intent_id = await new_intent()
     edit_intent_id = await new_intent()
+    turn_edit = await http.post(
+        f"/v1/intents/{await new_intent()}/edits", json={"text": "more green space"}
+    )
+    turn_id = turn_edit.headers["X-Pingala-Edit-Turn"]
     options_job = await client.call(
         "POST",
         "/v1/generations",
@@ -161,6 +165,11 @@ async def test_every_operation_matches_spec(gateway: GatewayHarness) -> None:
         ],
         ("post", "/intents/{intentId}/confirm"): [
             lambda: http.post(f"/v1/intents/{confirm_intent_id}/confirm")
+        ],
+        ("post", "/edit-turns/{turnId}/feedback"): [
+            lambda: http.post(f"/v1/edit-turns/{turn_id}/feedback", json={"rating": "up"}),
+            lambda: http.post(f"/v1/edit-turns/{turn_id}/feedback", json={}),  # 422
+            lambda: http.post("/v1/edit-turns/unknown/feedback", json={"rating": "up"}),  # 404
         ],
         ("post", "/generations"): [
             lambda: http.post("/v1/generations", json={"intent_id": world["intent"]["id"]}),

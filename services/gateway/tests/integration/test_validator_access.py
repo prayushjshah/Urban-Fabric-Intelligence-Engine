@@ -417,8 +417,15 @@ async def test_local_data_events_follow_the_designer_status() -> None:
     verified = {
         **provisional,
         "status": "verified",
-        "notices": [{"id": "n1", "kind": "verified", "summary": "Checked.", "changes": [],
-                     "created_at": "2026-09-17T00:00:00+00:00"}],
+        "notices": [
+            {
+                "id": "n1",
+                "kind": "verified",
+                "summary": "Checked.",
+                "changes": [],
+                "created_at": "2026-09-17T00:00:00+00:00",
+            }
+        ],
     }
     changed = local_data_events("p1", verified, watch)
     assert [e["event"] for e in changed] == ["local_data.changed"]

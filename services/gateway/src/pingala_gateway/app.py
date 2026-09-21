@@ -24,6 +24,7 @@ from sqlalchemy.engine import make_url
 
 from pingala_gateway.auth.tokens import issue_dev_token, verifier_from_settings
 from pingala_gateway.db.session import Database
+from pingala_gateway.edit_feedback import install_project_delete_hook
 from pingala_gateway.modules import ModuleRegistry
 from pingala_gateway.routes import (
     design,
@@ -84,6 +85,8 @@ def create_app(settings: Settings | None = None, database: Database | None = Non
     settings.assert_safe()
     setup_tracing(settings.otel_service_name, console=settings.otel_console_export)
     state = build_state(settings, database)
+    # deleting a project strips the free text of its pooled edit feedback
+    install_project_delete_hook(settings.pool_salt())
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
@@ -124,6 +127,8 @@ def create_app(settings: Settings | None = None, database: Database | None = Non
             "x-ups-version",
             "x-pingala-missing-inputs",
             "x-pingala-reading-fallback",
+            "x-pingala-edit-turn",
+            "x-pingala-edit-interpreted",
         ],
     )
 
