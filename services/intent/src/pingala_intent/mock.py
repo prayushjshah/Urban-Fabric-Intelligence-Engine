@@ -9,9 +9,14 @@ Endpoints (contracts/module-interfaces.md, M5):
 - ``POST /intents/{id}/edits``: ``{text, follow_up?}`` or ``{patch}`` → ``201`` child intent with
   ``parent_intent_id``, ``diff`` (RFC 6902), ``change_summary`` and ``affected_stages``; the parent
   is ``superseded``. A chat edit read by the language model (``edits.py``) may instead answer
-  ``200`` without a child: ``{question}`` (ambiguous: ask, don't guess; the answer comes back as
-  ``text`` with ``follow_up: {request, question}``) or ``{understood?, unsupported?, notes?}``
-  (nothing could change: locked, held by the building rules, or not possible yet).
+  ``200`` without a child: ``{question, options?, allow_custom}`` (ambiguous: ask, don't guess;
+  ``options`` are 2-4 pre-validated strategies, each ``{id, label, description, changes,
+  disabled?, reason?}``; a picked option comes back as ``text`` + ``choice: {option_id, label,
+  description, changes}`` and is applied without a model call; an answer in the designer's own
+  words comes back as ``text`` with ``follow_up: {request, question, options}``) or
+  ``{understood?, unsupported?, notes?}`` (nothing could change: locked, held by the building
+  rules, or not possible yet). Headers ``X-Pingala-Edit-Reader`` / ``-Catalogue`` / ``-Class``
+  name the reader, the catalogue digest and the request's ambiguity class (feedback loop).
 - ``POST /intents/{id}/confirm``: status ``confirmed``.
 - ``GET /intents/{id}/explain?path=``: plain-language explanation + provenance.
 - ``POST /intents/{id}/brief-gap``: ``{variant, site_context?}`` → what the brief asked for vs what
@@ -44,17 +49,22 @@ from pydantic import BaseModel, Field, model_validator
 
 from pingala_intent.conflicts import collect_limits
 from pingala_intent.edits import (
+    DEFAULT_OPTIONS_QUESTION,
     Caps,
+    EditChange,
     EditPrompt,
     EditReading,
     FollowUp,
+    ambiguity_class,
     build_patch,
     caps_from_limits,
     catalogue,
+    catalogue_digest,
     catalogue_text,
     plan_edit,
     quote,
     summary_text,
+    validate_options,
 )
 from pingala_intent.gap import brief_gap
 from pingala_intent.signals import is_restricted, read_brief_rules, reading
@@ -62,6 +72,14 @@ from pingala_intent.signals import is_restricted, read_brief_rules, reading
 ULID = r"^[0-9A-HJKMNP-TV-Z]{26}$"
 #: Reader id of the mock's keyword reading (``version_stamp.intent_model`` of mock intents).
 MOCK_READER = "rules:mock-keywords-v1"
+#: Reader id of the rule-based chat edit (``text_to_patch``) and of a picked option (no model)
+EDIT_RULES_READER = "rules:edit-rules-v1"
+CHOICE_READER = "choice:pre-validated"
+#: Response headers of ``POST /intents/{id}/edits`` for the feedback loop (gateway records them):
+#: who read the edit, the catalogue digest and the request's ambiguity class. Not in UPS.
+EDIT_READER_HEADER = "X-Pingala-Edit-Reader"
+EDIT_CATALOGUE_HEADER = "X-Pingala-Edit-Catalogue"
+EDIT_CLASS_HEADER = "X-Pingala-Edit-Class"
 
 #: Generator stages (1-8) that must re-run when a parameter group changes.
 STAGES_BY_GROUP: dict[str, list[int]] = {
@@ -117,11 +135,30 @@ class BriefGapRequest(BaseModel):
     site_context: dict[str, Any] | None = None
 
 
+class OfferedOption(BaseModel):
+    """An option shown with the question (context for an answer in the designer's own words)."""
+
+    label: str = Field(min_length=1, max_length=120)
+    description: str = Field(default="", max_length=400)
+
+
 class FollowUpIn(BaseModel):
-    """The designer answering a clarifying question: their earlier request and the question."""
+    """The designer answering a clarifying question: their earlier request, the question and the
+    options offered with it (none chosen)."""
 
     request: str = Field(min_length=1, max_length=2_000)
     question: str = Field(min_length=1, max_length=500)
+    options: list[OfferedOption] = Field(default_factory=list, max_length=4)
+
+
+class ChoiceIn(BaseModel):
+    """The designer picked a pre-validated option: its final values are applied directly (no
+    model call), re-checked against this intent's catalogue."""
+
+    option_id: str = Field(min_length=1, max_length=32)
+    label: str = Field(min_length=1, max_length=120)
+    description: str = Field(default="", max_length=400)
+    changes: list[EditChange] = Field(min_length=1, max_length=40)
 
 
 class EditRequest(BaseModel):
@@ -130,6 +167,8 @@ class EditRequest(BaseModel):
     actor_user_id: str | None = Field(default=None, pattern=ULID)
     #: set when ``text`` answers the question a previous edit asked (chat edits only)
     follow_up: FollowUpIn | None = None
+    #: set when the designer picked one of the offered options (``text`` = the request)
+    choice: ChoiceIn | None = None
 
     @model_validator(mode="after")
     def _one_of(self) -> EditRequest:
@@ -137,6 +176,8 @@ class EditRequest(BaseModel):
             raise ValueError("send either 'text' or 'patch'")
         if self.follow_up is not None and self.text is None:
             raise ValueError("'follow_up' goes with 'text'")
+        if self.choice is not None and (self.text is None or self.follow_up is not None):
+            raise ValueError("'choice' goes with 'text' alone")
         return self
 
 
@@ -550,6 +591,7 @@ def build_app(
     names: Mapping[str, str] | None = None,
     description: str = "",
     edit_reader: EditReader | None = None,
+    edit_reader_id: str | None = None,
 ) -> FastAPI:
     """M5 routes shared by the mock and the real service; only brief interpretation and the chat
     edit reader differ (``edit_reader`` = ``None``: the rule-based ``text_to_patch`` alone)."""
@@ -572,32 +614,81 @@ def build_app(
         return response
 
     async def read_edit(
-        parent: dict[str, Any], body: EditRequest, caps: Caps
+        parent: dict[str, Any], body: EditRequest, caps: Caps, meta: dict[str, str]
     ) -> tuple[list[dict[str, Any]], str] | dict[str, Any]:
         """A chat edit as ``(patch, change_summary)``, or a reply without a child intent
-        (``{"question": ...}`` or ``{"understood"?, "unsupported"?, "notes"?}``)."""
+        (``{"question", "options"?, "allow_custom"?}`` or ``{"understood"?, "unsupported"?,
+        "notes"?}``). ``meta`` receives the reader id, the catalogue digest and the class."""
         text = body.text or ""
         follow = body.follow_up
         restricted = is_restricted(parent)
         # restricted projects: no free text (the request) on the stored values
         note = "Changed by a chat edit." if restricted else f'From the edit "{quote(text)}".'
         user_id = body.actor_user_id or fid("user:brief-author")
+        request_words = f"{follow.request} {text}" if follow else text
+        meta["class"] = ambiguity_class(request_words)
+        entries = catalogue(parent, caps, request_words)
+        meta["catalogue"] = catalogue_digest(catalogue_text(entries))
+        if body.choice is not None:
+            # a picked option: its pre-validated values, re-checked here (no model call)
+            meta["reader"] = CHOICE_READER
+            choice = body.choice
+            reading = EditReading(
+                understood=choice.description or choice.label,
+                changes=list(choice.changes),
+            )
+            plan = plan_edit(entries, reading)
+            if not plan.changed:
+                raise PingalaError(
+                    "CONFLICT",
+                    "That choice no longer changes anything in this version. Describe the change "
+                    "again.",
+                )
+            summary = f"{choice.label}: {summary_text(reading, plan)}"
+            return build_patch(entries, plan, user_id, note), summary
         if edit_reader is not None:
-            entries = catalogue(parent, caps, f"{follow.request} {text}" if follow else text)
+            meta["reader"] = edit_reader_id or "model"
             prompt = EditPrompt(
                 text,
                 catalogue_text(entries),
-                FollowUp(follow.request, follow.question) if follow else None,
+                FollowUp(
+                    follow.request,
+                    follow.question,
+                    tuple((o.label, o.description) for o in follow.options),
+                )
+                if follow
+                else None,
             )
             # restricted projects: edit readings are never cached
             edit_reading = await edit_reader(prompt, cache=not restricted)
+            if edit_reading is not None and edit_reading.options:
+                offered = validate_options(entries, edit_reading.options)
+                enabled = [o for o in offered if not o.disabled]
+                if len(offered) == 1 and enabled:
+                    # one meaning left once clamped and merged: apply it (nothing to choose)
+                    only = enabled[0]
+                    edit_reading = EditReading(
+                        understood=only.description,
+                        changes=[EditChange.model_validate(c) for c in only.changes],
+                    )
+                elif enabled:
+                    return {
+                        "question": (edit_reading.question or "").strip()
+                        or DEFAULT_OPTIONS_QUESTION,
+                        "options": [o.as_json() for o in offered],
+                        "allow_custom": True,
+                    }
+                else:
+                    # every option is impossible under the locks and limits: explain
+                    reasons = list(dict.fromkeys(o.reason or "" for o in offered if o.reason))
+                    return {"notes": reasons or ["Nothing can change with the current limits."]}
             if edit_reading is not None:
                 plan = plan_edit(entries, edit_reading)
                 if plan.changed:
                     patch = build_patch(entries, plan, user_id, note)
                     return patch, summary_text(edit_reading, plan)
                 if edit_reading.question and edit_reading.question.strip():
-                    return {"question": edit_reading.question.strip()}
+                    return {"question": edit_reading.question.strip(), "allow_custom": True}
                 # nothing changes: say why (locked, a limit, not possible yet, or the model's own
                 # explanation, e.g. "already at your height limit")
                 reply: dict[str, Any] = {}
@@ -610,9 +701,19 @@ def build_app(
                 if reply:
                     return reply
                 # an empty reading: the rules may still recognise the words
-        rules_text = f"{follow.request} {text}" if follow else text
-        patch, summary = text_to_patch(parent, rules_text, body.actor_user_id, note)
+        meta["reader"] = EDIT_RULES_READER
+        patch, summary = text_to_patch(parent, request_words, body.actor_user_id, note)
         return patch, " ".join(summary)
+
+    def with_edit_meta(response: JSONResponse, meta: dict[str, str]) -> JSONResponse:
+        for key, header in (
+            ("reader", EDIT_READER_HEADER),
+            ("catalogue", EDIT_CATALOGUE_HEADER),
+            ("class", EDIT_CLASS_HEADER),
+        ):
+            if meta.get(key):
+                response.headers[header] = meta[key]
+        return response
 
     @app.post("/intents", status_code=201)
     async def create_intent(body: CreateIntentRequest, request: Request) -> JSONResponse:
@@ -656,11 +757,12 @@ def build_app(
                 "This version of the intent has already been replaced by a newer edit. "
                 "Edit the latest version instead.",
             )
+        meta: dict[str, str] = {}
         if body.text is not None:
-            read = await read_edit(parent, body, caps_by_intent.get(intent_id, {}))
+            read = await read_edit(parent, body, caps_by_intent.get(intent_id, {}), meta)
             if isinstance(read, dict):
-                # a clarifying question, or nothing could change: no child intent
-                return JSONResponse(read, status_code=200)
+                # a clarifying question (with options), or nothing could change: no child intent
+                return with_edit_meta(JSONResponse(read, status_code=200), meta)
             patch, change_summary = read
         else:
             patch = body.patch or []
@@ -690,7 +792,7 @@ def build_app(
         parent["status"] = "superseded"
         intents[child["id"]] = child
         caps_by_intent[child["id"]] = caps_by_intent.get(intent_id, {})
-        return respond(request, "DesignIntent", child, status_code=201)
+        return with_edit_meta(respond(request, "DesignIntent", child, status_code=201), meta)
 
     @app.post("/intents/{intent_id}/confirm")
     async def confirm_intent(intent_id: str, request: Request) -> JSONResponse:

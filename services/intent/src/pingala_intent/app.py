@@ -160,6 +160,7 @@ def create_app() -> FastAPI:
         names=names,
         # chat edits: the same reader (constitution 2.1.1 VIII); rules when none is configured
         edit_reader=model.read_edit if model is not None else None,
+        edit_reader_id=model.model_id if model is not None else None,
         description=(
             "Brief reading (Gemini API, local Claude Code CLI or rules) and deterministic "
             "intent building."

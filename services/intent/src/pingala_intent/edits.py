@@ -15,7 +15,14 @@ data, brief text, provenance notes or client documents are sent.
 
 **What comes back** (:class:`EditReading`, validated with Pydantic): one plain sentence of what will
 change, a list of changes (``set`` | ``scale`` | ``increase`` | ``decrease``), a clarifying question
-when the request is ambiguous, and what can't be done yet.
+when the request is ambiguous, and what can't be done yet. When the request has several materially
+different valid spatial meanings (e.g. "less dense": fewer taller buildings with more open ground,
+or lower and spread out, or simply less built), the model returns 2-4 ``options`` (each a short
+label, one plain sentence of its effect and its own change set) with the question instead of
+picking one; the designer chooses one or answers in their own words (``allow_custom``).
+:func:`validate_options` pre-validates every option exactly as an applied edit (clamped, locks and
+limits respected, dependencies kept), merges options that end up identical and disables the ones
+that can't change anything (with the reason).
 
 **How it applies** (:func:`plan_edit`, deterministic): only catalogue paths; locked values and
 values held by the building rules are never moved beyond their caps (an explanation is added
@@ -75,6 +82,19 @@ class EditChange(BaseModel):
     reason: str = Field(default="", description="Why, in a few plain words")
 
 
+class EditOption(BaseModel):
+    """One valid spatial meaning of an ambiguous request, offered as a choice."""
+
+    model_config = ConfigDict(extra="ignore")
+
+    id: str = Field(default="", description="Short id, e.g. 'a'")
+    label: str = Field(description="At most 8 words, e.g. 'Fewer, taller buildings'")
+    description: str = Field(
+        default="", description="One plain sentence of the concrete effect, with the numbers"
+    )
+    changes: list[EditChange] = Field(default_factory=list)
+
+
 class EditReading(BaseModel):
     """The model's reading of a chat edit."""
 
@@ -86,6 +106,14 @@ class EditReading(BaseModel):
     changes: list[EditChange] = Field(default_factory=list)
     question: str | None = Field(
         default=None, description="Ask this instead of guessing when the request is ambiguous"
+    )
+    options: list[EditOption] | None = Field(
+        default=None,
+        description="2-4 materially different ways to do an ambiguous request (with 'question' "
+        "and no 'changes'); leave out when the request is clear",
+    )
+    allow_custom: bool = Field(
+        default=True, description="The designer may answer in their own words instead"
     )
     unsupported: str | None = Field(
         default=None, description="What can't be done yet and why, in one plain sentence"
@@ -103,7 +131,8 @@ mean, not their exact words, and map it onto the editable parameters listed in t
 
 Rules:
 - Only use paths from the catalogue. Change only what the designer refers to; related parameters \
-only when needed to do what they asked (e.g. "less dense" may lower FSI and ground coverage).
+only when needed to do what they asked (e.g. "taller towers" may raise the tallest and the \
+typical height).
 - Never change a parameter marked "locked"; never go beyond a range bound marked "limited by the \
 building rules" or "limited by your limit". Say so in "understood" instead.
 - Relative words: "a bit"/"slightly" = x1.1 (or +0.05 for shares 0-1); plain "more"/"taller" \
@@ -112,8 +141,29 @@ building rules" or "limited by your limit". Say so in "understood" instead.
 amount, or "set" with the new value (options: one of the listed values).
 - "understood": one short plain sentence in English of what changes, with the new values, in the \
 past tense (e.g. "Lowered FSI to 2.1 and ground coverage to 51%.").
-- If the request is ambiguous (e.g. "make it better") ask ONE short question in "question" and \
-return no changes. Don't guess.
+- If the request is vague about WHAT to change (e.g. "make it better") ask ONE short question in \
+"question" and return no changes. Don't guess.
+- If the goal is clear but it has materially different valid spatial strategies, don't pick one: \
+return a short "question", no "changes", and 2-4 "options" (ids "a", "b", ...), each with a \
+"label" (at most 8 words), a "description" (one plain sentence of the concrete effect with the \
+numbers, present tense) and its own "changes". Typical ambiguity:
+  - "less dense": (a) fewer, taller buildings with more open ground at the same FSI (lower ground \
+coverage, taller, more open space); (b) lower and spread out (lower heights, larger footprints and \
+ground coverage, less load per building); (c) simply less built (lower FSI, same form).
+  - "more open" / "open it up": more parks and open space; wider streets and setbacks; lower \
+street walls.
+  - "more urban": denser and taller; continuous street walls and shopfronts; finer grain and more \
+junctions.
+  - "greener": more parks and open space; more tree cover along streets; fewer cars, more paths.
+  - "more walkable": smaller blocks and more junctions; pedestrian-only streets; shopfronts.
+  - "bigger": taller; deeper buildings; more built overall (FSI).
+  - "more housing": taller; more ground coverage; higher FSI (within the limits).
+  - "less cars": limited car access; fewer parking spaces; more pedestrian-only streets.
+- Do NOT ask or give options when the request names numbers or a single parameter ("tallest 30 \
+m", "tree cover 40%", "wider lanes"), or when only one strategy is possible under the locks and \
+limits: just apply it.
+- When the designer answers your question in their own words, apply what they say; ask again \
+only if it is still unclear.
 - If something can't be done with these parameters (e.g. moving one specific park, street or \
 building, or a place to a compass direction), say what and why in "unsupported" (one sentence) \
 and still make any other change asked for. Limits and locks are not "unsupported": explain them \
@@ -446,10 +496,12 @@ def estimate_tokens(text: str) -> int:
 
 @dataclass(frozen=True)
 class FollowUp:
-    """The designer answering a clarifying question: the original request and the question."""
+    """The designer answering a clarifying question: the original request, the question and the
+    options offered with it (``(label, description)`` pairs; empty when none)."""
 
     request: str
     question: str
+    options: tuple[tuple[str, str], ...] = ()
 
 
 @dataclass(frozen=True)
@@ -463,9 +515,17 @@ class EditPrompt:
     def request_text(self) -> str:
         if self.follow_up is None:
             return f"Designer's request:\n{self.text}"
+        offered = ""
+        if self.follow_up.options:
+            lines = "\n".join(
+                f"- {label}: {description}" if description else f"- {label}"
+                for label, description in self.follow_up.options
+            )
+            offered = f"Options you offered (the designer chose none of them):\n{lines}\n\n"
         return (
             f"Designer's earlier request:\n{self.follow_up.request}\n\n"
             f"Your question:\n{self.follow_up.question}\n\n"
+            f"{offered}"
             f"Designer's answer:\n{self.text}"
         )
 
@@ -735,19 +795,159 @@ def summary_text(reading: EditReading, plan: EditPlan) -> str:
     return text
 
 
+# ---------------------------------------------------------------------------------------------
+# Options for ambiguous requests (follow-up loop)
+
+#: at most this many options are shown (the model is asked for 2-4)
+MAX_OPTIONS = 4
+#: label length shown (the model is asked for at most 8 words)
+LABEL_WORDS = 8
+#: the question shown with options when the model gave none
+DEFAULT_OPTIONS_QUESTION = "Which of these did you mean?"
+
+#: Ambiguity classes of a request (training data: option pick rates per class). First match wins;
+#: deterministic, English keywords (other languages fall into "other").
+AMBIGUITY_CLASSES: tuple[tuple[str, str], ...] = (
+    ("density", r"\b(dens|crowd|cramp|packed|intens|sparse|compact)"),
+    ("openness", r"\b(open|airy|spacious|breath|light(er)?\b|sky)"),
+    ("urbanity", r"\b(urban|city|citylike|metropolit|lively|vibrant|buzz)"),
+    ("greenery", r"\b(green|tree|park|garden|nature|leaf|shade)"),
+    ("walkability", r"\b(walk|pedestrian|foot|stroll|cycl|bike)"),
+    ("cars", r"\b(cars?|traffic|parking|vehicle|drive|driving)\b"),
+    ("housing", r"\b(hous\w*|homes?|dwellings?|flats?|apartments?|units?)\b"),
+    ("size", r"\b(bigger|larger|smaller|grand|massive|bulk|scale)"),
+    ("height", r"\b(tall|high|low|short|floor|stor(e)?y|tower)"),
+    ("streets", r"\b(street|road|lane|junction|block|grid)"),
+)
+
+
+def ambiguity_class(text: str) -> str:
+    """The broad class of an edit request (``density``, ``openness`` ... or ``other``)."""
+    lowered = text.lower()
+    for name, pattern in AMBIGUITY_CLASSES:
+        if re.search(pattern, lowered):
+            return name
+    return "other"
+
+
+@dataclass
+class ValidatedOption:
+    """An option after pre-validation: its final values (``set`` changes of the plan, with the
+    dependencies it pulls along) or, when nothing can change, ``disabled`` with the reason."""
+
+    id: str
+    label: str
+    description: str
+    changes: list[dict[str, Any]]
+    disabled: bool = False
+    reason: str | None = None
+    notes: list[str] = field(default_factory=list)
+
+    def as_json(self) -> dict[str, Any]:
+        body: dict[str, Any] = {
+            "id": self.id,
+            "label": self.label,
+            "description": self.description,
+            "changes": self.changes,
+        }
+        if self.disabled:
+            body["disabled"] = True
+            body["reason"] = self.reason or "Nothing would change."
+        if self.notes:
+            body["notes"] = self.notes
+        return body
+
+
+def _short_label(label: str) -> str:
+    words = label.split()
+    text = " ".join(words[:LABEL_WORDS])
+    return text.rstrip(".,;:") or "Option"
+
+
+def _option_id(raw: str, index: int, used: set[str]) -> str:
+    candidate = re.sub(r"[^a-z0-9_-]", "", raw.lower())[:16] or chr(ord("a") + index)
+    while candidate in used:
+        candidate = f"{candidate}{index}"
+    used.add(candidate)
+    return candidate
+
+
+def effect_text(entries: list[Entry], plan: EditPlan) -> str:
+    """The option's final values in plain words, e.g. "FSI 2.5 → 2; ground coverage 45% → 36%"."""
+    by_path = {e.path: e for e in entries}
+    parts = []
+    for path, new in plan.changed.items():
+        entry = by_path[path]
+        parts.append(f"{entry.spec.label} {_show(entry, entry.value)} → {_show(entry, new)}")
+    return "; ".join(parts)
+
+
+def validate_options(entries: list[Entry], options: list[EditOption]) -> list[ValidatedOption]:
+    """Pre-validate the model's options exactly as an applied edit would be: only catalogue
+    paths, clamped to ranges and caps, locks respected, dependencies kept. Options whose final
+    values are identical are merged (the first label wins); an option that can't change anything
+    is kept disabled with the reason. At most :data:`MAX_OPTIONS`."""
+    result: list[ValidatedOption] = []
+    seen: dict[tuple[tuple[str, str], ...], ValidatedOption] = {}
+    used: set[str] = set()
+    for index, option in enumerate(options[:MAX_OPTIONS]):
+        plan = plan_edit(entries, EditReading(changes=option.changes))
+        notes = plan.explanations + plan.dependencies
+        label = _short_label(option.label)
+        description = " ".join(option.description.split())
+        if plan.explanations:
+            # clamped: the model's numbers may no longer hold; say what really changes
+            effect = effect_text(entries, plan)
+            description = f"{effect}. {plan.explanations[0]}" if effect else plan.explanations[0]
+        elif not description:
+            description = effect_text(entries, plan)
+        oid = _option_id(option.id, index, used)
+        if not plan.changed:
+            result.append(
+                ValidatedOption(
+                    oid,
+                    label,
+                    description,
+                    [],
+                    disabled=True,
+                    reason=" ".join(plan.explanations) or "Nothing would change with this design.",
+                )
+            )
+            continue
+        key = tuple(sorted((p, json.dumps(v)) for p, v in plan.changed.items()))
+        if key in seen:
+            continue  # identical after clamping: merged into the first
+        validated = ValidatedOption(
+            oid,
+            label,
+            description,
+            [{"path": p, "op": "set", "value": v} for p, v in plan.changed.items()],
+            notes=notes,
+        )
+        seen[key] = validated
+        result.append(validated)
+    return result
+
+
 __all__ = [
+    "AMBIGUITY_CLASSES",
     "CANT_DO_MARKER",
+    "DEFAULT_OPTIONS_QUESTION",
     "DEPENDENCIES",
     "EDIT_INSTRUCTIONS",
     "EDIT_SYSTEM_PROMPT",
+    "MAX_OPTIONS",
     "Cap",
     "Caps",
     "EditChange",
+    "EditOption",
     "EditPlan",
     "EditPrompt",
     "EditReading",
     "Entry",
     "FollowUp",
+    "ValidatedOption",
+    "ambiguity_class",
     "build_patch",
     "caps_from_limits",
     "catalogue",
@@ -755,8 +955,10 @@ __all__ = [
     "catalogue_text",
     "edit_schema_json",
     "edit_schema_version",
+    "effect_text",
     "estimate_tokens",
     "plan_edit",
     "quote",
     "summary_text",
+    "validate_options",
 ]

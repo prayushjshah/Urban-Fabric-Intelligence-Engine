@@ -9,6 +9,12 @@ Covers: varied phrasings (less dense, a few floors, narrow streets, trees on one
 housing but keep the park, Hindi), clarifying questions and the answer with its context,
 unsupported requests, locked values, code caps, clamping, direct dependencies, invalid output (rule
 fallback), caching (restricted never), the catalogue size, and the data boundary (contract).
+
+Follow-up options ("make it less dense" has several valid spatial meanings; the model returns 2-4
+options instead of picking one): the owner's three strategies, pre-validation (clamp, locks,
+limits, merge, disabled with the reason, all impossible → explain, one left → apply), picking an
+option (no second model call), a stale choice (conflict), the designer's own answer read with the
+question and the options, unambiguous edits applying directly, and the ambiguity classes.
 """
 
 from __future__ import annotations
@@ -28,13 +34,16 @@ from pingala_intent.edits import (
     CANT_DO_MARKER,
     EDIT_SYSTEM_PROMPT,
     SPECS,
+    EditOption,
     EditPrompt,
     EditReading,
     FollowUp,
+    ambiguity_class,
     catalogue,
     catalogue_text,
     edit_schema_json,
     estimate_tokens,
+    validate_options,
 )
 from pingala_intent.gemini_llm import IntentModelSettings, edit_request_body, edit_response_schema
 from pingala_schema.factories import fid, site_context
@@ -321,7 +330,7 @@ async def test_ambiguous_request_asks_and_the_answer_carries_the_context(world: 
     world.fake.reads(question=question)
     response = await world.edit(parent, "make it better")
     assert response.status_code == 200
-    assert response.json() == {"question": question}
+    assert response.json() == {"question": question, "allow_custom": True}
     stored = await world.client.get(f"/intents/{parent['id']}")
     assert stored.json()["status"] == "awaiting_review"  # no child: the parent is still current
 
@@ -624,3 +633,262 @@ def test_catalogue_ranges_match_the_schema() -> None:
                 assert tuple(enum) == spec.options, spec.path
         else:
             assert (spec.lo, spec.hi) == (lo, hi), spec.path
+
+
+# ------------------------------------------------------------------ options (follow-up loop)
+
+LESS_DENSE_OPTIONS: list[dict[str, Any]] = [
+    {
+        "id": "a",
+        "label": "Fewer, taller buildings, more open ground",
+        "description": "Same FSI; coverage drops to 30% and the tallest buildings rise to 60 m.",
+        "changes": [
+            {"path": "/massing/ground_coverage", "op": "set", "value": 0.3},
+            {"path": "/massing/height_max", "op": "set", "value": 60},
+            {"path": "/open_space/ratio", "op": "increase", "value": 0.1},
+        ],
+    },
+    {
+        "id": "b",
+        "label": "Lower and spread out",
+        "description": "Heights drop by a fifth and footprints grow to 55% coverage.",
+        "changes": [
+            {"path": "/massing/height_max", "op": "scale", "factor": 0.8},
+            {"path": "/massing/height_mean", "op": "scale", "factor": 0.8},
+            {"path": "/massing/ground_coverage", "op": "set", "value": 0.55},
+        ],
+    },
+    {
+        "id": "c",
+        "label": "Simply less built",
+        "description": "FSI drops from 2.5 to 2.0 with the same form.",
+        "changes": [{"path": "/massing/fsi_target", "op": "set", "value": 2.0}],
+    },
+]
+
+
+def _choice(option: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "option_id": option["id"],
+        "label": option["label"],
+        "description": option["description"],
+        "changes": option["changes"],
+    }
+
+
+@pytest.mark.asyncio
+async def test_less_dense_offers_three_prevalidated_strategies(world: World) -> None:
+    parent = await world.intent()
+    world.fake.reads(question="Less dense in which way?", options=LESS_DENSE_OPTIONS)
+    response = await world.edit(parent, "make it less dense")
+    assert response.status_code == 200
+    body = response.json()
+    assert body["question"] == "Less dense in which way?" and body["allow_custom"] is True
+    assert [o["id"] for o in body["options"]] == ["a", "b", "c"]
+    assert response.headers["X-Pingala-Edit-Class"] == "density"
+    assert response.headers["X-Pingala-Edit-Reader"].startswith("claude-code:")
+    assert len(response.headers["X-Pingala-Edit-Catalogue"]) == 16
+    a, b, c = body["options"]
+    # (a) clamped: the user height limit (45 m) already holds the tallest buildings, so they stay;
+    # the description says what really happens
+    a_values = {ch["path"]: ch["value"] for ch in a["changes"]}
+    assert "/massing/height_max" not in a_values
+    assert a_values["/massing/ground_coverage"] == 0.3
+    assert a_values["/open_space/ratio"] > value(parent, "/open_space/ratio")
+    assert "45 m" in a["description"] and "your limit" in a["description"]
+    assert all(ch["op"] == "set" for ch in a["changes"] + b["changes"] + c["changes"])
+    assert b["description"] == LESS_DENSE_OPTIONS[1]["description"]  # not clamped: as written
+    assert {ch["path"]: ch["value"] for ch in c["changes"]} == {"/massing/fsi_target": 2.0}
+    assert not any(o.get("disabled") for o in body["options"])
+    # no child: the parent is still the working intent
+    stored = await world.client.get(f"/intents/{parent['id']}")
+    assert stored.json()["status"] == "awaiting_review"
+
+
+@pytest.mark.asyncio
+async def test_picking_an_option_applies_it_without_a_model_call(world: World) -> None:
+    parent = await world.intent()
+    world.fake.reads(question="Less dense in which way?", options=LESS_DENSE_OPTIONS)
+    options = (await world.edit(parent, "make it less dense")).json()["options"]
+    calls = len(world.fake.edit_calls)
+    response = await world.edit(parent, "make it less dense", choice=_choice(options[2]))
+    assert response.status_code == 201, response.text
+    child = response.json()
+    assert len(world.fake.edit_calls) == calls  # no second model call
+    assert response.headers["X-Pingala-Edit-Reader"] == "choice:pre-validated"
+    assert value(child, "/massing/fsi_target") == 2.0
+    assert changed_paths(child) == ["/massing/fsi_target"]
+    assert child["change_summary"].startswith("Simply less built:")
+    assert child["massing"]["fsi_target"]["provenance"]["note"] == (
+        'From the edit "make it less dense".'
+    )
+
+
+@pytest.mark.asyncio
+async def test_a_choice_for_a_replaced_version_is_a_conflict(world: World) -> None:
+    parent = await world.intent()
+    world.fake.reads(question="Less dense in which way?", options=LESS_DENSE_OPTIONS)
+    options = (await world.edit(parent, "make it less dense")).json()["options"]
+    world.fake.reads(
+        understood="Raised tree cover.",
+        changes=[{"path": "/open_space/tree_cover_target", "op": "increase", "value": 0.05}],
+    )
+    await world.child(parent, "more trees")
+    response = await world.edit(parent, "make it less dense", choice=_choice(options[0]))
+    assert response.status_code == 409
+    assert "replaced by a newer edit" in response.json()["message"]
+
+
+@pytest.mark.asyncio
+async def test_unambiguous_edit_applies_directly(world: World) -> None:
+    parent = await world.intent()
+    world.fake.reads(
+        understood="Set tree cover to 40%.",
+        changes=[{"path": "/open_space/tree_cover_target", "op": "set", "value": "40%"}],
+    )
+    response = await world.edit(parent, "raise tree cover to 40%")
+    assert response.status_code == 201
+    assert value(response.json(), "/open_space/tree_cover_target") == 0.4
+    assert response.headers["X-Pingala-Edit-Class"] == "greenery"
+
+
+@pytest.mark.asyncio
+async def test_custom_answer_is_read_with_the_question_and_options(world: World) -> None:
+    parent = await world.intent()
+    world.fake.reads(question="Less dense in which way?", options=LESS_DENSE_OPTIONS)
+    options = (await world.edit(parent, "make it less dense")).json()["options"]
+    world.fake.reads(
+        understood="Lowered coverage to 35% and kept the heights.",
+        changes=[{"path": "/massing/ground_coverage", "op": "set", "value": 0.35}],
+    )
+    child = await world.child(
+        parent,
+        "just thinner footprints, keep heights",
+        follow_up={
+            "request": "make it less dense",
+            "question": "Less dense in which way?",
+            "options": [{"label": o["label"], "description": o["description"]} for o in options],
+        },
+    )
+    assert value(child, "/massing/ground_coverage") == 0.35
+    stdin = world.fake.edit_calls[-1]["stdin"]
+    assert "Options you offered (the designer chose none of them):\n- Fewer, taller" in stdin
+    assert stdin.endswith("Designer's answer:\njust thinner footprints, keep heights")
+
+
+@pytest.mark.asyncio
+async def test_option_prevalidation_merges_disables_and_respects_locks(world: World) -> None:
+    parent = await world.intent()
+    parent["massing"]["height_mean"]["locked"] = True
+    assert value(parent, "/massing/fsi_target") == 2.5  # the building-rules cap
+    options = [
+        # beyond the FSI cap: stays at the cap, nothing changes → disabled with the reason
+        EditOption(
+            id="x",
+            label="Much more built",
+            changes=[{"path": "/massing/fsi_target", "op": "scale", "factor": 2}],
+        ),
+        EditOption(
+            id="y",
+            label="Less coverage",
+            changes=[{"path": "/massing/ground_coverage", "op": "set", "value": 0.3}],
+        ),
+        # identical final values: merged into y
+        EditOption(
+            id="z",
+            label="Thinner footprints",
+            changes=[{"path": "/massing/ground_coverage", "op": "set", "value": "30%"}],
+        ),
+        # locked: disabled with the reason
+        EditOption(
+            id="w",
+            label="Lower typical height",
+            changes=[{"path": "/massing/height_mean", "op": "scale", "factor": 0.8}],
+        ),
+    ]
+    entries = catalogue(parent, app_caps(parent), "less dense")
+    result = validate_options(entries, options)
+    assert [o.id for o in result] == ["x", "y", "w"]
+    x, y, w = result
+    assert x.disabled and "the most the building rules allow" in (x.reason or "")
+    assert not y.disabled and y.changes == [
+        {"path": "/massing/ground_coverage", "op": "set", "value": 0.3}
+    ]
+    assert w.disabled and "locked" in (w.reason or "")
+    assert w.as_json()["disabled"] is True and "reason" in w.as_json()
+
+
+def test_long_labels_are_cut_to_eight_words() -> None:
+    result = validate_options(
+        [],
+        [EditOption(label="one two three four five six seven eight nine ten", changes=[])],
+    )
+    assert result[0].label == "one two three four five six seven eight"
+    assert result[0].id == "a" and result[0].disabled
+
+
+@pytest.mark.asyncio
+async def test_all_options_impossible_explains_instead(world: World) -> None:
+    parent = await world.intent()
+    world.fake.reads(
+        question="More built in which way?",
+        options=[
+            {
+                "id": "a",
+                "label": "Higher FSI",
+                "changes": [{"path": "/massing/fsi_target", "op": "scale", "factor": 1.5}],
+            },
+            {
+                "id": "b",
+                "label": "Taller",
+                "changes": [{"path": "/massing/height_max", "op": "increase", "value": 20}],
+            },
+        ],
+    )
+    response = await world.edit(parent, "make it bigger")
+    assert response.status_code == 200
+    body = response.json()
+    assert "options" not in body
+    assert any("building rules" in n for n in body["notes"])
+    assert any("your limit" in n for n in body["notes"])
+
+
+@pytest.mark.asyncio
+async def test_one_meaning_left_after_merging_applies_directly(world: World) -> None:
+    parent = await world.intent()
+    world.fake.reads(
+        question="Which?",
+        options=[
+            {
+                "id": "a",
+                "label": "Less coverage",
+                "description": "Coverage 30%.",
+                "changes": [{"path": "/massing/ground_coverage", "op": "set", "value": 0.3}],
+            },
+            {
+                "id": "b",
+                "label": "Thinner",
+                "changes": [{"path": "/massing/ground_coverage", "op": "set", "value": 0.3}],
+            },
+        ],
+    )
+    child = await world.child(parent, "thinner buildings")
+    assert value(child, "/massing/ground_coverage") == 0.3
+
+
+def test_ambiguity_classes() -> None:
+    assert ambiguity_class("make it less dense") == "density"
+    assert ambiguity_class("open it up") == "openness"
+    assert ambiguity_class("make it more urban") == "urbanity"
+    assert ambiguity_class("greener please") == "greenery"
+    assert ambiguity_class("more walkable") == "walkability"
+    assert ambiguity_class("less cars") == "cars"
+    assert ambiguity_class("more housing") == "housing"
+    assert ambiguity_class("bigger") == "size"
+    assert ambiguity_class("make it better") == "other"
+
+
+def test_gemini_edit_schema_carries_options() -> None:
+    schema = edit_response_schema()
+    option = schema["properties"]["options"]["items"]
+    assert {"id", "label", "description", "changes"} <= set(option["properties"])
