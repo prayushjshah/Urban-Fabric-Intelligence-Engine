@@ -23,6 +23,7 @@ from typing import Any, Final
 
 import numpy as np
 
+from pingala_typology import cept as cept_mod
 from pingala_typology.classify import LABELS
 from pingala_typology.extract import EXTRACTION_VERSION
 
@@ -203,6 +204,8 @@ def build_profiles(
                 by_key_o.setdefault((o["typology"], *g), []).append(o)
     by_key_c: dict[tuple[str, str, str], list[Mapping[str, Any]]] = {}
     for c in cept:
+        if not c.get("typology"):
+            continue  # CEPT 'other': kept in the dataset, not profiled
         for g in _groups(c):
             by_key_c.setdefault((c["typology"], *g), []).append(c)
 
@@ -277,20 +280,7 @@ def build_profiles(
             profile["coarse_opengen"] = coarse
         if cp:
             ranges = {}
-            for field in (
-                "setback_front_m",
-                "setback_side_m",
-                "setback_rear_m",
-                "coverage",
-                "building_depth_m",
-                "spacing_m",
-                "height_m",
-                "floors",
-                "far",
-                "plot_area_m2",
-                "plot_frontage_m",
-                "block_area_m2",
-            ):
+            for field in cept_mod.RANGE_FIELDS:
                 vals = [c[field] for c in cp if isinstance(c.get(field), list)]
                 if vals:
                     ranges[field] = [min(v[0] for v in vals), max(v[1] for v in vals)]

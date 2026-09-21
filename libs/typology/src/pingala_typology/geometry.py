@@ -152,8 +152,9 @@ def voronoi_partition(
     jitter = np.random.default_rng(VORONOI_JITTER_SEED).uniform(-0.004, 0.004, (len(keys), 2))
     pts = shapely.points(np.array(keys) + jitter)
     cells = list(
-        shapely.voronoi_polygons(shapely.multipoints(pts), extend_to=land.envelope.buffer(10.0))
-        .geoms
+        shapely.voronoi_polygons(
+            shapely.multipoints(pts), extend_to=land.envelope.buffer(10.0)
+        ).geoms
     )
     # match each cell to the site inside it (GEOS' ``ordered`` output is not reliable for
     # co-circular sites on regular grids)
@@ -286,9 +287,7 @@ def classify_edges(
         out.other = rest
         return out
     runs = [
-        piece
-        for run in lines(linemerge(MultiLineString(street)))
-        for piece in _split_at_turns(run)
+        piece for run in lines(linemerge(MultiLineString(street))) for piece in _split_at_turns(run)
     ]
     runs = sorted(runs, key=lambda r: (-round(r.length, 2), r.bounds))
     main_run = runs[0]

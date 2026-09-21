@@ -55,26 +55,26 @@ the area is extracted when `PINGALA_RND_TREAT_PROVISIONAL_AS_VALIDATED=true`. Of
 
 ## CEPT case-study records (`data/cept_casestudies.jsonl`)
 
-One JSON object per line, validated against `src/pingala_typology/cept.schema.json`; invalid
-records are skipped and reported by `pingala typology build`. The file is optional.
+One JSON object per line, validated against `src/pingala_typology/cept.schema.json` (extra fields
+are allowed and kept, e.g. `subtype`, `observations`, `confidence`); invalid records are skipped
+and reported by `pingala typology build`. The file is optional.
 
 | Field | Type | Notes |
 |---|---|---|
-| `id` | `cept:<slug>` | required, unique |
-| `name`, `city` | string | required; `country` (ISO-2), `region`, `climate_zone` (Koppen) optional (filled from the city table when known) |
-| `typology` | enum | required; one of the typologies above except open / undeveloped |
-| `typology_local`, `era`, `use` | string | optional, e.g. "pol house", "chawl" |
-| `setback_front_m`, `setback_side_m`, `setback_rear_m`, `building_depth_m`, `spacing_m`, `height_m`, `floors`, `far`, `plot_area_m2`, `plot_frontage_m`, `block_area_m2` | `[lo, hi]` numbers >= 0 | optional ranges |
-| `coverage` | `[lo, hi]` in 0..1 | optional |
-| `courtyard` | bool / null | optional |
-| `source_url` | `https://…cept.ac.in/…` | required |
-| `source_title`, `retrieved` (YYYY-MM-DD) | string | optional |
-| `notes` | 10..600 chars | required; our own paraphrase, never copied text |
-| `licence_ref` | `"cept_portfolio"` | optional (defined in `data/sources.json`) |
-| `data_status` | `provisional` / `validated` | required |
+| `id` | `cept.<slug>` | required, unique |
+| `typology` | CEPT vocabulary | required: `perimeter_closed`, `perimeter_open`, `row_terrace`, `detached`, `semi_detached`, `courtyard_house`, `tower_in_park`, `slab`, `point_on_podium`, `informal_fine_grain`, `mixed`, `other` (mapped by `cept.TYPOLOGY_MAP`; `other` is kept but not profiled) |
+| `subtype` | string | kept as written |
+| `place` | `{city, neighbourhood, country, lat, lon}` | required (`city` may be null for a generic precedent) |
+| `climate` | Koppen class or null | else taken from the city table |
+| `era` | string | optional |
+| `metrics` | object | published facts, a number or `[lo, hi]`: `coverage`, `fsi`, `floors`, `plot_area_m2`, `block_size_m2`, `setback_front_m`, `setback_side_m`, `setback_rear_m`, `frontage_m`, `plot_depth_m`, `building_depth_m`, `gap_between_buildings_m`, `footprint_m2`, `frontage_continuity` (a string is kept, not profiled); `courtyard` bool or a short description; other keys kept |
+| `card` | 10..400 chars | required; our own paraphrase |
+| `observations` | list of strings | our own paraphrase |
+| `source` | `{url, studio, term, project_title, student}` | `url` required, `https://…cept.ac.in/…` |
+| `data_status` | `provisional` / `validated` | default `provisional` |
 
-Example:
-
-```json
-{"id": "cept:ahmedabad-khadia-pol", "name": "Khadia pol cluster", "city": "Ahmedabad", "typology": "courtyard_house", "typology_local": "pol house", "setback_front_m": [0, 0], "setback_side_m": [0, 0], "coverage": [0.7, 0.9], "height_m": [7, 12], "courtyard": true, "source_url": "https://portfolio.cept.ac.in/...", "notes": "Attached courtyard houses on narrow plots along a gated lane; walls shared on both sides.", "data_status": "provisional"}
-```
+Normalised records carry our typology name, `[lo, hi]` ranges under our field names (`far`,
+`block_area_m2`, `plot_frontage_m`, `spacing_m`, ...), `climate_group`, `region`, `source=<id>`
+and `licence_refs=["cept_portfolio"]` (defined in `data/sources.json`). Profiles show them in a
+separate `cept` section (count, ids, cities, min-max ranges); they never enter the measured
+distributions.

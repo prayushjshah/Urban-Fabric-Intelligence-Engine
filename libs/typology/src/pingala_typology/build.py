@@ -19,6 +19,7 @@ flag) are removed from the dataset when an update touches them.
 from __future__ import annotations
 
 import hashlib
+import json
 import logging
 import time
 from collections import Counter
@@ -256,7 +257,35 @@ def finalize(
     report.cept_records, report.cept_problems = len(cept_records), problems
     cept_file = store.root / "cept_casestudies.parquet"
     if cept_records:
-        write_parquet(cept_file, cept_records)
+        cols = [
+            "id",
+            "name",
+            "city",
+            "country",
+            "region",
+            "climate_zone",
+            "climate_group",
+            "typology",
+            "cept_typology",
+            "subtype",
+            "era_text",
+            "courtyard",
+            "source_url",
+            "notes",
+            "data_status",
+            "licence_refs",
+            *cept_mod.RANGE_FIELDS,
+            "record_json",
+        ]
+        flat = [
+            {
+                **{k: r.get(k) for k in cols if k != "record_json"},
+                "era_text": r.get("era"),
+                "record_json": json.dumps(r, sort_keys=True, ensure_ascii=False),
+            }
+            for r in cept_records
+        ]
+        write_parquet(cept_file, flat, cols)
     else:
         cept_file.unlink(missing_ok=True)
 

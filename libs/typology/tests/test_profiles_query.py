@@ -179,30 +179,47 @@ def test_cept_missing_file_is_skipped(tmp_path: Path) -> None:
     assert cept.load(tmp_path / "none.jsonl") == ([], [])
 
 
-def test_cept_records_are_validated(tmp_path: Path) -> None:
+def test_cept_records_are_validated_and_normalised(tmp_path: Path) -> None:
     good = {
-        "id": "cept:ahmedabad-pol",
-        "name": "Pol house cluster",
-        "city": "Ahmedabad",
+        "id": "cept.ahd-pol",
         "typology": "courtyard_house",
-        "setback_front_m": [0, 0],
-        "coverage": [0.7, 0.9],
-        "source_url": "https://portfolio.cept.ac.in/2023/M/fp/example",
-        "notes": "Row of courtyard houses sharing party walls along a narrow pol lane.",
-        "data_status": "provisional",
+        "subtype": "pol houses on a gated lane",
+        "place": {"city": "Ahmedabad", "neighbourhood": "Khadia", "country": "India"},
+        "climate": "BSh",
+        "metrics": {
+            "setback_front_m": 0,
+            "coverage": [0.7, 0.9],
+            "fsi": 2.0,
+            "courtyard": "chowk per house",
+        },
+        "card": "Attached courtyard houses sharing party walls along a narrow pol lane.",
+        "source": {"url": "https://portfolio.cept.ac.in/2023/M/fp/example"},
     }
-    bad_url = {**good, "id": "cept:bad-url", "source_url": "https://example.com/x"}
-    reversed_range = {**good, "id": "cept:reversed", "coverage": [0.9, 0.5]}
+    other = {**good, "id": "cept.other", "typology": "other"}
+    bad_url = {**good, "id": "cept.bad-url", "source": {"url": "https://example.com/x"}}
+    reversed_range = {**good, "id": "cept.reversed", "metrics": {"coverage": [0.9, 0.5]}}
     path = tmp_path / "cept.jsonl"
-    path.write_text(
-        "\n".join(json.dumps(r) for r in (good, bad_url, reversed_range)) + "\n", encoding="utf-8"
-    )
+    rows = (good, other, bad_url, reversed_range)
+    path.write_text("".join(json.dumps(r) + chr(10) for r in rows), encoding="utf-8")
     records, problems = cept.load(path)
-    assert [r["id"] for r in records] == ["cept:ahmedabad-pol"]
-    assert records[0]["climate_group"] == "hot_dry" and records[0]["region"] == "south_asia"
-    assert records[0]["licence_refs"] == ["cept_portfolio"]
-    assert any("cept:bad-url" in p for p in problems)
+    assert [r["id"] for r in records] == ["cept.ahd-pol", "cept.other"]
+    rec = records[0]
+    assert rec["typology"] == "courtyard_house" and rec["subtype"]
+    assert rec["setback_front_m"] == [0.0, 0.0] and rec["far"] == [2.0, 2.0]
+    assert rec["courtyard"] is True and rec["climate_group"] == "hot_dry"
+    assert rec["region"] == "south_asia" and rec["licence_refs"] == ["cept_portfolio"]
+    assert records[1]["typology"] is None  # kept, not profiled
+    assert any("cept.bad-url" in p for p in problems)
     assert any("range reversed" in p for p in problems)
+    profs = build_profiles([], [], [], records)
+    assert [p["id"] for p in profs][:1] == ["typ:courtyard_house:all"]
+
+
+def test_committed_cept_file_is_valid() -> None:
+    records, problems = cept.load()
+    if not cept.default_path().exists():
+        pytest.skip("no CEPT file")
+    assert problems == [] and len(records) >= 1
 
 
 def test_cli_query_prints_cards_within_budget(tmp_path: Path) -> None:

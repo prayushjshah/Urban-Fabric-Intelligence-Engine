@@ -70,6 +70,7 @@ STRING_COLS = {
     "ref",
     "height_source",
 }
+STRING_COLS |= {"cept_typology", "subtype", "era_text", "record_json"}
 BOOL_COLS = {
     "treated_as_validated",
     "edge",
@@ -81,6 +82,7 @@ BOOL_COLS = {
     "corner",
     "courtyard",
     "height_estimated",
+    "through",
 }
 INT_COLS = {
     "building_count",
