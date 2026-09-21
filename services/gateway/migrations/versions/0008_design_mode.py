@@ -27,9 +27,7 @@ MODES = "mode IN ('explore', 'comply')"
 def upgrade() -> None:
     # batch mode: SQLite cannot add a CHECK constraint to an existing table in place
     with op.batch_alter_table("projects") as batch:
-        batch.add_column(
-            sa.Column("mode", sa.String(16), nullable=False, server_default="comply")
-        )
+        batch.add_column(sa.Column("mode", sa.String(16), nullable=False, server_default="comply"))
         batch.create_check_constraint("ck_projects_mode", MODES)
     # existing projects keep today's behaviour (comply); new ones default to explore
     with op.batch_alter_table("projects") as batch:

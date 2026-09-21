@@ -224,7 +224,9 @@ def _height(
     return _item("height", asked, got, False, text)
 
 
-def _fsi_cap(site: dict[str, Any] | None, intent: dict[str, Any] | None = None) -> dict[str, Any] | None:
+def _fsi_cap(
+    site: dict[str, Any] | None, intent: dict[str, Any] | None = None
+) -> dict[str, Any] | None:
     """The site-wide FSI cap that binds the design: in Explore mode (RFC-0018) only a user or
     site cap, never the code's (the code is the baseline, reported apart)."""
     explore = (intent or {}).get("mode") == "explore"
@@ -260,9 +262,13 @@ def _density(
     implied = None
     basis = (intent.get("massing") or {}).get("fsi_basis") or {}
     target = (intent.get("massing") or {}).get("fsi_target") or {}
-    used = next((st for st in basis.get("chain", []) if st.get("status") == "used"), {})
+    used: dict[str, Any] = next(
+        (st for st in basis.get("chain", []) if st.get("status") == "used"), {}
+    )
     # RFC-0018: a target the brief itself set (an amount, a named place, feel words)
-    asked_by_brief = basis.get("tier") in ("primary", "tertiary") or used.get("key") == "named_place"
+    asked_by_brief = (
+        basis.get("tier") in ("primary", "tertiary") or used.get("key") == "named_place"
+    )
     if asked_fsi is None and s.get("density") != "high":
         if isinstance(short, dict) and short.get("text") and short.get("goal_fsi"):
             # W2b: the built intensity the brief implies (the intent's data target) is reported
@@ -430,9 +436,7 @@ def _cars(
     return _item("cars", asked, got, False, text, reason)
 
 
-def _typology(
-    variant: dict[str, Any], site: dict[str, Any] | None
-) -> dict[str, Any] | None:
+def _typology(variant: dict[str, Any], site: dict[str, Any] | None) -> dict[str, Any] | None:
     """A building type the brief named that the code let through only in its own form (W2a),
     e.g. courtyard houses standing free with DCPR Table A open spaces around them."""
     bm = (variant.get("metrics") or {}).get("block_metrics") or {}

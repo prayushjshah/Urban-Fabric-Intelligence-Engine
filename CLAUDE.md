@@ -13,7 +13,15 @@ Spec-driven project (GitHub Spec Kit). Read before working:
   `specs/001-urban-fabric-engine/contracts/ui-disclosure.md`.
 - **Contract first**: modules talk only via the Urban Parameter Schema in `packages/schema`; changes need an RFC.
 - **Own geometry kernel** in `libs/kernel` — never Rhino.Compute. Output must be deterministic per seed.
-- **Hard constraints win**: code packs DCPR 2034 (Mumbai, first), UDCPR, GDCR; conflicts are surfaced, never silent.
+- **Hard constraints win in Comply mode** (constitution 2.2.0, RFC-0018): code packs DCPR 2034 (Mumbai, first),
+  UDCPR, GDCR bind only in **Comply** mode. **Explore** mode (default for new projects) reports every design
+  against the code as a baseline delta and never labels it compliant when it is not. In both modes: conflicts
+  are surfaced, never silent; user limits and safety floors bind; switching modes never relabels an existing
+  design; the code's FSI comes only from `pingala_codepacks.baseline.baseline_fsi` (the pack's evaluation).
+- **Density hierarchy** (RFC-0018, `services/intent/.../density.py`): the FSI target comes from the brief's
+  stated amounts (converted with data factors) → a named place or character → feel words (numbers from the
+  measured places that match) → the site's surroundings and local data → the code last. Factors with no data
+  are said ("not considered: no data"), never invented.
 - **AI provider**: brief/edit reading uses the Google Gemini API (constitution 2.1.0). For local/internal use
   only, the Claude Code CLI on the owner's own account may read briefs and chat edits instead (`LLM_PROVIDER=claude_code`,
   `services/intent/src/pingala_intent/claude_code_llm.py`); production/SaaS still needs an approved paid

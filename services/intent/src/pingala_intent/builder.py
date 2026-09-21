@@ -1016,9 +1016,7 @@ class Builder:
         quartile (a closer park for every home)."""
         est = methods_catchment()
         if est is None:
-            return self.pn(
-                250.0, "m", no_data("No catchment method in the methods dataset."), 0
-            )
+            return self.pn(250.0, "m", no_data("No catchment method in the methods dataset."), 0)
         if self.signals.pedestrian_priority:
             return self.pn(
                 est.q25,
@@ -1100,7 +1098,9 @@ class Builder:
             active_p = self.pn(
                 overall.q75,
                 "share",
-                self.user_prov("The brief asks for shops or mixed use: the upper quartile.", overall),
+                self.user_prov(
+                    "The brief asks for shops or mixed use: the upper quartile.", overall
+                ),
             )
         else:
             active_p = self.pn(overall.value, "share", overall.provenance())

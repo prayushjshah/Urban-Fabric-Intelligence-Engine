@@ -9,7 +9,14 @@ from pingala_schema import validate
 from pingala_schema.factories import content_hash, fid
 
 from pingala_kernel import evaluate, rules
-from pingala_kernel.core import KERNEL_VERSION, Ctx, KernelOptions, binding_site, design_mode, make_ctx
+from pingala_kernel.core import (
+    KERNEL_VERSION,
+    Ctx,
+    KernelOptions,
+    binding_site,
+    design_mode,
+    make_ctx,
+)
 from pingala_kernel.stages import (
     s1_network,
     s2_attractors,

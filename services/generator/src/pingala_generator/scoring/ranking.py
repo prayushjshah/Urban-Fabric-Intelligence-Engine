@@ -131,7 +131,9 @@ def brief_weights(
             and not isinstance(s.get("fsi_target"), int | float)
         ):
             # RFC-0018: the density hierarchy's target always weighs, with its tier
-            reason = f"FSI target {target['fsi']:g} ({target['tier']} tier of the density hierarchy)"
+            reason = (
+                f"FSI target {target['fsi']:g} ({target['tier']} tier of the density hierarchy)"
+            )
             (because if target["tier"] == "primary" else from_data)["yield"].append(reason)
     if "open_space" in because:
         if isinstance(s.get("open_space_share"), int | float):

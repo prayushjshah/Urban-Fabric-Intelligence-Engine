@@ -126,9 +126,7 @@ def reading(
         for name in FREE_TEXT_FIELDS:
             values.pop(name, None)
         if values.get("feel"):  # the brief's own feel words are free text (RFC-0018)
-            values["feel"] = [
-                {k: v for k, v in f.items() if k != "word"} for f in values["feel"]
-            ]
+            values["feel"] = [{k: v for k, v in f.items() if k != "word"} for f in values["feel"]]
     out: dict[str, Any] = {
         "brief_id": brief_id,
         "signals": values,
@@ -308,17 +306,20 @@ def read_quantities(t: str) -> list[dict[str, Any]]:
     text_wo_rates = re.sub(rf"{_NUM}\s*(?:{_HOMES}|{_PEOPLE}|du|pph){_PER_HA}", " ", t)
     # "FSI 2 homes": the number belongs to the FSI, not to an amount of homes
     text_wo_rates = re.sub(r"\b(?:fsi|far)\s*(?:of\s*)?\d+(?:\.\d+)?", " ", text_wo_rates)
-    for m in re.finditer(rf"\b(?:for|house|housing|homes for|home to|population of)\s+{_NUM}\s*{_PEOPLE}", text_wo_rates):
+    for m in re.finditer(
+        rf"\b(?:for|house|housing|homes for|home to|population of)\s+{_NUM}\s*{_PEOPLE}",
+        text_wo_rates,
+    ):
         put("population", _amount(m.group(1), m.group(2)))
     for m in re.finditer(rf"\bpopulation\s+(?:of\s+)?{_NUM}\b", text_wo_rates):
         put("population", _amount(m.group(1), m.group(2)))
     for m in re.finditer(rf"(?<![\d.])\b{_NUM}\s*{_PEOPLE}\b", text_wo_rates):
         put("population", _amount(m.group(1), m.group(2)))
-    for m in re.finditer(rf"(?<![\d.])\b{_NUM}\s*(?:new\s+|affordable\s+|family\s+)?{_HOMES}\b", text_wo_rates):
+    for m in re.finditer(
+        rf"(?<![\d.])\b{_NUM}\s*(?:new\s+|affordable\s+|family\s+)?{_HOMES}\b", text_wo_rates
+    ):
         put("homes", _amount(m.group(1), m.group(2)))
-    area = (
-        r"\s*(m2|m²|sq\.?\s*m|sqm|square met(?:re|er)s?|sq\.?\s*ft|sqft|square f(?:ee|oo)t)"
-    )
+    area = r"\s*(m2|m²|sq\.?\s*m|sqm|square met(?:re|er)s?|sq\.?\s*ft|sqft|square f(?:ee|oo)t)"
     for m in re.finditer(
         rf"{_NUM}{area}\s*(?:of\s+)?(?:built[- ]?up(?: area)?|floor (?:area|space)|bua|gfa|"
         r"built area)",
@@ -426,7 +427,9 @@ def read_brief_rules(text: str) -> BriefSignals:
     places = re.findall(r"\blike ([A-Z][\w'\-]+(?: [A-Z][\w'\-]+)?)", text)
     # "Barcelona-style", "in the style of Jordaan" (RFC-0018: named places set the density)
     places += re.findall(r"\b([A-Z][\w']+(?: [A-Z][\w']+)?)[- ]style\b", text)
-    places += re.findall(r"\bin the (?:style|spirit|manner) of ([A-Z][\w'\-]+(?: [A-Z][\w'\-]+)?)", text)
+    places += re.findall(
+        r"\bin the (?:style|spirit|manner) of ([A-Z][\w'\-]+(?: [A-Z][\w'\-]+)?)", text
+    )
     s["precedent_places"] = sorted(set(places))
 
     if _has(

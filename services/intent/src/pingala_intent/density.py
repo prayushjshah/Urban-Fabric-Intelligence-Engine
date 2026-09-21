@@ -59,7 +59,7 @@ FLOOR_M: Final = 3.2
 #: case-study records a conversion factor needs at a level before it is used
 MIN_FACTOR_N: Final = 3
 #: places a feel-word match needs, and the measured share a place's value needs to count
-MIN_FEEL_PLACES: Final = 3
+MIN_FEEL_PLACES: Final = 5
 MIN_RELIABILITY: Final = 0.5
 #: neighbouring buildings the context tier needs, and the share of measured heights that lets
 #: their own heights set the floors
@@ -169,7 +169,11 @@ def _mid(value: Any) -> float | None:
         return None
     if isinstance(value, int | float):
         return float(value)
-    if isinstance(value, list) and len(value) == 2 and all(isinstance(v, int | float) for v in value):
+    if (
+        isinstance(value, list)
+        and len(value) == 2
+        and all(isinstance(v, int | float) for v in value)
+    ):
         return (float(value[0]) + float(value[1])) / 2
     return None
 
@@ -227,7 +231,9 @@ FACTORS: Final[dict[str, tuple[Callable[[Mapping[str, Any]], float | None], str]
 }
 
 
-def factor(name: str, region: str | None, records: Sequence[Mapping[str, Any]] | None = None) -> Estimate | None:
+def factor(
+    name: str, region: str | None, records: Sequence[Mapping[str, Any]] | None = None
+) -> Estimate | None:
     """A conversion factor from the case-study records: the median of the records in the site's
     region (``region``), else of all records; ``None`` with fewer than ``MIN_FACTOR_N``."""
     fn, label = FACTORS[name]
@@ -284,7 +290,9 @@ def site_area_m2(site: Mapping[str, Any] | None) -> float | None:
         from shapely.geometry import shape
 
         geom = shape(site["boundary"])
-        return float(geom.area) if geom.area > 0 and str(site.get("crs", "")) != "EPSG:4326" else None
+        return (
+            float(geom.area) if geom.area > 0 and str(site.get("crs", "")) != "EPSG:4326" else None
+        )
     except (KeyError, TypeError, ValueError, ImportError):
         return None
 
@@ -294,7 +302,8 @@ def code_fsi(site: Mapping[str, Any] | None) -> dict[str, Any] | None:
     ``pingala_codepacks.baseline.baseline_fsi``: value, scheme, citations, conditions)."""
     from pingala_codepacks.baseline import baseline_fsi
 
-    return baseline_fsi(site)
+    found: dict[str, Any] | None = baseline_fsi(site)
+    return found
 
 
 def _scale(est: Estimate, fn: Callable[[float], float], note: str) -> Estimate:
@@ -327,7 +336,9 @@ class DensityResolver:
         s = self.s
         if s.fsi_target:
             v = float(s.fsi_target)
-            chain.append(Step("primary", "fsi", "used", f"The brief states FSI {_fmt(v)}.", v, "ratio"))
+            chain.append(
+                Step("primary", "fsi", "used", f"The brief states FSI {_fmt(v)}.", v, "ratio")
+            )
             return Density("primary", v, "user", "The brief states the target FSI.", chain)
         found: Density | None = None
         quantities = {q["kind"]: q for q in (s.quantities or [])}
@@ -405,8 +416,9 @@ class DensityResolver:
         how = ""
         if f is None and not homes_kind:
             # people -> homes -> floor area, when both of those factors have data
-            per_home, ppd = factor("gfa_per_dwelling", self.region), factor(
-                "persons_per_dwelling", self.region
+            per_home, ppd = (
+                factor("gfa_per_dwelling", self.region),
+                factor("persons_per_dwelling", self.region),
             )
             if per_home is not None and ppd is not None and ppd.median > 0:
                 f = per_home.mapped(
@@ -529,15 +541,21 @@ class DensityResolver:
                     if (e := self.place_metric(records, aid, what, label, level)) is not None
                 }
                 chain.append(
-                    Step("secondary", "named_place", "used", fsi.note, fsi.median, "ratio", data=fsi)
+                    Step(
+                        "secondary", "named_place", "used", fsi.note, fsi.median, "ratio", data=fsi
+                    )
                 )
                 return Density(
-                    "secondary", fsi.median, "data", fsi.note, chain, estimate=fsi, heights=heights,
+                    "secondary",
+                    fsi.median,
+                    "data",
+                    fsi.note,
+                    chain,
+                    estimate=fsi,
+                    heights=heights,
                     height_note=f"Heights: {label} ({level}).",
                 )
-        character = sorted(
-            {k for k in (self.s.style_keywords or []) if k not in NOT_CHARACTER}
-        )
+        character = sorted({k for k in (self.s.style_keywords or []) if k not in NOT_CHARACTER})
         if character:
             est = self.est.precedents_metric("form.fsi", "Floor space index (FSI)")
             if est is not None:
@@ -566,9 +584,17 @@ class DensityResolver:
         for f in self.s.feel or []:
             dims.append((str(f["dimension"]), str(f["direction"]), str(f.get("word") or "")))
         if self.s.density in ("high", "low"):
-            dims.append(("intensity", "up" if self.s.density == "high" else "down", self.s.density + " density"))
+            dims.append(
+                (
+                    "intensity",
+                    "up" if self.s.density == "high" else "down",
+                    self.s.density + " density",
+                )
+            )
         if self.s.height in ("high", "low") and not self.s.storeys_max:
-            dims.append(("height", "up" if self.s.height == "high" else "down", self.s.height + "-rise"))
+            dims.append(
+                ("height", "up" if self.s.height == "high" else "down", self.s.height + "-rise")
+            )
         seen: dict[str, tuple[str, str, str]] = {}
         for d in dims:
             seen.setdefault(d[0], d)  # first reading of a dimension wins
@@ -577,7 +603,9 @@ class DensityResolver:
     def _getter(self, dim: str) -> Callable[[SampleRecord], tuple[float, float] | None] | None:
         stats = self.est._stats_by_id
 
-        def layer(fn: Callable[[SampleLayerStats], float | None]) -> Callable[[SampleRecord], tuple[float, float] | None]:
+        def layer(
+            fn: Callable[[SampleLayerStats], float | None],
+        ) -> Callable[[SampleRecord], tuple[float, float] | None]:
             def get(r: SampleRecord) -> tuple[float, float] | None:
                 st = stats.get(r.id)
                 v = fn(st) if st is not None else None
@@ -674,18 +702,20 @@ class DensityResolver:
             return head if k == of else f"{head} (matching {k} of {of})"
 
         def pick(
-            records: Sequence[SampleRecord], analysis_id: str | None, q: float, what: str, how: str,
+            records: Sequence[SampleRecord],
+            analysis_id: str | None,
+            q: float,
+            what: str,
+            how: str,
             getter: Callable[[SampleRecord], tuple[float, float] | None] | None = None,
         ) -> Estimate | None:
             get = getter or (lambda r: metric_value(r, analysis_id or ""))
-            obs = [
-                (got[0], got[1]) for r in records if (got := get(r)) is not None and got[1] > 0
-            ]
+            obs = [(got[0], got[1]) for r in records if (got := get(r)) is not None and got[1] > 0]
             reliable = sum(w for _, w in obs)
             if len(obs) < MIN_FEEL_PLACES or reliable < 1.0:
                 return None
             vals, ws = [v for v, _ in obs], [w for _, w in obs]
-            q25, med, q75 = weighted_quantiles(vals, ws)
+            q25, _, q75 = weighted_quantiles(vals, ws)
             (v,) = weighted_quantiles(vals, ws, (q,))
             stat = "median" if q == 0.5 else f"{round(q * 100)}th percentile"
             note = f"{what}: {stat} among {how} (n={len(obs)})."
@@ -753,27 +783,32 @@ class DensityResolver:
                 "tree_cover_target",
                 None,
                 "Green ground share",
-                lambda r: (v, 1.0)
-                if (st := stats.get(r.id)) is not None and (v := st.green_share) is not None
-                else None,
+                lambda r: (
+                    (v, 1.0)
+                    if (st := stats.get(r.id)) is not None and (v := st.green_share) is not None
+                    else None
+                ),
             ),
             "pedestrian_share": (
                 "pedestrian_only_share",
                 None,
                 "Pedestrian-street share",
-                lambda r: (v, 1.0)
-                if (st := stats.get(r.id)) is not None and (v := st.share("pedestrian")) is not None
-                else None,
+                lambda r: (
+                    (v, 1.0)
+                    if (st := stats.get(r.id)) is not None
+                    and (v := st.share("pedestrian")) is not None
+                    else None
+                ),
             ),
         }
-        for dim, (key, aid, what, getter) in moves.items():
+        for dim, (key, metric_id, what, getter) in moves.items():
             if dim not in halves:
                 continue
             recs, k, of = matching(dim)
             # the implied end of the measured value (spacing up = coverage down)
             up = (direction_of[dim] == "up") != (dim == "spacing")
             q = 0.75 if up else 0.25
-            e = pick(recs, aid, q, what, describe(k, of, dim), getter)
+            e = pick(recs, metric_id, q, what, describe(k, of, dim), getter)
             if e is not None:
                 out.overrides[key] = e
         if "street_width" in halves:
@@ -794,10 +829,12 @@ class DensityResolver:
         if got is not None:
             return got
         for level in ("local", "region", "global"):
-            est = self.est.library_metric("form.fsi", "Floor space index (FSI)", level)  # type: ignore[arg-type]
+            est = self.est.library_metric("form.fsi", "Floor space index (FSI)", level)
             if est is not None:
                 note = f"No stated amount, place or feel: the {level} library data. {est.note}"
-                chain.append(Step("context", f"library_{level}", "used", note, est.median, "ratio", data=est))
+                chain.append(
+                    Step("context", f"library_{level}", "used", note, est.median, "ratio", data=est)
+                )
                 return Density("context", est.median, "data", note, chain, estimate=est)
         return None
 
@@ -838,11 +875,11 @@ class DensityResolver:
         share = len(measured) / len(neighbours)
         ref = DatasetRef("site_context", f"site:{str(self.site.get('id', 'site'))[:100]}")
         cov_note = (
-            f"Coverage of the surroundings: {round(coverage * 100)}% of the {_fmt(reach, 0)} m band "
-            f"around the site is built ({len(neighbours)} mapped buildings)."
+            f"Coverage of the surroundings: {round(coverage * 100)}% of the {_fmt(reach, 0)} m "
+            f"band around the site is built ({len(neighbours)} mapped buildings)."
         )
         if share >= MIN_MEASURED_HEIGHTS and len(measured) >= 10:
-            (q25, med, q75) = weighted_quantiles(measured, [1.0] * len(measured))
+            (med,) = weighted_quantiles(measured, [1.0] * len(measured), (0.5,))
             floors = max(1.0, med / FLOOR_M)
             h_note = (
                 f"their measured heights: median {_fmt(med, 1)} m ({_fmt(floors, 1)} floors, "
@@ -853,7 +890,7 @@ class DensityResolver:
         else:
             h_est = None
             for lv in ("local", "region", "global"):
-                h_est = self.est.library_metric("form.height.mean", "Mean building height", lv)  # type: ignore[arg-type]
+                h_est = self.est.library_metric("form.height.mean", "Mean building height", lv)
                 if h_est is not None and (h_est.measured_share or 0) >= MIN_MEASURED_HEIGHTS:
                     break
                 h_est = None
@@ -881,9 +918,14 @@ class DensityResolver:
             f"x {_fmt(floors, 1)} floors ({h_note}) = FSI {_fmt(fsi)}."
         )
         datasets = (ref, *(h_est.datasets if h_est else ()))
-        est = Estimate(fsi, fsi, fsi * 0.85, fsi * 1.15, level, "derived", len(neighbours), datasets, note)
+        est = Estimate(
+            fsi, fsi, fsi * 0.85, fsi * 1.15, level, "derived", len(neighbours), datasets, note
+        )
         if h_est is not None:
-            lo, hi = coverage * max(1.0, h_est.q25 / FLOOR_M), coverage * max(1.0, h_est.q75 / FLOOR_M)
+            lo, hi = (
+                coverage * max(1.0, h_est.q25 / FLOOR_M),
+                coverage * max(1.0, h_est.q75 / FLOOR_M),
+            )
             est = Estimate(**{**est.__dict__, "q25": min(lo, fsi), "q75": max(hi, fsi)})
         chain.append(Step("context", "surroundings", "used", note, fsi, "ratio", data=est))
         return Density("context", fsi, "data", note, chain, estimate=est)
@@ -907,7 +949,7 @@ class DensityResolver:
             ("std", "form.height.std", "Height spread (standard deviation)"),
         ):
             for level in ("local", "region", "global"):
-                e = self.est.library_metric(aid, what, level)  # type: ignore[arg-type]
+                e = self.est.library_metric(aid, what, level)
                 if e is not None and (e.measured_share or 0.0) >= MIN_MEASURED_HEIGHTS:
                     out[key] = e
                     break
@@ -916,14 +958,22 @@ class DensityResolver:
     # ---------------------------------------------------------------- all tiers
     def resolve(self) -> Density:
         chain: list[Step] = []
-        got = self.primary(chain) or self.secondary(chain) or self.tertiary(chain) or self.context(chain)
+        got = (
+            self.primary(chain)
+            or self.secondary(chain)
+            or self.tertiary(chain)
+            or self.context(chain)
+        )
         from pingala_codepacks.baseline import baseline_text
 
         code = code_fsi(self.site)
         if got is None:
             if code is not None:
                 value = float(code["value"])
-                note = f"No data answers: {baseline_text(code)}; used as the target (the code comes last)."
+                note = (
+                    f"No data answers: {baseline_text(code)}; used as the target (the code "
+                    "comes last)."
+                )
                 chain.append(Step("statutory", "code_fsi", "used", note, value, "ratio"))
                 refs = code.get("citations") or []
                 got = Density(
@@ -950,7 +1000,9 @@ class DensityResolver:
         if code is not None and got.tier != "statutory":
             value = float(code["value"])
             target = got.value
-            delta = f"; the target is {_pct(target / value - 1)} against it" if target and value else ""
+            delta = (
+                f"; the target is {_pct(target / value - 1)} against it" if target and value else ""
+            )
             if self.mode == "explore":
                 note = (
                     f"Explore mode: {baseline_text(code)}. Shown as the baseline, not applied"

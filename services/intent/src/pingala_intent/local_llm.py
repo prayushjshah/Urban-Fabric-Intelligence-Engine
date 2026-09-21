@@ -30,7 +30,13 @@ object matching the given schema. Set a field only when the brief states it or u
 leave fields out when unsure and explain ambiguities in "notes" in plain language. Never infer
 style flags (such as modern_twist) or uses from other features: write such inferences in "notes"
 only. Do not invent numbers. Style keywords should be short fabric words taken from the brief
-(e.g. medieval, grid, courtyard, bazaar)."""
+(e.g. medieval, grid, courtyard, bazaar).
+"quantities": only amounts the brief states (population, homes, dwellings or persons per hectare,
+built-up area in m2, revenue with its ISO currency); never estimate one.
+"feel": for qualitative words (cozy, luxurious, lively, calm, royal ...) say only WHICH measurable
+dimensions each word implies and the direction (up or down), with the word itself, e.g. cozy ->
+height down, grain down. Never give numbers for them: Pingala takes the numbers from measured
+places. Leave a word out when it has no measurable form and say so in "notes"."""
 
 
 class RemoteEndpointRefused(ValueError):

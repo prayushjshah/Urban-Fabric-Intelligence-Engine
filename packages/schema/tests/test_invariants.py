@@ -74,6 +74,26 @@ def test_invariant_3_non_compliant_variant_never_exported_as_compliant() -> None
         inv.check_export_compliance(variant, bundle)
 
 
+def test_rfc0018_explore_design_beyond_its_baseline_is_never_compliant() -> None:
+    variant = f.design_variant("GS-01", 42)
+    bundle = f.export_bundle("GS-01")
+    variant["mode"] = "explore"
+    variant["constraint_report"]["baseline"] = {"pack": "dcpr", "status": "within", "items": []}
+    inv.check_export_compliance(variant, bundle)  # within the code on the rules checked
+    variant["constraint_report"]["baseline"] = {
+        "pack": "dcpr",
+        "status": "exceeds",
+        "items": [
+            {"constraint_id": f.fid("hc"), "message": "FSI 3.1", "actual": 3.1, "limit": 2.4, "delta": 0.7}
+        ],
+    }
+    assert not list(iter_errors("DesignVariant", {**variant, "content_hash": variant["content_hash"]}))
+    with pytest.raises(inv.InvariantViolation, match="baseline"):
+        inv.check_export_compliance(variant, bundle)
+    variant["mode"] = "comply"  # a Comply design is judged on its own report only
+    inv.check_export_compliance(variant, bundle)
+
+
 def test_rfc0002_provisional_data_needs_export_notice() -> None:
     variant = f.design_variant("GS-01", 42)
     bundle = f.export_bundle("GS-01")
@@ -213,7 +233,7 @@ def test_rfc0004_search_and_blend_results_can_be_enveloped() -> None:
     for obj_type, payload in (("PrecedentSearchResult", f.precedent_search_result()),
                               ("BlendResult", f.blend_result()), ("Brief", f.brief())):
         env = make_envelope(obj_type, payload)
-        assert env["schema_version"] == "1.8.0"
+        assert env["schema_version"] == "1.9.0"
         assert open_envelope(env, obj_type) == payload
 
 

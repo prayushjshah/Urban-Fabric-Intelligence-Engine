@@ -69,13 +69,21 @@ def chain_text(intent: dict[str, Any]) -> str:
     parts = []
     for step in basis.get("chain", []):
         v = step.get("value")
-        val = f" {v:g}{(' ' + step['unit']) if step.get('unit') and step['unit'] != 'ratio' else ''}" if isinstance(v, int | float) else ""
+        val = (
+            f" {v:g}{(' ' + step['unit']) if step.get('unit') and step['unit'] != 'ratio' else ''}"
+            if isinstance(v, int | float)
+            else ""
+        )
         parts.append(f"{step['tier']}:{step['key']}={step['status']}{val}")
     return " > ".join(parts)
 
 
-def measure(intent: dict[str, Any], v: dict[str, Any]) -> dict[str, Any]:
+def measure(intent: dict[str, Any], v: dict[str, Any], site: dict[str, Any]) -> dict[str, Any]:
+    from pingala_codepacks.baseline import baseline_fsi
+
     m, cr = v["metrics"], v["constraint_report"]
+    code = baseline_fsi(site)
+    allowed = float(code["value"]) if code else None
     blds = [b for b in v["buildings"] if b.get("structure") != "podium"]
     heights = [float(b["height_m"]) for b in blds] or [0.0]
     types = Counter(b.get("typology", "?") for b in blds)
@@ -95,7 +103,11 @@ def measure(intent: dict[str, Any], v: dict[str, Any]) -> dict[str, Any]:
         "types": dict(types.most_common()),
         "passed": cr["passed"],
         "violations": [
-            {"kind": x.get("kind"), "source": x.get("source"), "clause": (x.get("code_ref") or {}).get("clause")}
+            {
+                "kind": x.get("kind"),
+                "source": x.get("source"),
+                "clause": (x.get("code_ref") or {}).get("clause"),
+            }
             for x in cr["violations"]
         ],
         "baseline_status": base.get("status"),
@@ -111,6 +123,15 @@ def measure(intent: dict[str, Any], v: dict[str, Any]) -> dict[str, Any]:
         ],
         "baseline_fsi": base.get("fsi_permissible"),
         "baseline_fsi_delta": fsi_item.get("delta_share") if fsi_item else None,
+        # the target and the design against the code's FSI (the seam), in both modes
+        "code_fsi": allowed,
+        "target_vs_code": round(intent["massing"]["fsi_target"]["value"] / allowed - 1, 3)
+        if allowed
+        else None,
+        "achieved_vs_code": round(m["fsi_achieved"] / allowed - 1, 3) if allowed else None,
+        "shortfall": ((m.get("block_metrics") or {}).get("fsi_shortfall") or {}).get("text"),
+        "height_mean_target_m": intent["massing"]["height_mean"]["value"],
+        "height_max_target_m": intent["massing"]["height_max"]["value"],
         "unchecked": sum(int(u.get("rule_count", 1)) for u in cr.get("unchecked", [])),
         "conflicts": [c["message"] for c in intent["conflicts"]],
     }
@@ -142,9 +163,27 @@ def main(argv: Sequence[str] | None = None) -> int:
         for mode in args.modes.split(","):
             intent = intent_for(text, site, mode)
             v = generate(intent, site, args.seed)
-            row = measure(intent, v)
+            row = measure(intent, v, site)
             out["runs"][f"{name}/{mode}"] = {"brief": text, **row}
-            print(name, mode, json.dumps({k: row[k] for k in ("fsi_target", "fsi_tier", "fsi_achieved", "height_min_m", "height_max_m", "passed", "baseline_status", "baseline_fsi_delta")}))
+            print(
+                name,
+                mode,
+                json.dumps(
+                    {
+                        k: row[k]
+                        for k in (
+                            "fsi_target",
+                            "fsi_tier",
+                            "fsi_achieved",
+                            "height_min_m",
+                            "height_max_m",
+                            "passed",
+                            "baseline_status",
+                            "baseline_fsi_delta",
+                        )
+                    }
+                ),
+            )
             if args.images:
                 args.images.mkdir(parents=True, exist_ok=True)
                 render(

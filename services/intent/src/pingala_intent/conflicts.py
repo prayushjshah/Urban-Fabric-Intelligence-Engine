@@ -149,9 +149,7 @@ def _share(delta: float, base: float) -> str:
     return f"{delta / base * 100:+.0f}%" if base else ""
 
 
-EXPLORE_TAIL = (
-    "Explore mode: the code is not applied here; the design is reported against it."
-)
+EXPLORE_TAIL = "Explore mode: the code is not applied here; the design is reported against it."
 
 
 def _baseline_conflict(
@@ -419,22 +417,26 @@ def _street_conflict(
     ref = need["provenance"]["code_ref"]
     streets = "car-free lanes" if car_free else "local streets"
     if mode_of(intent) == "explore":
-        conflict = {
-            "id": fid(f"conflict:{intent['id']}:street-for-height:{height}:{street}"),
-            "kind": "brief_vs_code",
-            "message": (
-                f"Buildings of {height:g} m ({round(height / FLOOR_M)} floors) would need an "
-                f"access street at least {float(need['value']):g} m wide under {pack.upper()} "
-                f"{short_clause(ref['clause'])}; the {streets} planned here are about {street:g} m "
-                f"wide (the code would stop most buildings at about {ok * FLOOR_M:g} m). "
-                f"{EXPLORE_TAIL}"
-            ),
-            "affected_params": ["/massing/height_max", f"/network/row_width_by_level/{level}"],
-            "resolution": "reported_as_baseline",
-            "rule_kind": "road_width_min",
-            "code_ref": {k: ref[k] for k in ("pack", "clause", "rule_id") if k in ref},
-        }
-        intent["conflicts"].append(conflict)
+        intent["conflicts"].append(
+            {
+                "id": fid(f"conflict:{intent['id']}:street-for-height:{height}:{street}"),
+                "kind": "brief_vs_code",
+                "message": (
+                    f"Buildings of {height:g} m ({round(height / FLOOR_M)} floors) would need an "
+                    f"access street at least {float(need['value']):g} m wide under "
+                    f"{pack.upper()} {short_clause(ref['clause'])}; the {streets} planned here "
+                    f"are about {street:g} m wide (the code would stop most buildings at about "
+                    f"{ok * FLOOR_M:g} m). {EXPLORE_TAIL}"
+                ),
+                "affected_params": [
+                    "/massing/height_max",
+                    f"/network/row_width_by_level/{level}",
+                ],
+                "resolution": "reported_as_baseline",
+                "rule_kind": "road_width_min",
+                "code_ref": {k: ref[k] for k in ("pack", "clause", "rule_id") if k in ref},
+            }
+        )
         return
     stop = (
         f"so most buildings will stop at about {ok * FLOOR_M:g} m ({ok} floors)."

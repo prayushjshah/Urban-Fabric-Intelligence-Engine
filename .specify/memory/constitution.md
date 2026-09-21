@@ -1,5 +1,26 @@
 <!--
-Sync Impact Report (2026-09-21, amendment 5)
+Sync Impact Report (2026-09-22, amendment 6)
+- Version change: 2.1.2 → 2.2.0 (MINOR: material expansion of V, which is now scoped to a design
+  mode; no principle removed)
+- Modified: V. Hard Constraints Win → "V. Hard Constraints Win (Comply Mode) and Honest Baselines".
+  Owner direction (2026-09-22): the tool is for people who design AND people who write new policy;
+  a statutory code (DCPR) must not silently cap designs by default. Two modes: Explore (default
+  for new projects: the code is a baseline, every result is reported against it as a delta and
+  never labelled compliant when it is not) and Comply (the code binds, violations fail; today's
+  behaviour). Honesty guarantees hold in both modes (specs/003-policy-lab FR-001..FR-003, FR-011,
+  FR-024): conflicts always surfaced, nothing shown as compliant with a code it breaks, switching
+  modes never relabels an existing design, user limits and Pingala's safety floors always bind,
+  and the code's values come only from the code pack's own evaluation, with what it does not
+  evaluate said.
+- Follow-ups: RFC-0018 (UPS 1.9.0: `DesignMode`, `DesignIntent.mode`, `massing.fsi_basis`,
+  `DesignVariant.mode`, `constraint_report.baseline`, `BriefSignals.quantities` / `feel`,
+  `ExportBundle.mode` / `baseline_note`); gateway migration 0008 (`projects.mode`, existing projects
+  set to comply); kernel `binding_site` + `evaluate.baseline_report`; intent `conflicts.py`
+  (`reported_as_baseline`), `density.py`; `pingala_codepacks.baseline.baseline_fsi` (the FSI
+  seam); web mode badge and switch (site-rules chip); CLAUDE.md "Hard constraints win".
+- Templates: no changes required (plan Constitution Check reads this file at runtime)
+
+Previous report (amendment 5, 2026-09-21)
 - Version change: 2.1.1 → 2.1.2 (PATCH: clarification of VIII; nothing new is sent to any model)
 - Modified: VIII. Responsible Data. Owner decision, confirmed by the owner (verbatim): "Pool
   anonymised edit feedback (edit text, options, choices, outcomes) from all organisations into one
@@ -128,15 +149,27 @@ product's value is speed from intent to defensible massing; clutter destroys tha
 - Same DesignIntent + SiteContext + seed + versions MUST produce byte-identical geometry.
 - Every DesignVariant stores schema version, model versions, kernel version, seed and precedent IDs.
 
-### V. Hard Constraints Win
+### V. Hard Constraints Win (Comply Mode) and Honest Baselines
 
-- Local code packs (v1, in order: Greater Mumbai DCPR 2034, Maharashtra UDCPR, Gujarat GDCR) and user
-  limits are hard constraints that
-  override any stylistic match.
-- Conflicts MUST be surfaced to the user in plain language with the affected rules — never silently
-  resolved.
-- No variant that violates a hard constraint may be shown as valid or exported without an explicit
-  violation label.
+- Every project, intent and variant is in one of two design modes, always visible and recorded on
+  each object: **Explore** (the default for new projects) or **Comply**.
+- **Comply mode:** local code packs (v1, in order: Greater Mumbai DCPR 2034, Maharashtra UDCPR,
+  Gujarat GDCR) and user limits are hard constraints that override any stylistic match. No variant
+  that violates a hard constraint may be shown as valid or exported without an explicit violation
+  label.
+- **Explore mode:** statutory code packs are not binding. Designs are made without them and every
+  result is reported against the code as a baseline delta (e.g. "FSI 7.1 · DCPR allows 2.4 here ·
+  +196%"). Going beyond the code is information ("exceeds DCPR"), not a violation that fails the
+  design, and such a design is never labelled compliant with that code.
+- In both modes (honesty guarantees, non-negotiable):
+  - user limits and Pingala's safety floors (spacing that scales with height, workable streets,
+    every building has a height) are hard constraints;
+  - conflicts with the code MUST be surfaced in plain language with the affected rules — never
+    silently resolved or silently applied;
+  - nothing is ever presented as compliant with a code it breaks, on any screen, export or share;
+  - switching modes never changes the compliance label of an existing design;
+  - the code's values come only from the code pack's own evaluation, never typed in, and what the
+    pack does not evaluate yet is said next to the value.
 
 ### VI. Designer Stays in Control
 
@@ -233,4 +266,4 @@ product's value is speed from intent to defensible massing; clutter destroys tha
 - Compliance is reviewed at every Gate (0, 1, 2) and at each release.
 - Source requirements: `docs/PRD.md`.
 
-**Version**: 2.1.2 | **Ratified**: 2026-09-17 | **Last Amended**: 2026-09-21
+**Version**: 2.2.0 | **Ratified**: 2026-09-17 | **Last Amended**: 2026-09-22

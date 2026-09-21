@@ -74,7 +74,7 @@ def unchecked_rules(variant: dict[str, Any]) -> list[dict[str, Any]]:
 
 
 def unchecked_summary(variant: dict[str, Any]) -> str | None:
-    """"5 rules not checked (needs the site's zone)", or None when every rule was checked."""
+    """ "5 rules not checked (needs the site's zone)", or None when every rule was checked."""
     rules = unchecked_rules(variant)
     if not rules:
         return None
@@ -110,8 +110,10 @@ def baseline_note(variant: dict[str, Any]) -> str | None:
         return None
     base = baseline_of(variant)
     if base is None:
-        return "Explore mode: no statutory baseline for this site; only the designer's limits and "\
+        return (
+            "Explore mode: no statutory baseline for this site; only the designer's limits and "
             "Pingala's safety floors applied."
+        )
     label = base.get("label") or PACK_LABELS.get(base.get("pack", ""), base.get("pack", "code"))
     items = base.get("items") or []
     if not items:
@@ -123,9 +125,7 @@ def baseline_note(variant: dict[str, Any]) -> str | None:
     kinds = []
     for item in items[:4]:
         what = KIND_LABELS.get(item.get("kind", ""), item.get("kind", "rule"))
-        kinds.append(
-            item["message"] if item.get("kind") == "fsi_max" else f"{what} {_delta(item)}"
-        )
+        kinds.append(item["message"] if item.get("kind") == "fsi_max" else f"{what} {_delta(item)}")
     more = f"; and {len(items) - 4} more" if len(items) > 4 else ""
     return (
         f"Explore mode: not held to {label}; exceeds it on {len(items)} rule"

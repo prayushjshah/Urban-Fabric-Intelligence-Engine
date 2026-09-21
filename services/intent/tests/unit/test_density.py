@@ -42,8 +42,13 @@ MUMBAI: dict[str, Any] = {
     "boundary": {
         "type": "Polygon",
         "coordinates": [
-            [[272600, 2115300], [272950, 2115300], [272950, 2115650], [272600, 2115650],
-             [272600, 2115300]]
+            [
+                [272600, 2115300],
+                [272950, 2115300],
+                [272950, 2115650],
+                [272600, 2115650],
+                [272600, 2115300],
+            ]
         ],
     },
     "code_pack": {
@@ -100,7 +105,9 @@ def test_rule_reader_reads_amounts_places_and_feel() -> None:
     s = signal_values(read_brief_rules("housing for 5,000 people"))
     assert s["quantities"] == [{"kind": "population", "value": 5000.0}]
     s = signal_values(
-        read_brief_rules("1,200 homes at 250 du/ha, 45,000 m2 built-up area, revenue of Rs 500 crore")
+        read_brief_rules(
+            "1,200 homes at 250 du/ha, 45,000 m2 built-up area, revenue of Rs 500 crore"
+        )
     )
     got = {q["kind"]: q for q in s["quantities"]}
     assert got["homes"]["value"] == 1200 and got["dwellings_per_ha"]["value"] == 250
@@ -274,9 +281,9 @@ def test_explore_reports_the_code_as_a_baseline_and_comply_caps() -> None:
     assert explore["mode"] == "explore" and comply["mode"] == "comply"
     assert explore["massing"]["fsi_target"]["value"] == 3.5
     assert comply["massing"]["fsi_target"]["value"] == base["value"]
-    code_step = [s for s in basis(explore)["chain"] if s["tier"] == "statutory"][0]
+    code_step = next(s for s in basis(explore)["chain"] if s["tier"] == "statutory")
     assert code_step["status"] == "baseline" and "not applied" in code_step["note"]
-    assert [s for s in basis(comply)["chain"] if s["tier"] == "statutory"][0]["status"] == "cap"
+    assert next(s for s in basis(comply)["chain"] if s["tier"] == "statutory")["status"] == "cap"
     fsi = [c for c in explore["conflicts"] if c.get("rule_kind") == "fsi_max"]
     assert fsi and fsi[0]["resolution"] == "reported_as_baseline"
     assert "FSI 3.5" in fsi[0]["message"] and "+46%" in fsi[0]["message"]

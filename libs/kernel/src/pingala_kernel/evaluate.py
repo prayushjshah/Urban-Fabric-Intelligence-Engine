@@ -79,7 +79,8 @@ def public_spaces(ctx: Ctx) -> list[Any]:
     return [
         s
         for s in ctx.state.get("open_spaces", [])
-        if getattr(s, "public", True) and s.kind in osp.PUBLIC_KINDS
+        if getattr(s, "public", True)
+        and s.kind in osp.PUBLIC_KINDS
         and osp.touches_street(ctx, s.geom)
     ]
 

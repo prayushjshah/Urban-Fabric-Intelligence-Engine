@@ -1,0 +1,35 @@
+{
+  "brief_id": "7TJXXW4KBHZF2P9ZSDQG3PXX5X",
+  "signals": {
+    "style_keywords": [
+      "low-rise"
+    ],
+    "quantities": [
+      {
+        "kind": "population",
+        "value": 5000
+      },
+      {
+        "kind": "revenue",
+        "value": 5000000000.0,
+        "currency": "rupees"
+      }
+    ],
+    "feel": [
+      {
+        "word": "cozy",
+        "dimension": "height",
+        "direction": "down"
+      },
+      {
+        "word": "cozy",
+        "dimension": "grain",
+        "direction": "down"
+      }
+    ]
+  },
+  "reader": "rules:brief-reader-v1",
+  "filled_by_rules": [],
+  "read_at": "2026-09-18T09:30:00Z",
+  "confidentiality": "standard"
+}
