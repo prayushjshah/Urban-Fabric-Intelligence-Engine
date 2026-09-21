@@ -71,7 +71,7 @@ Prior confidence 0.61 on average. Consistent shifts:
 | S0104 | 0.55 | Marrakech, towers, en | towers not tall enough (form 0.64, silent); low context |
 | S0247 | 0.56 | Berlin, TOD, hi, contradictory | silent gaps: cars, density, height |
 
-Seven of ten are Hindi/Marathi briefs: the rule reader is English-only, so those designs follow
+Six of ten are Hindi/Marathi briefs: the rule reader is English-only, so those designs follow
 the precedents, not the brief, and the asked-vs-delivered report cannot surface what was never
 read. "Keep vehicles out of the neighbourhood entirely" is also missed in English. These are the
 biggest lever (a model reader, or rule-reader vocabulary), not the priors.
@@ -85,7 +85,7 @@ S0399 (best), S0415, S0280 (worst).
 ## Dataset
 
 `D:/pingala-data/rnd/memory/`: `records.parquet` (7 088 option rows: every option of every
-finished run, train and eval, with brief vector 55-d, context vector 13-d, form vector 22-d, judge
+finished run, train and eval, with brief vector 54-d, context vector 13-d, form vector 22-d, judge
 criteria, parameters, genome, seeds, versions), `index.npz` (standardised cosine index of the 392
 training scenarios), `meta.json`. Scenarios: `D:/pingala-data/rnd/scenarios/scenarios.jsonl`;
 checkpoints: `D:/pingala-data/rnd/runs.db`.
