@@ -10,7 +10,9 @@ The three live-journey briefs (``w2a_briefs.BRIEFS``: towers, medieval, courtyar
 - ``amsterdam-canals`` and ``amsterdam-de-pijp`` (``benchmarks/typology-sites``): no code pack,
   canals and parks in ``context.features`` (the height policy's water and park context).
 
-The rule reader reads each brief (no model); the intent comes from the analysed library in
+plus ``demo``: the confirmed Mumbai demo intent (``libs/kernel/tests/fixtures``, as in the
+typology-massing study), whose FSI target (1.17) is within reach, so the previews differ. The
+rule reader reads each brief (no model); the intent comes from the analysed library in
 ``LIBRARY_DIR``. Every number is measured from the variant itself:
 
 - FSI and built-up area (BUA) of the design and of each preview, and the goal
@@ -44,6 +46,7 @@ SITE_NAMES = ("mumbai-demo", "amsterdam-canals", "amsterdam-de-pijp")
 MODES = ("as_designed", "max_height", "max_footprint")
 LABELS = {"as_designed": "As designed", "max_height": "Max height", "max_footprint": "Max footprint"}
 FLOOR_M = 3.2
+DEMO_INTENT = Path(__file__).resolve().parents[2] / "libs/kernel/tests/fixtures/mumbai_demo_intent.json"
 
 
 def _sites(db: str) -> dict[str, dict[str, Any]]:
@@ -158,6 +161,7 @@ def axon(
     size: tuple[int, int],
     title: str,
     z_scale: float = 1.0,
+    top_m: float | None = None,
 ) -> Any:
     """A 3D-ish (isometric) drawing: ground, streets, water and parks, extruded buildings drawn
     far to near with shaded walls."""
@@ -171,7 +175,7 @@ def axon(
     minx, miny, maxx, maxy = boundary.bounds
     ext = max(maxx - minx, maxy - miny) * 1.15
     c30, s30 = math.cos(math.radians(30)), math.sin(math.radians(30))
-    top = max((float(b["height_m"]) for b in buildings), default=10.0)
+    top = top_m or max((float(b["height_m"]) for b in buildings), default=10.0)
     scale = min(w / (2 * ext * c30), (h - 40) / (ext * s30 * 2 + top * z_scale + 10))
 
     def p(x: float, y: float, z: float = 0.0) -> tuple[float, float]:
@@ -286,6 +290,11 @@ def sheet(site: dict[str, Any], v: dict[str, Any], path: Path, title: str) -> No
     plan = plan_heights(site, v, 420, "Plan, as designed")
     shots = []
     previews = v.get("previews") or {}
+    top = max(
+        [float(b["height_m"]) for b in v["buildings"]]
+        + [float(b["height_m"]) for m in previews.values() for b in m.get("buildings", [])]
+        if isinstance(previews, dict) else [10.0]
+    )
     for mode in MODES:
         if mode == "as_designed":
             bs = v["buildings"]
@@ -298,7 +307,7 @@ def sheet(site: dict[str, Any], v: dict[str, Any], path: Path, title: str) -> No
             f"{LABELS[mode]}: FSI {mm['fsi']:.2f}, BUA {mm['bua']:,.0f} m2, "
             f"{mm['floors'][0]}-{mm['floors'][1]} floors, coverage {mm['coverage']:.0%}"
         )
-        shots.append(axon(site, v, bs, panel, cap))
+        shots.append(axon(site, v, bs, panel, cap, top_m=top))
     w = plan.width + sum(s.width for s in shots)
     h = max(plan.height, panel[1]) + 26
     out = Image.new("RGB", (w, h), (250, 249, 246))
@@ -349,7 +358,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     ap.add_argument("--tag", default="after")
     ap.add_argument("--out", type=Path)
     ap.add_argument("--sites", default=",".join(SITE_NAMES))
-    ap.add_argument("--briefs", default=",".join(BRIEFS))
+    ap.add_argument("--briefs", default=",".join(["demo", *BRIEFS]))
     args = ap.parse_args(argv)
     os.environ["LLM_PROVIDER"] = "rules"
     from pingala_kernel import KERNEL_VERSION, generate
@@ -362,7 +371,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     for sname in args.sites.split(","):
         site = sites[sname]
         for bname in args.briefs.split(","):
-            intent = intent_for(BRIEFS[bname], site)
+            if bname == "demo":
+                intent = json.loads(DEMO_INTENT.read_text("utf-8"))
+            else:
+                intent = intent_for(BRIEFS[bname], site)
             fsi_goal = float(intent["massing"]["fsi_target"]["value"])
             rows = []
             for seed in seeds:

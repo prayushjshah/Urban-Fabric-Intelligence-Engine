@@ -216,7 +216,6 @@ NOT_WIRED: tuple[str, ...] = (
     "/mobility/cycle_network",
     "/mobility/transit_stops",
     "/blocks/grain",
-    "/street_edge/hw_ratio",
     "/street_edge/build_to_line",
     "/open_space/nmt_network",
     "/facade/vertical_rhythm",

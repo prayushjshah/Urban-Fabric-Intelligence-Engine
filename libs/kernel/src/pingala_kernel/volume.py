@@ -417,11 +417,11 @@ class Volume:
         return best
 
     def _settled(self, slot: Slot, got: Placed, mode: str) -> bool:
-        """The design's building is already what ``mode`` makes of the plot: at its capacity
-        (every mode then gives the same), or at its height cap for ``max_height``."""
-        if got.gross >= slot.capacity * (1 - TOL):
-            return True
-        return mode == "max_height" and got.floors >= slot.plan.cap_floors
+        """The design's building is already what ``mode`` makes of the plot: at its height cap
+        for ``max_height``, at its typology's least floors for ``max_footprint``."""
+        if mode == "max_height":
+            return got.floors >= slot.plan.cap_floors
+        return got.floors <= slot.plan.min_floors  # max_footprint: already as low as it goes
 
     def solve(
         self,
