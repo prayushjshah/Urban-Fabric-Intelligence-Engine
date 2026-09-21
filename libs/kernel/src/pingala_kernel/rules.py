@@ -7,7 +7,7 @@ import copy
 from typing import Any
 
 from pingala_kernel import codecheck
-from pingala_kernel.core import FLOOR_HEIGHT_M, Ctx, pval
+from pingala_kernel.core import FLOOR_HEIGHT_M, Ctx, pval, r3
 from pingala_kernel.stages.s1_network import DEFAULT_ROW
 
 DEFAULT_PROV = {"source": "default", "note": "Pingala default"}
@@ -317,6 +317,11 @@ def build(ctx: Ctx) -> list[dict[str, Any]]:
                     "layer": "trees",
                     "columns": ["x", "y", "canopy_m"],
                     "trees": [t.to_json() for t in trees],
+                    # footpaths kept clear through the large parks (site metres)
+                    "paths": [
+                        [[r3(x), r3(y)] for x, y in p.coords]
+                        for p in ctx.state.get("park_paths", [])
+                    ],
                 },
             }
         )

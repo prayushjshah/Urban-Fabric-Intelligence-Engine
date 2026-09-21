@@ -10,6 +10,8 @@
 4. Hard limits from the site are applied later by ``conflicts.py``.
 5. The reading behind the intent is recorded as ``brief_reading`` (RFC-0003); its ``reader`` is
    the same string as ``version_stamp.intent_model``.
+6. The ``summary`` headline describes the brief's design intent (``summary.py``); a close lead
+   precedent is only named as a source of cues, never pasted in as the design's character.
 """
 
 from __future__ import annotations
@@ -20,7 +22,9 @@ from typing import Any
 from pingala_schema import UPS_VERSION, new_id
 from pingala_schema.factories import fid
 
+from pingala_intent.precedents import CLOSE_MATCH
 from pingala_intent.signals import BriefSignals, Confidentiality, SignalView, reading
+from pingala_intent.summary import compose_summary
 
 FLOOR_M = 3.2
 #: brief cues -> parameter targets (the brief's own numbers always win)
@@ -712,26 +716,8 @@ class Builder:
         return intent
 
     def _summary(self) -> str:
-        s = self.signals
-        if not self.precedents:
-            return "A balanced mixed-use district with walkable streets."
-        lead = self.precedents[0]
-        character = ARCHETYPES[archetype_for(lead.style_tags)]["summary"]
-        parts = [f"Inspired by {lead.name}: {character}"]
-        if s.modern_twist:
-            parts.append("with a contemporary layer of taller, more glazed buildings")
-        if s.through_traffic:
-            parts.append(
-                "and wider main streets that carry car traffic while inner lanes stay quiet"
-            )
-        elif s.car_access == "none":
-            parts.append("and streets kept free of cars")
-        if "central-park" in s.style_keywords:
-            parts.append("around a big central park")
-        elif s.green:
-            parts.append("and generous green space")
-        if "tree-lined" in s.style_keywords:
-            parts.append("and tree-lined streets")
-        return (
-            ", ".join(parts[:1]) + (" " + " ".join(parts[1:]) if len(parts) > 1 else "")
-        ).rstrip(".") + "."
+        """The design intent in the brief's own terms (``summary.compose_summary``); the lead
+        precedent is named as a source of cues only when it is a close match."""
+        lead = self.precedents[0] if self.precedents else None
+        cue = lead.name if lead and lead.similarity >= CLOSE_MATCH else None
+        return compose_summary(self.signals, cue)

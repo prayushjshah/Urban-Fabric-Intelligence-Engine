@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createMockApi } from '@/api/mock';
 import type { PrecedentMatch } from '@/api';
-import { byId, feelEstimated, formatFact, headlineFacts } from './precedentFacts';
+import { byId, feelEstimated, formatFact, headlineFacts, placeName } from './precedentFacts';
 
 describe('precedent headline facts (UPS 1.3.0 PrecedentMatch.headline)', () => {
   beforeEach(() => vi.useFakeTimers());
@@ -36,5 +36,17 @@ describe('precedent headline facts (UPS 1.3.0 PrecedentMatch.headline)', () => {
     expect(feelEstimated(siena)).toBe(true);
     expect(headlineFacts(undefined)).toEqual([]);
     expect(feelEstimated(undefined)).toBe(false);
+  });
+
+  it('moves the provisional suffix off the name into a quiet label', () => {
+    expect(placeName('New York — Upper West Side grid (provisional data)')).toEqual({
+      name: 'New York — Upper West Side grid',
+      provisional: true,
+    });
+    expect(placeName('Pune — Kasba Peth')).toEqual({
+      name: 'Pune — Kasba Peth',
+      provisional: false,
+    });
+    expect(placeName(undefined)).toEqual({ name: 'Unnamed place', provisional: false });
   });
 });

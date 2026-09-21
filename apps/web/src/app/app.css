@@ -651,6 +651,13 @@
   font-weight: var(--weight-semibold);
 }
 
+/* Quiet data-status label: provisional places say so on the card, never in prose. */
+.precedent-card__label {
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+  font-style: italic;
+}
+
 /* Review: one quiet line about local rules; details in the "Rules that apply" drawer. */
 .rules-banner {
   display: flex;
