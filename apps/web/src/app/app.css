@@ -53,6 +53,13 @@
   padding: var(--space-1);
 }
 
+.chrome__logo {
+  display: inline-flex;
+  align-items: center;
+  /* the ULM monogram in text colour (BRAND.md: ink on light, off-white on dark) */
+  color: var(--color-text);
+}
+
 .chrome__divider {
   width: 1px;
   height: 20px;

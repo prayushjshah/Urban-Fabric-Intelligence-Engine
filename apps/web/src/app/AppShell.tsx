@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { Link, Outlet, useLocation, useParams } from 'react-router';
-import { Stepper } from '@/design-system/components';
+import { CompanyMark, Stepper } from '@/design-system/components';
 import { isStep, STEP_LABELS, STEPS } from '@/journey/machine';
 import { AvatarMenu } from './AvatarMenu';
 import { useProjectMode, useProjectName } from './queries';
@@ -65,22 +65,9 @@ export function AppShell() {
       <header className="chrome" data-chrome="">
         <div className="chrome__left">
           <Link to="/" className="chrome__mark" aria-label="Pingala — all projects">
-            <svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true">
-              <rect width="32" height="32" rx="8" fill="var(--color-accent)" />
-              <path
-                d="M9 23V12l7-4 7 4v11"
-                fill="none"
-                stroke="var(--color-accent-text)"
-                strokeWidth="2.4"
-                strokeLinejoin="round"
-              />
-              <path
-                d="M13 23v-6h6v6"
-                fill="none"
-                stroke="var(--color-accent-text)"
-                strokeWidth="2.4"
-              />
-            </svg>
+            <span className="chrome__logo" aria-hidden="true">
+              <CompanyMark variant="monogram" height={18} />
+            </span>
             <span className="chrome__wordmark" aria-hidden="true">
               Pingala
             </span>
