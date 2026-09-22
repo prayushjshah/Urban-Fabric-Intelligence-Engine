@@ -136,23 +136,33 @@ def _cities(library: Sequence[SampleRecord]) -> dict[str, str]:
     return {key(r.city): r.city for r in library if r.city}
 
 
-def _word_in(text: str, phrase: str) -> bool:
-    """``phrase`` (lower case) appears in ``text`` as whole words, capitalised in the original."""
+def _word_in(text: str, phrase: str, any_case: bool = False) -> bool:
+    """``phrase`` (lower case) appears in ``text`` as whole words, capitalised in the original
+    (``any_case``: in any case)."""
     pattern = r"(?<![\w])" + r"\s+".join(re.escape(w) for w in phrase.split()) + r"(?![\w])"
-    return any(m.group(0)[:1].isupper() for m in re.finditer(pattern, text, flags=re.IGNORECASE))
+    return any(
+        any_case or m.group(0)[:1].isupper()
+        for m in re.finditer(pattern, text, flags=re.IGNORECASE)
+    )
 
 
-def names_in(text: str, library: Sequence[SampleRecord], stated: Iterable[str] = ()) -> list[str]:
+def names_in(
+    text: str,
+    library: Sequence[SampleRecord],
+    stated: Iterable[str] = (),
+    *,
+    any_case: bool = False,
+) -> list[str]:
     """Place names a brief or an edit names: the reader's ``stated`` places, then capitalised city
-    names, district aliases and neighbourhood names found in ``text`` (module doc). Order kept,
-    duplicates dropped."""
+    names, district aliases and neighbourhood names found in ``text`` (module doc; ``any_case``:
+    city names and aliases in any case, for short chat edits). Order kept, duplicates dropped."""
     out: list[str] = [str(p).strip() for p in stated if str(p).strip()]
     if not text:
         return list(dict.fromkeys(out))
     cities = _cities(library)
-    named_cities = [c for c in cities if len(c) >= 4 and _word_in(text, c)]
+    named_cities = [c for c in cities if len(c) >= 4 and _word_in(text, c, any_case)]
     out += [cities[c] for c in named_cities]
-    out += [a.title() for a in ALIASES if _word_in(text, a)]
+    out += [a.title() for a in ALIASES if _word_in(text, a, any_case)]
     for r in library:
         hood = _hood_key(r)
         if len(hood) >= 4 and hood not in cities and _word_in(text, hood):
@@ -161,7 +171,7 @@ def names_in(text: str, library: Sequence[SampleRecord], stated: Iterable[str] =
         r
         for r in library
         if key(r.city) in named_cities
-        or any(key(r.city) == ALIASES[a][0] for a in ALIASES if _word_in(text, a))
+        or any(key(r.city) == ALIASES[a][0] for a in ALIASES if _word_in(text, a, any_case))
     ]
     if scope:
         words = {_hood_key(r): r for r in scope}

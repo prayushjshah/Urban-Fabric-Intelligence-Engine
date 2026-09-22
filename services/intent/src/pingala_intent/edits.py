@@ -190,12 +190,35 @@ class ParamSpec:
     keywords: str | None = None
     #: value when the optional parameter is absent (RFC-0007 switches)
     absent: str | None = None
+    #: unit written when an absent numeric parameter is added (RFC-0020)
+    unit: str | None = None
 
 
 HEADLINE = r"density|dense|height|tall|street character"
 PARKING = r"parking|garage|car|basement|podium"
 FACADE = r"fa[cç]ade|window|glass|glaz|roof|bay|rhythm|floors? (at|of) the (base|top)"
 BLOCKS = r"block|plot|parcel|courtyard|grain|lot"
+#: block typology words (the kernel's typology vocabulary, ``pingala_kernel.typology.WORDS``)
+TYPOLOGY_WORDS = (
+    BLOCKS + r"|typolog|perimeter|tower|slab|terrace|row ?house|villa|detached|pavilion|"
+    r"podium|organic|informal|haussmann|eixample|mansion|superblock|superill|chamfer|corner"
+)
+#: the kernel's block typology preferences (``pingala_kernel.typology.PREFERENCES``)
+TYPOLOGY_OPTIONS = (
+    "auto",
+    "mixed",
+    "closed_perimeter_block",
+    "open_perimeter_block",
+    "terrace_row",
+    "semi_detached",
+    "detached_pavilion",
+    "courtyard_house",
+    "tower_in_park",
+    "slab",
+    "point_block_on_podium",
+    "informal_organic",
+)
+USES = r"\buses?\b|commercial|office|retail|shop|work|job|civic|school|mixed[- ]use|homes?\b"
 STREETS = r"street|road|lane|junction|intersection|network|grid|winding|organic|dead|one[- ]way"
 
 _LEVELS = ("arterial", "collector", "local", "lane", "pedestrian")
@@ -259,6 +282,32 @@ SPECS: tuple[ParamSpec, ...] = (
     ),
     ParamSpec("/blocks/size_min", "smallest block", 200, 40000, keywords=BLOCKS),
     ParamSpec("/blocks/size_max", "largest block", 200, 40000, keywords=BLOCKS),
+    # RFC-0013 / RFC-0020: a block typology can be forced ("perimeter blocks with courtyards")
+    ParamSpec(
+        "/blocks/typology",
+        "block typology",
+        options=TYPOLOGY_OPTIONS,
+        keywords=TYPOLOGY_WORDS,
+        absent="auto",
+    ),
+    ParamSpec(
+        "/blocks/corner_chamfer_m",
+        "chamfered block corners (cut length, 0 = square)",
+        0,
+        40,
+        keywords=TYPOLOGY_WORDS,
+        absent="0",
+        unit="m",
+    ),
+    ParamSpec(
+        "/network/superblock",
+        "superblocks (blocks per side, 0 = none, 3 = Barcelona's superilla)",
+        0,
+        5,
+        keywords=r"superblock|superill|super block|calm|through traffic|" + BLOCKS,
+        absent="0",
+        unit="count",
+    ),
     ParamSpec("/blocks/courtyard_presence", "courtyard share", 0, 1),
     ParamSpec("/blocks/parcel_frontage", "plot frontage", 4, 200, keywords=BLOCKS),
     ParamSpec("/blocks/parcel_depth", "plot depth", 4, 200, keywords=BLOCKS),
@@ -275,6 +324,9 @@ SPECS: tuple[ParamSpec, ...] = (
     ParamSpec("/facade/base_floors", "base floors", 0, 10, keywords=FACADE),
     ParamSpec("/open_space/ratio", "open space share", 0, 1),
     ParamSpec("/open_space/tree_cover_target", "tree cover", 0, 1),
+    # RFC-0016 uses (residential takes the rest: :func:`_keep_uses`)
+    ParamSpec("/uses/shares/commercial", "commercial floor-area share", 0, 1, keywords=USES),
+    ParamSpec("/uses/shares/civic", "civic floor-area share", 0, 1, keywords=USES),
 )
 
 #: headline enums are listed only when the text talks in those terms (the numbers carry the design)
@@ -398,15 +450,18 @@ def _wanted(spec: ParamSpec, text: str) -> bool:
     return pattern is None or re.search(pattern, text, re.I) is not None
 
 
-def catalogue(intent: dict[str, Any], caps: Caps | None = None, text: str = "") -> list[Entry]:
+def catalogue(
+    intent: dict[str, Any], caps: Caps | None = None, text: str = "", *, every: bool = False
+) -> list[Entry]:
     """Editable parameters of ``intent`` for the edit ``text`` (rarely edited ones only when the
-    text mentions them). Attractor positions, single streets or buildings are not editable here."""
+    text mentions them; ``every``: all of them, for values edited on Review). Attractor
+    positions, single streets or buildings are not editable here."""
     entries: list[Entry] = []
     for spec in SPECS:
         node = _node(intent, spec.path)
         if node is None and spec.absent is None:
             continue  # e.g. a street level this design has no streets of
-        if not _wanted(spec, text):
+        if not every and not _wanted(spec, text):
             continue
         value = node["value"] if node else spec.absent
         prov = (node or {}).get("provenance", {"source": "default"})
@@ -414,7 +469,7 @@ def catalogue(intent: dict[str, Any], caps: Caps | None = None, text: str = "") 
             spec,
             node,
             value,
-            (node or {}).get("unit"),
+            (node or {}).get("unit") or spec.unit,
             _set_by(prov),
             bool((node or {}).get("locked")),
             spec.lo,
@@ -593,7 +648,7 @@ def _as_number(value: Any) -> float | None:
     return None
 
 
-def _normalise_path(path: str) -> str:
+def normalise_path(path: str) -> str:
     p = path.strip()
     if not p.startswith("/"):
         p = "/" + p.replace(".", "/")
@@ -631,7 +686,7 @@ def plan_edit(entries: list[Entry], reading: EditReading) -> EditPlan:
     plan = EditPlan()
     named: set[str] = set()
     for change in reading.changes:
-        path = _normalise_path(change.path)
+        path = normalise_path(change.path)
         entry = by_path.get(path)
         if entry is None:
             continue  # not an editable parameter: never touched
@@ -763,7 +818,16 @@ def build_patch(
         entry = by_path[path]
         prov = {"source": "user", "user_ref": {"user_id": user_id}, "note": note}
         if entry.node is None:
-            patch.append({"op": "add", "path": path, "value": {"value": value, "provenance": prov}})
+            node: dict[str, Any] = {"value": value, "provenance": prov}
+            if entry.spec.unit and not entry.spec.options:  # a ParamNumber (RFC-0020)
+                number = float(value)
+                node = {
+                    "value": int(number) if number.is_integer() else number,
+                    "unit": entry.spec.unit,
+                    "provenance": prov,
+                    "locked": False,
+                }
+            patch.append({"op": "add", "path": path, "value": node})
             continue
         new_value: Any = value
         if not entry.spec.options and entry.unit in ("count", "floors", "m2"):
@@ -776,6 +840,71 @@ def build_patch(
             }
         )
     return patch
+
+
+#: provenance note of a value edited on the Review screen
+REVIEW_NOTE = "Changed on Review."
+
+
+@dataclass
+class ValuePatch:
+    """A raw JSON patch from the web with the catalogue values turned into user changes."""
+
+    patch: list[dict[str, Any]]
+    summary: str
+    #: nothing could change (locked, capped): why, in plain words
+    notes: list[str] = field(default_factory=list)
+
+
+def value_patch(
+    intent: dict[str, Any], patch: list[dict[str, Any]], caps: Caps | None, user_id: str
+) -> ValuePatch:
+    """A patch the web sends for values edited in place (Review; ``replace <param>/value``):
+    every op on a catalogue parameter becomes a ``set`` change applied like a chat edit (clamped
+    to the schema range and the caps, locks and dependencies respected, ``user`` provenance
+    "Changed on Review."); other ops pass through unchanged."""
+    every = catalogue(intent, caps, every=True)
+    by_path = {e.path: e for e in every}
+    changes: list[EditChange] = []
+    raw: list[dict[str, Any]] = []
+    for op in patch:
+        path = str(op.get("path") or "")
+        param = normalise_path(path)
+        if op.get("op") in ("replace", "add") and path.endswith("/value") and param in by_path:
+            value = op.get("value")
+            changes.append(
+                EditChange(path=param, op="set", value=value if value is not None else "")
+            )
+        else:
+            raw.append(op)
+    if not changes:
+        return ValuePatch(raw, "")
+    plan = plan_edit(every, EditReading(changes=changes))
+    if not plan.changed and not raw:
+        return ValuePatch([], "", plan.explanations or ["Nothing would change."])
+    built = build_patch(every, plan, user_id, REVIEW_NOTE)
+    parts = [f"Set {effect_text(every, plan)}."] if plan.changed else []
+    parts += plan.explanations + plan.dependencies
+    return ValuePatch([*built, *raw], " ".join(parts))
+
+
+def balance_uses(intent: dict[str, Any], note: str, user_id: str) -> None:
+    """Residential takes what the other uses leave (RFC-0016) after an edit changed them."""
+    shares = (intent.get("uses") or {}).get("shares") or {}
+    home = shares.get("residential")
+    if not isinstance(home, dict):
+        return
+    others = sum(
+        float(v.get("value") or 0.0) for k, v in shares.items() if k != "residential" and v
+    )
+    rest = round(max(0.0, 1.0 - others), 3)
+    if not math.isclose(float(home.get("value") or 0.0), rest, abs_tol=1e-6):
+        home["value"] = rest
+        home["provenance"] = {
+            "source": "user",
+            "user_ref": {"user_id": user_id},
+            "note": f"{note} Homes take the floor area the other uses leave.",
+        }
 
 
 def summary_text(reading: EditReading, plan: EditPlan) -> str:
@@ -931,6 +1060,7 @@ __all__ = [
     "EDIT_INSTRUCTIONS",
     "EDIT_SYSTEM_PROMPT",
     "MAX_OPTIONS",
+    "REVIEW_NOTE",
     "Cap",
     "Caps",
     "EditChange",
@@ -941,7 +1071,9 @@ __all__ = [
     "Entry",
     "FollowUp",
     "ValidatedOption",
+    "ValuePatch",
     "ambiguity_class",
+    "balance_uses",
     "build_patch",
     "caps_from_limits",
     "catalogue",
@@ -951,8 +1083,10 @@ __all__ = [
     "edit_schema_version",
     "effect_text",
     "estimate_tokens",
+    "normalise_path",
     "plan_edit",
     "quote",
     "summary_text",
     "validate_options",
+    "value_patch",
 ]

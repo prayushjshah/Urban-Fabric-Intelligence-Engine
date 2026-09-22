@@ -65,6 +65,7 @@ def metrics(ctx: Ctx) -> dict[str, Any]:
             **street_continuity(ctx),
             **typology_notes(ctx),
             **data_notes(ctx),
+            **form_notes(ctx),
         },
     }
     buildable = breathing.buildable_metrics(ctx)
@@ -116,6 +117,30 @@ def data_notes(ctx: Ctx) -> dict[str, Any]:
         out["parking"] = ctx.state["parking_detail"]
     if ctx.state.get("courtyard_blocks"):
         out["courtyard_blocks"] = ctx.state["courtyard_blocks"]
+    return out
+
+
+def form_notes(ctx: Ctx) -> dict[str, Any]:
+    """RFC-0020: the block form the intent asked for and the design built (chamfered corners,
+    superblocks) and, for a stated FSI, that the data's suggested caps yielded to it."""
+    from pingala_kernel import stated
+
+    out: dict[str, Any] = {}
+    cut = ctx.state.get("corner_chamfer_m")
+    if cut:
+        out["corner_chamfer_m"] = r3(float(cut))
+    sb = ctx.state.get("superblock")
+    if sb:
+        out["superblock"] = dict(sb)
+    if stated.fsi_stated(ctx):
+        out["stated_fsi"] = {
+            "binds": True,
+            "height_cap_m": r3(stated.height_cap_m(ctx)),
+            "note": "You stated the FSI: the data's suggested caps (the precedents' upper height, "
+            "the street envelope, the context gradient, the typology's character height and "
+            "climate gaps) yield to it; only the safety floors, your own limits and, in Comply "
+            "mode, the code bind.",
+        }
     return out
 
 

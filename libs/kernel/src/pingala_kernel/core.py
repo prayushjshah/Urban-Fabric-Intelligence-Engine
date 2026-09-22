@@ -21,7 +21,9 @@ from shapely.geometry import LineString, MultiPolygon, Point, Polygon, shape
 from shapely.geometry.base import BaseGeometry
 from shapely.geometry.polygon import orient
 
-KERNEL_VERSION = "0.8.0"
+#: 0.9.0: user-stated values bind (``stated``), block size face to face, chamfered corners and
+#: superblocks (RFC-0020)
+KERNEL_VERSION = "0.9.0"
 PRECISION_M = 0.001
 FLOOR_HEIGHT_M = 3.2
 MIN_PARCEL_AREA_M2 = 40.0

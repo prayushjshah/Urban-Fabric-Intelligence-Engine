@@ -265,11 +265,11 @@ def violations(ctx: Ctx) -> list[dict[str, Any]]:
 
 __all__ = [
     "FIRE_ACCESS_M",
+    "HIGH_RISE_M",
+    "HIGH_RISE_MIN_GAP_M",
     "MIN_CARRIAGEWAY_M",
     "MIN_FOOTPATH_M",
     "MIN_STREET_LENGTH_M",
-    "HIGH_RISE_M",
-    "HIGH_RISE_MIN_GAP_M",
     "Report",
     "required_gap",
     "run",

@@ -24,15 +24,16 @@ edit text only, constitution 2.1.1), with the rule-based ``text_to_patch`` as th
 from __future__ import annotations
 
 from functools import cache
-from typing import NamedTuple
+from typing import Any, NamedTuple
 
 from fastapi import FastAPI
 from pingala_common.config import get_settings
 from pingala_knowledge.analysed import default_library_dir
 from pingala_knowledge.live import LiveLibrary
-from pingala_knowledge.store import Filters, VectorStore
+from pingala_knowledge.store import Filters, SampleRecord, VectorStore
 from pingala_schema.factories import fid
 
+from pingala_intent import builder as builder_module
 from pingala_intent.builder import Builder, Precedent, normalise_weights
 from pingala_intent.claude_code_llm import ClaudeCodeIntentModel
 from pingala_intent.conflicts import add_code_conflicts, apply_limits, collect_limits
@@ -163,6 +164,17 @@ def create_app() -> FastAPI:
     names = {
         sid: display_name(rec.name) for sid in store.list_ids(Filters()) if (rec := store.get(sid))
     }
+
+    def library() -> list[SampleRecord]:
+        """The measured places a chat edit may name (``stated_edits``)."""
+        now = knowledge_store()
+        return [r for sid in now.list_ids(Filters()) if (r := now.get(sid)) is not None]
+
+    def corners(sample_id: str) -> dict[str, Any] | None:
+        """A place's measured block corners (``layer_stats`` format 0.2)."""
+        st = builder_module.default_layer_stats().by_sample_id().get(sample_id)
+        return dict(st.block_corners) if st is not None and st.block_corners else None
+
     return build_app(
         mock=False,
         interpret=interpret,
@@ -170,6 +182,8 @@ def create_app() -> FastAPI:
         # chat edits: the same reader (constitution 2.1.1 VIII); rules when none is configured
         edit_reader=model.read_edit if model is not None else None,
         edit_reader_id=model.model_id if model is not None else None,
+        library=library,
+        corners=corners,
         description=(
             "Brief reading (Gemini API, local Claude Code CLI or rules) and deterministic "
             "intent building."

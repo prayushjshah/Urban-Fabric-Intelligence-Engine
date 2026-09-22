@@ -446,7 +446,12 @@ def build(ctx: Ctx, plans: list[Any]) -> Policy:
             gradients[kind] = g
         elif kind in features:
             missing.append(kind)
-    pol = Policy(place, explicit_height(ctx), gradients, features, missing)
+    from pingala_kernel import stated
+
+    # a stated height or a stated FSI: the model's suggestions shape heights but cap nothing
+    pol = Policy(
+        place, explicit_height(ctx) or stated.fsi_stated(ctx), gradients, features, missing
+    )
     active = pol.applied()
     edges = ctx.state.get("edges", [])
     for plan in plans:
@@ -578,6 +583,9 @@ def statement(ctx: Ctx, pol: Policy) -> tuple[str, str]:
         parts.append(
             "The brief sets the maximum height, so these suggestions shape heights within it but "
             "do not cap it."
+            if explicit_height(ctx)
+            else "You stated the FSI, so these suggestions shape heights but do not cap them: "
+            "only the safety floors, your own limits and, in Comply mode, the code do."
         )
     if applied:
         phrases = []

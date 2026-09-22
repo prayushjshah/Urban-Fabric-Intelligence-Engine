@@ -88,7 +88,10 @@ def spacing(ctx: Ctx) -> tuple[float, float]:
         float(pval(blocks.get("size_min"), 1500)) + float(pval(blocks.get("size_max"), 4500))
     ) / 2
     side_from_perimeter = float(pval(net.get("block_perimeter_max"), 400.0)) / 4
-    base = min(max(inter, math.sqrt(avg_block)), side_from_perimeter * 1.25)
+    # kernel 0.9.0: the intent's block size is the block itself (face to face, as the library
+    # measures it); grid lines are street centrelines, so a local street's width is added
+    street = float(pval(net.get("row_width_by_level", {}).get("local"), DEFAULT_ROW["local"]))
+    base = min(max(inter, math.sqrt(avg_block) + street), side_from_perimeter * 1.25 + street)
     base = max(base, 30.0)
     return base * 1.3, base  # blocks slightly elongated along the long site axis
 
@@ -351,6 +354,39 @@ def _connect_context(
     return grid, [*placed, *conn]
 
 
+def superblock_lines(
+    ctx: Ctx, candidates: list[Candidate], n: int, spacing_min: float
+) -> tuple[set[int], set[int]]:
+    """``(interior, boundary)`` candidate indices for superblocks of ``n`` blocks per side
+    (RFC-0020): the grid lines of each axis are ranked by position (pieces of one clipped line
+    share a rank); every ``n``-th line bounds a superblock, the others are its interior streets.
+    Lines that continue the city's streets are boundaries (they carry through traffic). A site too
+    small for one superblock boundary is one superblock: every grid line is interior."""
+    ranks: dict[int, int] = {}
+    for axis in ("v", "h"):
+        pos = []
+        for i, (a, geom, _members) in enumerate(candidates):
+            if a != axis:
+                continue
+            c = ctx.frame.to_local(geom).centroid
+            pos.append((c.x if axis == "v" else c.y, i))
+        pos.sort()
+        rank, last = -1, None
+        for p, i in pos:
+            if last is None or p - last > 0.3 * spacing_min:
+                rank += 1
+            last = p
+            ranks[i] = rank
+    interior: set[int] = set()
+    boundary: set[int] = set()
+    for i, (_a, _g, members) in enumerate(candidates):
+        if members or (ranks.get(i, 0) + 1) % n == 0:
+            boundary.add(i)
+        else:
+            interior.add(i)
+    return interior, boundary
+
+
 def run(ctx: Ctx) -> None:
     rng = stage_rng(ctx.seed, STAGE)
     net, mob = ctx.intent["network"], ctx.intent["mobility"]
@@ -422,13 +458,20 @@ def run(ctx: Ctx) -> None:
             ctx, stubs, candidates, locked_edges, access, min(sx, sy)
         )
     candidates.sort(key=lambda c: (c[0], geom_key(c[1])))
+    # RFC-0020 superblocks: every n-th grid line bounds a superblock and carries the traffic; the
+    # lines between are its calmed interior streets (pedestrian priority, no through traffic)
+    blocks_per_side = round(float(pval(net.get("superblock"), 0.0)))
+    interior, boundary = (
+        superblock_lines(ctx, candidates, blocks_per_side, min(sx, sy))
+        if blocks_per_side >= 2
+        else (set(), set())
+    )
     collectors: set[int] = set()
     if car_level != "none":
+        pool = sorted(boundary) or list(range(len(candidates)))
         for pt in access:
             if candidates:
-                collectors.add(
-                    min(range(len(candidates)), key=lambda i: (candidates[i][1].distance(pt), i))
-                )
+                collectors.add(min(pool, key=lambda i: (candidates[i][1].distance(pt), i)))
     ped_share = float(pval(mob.get("pedestrian_only_share"), 0.0))
     one_way_ratio = float(pval(mob.get("one_way_ratio"), 0.0))
     levels = int(pval(net.get("hierarchy_levels"), 3))
@@ -456,6 +499,11 @@ def run(ctx: Ctx) -> None:
             cls = "local"
         w = width(cls)
         one_way = cls == "local" and bool(rng.random() < one_way_ratio)
+        if i in interior and i not in collectors and not members:
+            # a superblock's interior street: calmed, pedestrian priority, as wide as a local
+            # street (the block grid keeps its size)
+            cls, one_way = "pedestrian", False
+            w = max(width("pedestrian"), width("local"))
         kind = ""
         if members:  # a grid line continuing a context street keeps its class and width
             top = min(
@@ -469,6 +517,12 @@ def run(ctx: Ctx) -> None:
         w, cw = street(cls, w, one_way)
         edges.append(Edge(geom, cls, w, cw, one_way, False, f"R-NET-{cls}", "", kind))
 
+    if blocks_per_side >= 2:
+        ctx.state["superblock"] = {
+            "blocks_per_side": blocks_per_side,
+            "interior_streets": sum(1 for i in interior if i not in collectors),
+            "boundary_streets": len(boundary),
+        }
     ctx.state["context_lines"] = {
         kind: sum(1 for e in edges if e.context == kind)
         for kind in ("aligned", "through", "extension", "connector")

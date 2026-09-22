@@ -66,10 +66,22 @@ Level = Literal["local", "region", "global"]
 #: Reliable precedent weight (sum of rank weight x reliability) needed before the precedents set
 #: a value; below it the precedents' numbers are mostly modelled and the next level is used.
 MIN_MASS: Final = 0.2
-#: a place whose built blocks have at least this share of their street corners cut counts as
-#: chamfered (RFC-0020; measured: the Eixample 0.49-0.55, Paris Haussmannian 9th 0.41;
-#: Poblenou 0.22, Le Marais 0.11, Mumbai Fort 0.10, Manhattan, Siena, Amsterdam 0-0.02)
-CHAMFERED_SHARE: Final = 0.35
+#: a place whose built blocks have at least this share of their street corners cut, over at least
+#: CHAMFER_CORNERS corners, counts as chamfered (RFC-0020; measured: the Eixample 0.49-0.55,
+#: Paris Haussmannian 9th 0.41; Hanoi Old Quarter 0.39, Berlin Prenzlauer Berg 0.29, Poblenou
+#: 0.22, Le Marais 0.11, Mumbai Fort 0.10, Manhattan, Siena, Amsterdam 0-0.02)
+CHAMFERED_SHARE: Final = 0.4
+CHAMFER_CORNERS: Final = 20
+
+
+def chamfer_of(corners: Mapping[str, Any] | None) -> float:
+    """A place's corner cut (m) from its measured block corners: the median cut when its corners
+    are mostly cut (:data:`CHAMFERED_SHARE`), else 0 (square corners)."""
+    if not corners or int(corners.get("corners") or 0) < CHAMFER_CORNERS:
+        return 0.0
+    if float(corners.get("chamfer_share") or 0.0) < CHAMFERED_SHARE:
+        return 0.0
+    return float(corners.get("chamfer_m") or 0.0)
 #: Library samples needed at a level (city, region / climate, global), and the reliable evidence
 #: they must add up to (sum of reliabilities: 1.0 = one fully measured place).
 MIN_SAMPLES: Final[dict[str, int]] = {"local": 2, "region": 3, "global": 3}
@@ -627,11 +639,10 @@ class Estimator:
         used: list[tuple[SampleRecord, Mapping[str, Any]]] = []
         for record, weight in self.data.precedents:
             st = self._stats_by_id.get(record.id)
-            corners = st.block_corners if st is not None else None
-            if not corners or weight <= 0:
+            if st is None or not st.block_corners or weight <= 0:
                 continue
-            share = float(corners.get("chamfer_share") or 0.0)
-            cut = float(corners.get("chamfer_m") or 0.0) if share >= CHAMFERED_SHARE else 0.0
+            corners = st.block_corners
+            cut = chamfer_of(corners)
             obs.append(Obs(cut, weight, DatasetRef("layer_stats", f"layer_stats:{st.key}")))
             used.append((record, corners))
         if not obs:

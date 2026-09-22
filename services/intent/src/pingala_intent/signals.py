@@ -68,7 +68,7 @@ class SignalView:
     and other unsaid fields as ``None``."""
 
     def __init__(self, signals: BriefSignals | SignalView) -> None:
-        self._values = (
+        self._values: dict[str, Any] = (
             dict(signals._values) if isinstance(signals, SignalView) else signal_values(signals)
         )
 

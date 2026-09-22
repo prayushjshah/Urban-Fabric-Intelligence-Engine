@@ -474,7 +474,7 @@ def rank_precedents(
     A named place the library has (``places.resolve``) narrows the choice to that place: its lead
     place alone when one leads (the design reproduces its measured form), else the best ``k`` of
     its places."""
-    from pingala_intent import places
+    from pingala_intent import places as place_names
 
     ids = store.list_ids(Filters())
     if not ids or k <= 0:
@@ -482,8 +482,8 @@ def rank_precedents(
     texts = store.similarities("text", text_embedding(query_text(brief, signals), True), ids)
     target = form_target(signals, brief)
     records = [r for sid in ids if (r := store.get(sid)) is not None]
-    named = places.resolve(
-        places.names_in(brief, records, SignalView(signals).precedent_places),
+    named = place_names.resolve(
+        place_names.names_in(brief, records, SignalView(signals).precedent_places),
         records,
         signals,
         brief,
