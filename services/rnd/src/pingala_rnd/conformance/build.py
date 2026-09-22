@@ -217,7 +217,9 @@ def surroundings(area: Area, poly: Polygon) -> dict[str, Any]:
     }
 
 
-def summarise_site(scenario: Mapping[str, Any], area: Area, site: Mapping[str, Any]) -> dict[str, Any]:
+def summarise_site(
+    scenario: Mapping[str, Any], area: Area, site: Mapping[str, Any]
+) -> dict[str, Any]:
     """What the oracle is told: city, size, shape, surroundings, code baseline, mode (numbers
     and plain words only: no ids, files or clause text)."""
     from pingala_rnd.conformance.measure import site_caps

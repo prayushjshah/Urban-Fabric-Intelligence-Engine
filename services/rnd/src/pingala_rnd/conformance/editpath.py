@@ -5,7 +5,8 @@ service shares) is driven with a test client, so an edit goes through exactly wh
 does: the editable-parameter catalogue with the caps that bind in the intent's mode, the edit
 reader (the configured model, else the rule-based ``text_to_patch`` fallback), ``plan_edit`` /
 ``build_patch``, the lock check and schema validation. Only ``interpret`` is replaced: it returns
-the intent the harness already built (the product's builder, :func:`pingala_rnd.pipeline.build_intent`).
+the intent the harness already built (the product's builder,
+:func:`pingala_rnd.pipeline.build_intent`).
 
 When the reader answers with options (an ambiguous request), the first enabled option is picked
 (``choice``), as a designer clicking the first card would; a plain question is recorded as

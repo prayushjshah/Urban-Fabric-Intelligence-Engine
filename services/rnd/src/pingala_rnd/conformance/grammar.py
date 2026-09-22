@@ -229,7 +229,8 @@ def number_phrases(rng: np.random.Generator, stated: dict[str, Any]) -> list[str
         out.append(_pick(rng, (f"{p}% open space.", f"At least {p}% green open space.",
                                f"Keep {p}% of the site as parks.")))
     if stated.get("car_free"):
-        out.append(_pick(rng, ("Car-free.", "No cars inside the site.", "Pedestrian only, car-free.")))
+        out.append(_pick(rng, ("Car-free.", "No cars inside the site.",
+                               "Pedestrian only, car-free.")))
     return out
 
 
@@ -349,7 +350,9 @@ EDIT_TYPES: dict[str, float] = {
 }
 
 EDIT_PLACES: dict[str, tuple[str, ...]] = {
-    "barcelona_superblocks": ("give me Barcelona superblocks", "turn it into Barcelona superblocks"),
+    "barcelona_superblocks": (
+        "give me Barcelona superblocks", "turn it into Barcelona superblocks"
+    ),
     "paris_haussmann": ("make it like Paris Haussmann blocks",),
     "manhattan": ("turn it into a Manhattan grid with towers",),
     "siena": ("make it feel like Siena, with winding lanes",),

@@ -98,7 +98,8 @@ class Effect(BaseModel):
 
     @model_validator(mode="after")
     def _order(self) -> Effect:
-        if self.ratio_lo is not None and self.ratio_hi is not None and self.ratio_lo > self.ratio_hi:
+        lo, hi = self.ratio_lo, self.ratio_hi
+        if lo is not None and hi is not None and lo > hi:
             self.ratio_lo, self.ratio_hi = self.ratio_hi, self.ratio_lo
         return self
 
@@ -225,6 +226,41 @@ def batch_prompt(scenarios: Sequence[Mapping[str, Any]]) -> tuple[str, list[str]
     return f"{ORACLE_INSTRUCTIONS}\n\nJSON Schema:\n{schema_json()}\n\nScenarios:\n{body}", keys
 
 
+_EDIT_METRICS = frozenset(EditMetric.__args__)  # type: ignore[attr-defined]
+_TYPOLOGIES = frozenset(Typology.__args__)  # type: ignore[attr-defined]
+
+
+def _clean(item: dict[str, Any]) -> list[str]:
+    """Drop parts outside the vocabulary (an effect on a metric we don't measure, an unknown
+    acceptable typology) instead of rejecting the whole answer; returns what was dropped."""
+    dropped: list[str] = []
+    edit = item.get("edit")
+    if isinstance(edit, dict) and isinstance(edit.get("effects"), list):
+        keep = []
+        for eff in edit["effects"]:
+            if isinstance(eff, dict) and eff.get("metric") in _EDIT_METRICS:
+                keep.append(eff)
+            else:
+                dropped.append(f"effect {eff.get('metric') if isinstance(eff, dict) else eff}")
+        edit["effects"] = keep[:6]
+    for key in ("typology",):
+        typ = item.get(key)
+        if isinstance(typ, dict) and isinstance(typ.get("acceptable"), list):
+            ok = [t for t in typ["acceptable"] if t in _TYPOLOGIES]
+            dropped += [f"acceptable {t}" for t in typ["acceptable"] if t not in _TYPOLOGIES]
+            typ["acceptable"] = ok[:3]
+    if isinstance(edit, dict) and isinstance(edit.get("typology_after"), dict):
+        typ = edit["typology_after"]
+        if typ.get("primary") not in _TYPOLOGIES:
+            dropped.append("typology_after")
+            edit["typology_after"] = None
+        elif isinstance(typ.get("acceptable"), list):
+            typ["acceptable"] = [t for t in typ["acceptable"] if t in _TYPOLOGIES][:3]
+    if isinstance(item.get("unmeasured"), list):
+        item["unmeasured"] = [str(x) for x in item["unmeasured"]][:8]
+    return dropped
+
+
 def parse_batch(text: str, keys: Sequence[str]) -> tuple[dict[str, dict[str, Any]], list[str]]:
     """Valid answers by key, and the problems (missing keys, invalid answers)."""
     from pingala_intent.claude_code_llm import extract_json
@@ -241,6 +277,10 @@ def parse_batch(text: str, keys: Sequence[str]) -> tuple[dict[str, dict[str, Any
     for i, item in enumerate(items):
         if isinstance(item, dict) and "key" not in item and i < len(keys):
             item["key"] = keys[i]
+        if isinstance(item, dict):
+            dropped = _clean(item)
+            if dropped:
+                problems.append(f"{item.get('key')}: dropped {', '.join(dropped)}")
         try:
             ans = OracleAnswer.model_validate(item)
         except ValidationError as exc:
@@ -359,10 +399,32 @@ class Oracle:
              "answers": dict(sorted(answers.items()))}, indent=1, ensure_ascii=False),
             encoding="utf-8")
 
+    def reparse(self) -> dict[str, dict[str, Any]]:
+        """Answers, filled from every cached batch answer with the current parser (free)."""
+        answers = self.answers()
+        folder = self.batch_dir()
+        changed = False
+        for path in sorted(folder.glob("*.json")) if folder.is_dir() else []:
+            try:
+                cached = json.loads(path.read_text("utf-8"))
+            except ValueError:
+                continue
+            ids, keys = cached.get("ids") or [], cached.get("keys") or []
+            if all(i in answers for i in ids) or not cached.get("answer"):
+                continue
+            got, _ = parse_batch(cached["answer"], keys)
+            for sid, k in zip(ids, keys, strict=False):
+                if k in got and sid not in answers:
+                    answers[sid] = {**got[k], "key": k}
+                    changed = True
+        if changed:
+            self._save_answers(answers)
+        return answers
+
     def run(self, scenarios: Sequence[Mapping[str, Any]], *, max_calls: int | None = None,
             retry_invalid: bool = True, log: Callable[[str], None] = print) -> dict[str, Any]:
         """Answer every scenario without a valid cached answer; returns the run status."""
-        answers = self.answers()
+        answers = self.reparse()
         todo = [s for s in sorted(scenarios, key=lambda s: s["id"]) if s["id"] not in answers]
         batches = [todo[i:i + BATCH] for i in range(0, len(todo), BATCH)]
         calls = 0

@@ -21,7 +21,6 @@ once (logged) and marks it ``crashed`` after a second crash. The orchestrator
 from __future__ import annotations
 
 import argparse
-import asyncio
 import gzip
 import json
 import os

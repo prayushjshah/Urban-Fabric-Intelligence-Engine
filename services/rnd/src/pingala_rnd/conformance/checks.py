@@ -345,7 +345,8 @@ def evaluate_hard(check: Mapping[str, Any], run: Mapping[str, Any], scenario: Ma
     if op == "comply_honest":
         ok = bool(m["passed"]) == (int(m["violations"]) == 0)
         return _res(check, "pass" if ok else "fail", "" if ok else "violations_as_compliant",
-                    "passed == no violations", {"passed": m["passed"], "violations": m["violations"]})
+                    "passed == no violations",
+                    {"passed": m["passed"], "violations": m["violations"]})
     if op == "comply_code_fsi":
         cap = ctx.get("code_fsi")
         if cap is None:
@@ -481,7 +482,9 @@ def _oracle_one(check: Mapping[str, Any], metric: str, exp: Any, m: Mapping[str,
         ok = got == want
         org = intent.get("organicness")
         stage = "kernel"
-        if org is not None and ((want == "grid" and org > 0.4) or (want == "organic" and org < 0.5)):
+        if org is not None and (
+            (want == "grid" and org > 0.4) or (want == "organic" and org < 0.5)
+        ):
             stage = "intent"
         return _res(check, "pass" if ok else "fail", "" if ok else f"{stage}_{got}_not_{want}",
                     want, got, f"organicness {org}")
@@ -535,14 +538,15 @@ def evaluate_edit_oracle(answer: Mapping[str, Any] | None, run: Mapping[str, Any
                                                                eff.get("ratio_hi")]}, got))
             continue
         lo, hi = eff.get("ratio_lo"), eff.get("ratio_hi")
-        if ratio is not None and isinstance(lo, int | float) and isinstance(hi, int | float):
-            if not (float(lo) * (1 - ORACLE_TOL) <= ratio <= float(hi) * (1 + ORACLE_TOL)):
-                size = "too_big" if ratio > float(hi) * (1 + ORACLE_TOL) else "too_small"
-                if direction == "down":
-                    size = "too_big" if ratio < float(lo) * (1 - ORACLE_TOL) else "too_small"
-                out.append(_res(check, "fail", f"magnitude:{size}",
-                                {"direction": direction, "ratio": [lo, hi]}, got))
-                continue
+        numeric = isinstance(lo, int | float) and isinstance(hi, int | float)
+        if (ratio is not None and numeric
+                and not float(lo) * (1 - ORACLE_TOL) <= ratio <= float(hi) * (1 + ORACLE_TOL)):
+            size = "too_big" if ratio > float(hi) * (1 + ORACLE_TOL) else "too_small"
+            if direction == "down":
+                size = "too_big" if ratio < float(lo) * (1 - ORACLE_TOL) else "too_small"
+            out.append(_res(check, "fail", f"magnitude:{size}",
+                            {"direction": direction, "ratio": [lo, hi]}, got))
+            continue
         out.append(_res(check, "pass", "", {"direction": direction, "ratio": [lo, hi]}, got))
     for key in ("typology_after", "street_pattern_after"):
         exp = edit_exp.get(key)

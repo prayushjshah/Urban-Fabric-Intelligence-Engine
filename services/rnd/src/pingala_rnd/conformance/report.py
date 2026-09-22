@@ -48,11 +48,13 @@ def evaluate_scenario(scenario: Mapping[str, Any], run: Mapping[str, Any] | None
                       answer: Mapping[str, Any] | None, view: str = "top"
                       ) -> list[dict[str, Any]]:
     """Every check of one scenario (hard, edit hard, oracle, edit oracle) on ``view``."""
-    if run is None or run.get("status") != "done":
-        status = "missing" if run is None else str(run.get("status"))
+    if run is None:  # not run (yet): left out of the rates
         return [{"id": "run", "kind": "run", "subject": "original", "op": "run",
-                 "status": "fail", "reason": f"run_{status}", "expected": "done",
-                 "got": (run or {}).get("error")}]
+                 "status": "na", "reason": "not_run", "expected": "done", "got": None}]
+    if run.get("status") != "done":  # an error or a crash is a failure of the software
+        return [{"id": "run", "kind": "run", "subject": "original", "op": "run",
+                 "status": "fail", "reason": f"run_{run.get('status')}", "expected": "done",
+                 "got": run.get("error")}]
     out = [evaluate_hard(c, run, scenario, view) for c in scenario["checks"]["hard"]]
     out += [evaluate_hard(c, run, scenario, view) for c in scenario["checks"]["edit_hard"]]
     out += [evaluate_oracle(f, answer, run, view) for f in scenario["checks"]["oracle"]]

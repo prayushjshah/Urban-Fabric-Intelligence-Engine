@@ -57,7 +57,7 @@ def build(
     source: SourceOpt = DEFAULT_SOURCE,
     base: Annotated[Path | None, typer.Option(help="R&D scenarios.jsonl (the sites)")] = None,
     n: int = 500,
-    summaries: Annotated[bool, typer.Option(help="Build the site summaries (site pipeline)")] = True,
+    summaries: Annotated[bool, typer.Option(help="Build the site summaries")] = True,
 ) -> None:
     """Generate the scenario set (deterministic) with checks, edits and site summaries."""
     from pingala_rnd import scenarios as rnd_scenarios
