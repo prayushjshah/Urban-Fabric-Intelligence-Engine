@@ -65,6 +65,13 @@ describe('Review read values: formatting', () => {
     expect(provenanceHint({ source: 'user' })).toBe('from your brief');
     expect(provenanceHint({ source: 'user', user_ref: { user_id: 'u' } })).toBe('set by you');
     expect(
+      provenanceHint({
+        source: 'user',
+        user_ref: { user_id: 'u' },
+        note: 'The brief states the target FSI.',
+      }),
+    ).toBe('from your brief');
+    expect(
       provenanceHint(
         {
           source: 'precedent',

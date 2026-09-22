@@ -51,6 +51,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass, field
 from typing import Any, Literal
 
+from pingala_common.errors import PingalaError
 from pingala_common.jsonpatch import PatchError, resolve
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -871,7 +872,31 @@ def value_patch(
         path = str(op.get("path") or "")
         param = normalise_path(path)
         if op.get("op") in ("replace", "add") and path.endswith("/value") and param in by_path:
+            entry = by_path[param]
             value = op.get("value")
+            if entry.locked:
+                raise PingalaError(
+                    "CONFLICT",
+                    f"The {entry.spec.label} is locked, so it can't change here. Unlock it "
+                    "first if you want to change it.",
+                    detail=f"locked parameter {param}",
+                )
+            number = _as_number(value)
+            if entry.spec.options:
+                if str(value) not in entry.spec.options:
+                    raise PingalaError(
+                        "VALIDATION_FAILED",
+                        f"The {entry.spec.label} can be one of: {', '.join(entry.spec.options)}.",
+                    )
+            elif number is None or (
+                (entry.spec.lo is not None and number < entry.spec.lo)
+                or (entry.spec.hi is not None and number > entry.spec.hi)
+            ):
+                raise PingalaError(
+                    "VALIDATION_FAILED",
+                    f"The {entry.spec.label} must be between {_num(entry.spec.lo or 0)} and "
+                    f"{_num(entry.spec.hi or 0)}.",
+                )
             changes.append(
                 EditChange(path=param, op="set", value=value if value is not None else "")
             )

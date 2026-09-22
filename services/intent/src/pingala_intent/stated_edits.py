@@ -21,6 +21,7 @@ what the model read (constitution 2.1.1: only the edit text and the catalogue ar
 from __future__ import annotations
 
 import math
+import re
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from typing import Any
@@ -32,6 +33,9 @@ from pingala_intent.signals import read_brief_rules, signal_values, stated_heigh
 
 FLOOR_M = 3.2
 SUPERBLOCK_BLOCKS = 3
+#: an edit asks for a building type only with a verb that sets one ("make these perimeter
+#: blocks"); a type named in passing ("bump the towers up") refers to what is there
+ASKS_FOR = r"\b(make|turn|change|switch|convert|use|give|want|build|replace|instead)\b"
 
 
 @dataclass
@@ -147,7 +151,8 @@ def stated_changes(
     if height is not None:
         out.add("/massing/height_max", round(height[0], 1), f"stated maximum height {height[1]}")
     named = _typology_named(text)
-    if named is not None:
+    if named is not None and re.search(ASKS_FOR, text.lower()):
+        # "make these perimeter blocks", not "bump the towers up a few floors"
         out.add("/blocks/typology", named[0], f"named: {named[1]}")
     if "superblock" in (s.get("style_keywords") or []):
         out.add("/network/superblock", SUPERBLOCK_BLOCKS, "superblocks of 3 x 3 blocks")

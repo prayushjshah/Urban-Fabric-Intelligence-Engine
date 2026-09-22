@@ -74,7 +74,11 @@ export function provenanceHint(
 ): string {
   switch (provenance?.source) {
     case 'user':
-      return provenance.user_ref ? 'set by you' : 'from your brief';
+      // the intent builder writes "The brief ..." on values the brief states (edits.py reads
+      // the note the same way: "from brief" vs "set by you")
+      return !provenance.user_ref || /^the brief\b/i.test(provenance.note ?? '')
+        ? 'from your brief'
+        : 'set by you';
     case 'precedent': {
       const top = [...(provenance.precedent_refs ?? [])].sort((a, b) => b.weight - a.weight)[0];
       const name = top && precedents.find((p) => p.sample_id === top.sample_id)?.name;

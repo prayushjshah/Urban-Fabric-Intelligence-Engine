@@ -266,17 +266,28 @@ def test_review_patch_is_clamped_and_uses_stay_balanced() -> None:
     intent = build("mixed-use housing with shops and offices")
     if "uses" not in intent:
         pytest.skip("no uses in this intent")
+    from pingala_common.errors import PingalaError
+    from pingala_intent.edits import Cap
+
+    with pytest.raises(PingalaError):  # outside the schema's range: refused, as a raw patch is
+        value_patch(
+            intent,
+            [{"op": "replace", "path": "/massing/fsi_target/value", "value": 42}],
+            {},
+            fid("user:review"),
+        )
     got = value_patch(
         intent,
         [
-            {"op": "replace", "path": "/massing/fsi_target/value", "value": 42},
+            {"op": "replace", "path": "/massing/fsi_target/value", "value": 7},
             {"op": "replace", "path": "/uses/shares/commercial/value", "value": 0.3},
         ],
-        {},
+        {"/massing/fsi_target": [Cap("max", 5.0, "user")]},  # the user's own FSI limit
         fid("user:review"),
     )
     by_path = {op["path"]: op["value"] for op in got.patch}
-    assert by_path["/massing/fsi_target"]["value"] == 10  # the schema's range
+    assert by_path["/massing/fsi_target"]["value"] == 5.0  # held by the user's limit, said
+    assert "your limit" in got.summary
     assert by_path["/uses/shares/commercial"]["value"] == 0.3
     from pingala_common.jsonpatch import apply_patch
     from pingala_intent.edits import balance_uses
