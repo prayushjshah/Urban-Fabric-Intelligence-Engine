@@ -10,7 +10,7 @@ import {
 export interface RovingGroupProps extends HTMLAttributes<HTMLDivElement> {
   /** Accessible name of the composite. */
   label: string;
-  role?: 'group' | 'toolbar' | 'radiogroup' | 'listbox';
+  role?: 'group' | 'toolbar' | 'radiogroup' | 'listbox' | 'list';
   /** When true, moving focus with the arrow keys also activates (radio pattern). */
   selectOnFocus?: boolean;
   children: ReactNode;

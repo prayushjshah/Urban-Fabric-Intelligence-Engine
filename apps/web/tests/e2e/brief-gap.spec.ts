@@ -98,7 +98,7 @@ test('Review says quietly when the language model was busy, and reads again in o
   page,
 }) => {
   await page.goto('/project/demo/review?mock=basic-reading');
-  await expect(page.getByRole('toolbar', { name: 'Headline settings' })).toBeVisible();
+  await expect(page.getByRole('list', { name: 'The essentials' })).toBeVisible();
   const notice = page.getByRole('note').filter({ hasText: 'Read with basic understanding' });
   await expect(notice).toContainText(
     'Read with basic understanding — the language model is busy right now. Read it again for a fuller reading.',
@@ -118,7 +118,7 @@ test('Review says quietly when the language model was busy, and reads again in o
 
 test("Review explains today's limit without a button", async ({ page }) => {
   await page.goto('/project/demo/review?mock=quota-reading');
-  await expect(page.getByRole('toolbar', { name: 'Headline settings' })).toBeVisible();
+  await expect(page.getByRole('list', { name: 'The essentials' })).toBeVisible();
   const notice = page.getByRole('note').filter({ hasText: 'Read with basic understanding' });
   await expect(notice).toContainText("the language model has reached today's limit");
   await expect(notice.getByRole('button')).toHaveCount(0);
@@ -128,6 +128,6 @@ test("Review explains today's limit without a button", async ({ page }) => {
 
 test('a brief read by the language model shows no reading notice', async ({ page }) => {
   await page.goto('/project/demo/review');
-  await expect(page.getByRole('toolbar', { name: 'Headline settings' })).toBeVisible();
+  await expect(page.getByRole('list', { name: 'The essentials' })).toBeVisible();
   await expect(page.getByText('Read with basic understanding', { exact: false })).toHaveCount(0);
 });
