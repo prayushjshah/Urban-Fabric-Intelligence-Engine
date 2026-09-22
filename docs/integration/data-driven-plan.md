@@ -107,3 +107,10 @@ These rows stay honest gaps until the owner approves collecting the data:
 | #27 | Sun path and wind | Sun position can be computed from the location, but shadow and daylight analysis is a new feature, so it stays out of scope. |
 | #26 | Flood and drainage | Beyond mapped water bodies |
 | — | Climate | Its sources were paused for licence reasons |
+
+## User-stated values bind (owner, 2026-09-22)
+
+Done (kernel 0.9.0, UPS 1.11.0 / RFC-0020, `docs/research/user-values-bind/README.md`). A stated FSI
+or maximum height binds: the data's suggested caps yield and only the safety floors, the user's
+limits and (Comply) the code bind. A named place leads the form: block size, grid, chamfered
+corners, typology; superblocks. The Review screen's read values are editable in place.

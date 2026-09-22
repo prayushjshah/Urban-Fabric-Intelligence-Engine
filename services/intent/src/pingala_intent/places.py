@@ -16,7 +16,7 @@ street grid, coverage, courtyards, chamfered corners, heights, FSI) the intent r
    - one place: that place;
    - several, and the brief says something about form ("towers", "grid", "superblocks", a height,
      an FSI): the place that fits that form best (``precedents.score_components`` on the form
-     components only; "Manhattan grid towers" -> Hudson Yards / Chelsea);
+     components only; "Manhattan grid towers" -> the Upper West Side grid);
    - several and no form words: the place the library curates as the city's signature fabric
      (the seed library's entry for the city, which the analysed copy records as
      ``supersedes_seed_key``; "like Barcelona" -> the Eixample);
