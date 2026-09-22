@@ -21,12 +21,12 @@ Categories: **data**, **interface** (schema / API contracts), **system behaviour
 4. The site service should emit surrounding parks; DCPR scheme FSI at the `baseline_fsi` seam (owner's engine).
 
 ### System behaviour
-1. **FSI reached in Explore**: the W4 run's top options reach the intent target on only a minority of scenarios; the binding caps are the brief's own height ask and the 24 m party-wall cap (owner decision), then the street envelope. Plots are sized before floor area is shared; no second tower per lot.
-2. **Rule reader**: English only, misses paraphrases; the dominant fidelity loss in both eras (W4 run).
-3. **Brief contradictions**: towers "residential" still gets civic floor area; pedestrian-only courtyards get 0 pedestrian streets in the as-briefed option; car-free asks met less often after W1-W3 (W4 run).
-4. **Ranking**: little Pareto pressure with 7 objectives and 8 options; learned priors add no measurable gain (W4).
-5. Explore drops the DCPR open-space minimum, so public open space can fall to 4–7%.
-6. Generation is ~2–3× slower than 0.7.0 (three massings); R&D scenarios average ~16 s.
+1. **FSI reached in Explore**: in the W4 run the top option is within 15% of the intent target on 24% of held-out scenarios, and within 15% of an explicit brief FSI ask on 9% (preset era: 37%). The binding caps are the 24 m party-wall cap (owner decision), the brief's own storey limit (a contradiction that is not reported as one) and the intent height. Plots are sized before floor area is shared; there is no second tower per lot; some perimeter-block and tower sites deliver under 0.4 FSI.
+2. **Brief fidelity, like for like, fell 0.745 → 0.666** (density, trees, open space). **Rule reader**: English only, misses paraphrases; the dominant loss in the worst cases in both eras.
+3. **Brief contradictions**: towers "residential" still gets civic floor area; pedestrian-only courtyards get 0 pedestrian streets in the as-briefed option; the median pedestrian share is 0 and car-free asks are met less often (0.55 → 0.50).
+4. **Ranking**: little Pareto pressure with 7 objectives and 8 options; learned priors show no effect (+0.001, 51 better / 47 worse).
+5. Explore drops the DCPR open-space minimum, so public open space can fall to 4–7%; the median open share of top options fell from 0.30 to 0.21.
+6. Generation is ~3× slower (19.6 s vs 6.2 s per R&D scenario; three massings per design).
 7. Sun, shadow and wind not modelled **and not flagged** (audit v2 #27).
 
 ### Architecture
@@ -241,4 +241,32 @@ The Refine screen shows:
 | The FSI explanation is one long paragraph | UI (Principle I) | It should be a short line with details on demand | live Refine |
 | The 3D view stayed blank on opening an existing project until the first interaction | UI (to confirm) | No console errors; the WebGL context was valid | live Refine |
 
-Pending: the 500 scenarios on the data-driven engine, and audit v2.
+### 500 scenarios on the data-driven engine (`docs/rnd/results-data-era.md`)
+
+The run covered 900/900 runs in Explore, with no native crashes. Two GEOS failures were fixed in the kernel and rerun once. Figures are for the held-out 100, paired against the preset-era baseline (archived, unchanged). "Like for like" means the same ask formulas were applied to both eras' delivered measures.
+
+| Gap | Category | Why it matters | Evidence |
+|---|---|---|---|
+| Brief fidelity fell from 0.745 to 0.666 (like for like). Density fell from 0.65 to 0.52, trees from 0.79 to 0.49, open space from 0.90 to 0.75 | System behaviour | The data-driven engine is more honest but less faithful to the brief | results table |
+| A top option lands within 15% of a brief's explicit FSI ask in 37% of scenarios before and 9% after (18% with priors). Median delivered / asked: 0.52 | System behaviour / logical flow | The target is right (primary tier = the ask), but the kernel cannot place it | `fsi_vs_brief_ask` |
+| Binding caps over the top options' plots: 24 m party wall 1,764; the brief's storey limit 1,487; intent height 824; plates that shrink with height 340; street envelope 261; plot size 205 | Logical flow / owner decision | The party-wall cap and storey/FSI contradictions (not reported as contradictions) drive the shortfall | `plots_at_cap_top` |
+| Pathological sites deliver under 0.4 FSI: perimeter block FSI 3.3 → 0.31 and → 0.09 (Zurich); towers 3.8 → 0.39 | System behaviour | Perimeter-block and tower plotting fails on some real sites | S0123, S0434, report worst cases |
+| Data-derived green and tree targets sit below what a "green" brief expects | Data | Either the targets or the reading of the asks needs a corpus | trees and open-space asks |
+| Median pedestrian share is 0 in both eras | System behaviour / data | Car-free asks stay weak (cars 0.55 → 0.50) | like-for-like cars |
+| Learned priors: +0.001 (51 better / 47 worse), no effect | System behaviour | Design memory is not yet useful; it stays off | priors table |
+| 19.6 s per scenario (6.2 s before) | System behaviour | Batch and interactive cost ×3 | run accounting |
+| Realism (nearest neighbour) rose from 0.46 to 0.50; 0 spacing violations over 792 options; street continuity rose from 0.33 to 0.84 | (gains) | What the integration bought | results table |
+| The baseline recorded no spacing, FSI target or provenance | Interface (R&D records) | Those rows have no "before"; they are now recorded | `facts`, `fsi_target`, `provenance` |
+| The R&D pipeline was not calling the data-driven builder (no store, brief text, site; Comply) | Logical flow | Fixed in W4. The same risk exists for other internal callers (benchmarks default to Comply) | `pipeline.py` fix |
+
+### Audit v2 (`docs/audit/decision-provenance-v2.md`)
+
+Of the 28 decisions: DATA 21, BRIEF 1, CODE 2, SAFETY-FLOOR 1, NO-DATA 3, **HARD-CODED 0** (v1: 16 hard-coded). The W4 "done when" is met at row level but **not at constant level**:
+
+| Gap | Category | Why it matters | Evidence |
+|---|---|---|---|
+| 7 typed constants remain where data exists: gap-to-height k (`typology.py:174-182`, mislabelled as data in "Why?"), precedent search targets (`precedents.py:161-212`), headline labels (`builder.py:855-860`), optimiser gene ranges (`optimiser.py:104-175`), daylight proxy (`evaluate.py:462-463`), grid aspect 1.3 (`s1_network.py:93`), height-noise damping 0.35 (`s4_massing.py:1876`) | Data / logical flow | These violate "no typed numbers where data exists" | audit §5 |
+| Sun, shadow and wind are not modelled and not flagged; the stepback rule has no provenance and no effect; attractor sigma, tree spacing ladder, kerb bay and 4.5 m threshold carry no note | UI / logical flow | "Where data does not exist, say so" | audit §6 |
+| The provenance guard covers intent parameters only | Architecture | Kernel, typology, generator and judge constants are unguarded | `test_data_driven.py:166-181` |
+| The 24 m party-wall cap and the 0.25H / 0.3H spacing floors are SAFETY-FLOOR assumptions, stated when binding | Owner decision | They drive the medieval and FSI 3.5 shortfalls | audit §5 |
+| Floor height 3.2 m is typed in four modules and baked into the typology profiles; `CUE_QUANTILE` appears twice | Architecture | Drift risk | audit §6 |

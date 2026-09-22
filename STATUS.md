@@ -30,7 +30,17 @@ SAFETY-FLOOR 1, NO-DATA 3, HARD-CODED 0 (v1: 16 hard-coded, 1 data-driven). Seve
 remain on data-backed paths and are listed as gaps (gap-to-height k, precedent search targets,
 headline labels, optimiser gene ranges, daylight proxy, grid aspect, height-noise damping).
 
-**500-scenario re-run:** see `docs/rnd/results-data-era.md` (summary in `docs/roadmap/next-package.md`, "From W4").
+**500-scenario re-run** (`docs/rnd/results-data-era.md`; kernel 0.8.0, judge 0.2.0, rule reader, Explore): 900/900 runs, 0 native crashes. Held-out 100 against the archived preset-era baseline, on the same ruler:
+
+| Measure | Preset era | Data era |
+|---|---|---|
+| Brief fidelity (like for like, top option) | 0.745 | 0.666 |
+| Realism, nearest-neighbour part | 0.464 | 0.503 |
+| Spacing violations | not recorded | 0 of 792 options |
+| Top option within 15% of a brief FSI ask | 37% | 9% |
+| Street continuity | 0.33 | 0.84 |
+
+Judge totals (0.632 → 0.641 best) are not comparable, because the judge changed. The learned priors show no effect. The provenance is now data-driven: an intent averages 44 data values, 6 brief/user values and 27 flagged no-data placeholders. The fidelity loss comes from FSI reach (the 24 m party-wall cap and storey/FSI contradictions) and the lower data-derived green targets. Both are listed first in `docs/roadmap/next-package.md`.
 
 **Fixes made in W4** (minimal, found by the run):
 - the R&D pipeline built intents without the library, brief text or site and in Comply, so it
