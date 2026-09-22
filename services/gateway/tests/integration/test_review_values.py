@@ -42,7 +42,15 @@ async def real_gateway(
     for key, value in REAL_ENV.items():
         monkeypatch.setenv(key, value)
     monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    # the committed seed library only: never the developer's analysed library
+    empty = tmp_path / "empty-library"
+    empty.mkdir()
+    monkeypatch.setenv("LIBRARY_DIR", str(empty))
     reset_settings()
+    from pingala_intent import app as intent_app
+
+    intent_app._library.cache_clear()
+    monkeypatch.setattr(intent_app, "_library", intent_app._library)
     harness = await GatewayHarness.start(
         tmp_path,
         pingala_mocks=REAL_ENV["PINGALA_MOCKS"],
@@ -117,8 +125,10 @@ async def test_an_fsi_edited_on_review_reaches_the_variant(real_gateway: Gateway
     bm = variant["metrics"]["block_metrics"]
     assert bm["stated_fsi"]["binds"] is True
     shortfall = (bm.get("fsi_shortfall") or {}).get("text", "")
-    assert variant["metrics"]["fsi_achieved"] == pytest.approx(7.0, rel=0.05), (
-        shortfall,
-        (bm.get("volume") or {}).get("plots_at_cap"),
-        sorted({b.get("typology") for b in variant["buildings"]} - {None}),
-    )
+    got = variant["metrics"]["fsi_achieved"]
+    # before the fix this design stayed at the medieval data's FSI (about 2.2); an uploaded site
+    # with the seed library alone reaches 6.4-7.0 here, and whatever is missing is named
+    assert got >= 0.9 * 7.0, (shortfall, (bm.get("volume") or {}).get("plots_at_cap"))
+    if got < 0.95 * 7.0:
+        assert shortfall.startswith("You stated FSI 7")
+        assert "safety gaps" in shortfall and "m2 of floor area cannot be placed" in shortfall
