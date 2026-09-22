@@ -8,7 +8,9 @@ with source clause, the code-check's unchecked limits and every violation, group
 marked "not yet verified by a planner" where the code rule is unreviewed, RFC-0006) and ``About``
 (layers, units, CRS and local
 origin, attribution, provisional-data notice). When the design used provisional local data the
-notice is also the first row of ``Summary``.
+notice is also the first row of ``Summary``. Above the Summary table sits a branded title row
+(BRAND.md): "Pingala: parameters and areas", then "by UrbanLM · Model: Pingala 1"; ``About`` repeats
+the product and the model.
 
 openpyxl stamps save times and ZIP entry dates, so the workbook is re-packed with fixed document
 dates and entry timestamps: repeat exports are byte-identical.
@@ -26,11 +28,13 @@ from openpyxl import Workbook
 from openpyxl.styles import Font
 from openpyxl.worksheet.worksheet import Worksheet
 
+from pingala_gateway.book.brand import AMALFI_TILE, BY_LINE, MODEL, MODEL_LINE, MUTED, PRODUCT
 from pingala_gateway.exports.model import LAYERS, ExportModel
 from pingala_gateway.exports.obj import stable_zip
 from pingala_gateway.exports.report import ExportReport
 
 FIXED_DATE = datetime(2000, 1, 1)
+SHEET_TITLE = "parameters and areas"
 _W3CDTF = re.compile(rb"(<dcterms:(?:created|modified)[^>]*>)[^<]*(</dcterms:)")
 
 
@@ -60,7 +64,15 @@ def write_xlsx(model: ExportModel, report: ExportReport) -> bytes:
     if model.notice:
         summary.append([f"NOTICE: {model.notice}"])
         summary["A1"].font = Font(bold=True)
+    # Branded title row (BRAND.md): the product in Amalfi Tile, the company and model quietly.
+    summary.append([f"{PRODUCT}: {SHEET_TITLE}", f"{BY_LINE} · {MODEL_LINE}"])
+    title_row = summary.max_row
+    summary.cell(row=title_row, column=1).font = Font(
+        bold=True, size=13, color=AMALFI_TILE.lstrip("#")
+    )
+    summary.cell(row=title_row, column=2).font = Font(size=9, color=MUTED.lstrip("#"))
     _table(summary, ["Item", "Value", "Unit"], report.summary_rows())
+    summary.column_dimensions["A"].width = max(summary.column_dimensions["A"].width or 0, 36)
 
     _table(wb.create_sheet("Areas by use"), ["Use", "Built-up area", "Unit"], report.use_rows())
     _table(
@@ -140,6 +152,8 @@ def write_xlsx(model: ExportModel, report: ExportReport) -> bytes:
         about,
         ["Topic", "Detail"],
         [
+            ["Made with", f"{PRODUCT} {BY_LINE}"],
+            ["Model", MODEL],
             ["Variant", model.variant_id],
             ["Units", "metres, square metres"],
             ["Coordinate system", model.crs],

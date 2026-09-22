@@ -186,6 +186,11 @@ def test_every_file_states_the_mode_and_the_deltas() -> None:
     assert any(r[0] == "EXCEEDS BASELINE" and "+29%" in str(r[1]) for r in rows)
     text = _pdf_text(files["pdf_book"])
     assert "EXPLORE MODE: NOT HELD TO DCPR 2034" in text
+    # The branded masthead sits above it; the mode and deltas stay on the cover page.
+    cover = re.sub(
+        r"\s+", " ", pypdf.PdfReader(io.BytesIO(files["pdf_book"])).pages[0].extract_text()
+    )
+    assert cover.index("by UrbanLM") < cover.index("EXPLORE MODE: NOT HELD TO DCPR 2034")
     assert "NOT COMPLIANT: this design breaks" not in text
     geo = json.loads(files["geojson"])
     assert geo["properties"]["mode"] == "explore"

@@ -5,7 +5,9 @@ which is not installable on the Windows dev machines, so the book is laid out wi
 built-in writer in :mod:`pingala_gateway.book.pdf` (vector drawings, base-14 fonts, no
 dependencies, byte-stable output).
 
-Sections: cover (variant, compliance label, provisional-data notice), summary, site plan diagram
+Sections: cover (masthead: the ULM monogram, "Pingala" and a quiet "by UrbanLM", see
+:mod:`.brand`; variant; version stamp with "Model: Pingala 1"; then the provisional-data notice,
+the mode and baseline statement and the compliance label, unchanged), summary, site plan diagram
 with the shared layer legend, code checks (checked limits with their clause, violations, limits not
 checked yet, advisories), design guidelines (statement, rationale, source), per-plot areas, and
 provenance (attribution, data versions, model versions, georeference, simplifications). No dates
@@ -17,7 +19,16 @@ from __future__ import annotations
 from itertools import pairwise
 from typing import Any
 
-from pingala_gateway.book.pdf import MM, RGB, PdfDocument
+from pingala_gateway.book.brand import (
+    AMALFI_RGB,
+    BY_LINE,
+    INK_RGB,
+    MODEL_LINE,
+    MUTED_RGB,
+    PRODUCT,
+    mark_ops,
+)
+from pingala_gateway.book.pdf import MM, RGB, PdfDocument, text_width
 from pingala_gateway.exports.model import LAYER_COLOURS, LAYERS, ExportModel
 from pingala_gateway.exports.report import (
     NO_STATUTORY_NOTICE,
@@ -106,6 +117,32 @@ def legend(doc: PdfDocument, model: ExportModel) -> None:
     doc.space(6)
 
 
+def masthead(doc: PdfDocument) -> None:
+    """Cover masthead (BRAND.md): the ULM monogram in ink, "Pingala" in Amalfi Tile, a quiet
+    "by UrbanLM" on the right, over an Amalfi rule. The monogram keeps 0.5x its height clear."""
+    mark_h = 16.0
+    base = doc.y - mark_h
+    ops, mark_w = mark_ops("monogram", doc.margin, base, mark_h, INK_RGB)
+    doc.raw(ops)
+    doc.text(doc.margin + mark_w + mark_h / 2, base + 1.5, PRODUCT, 18, True, AMALFI_RGB)
+    by_w = text_width(BY_LINE, 8.5)
+    doc.text(doc.margin + doc.width - by_w, base + 2.5, BY_LINE, 8.5, colour=MUTED_RGB)
+    doc.y = base - mark_h / 2
+    doc.line(doc.margin, doc.y, doc.margin + doc.width, doc.y, AMALFI_RGB, 0.8)
+    doc.space(4)
+
+
+def stamp_line(variant: dict[str, Any]) -> str:
+    """The cover's version stamp: the model name, then the kernel and code pack versions."""
+    stamp = variant.get("version_stamp") or {}
+    parts = [MODEL_LINE]
+    if stamp.get("kernel"):
+        parts.append(f"kernel {stamp['kernel']}")
+    if stamp.get("codepack"):
+        parts.append(f"code pack {stamp['codepack']}")
+    return " · ".join(parts)
+
+
 def write_book(model: ExportModel, report: ExportReport) -> bytes:
     variant = report.variant
     doc = PdfDocument(
@@ -113,8 +150,10 @@ def write_book(model: ExportModel, report: ExportReport) -> bytes:
         footer=f"Pingala {BOOK_TITLE.lower()}, variant {variant['id']}",
         subject=model.notice or "Pingala design export",
     )
+    masthead(doc)
     doc.heading(BOOK_TITLE, 22)
     doc.paragraph(f"Design variant {variant['id']} (seed {variant['seed']})")
+    doc.paragraph(stamp_line(variant), 8, colour=MUTED_RGB)
     doc.space(10)
     if model.notice:
         doc.paragraph(f"NOTICE: {model.notice}", 10, colour=NOTICE_TEXT, background=NOTICE_BG)
@@ -239,6 +278,7 @@ def write_book(model: ExportModel, report: ExportReport) -> bytes:
     doc.paragraph(model.georef_text())
     doc.paragraph("Layers: " + ", ".join(f"{k} ({v})" for k, v in model.counts().items()))
     stamp = variant.get("version_stamp") or {}
+    doc.paragraph(MODEL_LINE, 8)
     for key in ("schema", "kernel", "analysis_catalogue", "codepack", "intent_model"):
         if stamp.get(key):
             doc.paragraph(f"{key.replace('_', ' ').capitalize()}: {stamp[key]}", 8)

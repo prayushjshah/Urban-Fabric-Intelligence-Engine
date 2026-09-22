@@ -180,6 +180,11 @@ class PdfDocument:
             f"{_num(x1)} {_num(y1)} m {_num(x2)} {_num(y2)} l S Q"
         )
 
+    def raw(self, ops: str) -> None:
+        """Append ready-made content-stream operators (a self-contained ``q ... Q`` group), e.g.
+        a brand mark from :func:`pingala_gateway.book.brand.mark_ops`."""
+        self.page.ops.append(ops)
+
     # -- flow -------------------------------------------------------------------------------
     def space(self, height: float) -> None:
         self.y -= height

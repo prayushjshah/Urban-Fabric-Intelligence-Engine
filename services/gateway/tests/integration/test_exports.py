@@ -363,7 +363,12 @@ def test_xlsx(world: dict[str, Any]) -> None:
     assert any(r[0] == "checked, met" for r in constraints)
     about = {r[0]: r[1] for r in wb["About"].iter_rows(min_row=2, values_only=True)}
     assert about["Coordinate system"] == world["site"]["crs"]
-    assert wb["Summary"]["A1"].value == "Item"  # no notice row for checked data
+    # No notice row for checked data: the branded title row comes first, then the table.
+    assert wb["Summary"]["A1"].value == "Pingala: parameters and areas"
+    assert wb["Summary"]["B1"].value == "by UrbanLM · Model: Pingala 1"
+    assert wb["Summary"]["A1"].font.color.rgb == "002E5AA7"  # Amalfi Tile
+    assert wb["Summary"]["A2"].value == "Item"
+    assert about["Made with"] == "Pingala by UrbanLM" and about["Model"] == "Pingala 1"
 
 
 def test_pdf_book(world: dict[str, Any]) -> None:
@@ -382,6 +387,22 @@ def test_pdf_book(world: dict[str, Any]) -> None:
     assert world["variant"]["parcels"][0]["id"] in text
     assert world["variant"]["rules"][0]["statement"][:30] in text
     assert "NOT COMPLIANT" not in text and "NOTICE" not in text
+
+
+def test_pdf_cover_is_branded(world: dict[str, Any]) -> None:
+    """BRAND.md: the cover names the product (Pingala), the company quietly (by UrbanLM) and the
+    model in the version stamp; the ULM monogram is a vector fill in ink, the product in Amalfi."""
+    reader = pypdf.PdfReader(io.BytesIO(world["files"]["pdf_book"]))
+    cover = _squash(reader.pages[0].extract_text())
+    assert cover.index("Pingala") < cover.index("by UrbanLM") < cover.index("Design guideline book")
+    assert "Model: Pingala 1" in cover
+    stamp = world["variant"]["version_stamp"]
+    assert f"kernel {stamp['kernel']}" in cover
+    ops = reader.pages[0].get_contents().get_data().decode("latin-1")  # type: ignore[union-attr]
+    assert "0.1059 0.1373 0.1882 rg" in ops and " f* Q" in ops  # ink monogram, even-odd holes
+    assert "0.18 0.35 0.65 rg /F2 18 Tf" in ops  # "Pingala" in Amalfi Tile #2E5AA7
+    # The model stamp is repeated in the provenance section.
+    assert "Model: Pingala 1" in _squash(reader.pages[-1].extract_text())
 
 
 def test_geojson(world: dict[str, Any]) -> None:
@@ -434,7 +455,8 @@ def test_provisional_notice_inside_readable_files(world: dict[str, Any], tmp_pat
     assert obj.splitlines()[0] == f"# NOTICE: {DATA_NOTICE}"
     assert read_ifc(files["ifc"], tmp_path)["project_description"] == DATA_NOTICE
     wb = openpyxl.load_workbook(io.BytesIO(files["xlsx"]))
-    assert wb["Summary"]["A1"].value == f"NOTICE: {DATA_NOTICE}"
+    assert wb["Summary"]["A1"].value == f"NOTICE: {DATA_NOTICE}"  # the notice stays first
+    assert wb["Summary"]["A2"].value == "Pingala: parameters and areas"
     assert _squash(f"NOTICE: {DATA_NOTICE}") in _pdf_text(files["pdf_book"])
     assert json.loads(files["geojson"])["properties"]["data_notice"] == DATA_NOTICE
 
