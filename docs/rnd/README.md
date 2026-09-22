@@ -29,6 +29,16 @@ uv run pingala rnd query S0042 --k 5     # best past designs for a brief + site
 `runs.db`; a scenario running during two native crashes is skipped (`skipped_crash`) and logged
 (`logs/runner.log`, Python stacks of native crashes in `logs/faults.log`).
 
+## Conformance harness (`pingala rnd conformance`)
+
+500 scenarios in six brief tiers, with pass/fail checks, one chat edit per scenario and Claude
+(through the local Claude Code CLI) as a reference. It is a separate harness, and it reuses the sites, the area bundles and the library above. Spec:
+[conformance-spec.md](conformance-spec.md). Baseline: [conformance-baseline.md](conformance-baseline.md).
+
+```sh
+uv run pingala rnd conformance build | oracle | run | compare | iterate
+```
+
 ## Pieces
 
 | Module | Role |

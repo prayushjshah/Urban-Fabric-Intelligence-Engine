@@ -51,6 +51,22 @@ def _select(scenarios: list[dict[str, Any]], split: str | None, ids: str | None,
     return out[:limit] if limit else out
 
 
+def _sample_per_edit(scenarios: list[dict[str, Any]], ids: list[str], per_edit: int) -> list[str]:
+    """``per_edit`` scenarios per edit type (stable seeded order): the Claude edit-reader sample."""
+    from pingala_rnd.conformance import MASTER_SEED
+    from pingala_rnd.conformance.build import stable_seed
+
+    by_id = {s["id"]: s for s in scenarios}
+    taken: dict[str, int] = {}
+    out = []
+    for sid in sorted(ids, key=lambda x: stable_seed(MASTER_SEED, "claude-sample", x)):
+        kind = by_id[sid]["edit"]["type"]
+        if taken.get(kind, 0) < per_edit:
+            taken[kind] = taken.get(kind, 0) + 1
+            out.append(sid)
+    return sorted(out)
+
+
 @app.command()
 def build(
     root: RootOpt = DEFAULT_ROOT,
@@ -123,13 +139,18 @@ def run(
     limit: int | None = None,
     batch: Annotated[int, typer.Option(help="Scenarios per worker process")] = 25,
     keep_variants: bool = True,
+    per_edit: Annotated[int | None, typer.Option(
+        help="Stratified sample: this many scenarios per edit type")] = None,
 ) -> None:
     """Run scenarios + edits through the software (resumable; crashed chunks rerun once)."""
     from pingala_rnd.conformance import build as cb
     from pingala_rnd.conformance.runner import run_label
 
     ws = _ws(root, source)
-    chosen = _select(cb.load(ws.scenarios), split, ids, tier, edit, limit)
+    scenarios = cb.load(ws.scenarios)
+    chosen = _select(scenarios, split, ids, tier, edit, None if per_edit else limit)
+    if per_edit:
+        chosen = _sample_per_edit(scenarios, chosen, per_edit)[:limit]
     counts = run_label(ws, label, chosen, workers=workers, edit_reader=edit_reader,
                        env_file=env_file, max_calls=budget, n_options=options,
                        keep_variants=keep_variants, batch=batch)
