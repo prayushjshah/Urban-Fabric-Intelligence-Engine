@@ -291,10 +291,13 @@ def evaluate_hard(check: Mapping[str, Any], run: Mapping[str, Any], scenario: Ma
             if got <= target + HEIGHT_SLACK_M:
                 return _res(check, "pass", "", target, got)
             ih = intent.get("height_max_m")
+            missed = _misread(subject, intent, "height")
+            if missed:
+                return _res(check, "fail", missed, target, got, f"intent height_max {ih}")
             if ih is not None and ih > target + HEIGHT_SLACK_M:
-                reason = _misread(subject, intent, "height") or "intent_above"
-                return _res(check, "fail", reason, target, got, f"intent height_max {ih}")
-            return _res(check, "fail", "kernel_exceeds", target, got)
+                return _res(check, "fail", "intent_above", target, got, f"intent height_max {ih}")
+            return _res(check, "fail", "kernel_exceeds", target, got,
+                        f"intent height_max {ih}")
         return _reach(check, m, got, target, REACH * target)
     if op in ("storeys_cap", "storeys_reach"):
         n = int(p["floors"])
@@ -303,9 +306,9 @@ def evaluate_hard(check: Mapping[str, Any], run: Mapping[str, Any], scenario: Ma
             if got <= n:
                 return _res(check, "pass", "", n, got)
             ih = intent.get("height_max_m")
-            reason = "kernel_exceeds"
-            if ih is not None and ih > n * 3.2 + 3.2:
-                reason = _misread(subject, intent, "storeys") or "intent_above"
+            reason = _misread(subject, intent, "storeys") or "kernel_exceeds"
+            if reason == "kernel_exceeds" and ih is not None and ih > n * 3.2 + 3.2:
+                reason = "intent_above"
             return _res(check, "fail", reason, n, got, f"intent height_max {ih}")
         return _reach(check, m, got, n, REACH * n)
     if op == "open_min":
@@ -314,9 +317,9 @@ def evaluate_hard(check: Mapping[str, Any], run: Mapping[str, Any], scenario: Ma
         if got >= share - OPEN_SLACK:
             return _res(check, "pass", "", share, got)
         io = intent.get("open_space_ratio")
-        reason = "kernel_below"
-        if io is not None and io < share - OPEN_SLACK:
-            reason = _misread(subject, intent, "open") or "intent_below"
+        reason = _misread(subject, intent, "open") or "kernel_below"
+        if reason == "kernel_below" and io is not None and io < share - OPEN_SLACK:
+            reason = "intent_below"
         return _res(check, "fail", reason, share, got, f"intent open ratio {io}")
     if op == "car_free":
         access = intent.get("car_access")
