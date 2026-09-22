@@ -158,6 +158,8 @@ def test_height_cap_and_reach() -> None:
     over = ck.evaluate_hard(cap, _run(_m(height_max_m=45.0),
                                       {"height_max_m": 51.0, "height_max_source": "data"}), SCEN)
     assert over["status"] == "fail" and over["reason"] == "not_read"
+    read = _run(_m(height_max_m=45.0), {"height_max_m": 51.0, "signals": {"storeys_max": 9}})
+    assert ck.evaluate_hard(cap, read, SCEN)["reason"] == "intent_above"
     assert ck.evaluate_hard(reach, _run(_m(fsi=3.0, fsi_goal=3.0)), SCEN)["status"] == "na"
     short = _m(fsi=1.5, fsi_goal=3.0, height_max_m=18.0, plots_at_cap={"intent_height": 5})
     r = ck.evaluate_hard(reach, _run(short), SCEN)

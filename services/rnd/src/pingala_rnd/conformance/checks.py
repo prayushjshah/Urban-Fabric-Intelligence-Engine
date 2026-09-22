@@ -292,7 +292,7 @@ def evaluate_hard(check: Mapping[str, Any], run: Mapping[str, Any], scenario: Ma
                 return _res(check, "pass", "", target, got)
             ih = intent.get("height_max_m")
             if ih is not None and ih > target + HEIGHT_SLACK_M:
-                reason = "not_read" if intent.get("height_max_source") != "user" else "intent_above"
+                reason = _misread(subject, intent, "height") or "intent_above"
                 return _res(check, "fail", reason, target, got, f"intent height_max {ih}")
             return _res(check, "fail", "kernel_exceeds", target, got)
         return _reach(check, m, got, target, REACH * target)
@@ -305,7 +305,7 @@ def evaluate_hard(check: Mapping[str, Any], run: Mapping[str, Any], scenario: Ma
             ih = intent.get("height_max_m")
             reason = "kernel_exceeds"
             if ih is not None and ih > n * 3.2 + 3.2:
-                reason = "not_read" if intent.get("height_max_source") != "user" else "intent_above"
+                reason = _misread(subject, intent, "storeys") or "intent_above"
             return _res(check, "fail", reason, n, got, f"intent height_max {ih}")
         return _reach(check, m, got, n, REACH * n)
     if op == "open_min":
@@ -316,7 +316,7 @@ def evaluate_hard(check: Mapping[str, Any], run: Mapping[str, Any], scenario: Ma
         io = intent.get("open_space_ratio")
         reason = "kernel_below"
         if io is not None and io < share - OPEN_SLACK:
-            reason = "not_read" if intent.get("open_space_source") != "user" else "intent_below"
+            reason = _misread(subject, intent, "open") or "intent_below"
         return _res(check, "fail", reason, share, got, f"intent open ratio {io}")
     if op == "car_free":
         access = intent.get("car_access")
@@ -385,6 +385,21 @@ def evaluate_hard(check: Mapping[str, Any], run: Mapping[str, Any], scenario: Ma
         return _res(check, "pass" if moved else "fail", reason, f"{'+' if sign > 0 else '-'}",
                     {"before": a, "after": b})
     return _res(check, "na", f"unknown_op:{op}")
+
+
+def _misread(subject: str, intent: Mapping[str, Any], what: str) -> str | None:
+    """``not_read`` when the brief reader has no signal for the stated value (the brief's
+    reading, ``brief_reading.signals``); ``None`` when it read one (then the builder moved it).
+    For an edit the signals are the original brief's, so the edited value decides."""
+    if subject != "original":
+        return None
+    signals = intent.get("signals") or {}
+    if what in ("height", "storeys"):
+        # the rule reader has no metres pattern; a storey count is its only height signal
+        return None if signals.get("storeys_max") else "not_read"
+    if what == "open":
+        return None if signals.get("open_space_share") else "not_read"
+    return None
 
 
 def _reach(check: Mapping[str, Any], m: Mapping[str, Any], got: float, target: float,

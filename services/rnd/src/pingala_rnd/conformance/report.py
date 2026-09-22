@@ -233,6 +233,10 @@ def build_report(ws: Any, label: str, *, ids: Sequence[str] | None = None,
         "split": split,
         "modes": modes,
         "top_fail_reasons": dict(fail_reasons.most_common(40)),
+        # stated-FSI passes by kind: met within 5%, or short with a legit cap named (which one)
+        "fsi_passes": dict(Counter(
+            (r.get("note") or "met").removeprefix("binding: ") if r["reason"] == "explained"
+            else "met" for r in rows if r["op"] == "fsi_target" and r["status"] == "pass")),
         "clusters": clusters(rows, scenarios),
     }
     if claude_label:
