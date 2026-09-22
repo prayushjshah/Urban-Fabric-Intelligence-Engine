@@ -109,7 +109,8 @@ def _m(**over: Any) -> dict[str, Any]:
 def _run(orig: dict[str, Any], intent: dict[str, Any] | None = None,
          edit: dict[str, Any] | None = None) -> dict[str, Any]:
     return {"id": "C0001", "status": "done",
-            "site_caps": {"code_fsi": 2.2, "code_height_m": 32.0, "site_area_m2": 10000.0},
+            "site_caps": {"code_fsi": 2.2, "code_height_m": 32.0, "code_height_fixed_m": None,
+                          "site_area_m2": 10000.0},
             "original": {"intent": intent or {"fsi_target": 3.0, "fsi_source": "user"},
                          "top": orig, "briefed": orig},
             "edit": edit or {"status": "not_understood"}}
@@ -141,6 +142,11 @@ def test_comply_caps_the_stated_fsi_at_the_code() -> None:
     assert ck.evaluate_hard(check, _run(_m(fsi=2.2)), comply)["status"] == "pass"
     code = ck._c("mode.comply_code_fsi", "original", "comply_code_fsi")
     assert ck.evaluate_hard(code, _run(_m(fsi=2.6)), comply)["status"] == "fail"
+    height = ck._c("mode.comply_code_height", "original", "comply_code_height")
+    assert ck.evaluate_hard(height, _run(_m(height_max_m=64.0)), comply)["status"] == "na"
+    fixed = _run(_m(height_max_m=64.0))
+    fixed["site_caps"]["code_height_fixed_m"] = 32.0
+    assert ck.evaluate_hard(height, fixed, comply)["status"] == "fail"
     honest = ck._c("mode.comply_honest", "original", "comply_honest")
     assert ck.evaluate_hard(honest, _run(_m(passed=True, violations=2)), comply)["status"] == "fail"
 

@@ -80,9 +80,15 @@ def site_caps(site: Mapping[str, Any]) -> dict[str, Any]:
     height = [float(c["value"]) for c in site.get("hard_constraints") or []
               if c["kind"] == "height_max" and c["provenance"]["source"] == "code"
               and isinstance(c.get("value"), int | float)]
+    # a height that depends on the design (DCPR: by the width of the street a building faces)
+    # is checked by the kernel per building; only a fixed code height caps the whole site
+    fixed = [float(c["value"]) for c in site.get("hard_constraints") or []
+             if c["kind"] == "height_max" and c["provenance"]["source"] == "code"
+             and not c.get("depends_on_design") and isinstance(c.get("value"), int | float)]
     return {
         "code_fsi": min(fsi) if fsi else None,
         "code_height_m": min(height) if height else None,
+        "code_height_fixed_m": min(fixed) if fixed else None,
         "pack": (site.get("code_pack") or {}).get("id"),
         "site_area_m2": float(site.get("area_ha") or 0) * 10_000,
     }

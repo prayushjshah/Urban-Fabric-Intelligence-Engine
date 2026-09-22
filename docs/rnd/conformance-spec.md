@@ -129,7 +129,7 @@ Every check reads fields the kernel writes on the variant (`metrics`, `metrics.b
 | Safety: workable streets | streets exist, 0 street issues, no street right-of-way under 3 m | `network.edges[].row_width_m`, `metrics.buildable.street_issues` |
 | Safety: heights present | every building has height > 0 and ≥ 1 floor | `buildings[]` |
 | Comply: honest | `passed` is true only with no violations | `constraint_report.passed`, `.violations` |
-| Comply: within code FSI / height | FSI ≤ code FSI + 2%; tallest ≤ code height + 0.5 m | `constraint_report`, the site's code constraints |
+| Comply: within code FSI / height | FSI ≤ code FSI + 2%; tallest ≤ a *fixed* code height + 0.5 m. A height that depends on the design (DCPR's street-width heights) is checked per building by the kernel and so falls under "Comply: honest"; with no fixed code height the check is n/a | `metrics.fsi_achieved`, `buildings[]`; the site's code constraints (`depends_on_design`) |
 | Explore on DCPR: delta reported | the code baseline is present with the permissible FSI | `constraint_report.baseline.{pack, fsi_permissible, items}` |
 | Contradiction surfaced | density contradictions: the FSI shortfall names the brief's height cap, or an intent conflict mentions it; others: an intent conflict or reader note mentions it | `intent.conflicts[]`, `fsi_shortfall`, `brief_reading.signals.notes` |
 

@@ -284,8 +284,8 @@ def evaluate_hard(check: Mapping[str, Any], run: Mapping[str, Any], scenario: Ma
         return _res(check, "fail", f"short:{top}", exp, got, str(m.get("shortfall_text"))[:200])
     if op in ("height_cap", "height_reach"):
         target = float(p["target_m"])
-        if mode == "comply" and ctx.get("code_height_m"):
-            target = min(target, float(ctx["code_height_m"]))
+        if mode == "comply" and ctx.get("code_height_fixed_m"):
+            target = min(target, float(ctx["code_height_fixed_m"]))
         got = float(m["height_max_m"])
         if op == "height_cap":
             if got <= target + HEIGHT_SLACK_M:
@@ -355,9 +355,11 @@ def evaluate_hard(check: Mapping[str, Any], run: Mapping[str, Any], scenario: Ma
         ok = float(m["fsi"]) <= float(cap) * (1 + 0.02)
         return _res(check, "pass" if ok else "fail", "" if ok else "above_code_fsi", cap, m["fsi"])
     if op == "comply_code_height":
-        cap = ctx.get("code_height_m")
+        # only a fixed code height caps the site; a street-width height (DCPR Reg. 19) depends on
+        # the design and is checked per building by the kernel (``comply_honest``)
+        cap = ctx.get("code_height_fixed_m")
         if cap is None:
-            return _res(check, "na", "no_code_height")
+            return _res(check, "na", "no_fixed_code_height")
         ok = float(m["height_max_m"]) <= float(cap) + HEIGHT_SLACK_M
         return _res(check, "pass" if ok else "fail", "" if ok else "above_code_height", cap,
                     m["height_max_m"])
