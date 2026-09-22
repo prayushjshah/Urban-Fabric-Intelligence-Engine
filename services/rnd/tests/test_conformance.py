@@ -187,7 +187,8 @@ def test_edit_checks_and_direction() -> None:
     app = ck._c("edit.applied", "edit", "edit_applied")
     r = ck.evaluate_hard(app, not_applied, SCEN)
     assert r["status"] == "fail" and r["reason"] == "edit_not_understood"
-    assert ck.evaluate_hard(d, not_applied, SCEN)["reason"] == "edit_not_applied"
+    blocked = ck.evaluate_hard(d, not_applied, SCEN)
+    assert blocked["status"] == "na" and blocked["reason"] == "edit_not_applied"
 
 
 def test_edit_keeps_stated_values_it_does_not_replace(conf) -> None:

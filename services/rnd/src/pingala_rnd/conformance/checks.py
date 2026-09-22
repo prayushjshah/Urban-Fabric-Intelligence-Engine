@@ -252,7 +252,8 @@ def evaluate_hard(check: Mapping[str, Any], run: Mapping[str, Any], scenario: Ma
         return _res(check, "pass" if ok else "fail", "" if ok else f"edit_{status}",
                     "applied", status, str(part.get("summary") or "")[:200])
     if subject == "edit" and part.get("status") not in ("applied", "options_chosen"):
-        return _res(check, "fail", "edit_not_applied", None, part.get("status"))
+        # blocked: ``edit.applied`` carries the failure; the rest can't be judged
+        return _res(check, "na", "edit_not_applied", None, part.get("status"))
     m = part.get(view_name)
     if not m:
         return _res(check, "fail", "no_result", None, part.get("status") or run.get("status"))
@@ -500,8 +501,8 @@ def evaluate_edit_oracle(answer: Mapping[str, Any] | None, run: Mapping[str, Any
                          view_name: str = "top") -> list[dict[str, Any]]:
     """One check per effect Claude expects from the edit (direction and size of change)."""
     if answer is None:
-        return [_res({"id": "oracle.edit", "kind": "oracle", "subject": "edit"}, "na",
-                     "no_oracle")]
+        return [_res({"id": "oracle.edit", "kind": "oracle", "subject": "edit", "op": "edit"},
+                     "na", "no_oracle")]
     edit_exp = answer.get("edit") or {}
     out: list[dict[str, Any]] = []
     orig = (run.get("original") or {}).get(view_name) or {}
@@ -512,8 +513,8 @@ def evaluate_edit_oracle(answer: Mapping[str, Any] | None, run: Mapping[str, Any
         check = {"id": f"oracle.edit.{metric}", "kind": "oracle", "subject": "edit", "op": metric}
         if metric not in EDIT_METRICS:
             continue
-        if after is None:
-            out.append(_res(check, "fail", "edit_not_applied", eff.get("direction"),
+        if after is None:  # blocked (see ``edit.applied``)
+            out.append(_res(check, "na", "edit_not_applied", eff.get("direction"),
                             part.get("status")))
             continue
         a, b = orig.get(metric), after.get(metric)
@@ -555,7 +556,7 @@ def evaluate_edit_oracle(answer: Mapping[str, Any] | None, run: Mapping[str, Any
         metric = "typology" if key == "typology_after" else "street_pattern"
         check = {"id": f"oracle.edit.{key}", "kind": "oracle", "subject": "edit", "op": metric}
         if after is None:
-            out.append(_res(check, "fail", "edit_not_applied", None, part.get("status")))
+            out.append(_res(check, "na", "edit_not_applied", None, part.get("status")))
             continue
         out.append(_oracle_one(check, metric, exp, after, part.get("intent") or {}))
     return out

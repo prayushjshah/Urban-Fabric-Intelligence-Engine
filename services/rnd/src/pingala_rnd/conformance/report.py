@@ -209,6 +209,7 @@ def build_report(ws: Any, label: str, *, ids: Sequence[str] | None = None,
     per_check_rates = {k: _rate(v) for k, v in sorted(per_check.items())}
     split = {sp: rates([r for r in rows if r["split"] == sp]) for sp in ("heldout", "train")}
     modes = {m: rates([r for r in rows if r["mode"] == m]) for m in ("explore", "comply")}
+    blocked = sum(1 for r in rows if r["subject"] == "edit" and r["reason"] == "edit_not_applied")
     fail_reasons = Counter(
         f"{r['id']}:{r.get('reason')}" for r in rows if r["status"] == "fail")
     report: dict[str, Any] = {
@@ -222,6 +223,7 @@ def build_report(ws: Any, label: str, *, ids: Sequence[str] | None = None,
             "scenarios": len(scenarios),
             "runs": dict(status),
             "edit_status": dict(edit_status),
+            "edit_checks_blocked": blocked,
             "top": rates(rows),
             "briefed": rates(rows_b),
         },
