@@ -32,6 +32,7 @@ import { DEFAULT_PROJECT_NAME, nameFromBrief } from './projectName';
 import { deriveOption, listing, scaleBuilding } from './mockOptions';
 import { STAGE_COUNT, stageLabel } from './stages';
 import { variantOptionFacts } from './variantOption';
+import { applyValuePatch, VALUE_PATH_LABELS, type ValueOp } from './valuePatch';
 import { createValidationBackend, type ValidationUser } from './validation/backend';
 import {
   ApiError,
@@ -76,6 +77,17 @@ const SEEN_NOTICES_KEY = 'pingala.mock.seenNotices';
 function trackCall(name: string): void {
   const g = globalThis as { __pingalaMockCalls?: string[] };
   (g.__pingalaMockCalls ??= []).push(name);
+}
+
+/** Patch edits and generation starts made in this page (read by the Review value-edit tests). */
+function trackEdit(entry: { intent_id: string; patch: unknown; child_id: string | null }): void {
+  const g = globalThis as { __pingalaMockEdits?: unknown[] };
+  (g.__pingalaMockEdits ??= []).push(entry);
+}
+
+function trackGeneration(intentId: string): void {
+  const g = globalThis as { __pingalaMockGenerations?: string[] };
+  (g.__pingalaMockGenerations ??= []).push(intentId);
 }
 
 function readSeen(): Set<string> {
@@ -1131,14 +1143,28 @@ export function createMockApi(): MockApi {
         );
       } else {
         const labels: string[] = [];
+        const valueOps: ValueOp[] = [];
         for (const op of edit.patch) {
           const match = /^\/headline\/(density|height|street_character)\/value$/.exec(op.path);
           if (match && op.op === 'replace' && typeof op.value === 'string') {
             const key = match[1] as keyof Headline;
             setHeadline(child, key, op.value);
             labels.push(`${key.replace('_', ' ')} set to ${op.value}`);
+          } else if (op.op === 'replace' && VALUE_PATH_LABELS[op.path]) {
+            valueOps.push({ op: 'replace', path: op.path, value: op.value });
           }
         }
+        // Review's in-place edits (catalogue parameters): the value becomes the user's own
+        const changed = applyValuePatch(child, valueOps, {
+          source: 'user',
+          user_ref: { user_id: currentUser.id },
+          note: 'Changed on Review.',
+        });
+        for (const label of new Set(changed.map((path) => VALUE_PATH_LABELS[path]))) {
+          const value = valueOps.find((op) => VALUE_PATH_LABELS[op.path] === label)?.value;
+          labels.push(`${label} set to ${String(value).replace(/_/g, ' ')}`);
+        }
+        trackEdit({ intent_id: intentId, patch: edit.patch, child_id: child.id });
         child.diff = edit.patch.map((p) => ({ ...p, op: 'replace' as const }));
         child.change_summary = labels.length ? `${labels.join('; ')}.` : 'No change.';
         child.change_summary =
@@ -1168,6 +1194,7 @@ export function createMockApi(): MockApi {
     },
 
     async startGeneration(projectId, input) {
+      trackGeneration(input.intent_id);
       await latency();
       const intent = requireIntent(input.intent_id);
       if (intent.status !== 'confirmed') {

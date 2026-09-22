@@ -1,5 +1,5 @@
 {
- "note": "Fixture library for the data-driven intent tests (W1): 36 library samples with their real measured metrics ({analysis_id: [value, confidence]}) and layer statistics (street widths and carriageway splits per class, thinned to at most 40 per class; lengths; green share) copied from a local `pingala library build --include-provisional` run (2026-09-21). Derived statistics only; source data: OpenStreetMap (ODbL) and official building heights, see each sample's description. W2b: each sample's layer_stats carries its use statistics (use_stats.json: floor area by use, active ground floors per street class and at corners; OpenStreetMap, ODbL, derived statistics only).",
+ "note": "Fixture library for the data-driven intent tests (W1): 36 library samples with their real measured metrics ({analysis_id: [value, confidence]}) and layer statistics (street widths and carriageway splits per class, thinned to at most 40 per class; lengths; green share) copied from a local `pingala library build --include-provisional` run (2026-09-21). Derived statistics only; source data: OpenStreetMap (ODbL) and official building heights, see each sample's description. W2b: each sample's layer_stats carries its use statistics (use_stats.json: floor area by use, active ground floors per street class and at corners; OpenStreetMap, ODbL, derived statistics only). RFC-0020 (layer_stats 0.2): each sample's layer_stats carries its measured block corners (block_corners: corners, chamfer_share, chamfer_m), measured on the same library's buildings (2026-09-22).",
  "samples": [
   {
    "key": "dh-new-york-hudson-yards-chelsea",
@@ -268,6 +268,11 @@
       19,
       151
      ]
+    },
+    "block_corners": {
+     "corners": 49,
+     "chamfer_share": 0.02,
+     "chamfer_m": 5.3
     }
    }
   },
@@ -507,6 +512,11 @@
       110,
       425
      ]
+    },
+    "block_corners": {
+     "corners": 64,
+     "chamfer_share": 0.0,
+     "chamfer_m": 0.0
     }
    }
   },
@@ -710,6 +720,11 @@
       0,
       41
      ]
+    },
+    "block_corners": {
+     "corners": 26,
+     "chamfer_share": 0.038,
+     "chamfer_m": 29.2
     }
    }
   },
@@ -874,6 +889,11 @@
       8,
       13
      ]
+    },
+    "block_corners": {
+     "corners": 30,
+     "chamfer_share": 0.233,
+     "chamfer_m": 5.0
     }
    }
   },
@@ -1119,6 +1139,11 @@
       189,
       310
      ]
+    },
+    "block_corners": {
+     "corners": 65,
+     "chamfer_share": 0.492,
+     "chamfer_m": 19.7
     }
    }
   },
@@ -1402,6 +1427,11 @@
       49,
       119
      ]
+    },
+    "block_corners": {
+     "corners": 14,
+     "chamfer_share": 0.286,
+     "chamfer_m": 3.7
     }
    }
   },
@@ -1675,6 +1705,11 @@
       114,
       171
      ]
+    },
+    "block_corners": {
+     "corners": 34,
+     "chamfer_share": 0.412,
+     "chamfer_m": 4.7
     }
    }
   },
@@ -1824,6 +1859,11 @@
       56,
       299
      ]
+    },
+    "block_corners": {
+     "corners": 4,
+     "chamfer_share": 0.0,
+     "chamfer_m": 0.0
     }
    }
   },
@@ -1967,6 +2007,11 @@
       100,
       448
      ]
+    },
+    "block_corners": {
+     "corners": 12,
+     "chamfer_share": 0.167,
+     "chamfer_m": 5.4
     }
    }
   },
@@ -2089,6 +2134,11 @@
       1,
       729
      ]
+    },
+    "block_corners": {
+     "corners": 20,
+     "chamfer_share": 0.05,
+     "chamfer_m": 11.7
     }
    }
   },
@@ -2221,6 +2271,11 @@
       2,
       28
      ]
+    },
+    "block_corners": {
+     "corners": 1,
+     "chamfer_share": 0.0,
+     "chamfer_m": 0.0
     }
    }
   },
@@ -2433,6 +2488,11 @@
       73,
       204
      ]
+    },
+    "block_corners": {
+     "corners": 40,
+     "chamfer_share": 0.0,
+     "chamfer_m": 0.0
     }
    }
   },
@@ -2686,6 +2746,11 @@
       16,
       42
      ]
+    },
+    "block_corners": {
+     "corners": 27,
+     "chamfer_share": 0.037,
+     "chamfer_m": 4.0
     }
    }
   },
@@ -2845,6 +2910,11 @@
       56,
       1202
      ]
+    },
+    "block_corners": {
+     "corners": 4,
+     "chamfer_share": 0.0,
+     "chamfer_m": 0.0
     }
    }
   },
@@ -3009,6 +3079,11 @@
       165,
       967
      ]
+    },
+    "block_corners": {
+     "corners": 3,
+     "chamfer_share": 0.0,
+     "chamfer_m": 0.0
     }
    }
   },
@@ -3153,6 +3228,11 @@
       94,
       122
      ]
+    },
+    "block_corners": {
+     "corners": 62,
+     "chamfer_share": 0.097,
+     "chamfer_m": 5.3
     }
    }
   },
@@ -3286,6 +3366,11 @@
       109,
       158
      ]
+    },
+    "block_corners": {
+     "corners": 80,
+     "chamfer_share": 0.087,
+     "chamfer_m": 4.4
     }
    }
   },
@@ -3420,6 +3505,11 @@
       37,
       757
      ]
+    },
+    "block_corners": {
+     "corners": 14,
+     "chamfer_share": 0.0,
+     "chamfer_m": 0.0
     }
    }
   },
@@ -3561,6 +3651,11 @@
       26,
       258
      ]
+    },
+    "block_corners": {
+     "corners": 8,
+     "chamfer_share": 0.0,
+     "chamfer_m": 0.0
     }
    }
   },
@@ -3694,6 +3789,11 @@
       23,
       207
      ]
+    },
+    "block_corners": {
+     "corners": 10,
+     "chamfer_share": 0.0,
+     "chamfer_m": 0.0
     }
    }
   },
@@ -3833,6 +3933,11 @@
       39,
       256
      ]
+    },
+    "block_corners": {
+     "corners": 11,
+     "chamfer_share": 0.0,
+     "chamfer_m": 0.0
     }
    }
   },
@@ -3969,6 +4074,11 @@
       237,
       602
      ]
+    },
+    "block_corners": {
+     "corners": 24,
+     "chamfer_share": 0.0,
+     "chamfer_m": 0.0
     }
    }
   },
@@ -4147,6 +4257,11 @@
       209,
       931
      ]
+    },
+    "block_corners": {
+     "corners": 56,
+     "chamfer_share": 0.018,
+     "chamfer_m": 3.4
     }
    }
   },
@@ -4438,6 +4553,11 @@
       133,
       316
      ]
+    },
+    "block_corners": {
+     "corners": 79,
+     "chamfer_share": 0.0,
+     "chamfer_m": 0.0
     }
    }
   },
@@ -4721,6 +4841,11 @@
       142,
       182
      ]
+    },
+    "block_corners": {
+     "corners": 111,
+     "chamfer_share": 0.027,
+     "chamfer_m": 6.1
     }
    }
   },
@@ -4983,6 +5108,11 @@
       26,
       83
      ]
+    },
+    "block_corners": {
+     "corners": 32,
+     "chamfer_share": 0.0,
+     "chamfer_m": 0.0
     }
    }
   },
@@ -5178,6 +5308,11 @@
       23,
       118
      ]
+    },
+    "block_corners": {
+     "corners": 32,
+     "chamfer_share": 0.125,
+     "chamfer_m": 18.6
     }
    }
   },
@@ -5333,6 +5468,11 @@
       8,
       897
      ]
+    },
+    "block_corners": {
+     "corners": 10,
+     "chamfer_share": 0.0,
+     "chamfer_m": 0.0
     }
    }
   },
@@ -5466,6 +5606,11 @@
       33,
       784
      ]
+    },
+    "block_corners": {
+     "corners": 5,
+     "chamfer_share": 0.0,
+     "chamfer_m": 0.0
     }
    }
   },
@@ -5603,6 +5748,11 @@
       57,
       1037
      ]
+    },
+    "block_corners": {
+     "corners": 6,
+     "chamfer_share": 0.0,
+     "chamfer_m": 0.0
     }
    }
   },
@@ -5738,6 +5888,11 @@
       6,
       233
      ]
+    },
+    "block_corners": {
+     "corners": 1,
+     "chamfer_share": 0.0,
+     "chamfer_m": 0.0
     }
    }
   },
@@ -5921,6 +6076,11 @@
       7,
       17
      ]
+    },
+    "block_corners": {
+     "corners": 25,
+     "chamfer_share": 0.0,
+     "chamfer_m": 0.0
     }
    }
   },
@@ -6155,6 +6315,11 @@
       75,
       177
      ]
+    },
+    "block_corners": {
+     "corners": 11,
+     "chamfer_share": 0.0,
+     "chamfer_m": 0.0
     }
    }
   },
@@ -6299,6 +6464,11 @@
       57,
       355
      ]
+    },
+    "block_corners": {
+     "corners": 14,
+     "chamfer_share": 0.143,
+     "chamfer_m": 12.6
     }
    }
   },
@@ -6532,6 +6702,11 @@
       645,
       2413
      ]
+    },
+    "block_corners": {
+     "corners": 62,
+     "chamfer_share": 0.387,
+     "chamfer_m": 5.7
     }
    }
   },
@@ -6682,6 +6857,11 @@
       44,
       446
      ]
+    },
+    "block_corners": {
+     "corners": 26,
+     "chamfer_share": 0.0,
+     "chamfer_m": 0.0
     }
    }
   }

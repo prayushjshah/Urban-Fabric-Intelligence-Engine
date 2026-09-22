@@ -46,7 +46,7 @@ export const ROUTES: RouteCase[] = [
     budget: 6,
     primaries: 1,
     ready: async (page) => {
-      await expect(page.getByRole('toolbar', { name: 'Headline settings' })).toBeVisible();
+      await expect(page.getByRole('list', { name: 'The essentials' })).toBeVisible();
       await primaryReady(page);
     },
   },

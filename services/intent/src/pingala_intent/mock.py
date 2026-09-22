@@ -33,7 +33,7 @@ from __future__ import annotations
 
 import copy
 import re
-from collections.abc import Awaitable, Callable, Mapping
+from collections.abc import Awaitable, Callable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any, Literal, NamedTuple, Protocol
 
@@ -42,6 +42,7 @@ from fastapi.responses import JSONResponse
 from pingala_common.errors import PingalaError, not_found
 from pingala_common.jsonpatch import PatchError, apply_patch, resolve, split_pointer
 from pingala_common.service import create_service_app, respond
+from pingala_knowledge.store import SampleRecord
 from pingala_schema import iter_errors, new_id
 from pingala_schema.factories import SEED_SAMPLES, design_intent, fid
 from pingala_schema.invariants import InvariantViolation, check_locks_preserved
@@ -56,18 +57,23 @@ from pingala_intent.edits import (
     EditReading,
     FollowUp,
     ambiguity_class,
+    balance_uses,
     build_patch,
     caps_from_limits,
     catalogue,
     catalogue_digest,
     catalogue_text,
+    effect_text,
+    normalise_path,
     plan_edit,
     quote,
     summary_text,
     validate_options,
+    value_patch,
 )
 from pingala_intent.gap import brief_gap
 from pingala_intent.signals import is_restricted, read_brief_rules, reading
+from pingala_intent.stated_edits import stated_changes
 
 ULID = r"^[0-9A-HJKMNP-TV-Z]{26}$"
 #: Reader id of the mock's keyword reading (``version_stamp.intent_model`` of mock intents).
@@ -664,9 +670,13 @@ def build_app(
     description: str = "",
     edit_reader: EditReader | None = None,
     edit_reader_id: str | None = None,
+    library: Callable[[], Sequence[SampleRecord]] | None = None,
+    corners: Callable[[str], dict[str, Any] | None] | None = None,
 ) -> FastAPI:
     """M5 routes shared by the mock and the real service; only brief interpretation and the chat
-    edit reader differ (``edit_reader`` = ``None``: the rule-based ``text_to_patch`` alone)."""
+    edit reader differ (``edit_reader`` = ``None``: the rule-based ``text_to_patch`` alone).
+    ``library`` / ``corners``: the measured places and their block corners a chat edit that names
+    a place takes its form from (``stated_edits``)."""
     app = create_service_app("intent", mock=mock, description=description)
     intents: dict[str, dict[str, Any]] = {}
     fallbacks: dict[str, str] = {}
@@ -703,6 +713,18 @@ def build_app(
         meta["class"] = ambiguity_class(request_words)
         entries = catalogue(parent, caps, request_words)
         meta["catalogue"] = catalogue_digest(catalogue_text(entries))
+        # values the edit states outright (FSI, height, typology, superblocks, a named place's
+        # measured form) bind whichever reader reads the rest (``stated_edits``)
+        said = stated_changes(text, library() if library is not None else (), corners)
+        every = catalogue(parent, caps, request_words, every=True)
+
+        def with_stated(reading: EditReading) -> EditReading:
+            have = {normalise_path(c.path) for c in reading.changes}
+            extra = [c for c in said.changes if c.path not in have]
+            if not extra:
+                return reading
+            return reading.model_copy(update={"changes": [*reading.changes, *extra]})
+
         if body.choice is not None:
             # a picked option: its pre-validated values, re-checked here (no model call)
             meta["reader"] = CHOICE_READER
@@ -757,10 +779,11 @@ def build_app(
                     reasons = list(dict.fromkeys(o.reason or "" for o in offered if o.reason))
                     return {"notes": reasons or ["Nothing can change with the current limits."]}
             if edit_reading is not None:
-                plan = plan_edit(entries, edit_reading)
+                edit_reading = with_stated(edit_reading)
+                plan = plan_edit(every, edit_reading)
                 if plan.changed:
-                    patch = build_patch(entries, plan, user_id, note)
-                    return patch, summary_text(edit_reading, plan)
+                    patch = build_patch(every, plan, user_id, note)
+                    return patch, " ".join([summary_text(edit_reading, plan), *said.notes])
                 if edit_reading.question and edit_reading.question.strip():
                     return {"question": edit_reading.question.strip(), "allow_custom": True}
                 # nothing changes: say why (locked, a limit, not possible yet, or the model's own
@@ -776,8 +799,31 @@ def build_app(
                     return reply
                 # an empty reading: the rules may still recognise the words
         meta["reader"] = EDIT_RULES_READER
-        patch, summary = text_to_patch(parent, request_words, body.actor_user_id, note)
-        return patch, " ".join(summary)
+        stated_patch: list[dict[str, Any]] = []
+        stated_summary: list[str] = []
+        if said.changes:
+            plan = plan_edit(every, EditReading(changes=said.changes))
+            if plan.changed:
+                stated_patch = build_patch(every, plan, user_id, note)
+                stated_summary = [
+                    f"Set {effect_text(every, plan)}.",
+                    *said.notes,
+                    *plan.explanations,
+                    *plan.dependencies,
+                ]
+            elif plan.explanations:
+                return {"notes": plan.explanations}
+        try:
+            patch, summary = text_to_patch(parent, request_words, body.actor_user_id, note)
+        except PingalaError:
+            if not stated_patch:
+                if said.notes:
+                    return {"notes": said.notes}
+                raise
+            patch, summary = [], []
+        taken = {op["path"] for op in stated_patch}
+        patch = [*stated_patch, *(op for op in patch if op["path"] not in taken)]
+        return patch, " ".join([*stated_summary, *summary])
 
     def with_edit_meta(response: JSONResponse, meta: dict[str, str]) -> JSONResponse:
         for key, header in (
@@ -848,10 +894,24 @@ def build_app(
             patch = body.patch or []
             if not patch:
                 raise PingalaError("VALIDATION_FAILED", "The edit is empty. Describe a change.")
-            change_summary = (
+            # values edited in place (Review): catalogue values become user changes, clamped and
+            # with user provenance, like a chat edit (RFC-0020 / ui-disclosure Review)
+            edited = value_patch(
+                parent,
+                patch,
+                caps_by_intent.get(intent_id, {}),
+                body.actor_user_id or fid("user:brief-author"),
+            )
+            if edited.notes:
+                return JSONResponse({"notes": edited.notes}, status_code=200)
+            patch = edited.patch
+            change_summary = edited.summary or (
                 "Changed " + ", ".join(sorted({_label(op["path"]) for op in patch})) + "."
             )
         child = apply_patch(parent, patch)
+        if any(str(op.get("path", "")).startswith("/uses/shares/") for op in patch):
+            who = body.actor_user_id or fid("user:brief-author")
+            balance_uses(child, "Changed by an edit.", who)
         try:
             check_locks_preserved(parent, child)
         except InvariantViolation as exc:

@@ -319,7 +319,8 @@ def render(
     for e in variant["network"]["edges"]:
         d.line(
             [xy(x, y) for x, y in e["geometry"]["coordinates"]],
-            fill=(255, 255, 255),
+            # pedestrian streets (and superblock interiors, RFC-0020) in a warm tint
+            fill=(240, 228, 196) if e.get("class") == "pedestrian" else (255, 255, 255),
             width=max(2, int(e["row_width_m"] * scale)),
         )
     for p in variant["parcels"]:

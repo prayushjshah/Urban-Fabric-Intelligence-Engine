@@ -11,7 +11,9 @@ import {
 import type { StepProps } from '@/app/JourneyPage';
 import { Button, Disclosure, ErrorNotice, PrimaryButton } from '@/design-system/components';
 import { sendJourney, useJourney } from '@/journey/store';
-import { HeadlineControls, type HeadlineKey } from './shared/HeadlineControls';
+import { currentUser } from '@/app/identity';
+import { applyValuePatch, type ValueOp } from '@/api/valuePatch';
+import { ReadValues } from './review/ReadValues';
 import { StepSurface } from './shared/StepSurface';
 import { parameterGroups } from './review/parameterGroups';
 import { PrecedentCards } from './review/PrecedentCards';
@@ -161,7 +163,8 @@ function AllParameters({ intent }: { intent: DesignIntent }) {
 }
 
 /**
- * Step 2 — Review. Default (budget 6 + chrome): character summary, 3 headline controls, top-3
+ * Step 2 — Review. Default (budget 6 + chrome): character summary, the read values (FSI, tallest,
+ * blocks, open space, car access, uses) as one list editable in place, top-3
  * precedent cards, rules banner (clashes count + one "Rules that apply" control; only when there
  * are clashes or a code was applied), "Edit by typing", primary "Generate". When the brief was
  * read without the language model, one quiet line under the summary says so; "Read again" is
@@ -212,13 +215,17 @@ export function ReviewStep({ projectId }: StepProps) {
     }
   };
 
-  const onHeadline = (key: HeadlineKey, value: string) => {
+  // A value edited in place on Review: the server makes it the user's own (caps, locks and
+  // dependencies respected) and returns the child intent.
+  const onValues = (ops: ValueOp[]) => {
+    if (pending) return;
     const optimistic: DesignIntent = structuredClone(intent);
-    (optimistic.headline[key] as { value: string }).value = value;
-    void applyEdit(
-      { patch: [{ op: 'replace', path: `/headline/${key}/value`, value }] },
-      optimistic,
-    );
+    applyValuePatch(optimistic, ops, {
+      source: 'user',
+      user_ref: { user_id: currentUser.id },
+      note: 'Changed on Review.',
+    });
+    void applyEdit({ patch: ops }, optimistic);
   };
 
   const onTyped = async (event: FormEvent) => {
@@ -330,7 +337,7 @@ export function ReviewStep({ projectId }: StepProps) {
           <h2 id="headline-title" className="section-title">
             The essentials
           </h2>
-          <HeadlineControls intent={intent} onChange={onHeadline} />
+          <ReadValues intent={intent} busy={pending} onCommit={onValues} />
         </section>
 
         <PrecedentCards

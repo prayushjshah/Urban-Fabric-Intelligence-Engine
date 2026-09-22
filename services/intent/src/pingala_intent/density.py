@@ -322,9 +322,11 @@ class DensityResolver:
         *,
         mode: Mode = "explore",
         restricted: bool = False,
+        brief: str = "",
     ) -> None:
         self.est = est
         self.s = signals
+        self.brief = brief
         self.site = site
         self.mode = mode
         self.restricted = restricted
@@ -455,22 +457,27 @@ class DensityResolver:
         return Density("primary", fsi, "user", note, chain, estimate=est)
 
     # ---------------------------------------------------------------- tier 2
+    def place_names(self) -> list[str]:
+        """Places the brief names (the reader's, and names found in the brief text)."""
+        from pingala_intent import places
+
+        return places.names_in(self.brief, self.est.data.library, self.s.precedent_places or [])
+
     def named_places(self) -> tuple[list[SampleRecord], str, str] | None:
-        """Library places a named place matches: ``(records, level, label)``; the neighbourhood
-        when the name is one, else every place of the city."""
-        names = [str(p).strip() for p in (self.s.precedent_places or []) if str(p).strip()]
+        """Library places a named place matches: ``(records, level, label)``. The lead place when
+        one leads (``places.resolve``: the neighbourhood named, the best fit of the brief's form
+        or the city's signature fabric), else every place of the city."""
+        from pingala_intent import places
+
+        names = self.place_names()
         if not names:
             return None
-        lib = self.est.data.library
-        for name in names:
-            key = _key(name)
-            hoods = [r for r in lib if key and key in _key(short_name(r.name))]
-            if hoods:
-                return hoods, "neighbourhood", name
-            city = [r for r in lib if key and key == _key(r.city)]
-            if city:
-                return city, "city", name
-        return None
+        named = places.resolve(names, self.est.data.library, self.s, self.brief)
+        if named is None:
+            return None
+        if named.lead is not None:
+            return [named.lead], "neighbourhood", f"{named.label} ({named.lead_label}; {named.why})"
+        return list(named.records), named.level, named.label
 
     def place_metric(
         self, records: Sequence[SampleRecord], analysis_id: str, what: str, label: str, level: str
@@ -510,8 +517,8 @@ class DensityResolver:
 
     def secondary(self, chain: list[Step]) -> Density | None:
         named = self.named_places()
-        if named is None and self.s.precedent_places:
-            places = ", ".join(self.s.precedent_places)
+        if named is None and self.place_names():
+            places = ", ".join(self.place_names())
             chain.append(
                 Step(
                     "secondary",
@@ -591,7 +598,7 @@ class DensityResolver:
                     self.s.density + " density",
                 )
             )
-        if self.s.height in ("high", "low") and not self.s.storeys_max:
+        if self.s.height in ("high", "low") and not (self.s.storeys_max or self.s.height_max_m):
             dims.append(
                 ("height", "up" if self.s.height == "high" else "down", self.s.height + "-rise")
             )
@@ -936,8 +943,10 @@ class DensityResolver:
         return bool(
             character
             or s.precedent_places
+            or self.place_names()
             or s.feel
             or s.storeys_max
+            or s.height_max_m
             or s.height in ("high", "low", "medium")
         )
 
@@ -1032,8 +1041,11 @@ def resolve_density(
     *,
     mode: Mode = "explore",
     restricted: bool = False,
+    brief: str = "",
 ) -> Density:
-    return DensityResolver(est, signals, site, mode=mode, restricted=restricted).resolve()
+    return DensityResolver(
+        est, signals, site, mode=mode, restricted=restricted, brief=brief
+    ).resolve()
 
 
 __all__ = [

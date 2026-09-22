@@ -110,8 +110,52 @@ def _blocks(ctx: Ctx, water: BaseGeometry | None = None) -> list[Block]:
         land = overlay("difference", land, water)
     raw = [snap(p) for p in polygons(land)]
     raw = [p for g in raw for p in polygons(g) if p.area >= min_area and p.is_valid]
+    cut = float(pval(ctx.intent["blocks"].get("corner_chamfer_m"), 0.0))
+    if cut > 0:
+        streets = ctx.state["road_union"]
+        raw = [chamfered(p, cut, streets) for p in raw]
+        ctx.state["corner_chamfer_m"] = cut
     raw.sort(key=geom_key)
     return [Block(f"b-{i:03d}", p) for i, p in enumerate(raw)]
+
+
+#: a block corner is cut when its interior angle is within this range (degrees)
+CHAMFER_ANGLE = (60.0, 120.0)
+
+
+def chamfered(block: Polygon, cut: float, streets: BaseGeometry | None = None) -> Polygon:
+    """``block`` with each convex street corner of about a right angle cut at 45 degrees
+    (RFC-0020 ``blocks.corner_chamfer_m``: the cut's length, e.g. the Eixample's 20 m): the two
+    corner legs of ``cut / sqrt(2)`` are removed, never more than a third of either edge. The
+    street space at the crossing grows accordingly (the Eixample's octagonal crossings). Only
+    corners on a street (within 1.5 m of ``streets``) are cut."""
+    from shapely.geometry.polygon import orient
+
+    poly = orient(block, 1.0)
+    ring = list(poly.exterior.coords)[:-1]
+    n = len(ring)
+    if n < 4:
+        return block
+    leg = cut / math.sqrt(2.0)
+    out: list[tuple[float, float]] = []
+    for i in range(n):
+        a, b, c = ring[i - 1], ring[i], ring[(i + 1) % n]
+        ab, bc = math.dist(a, b), math.dist(b, c)
+        v1 = ((a[0] - b[0]) / ab, (a[1] - b[1]) / ab) if ab > 0 else (0.0, 0.0)
+        v2 = ((c[0] - b[0]) / bc, (c[1] - b[1]) / bc) if bc > 0 else (0.0, 0.0)
+        cross = (b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0])
+        angle = math.degrees(math.acos(max(-1.0, min(1.0, v1[0] * v2[0] + v1[1] * v2[1]))))
+        d = min(leg, ab / 3.0, bc / 3.0)
+        on_street = streets is None or Point(b).distance(streets) <= 1.5
+        if cross > 0 and on_street and CHAMFER_ANGLE[0] <= angle <= CHAMFER_ANGLE[1] and d >= 1.0:
+            out.append((b[0] + v1[0] * d, b[1] + v1[1] * d))
+            out.append((b[0] + v2[0] * d, b[1] + v2[1] * d))
+        else:
+            out.append((b[0], b[1]))
+    cutp = Polygon(out, [list(h.coords) for h in poly.interiors])
+    if not cutp.is_valid or cutp.area < block.area * 0.8:
+        return block
+    return snap(cutp)
 
 
 def central_park_blocks(
@@ -514,6 +558,8 @@ def assign_typologies(ctx: Ctx, blocks: list[Block]) -> None:
     if not buildable:
         return
     geoms = [(b.id, max(b.buildable, key=lambda p: (p.area, geom_key(p)))) for b in buildable]
+    # the buildable area a stated FSI is built on (``stated.needed_height_m``)
+    ctx.state["buildable_m2"] = sum(float(p.area) for b in buildable for p in b.buildable)
     selection = typology.select(ctx, geoms)
     ctx.state["typology"] = selection
     for i, b in enumerate(blocks):

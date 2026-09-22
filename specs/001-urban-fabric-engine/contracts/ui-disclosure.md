@@ -67,9 +67,13 @@ The app is a single guided journey. Only the current step's surface exists.
 ### Step 2 — Review intent
 
 - **Primary action**: "Generate".
-- Default (budget 6 + chrome): character summary sentence; 3 headline controls (Density, Height,
-  Street character) as simple segmented/slider controls; top-3 precedent cards (image, name,
-  similarity %); conflicts banner (only if conflicts exist, with count); "Edit by typing" field; primary button.
+- Default (budget 6 + chrome): character summary sentence; the read values (FSI, tallest, blocks,
+  open space, car access, uses) as one roving list (1 control: one tab stop, arrow keys move),
+  each row plain text with a quiet provenance hint ("from your brief", "from <place>", "from data",
+  "set by you"); clicking a value edits it inline (one row at a time, Enter commits, Escape
+  cancels); an edited value gets user provenance and flows into the intent and the kernel. No
+  sliders. Top-3 precedent cards (image, name, similarity %); conflicts banner (only if conflicts
+  exist, with count); "Edit by typing" field; primary button.
 - One click: each precedent card → weight + remove; conflicts banner → list with choices;
   "Show all parameters" → grouped, collapsed UPS groups (each shows ≤ 3 headline params first).
 - Only when the brief was read without the language model (quota, busy, not set up): one quiet line

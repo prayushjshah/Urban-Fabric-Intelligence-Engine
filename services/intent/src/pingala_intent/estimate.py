@@ -66,6 +66,22 @@ Level = Literal["local", "region", "global"]
 #: Reliable precedent weight (sum of rank weight x reliability) needed before the precedents set
 #: a value; below it the precedents' numbers are mostly modelled and the next level is used.
 MIN_MASS: Final = 0.2
+#: a place whose built blocks have at least this share of their street corners cut, over at least
+#: CHAMFER_CORNERS corners, counts as chamfered (RFC-0020; measured: the Eixample 0.49-0.55,
+#: Paris Haussmannian 9th 0.41; Hanoi Old Quarter 0.39, Berlin Prenzlauer Berg 0.29, Poblenou
+#: 0.22, Le Marais 0.11, Mumbai Fort 0.10, Manhattan, Siena, Amsterdam 0-0.02)
+CHAMFERED_SHARE: Final = 0.4
+CHAMFER_CORNERS: Final = 20
+
+
+def chamfer_of(corners: Mapping[str, Any] | None) -> float:
+    """A place's corner cut (m) from its measured block corners: the median cut when its corners
+    are mostly cut (:data:`CHAMFERED_SHARE`), else 0 (square corners)."""
+    if not corners or int(corners.get("corners") or 0) < CHAMFER_CORNERS:
+        return 0.0
+    if float(corners.get("chamfer_share") or 0.0) < CHAMFERED_SHARE:
+        return 0.0
+    return float(corners.get("chamfer_m") or 0.0)
 #: Library samples needed at a level (city, region / climate, global), and the reliable evidence
 #: they must add up to (sum of reliabilities: 1.0 = one fully measured place).
 MIN_SAMPLES: Final[dict[str, int]] = {"local": 2, "region": 3, "global": 3}
@@ -611,6 +627,50 @@ class Estimator:
             note,
             measured_share=share,
             precedent_refs=tuple((o.ref.id, o.weight) for o in obs),
+        )
+
+    def precedents_chamfer(self) -> Estimate | None:
+        """Chamfered block corners (RFC-0020): the precedents' measured corner cuts (layer
+        statistics, ``layer_stats.block_corners``). A place whose block corners are mostly cut
+        (:data:`CHAMFERED_SHARE`) counts its median cut length, the others 0 m; the weighted
+        median of those. None when no precedent's buildings were measured, or the result is
+        square corners (absent = square)."""
+        obs: list[Obs] = []
+        used: list[tuple[SampleRecord, Mapping[str, Any]]] = []
+        for record, weight in self.data.precedents:
+            st = self._stats_by_id.get(record.id)
+            if st is None or not st.block_corners or weight <= 0:
+                continue
+            corners = st.block_corners
+            cut = chamfer_of(corners)
+            obs.append(Obs(cut, weight, DatasetRef("layer_stats", f"layer_stats:{st.key}")))
+            used.append((record, corners))
+        if not obs:
+            return None
+        q25, med, q75 = weighted_quantiles([o.value for o in obs], [o.weight for o in obs])
+        if med < 1.0:
+            return None
+        parts = ", ".join(
+            f"{short_name(r.name)} {round(float(c.get('chamfer_share') or 0) * 100)}% of "
+            f"{int(c.get('corners') or 0)} block corners cut, median "
+            f"{float(c.get('chamfer_m') or 0):g} m"
+            for r, c in used
+        )
+        note = (
+            "Chamfered block corners: the 45-degree corner cut measured on the precedents' "
+            f"buildings ({parts})."
+        )
+        return Estimate(
+            med,
+            med,
+            q25,
+            q75,
+            self._precedent_level([r for r, _ in used]),
+            "weighted_median",
+            len(obs),
+            tuple(o.ref for o in obs),
+            note,
+            precedent_refs=tuple((r.id, o.weight) for (r, _), o in zip(used, obs, strict=True)),
         )
 
     def library_metric(

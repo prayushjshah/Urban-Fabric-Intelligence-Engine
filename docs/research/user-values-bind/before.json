@@ -1,0 +1,1420 @@
+{
+ "kernel": "0.8.0",
+ "seed": 1,
+ "tag": "before",
+ "runs": {
+  "mumbai-demo/fsi7-towers/explore": {
+   "mode": "explore",
+   "fsi_target": 7.0,
+   "fsi_source": "user",
+   "height_max_target_m": 74.1,
+   "height_max_source": "data",
+   "fsi_achieved": 1.867,
+   "height_max_m": 57.6,
+   "floors_max": 18,
+   "buildings": 36,
+   "mean_block_area_m2": 5729.5,
+   "block_side_m": 75.7,
+   "types": {
+    "tower_in_park": 29,
+    "slab": 7
+   },
+   "corner_chamfer_m": null,
+   "superblock": null,
+   "pedestrian_streets": 0,
+   "streets": 7,
+   "plots_at_cap": {
+    "plate_shrinks_with_height": 18,
+    "plot_size": 17
+   },
+   "shortfall_m2": 594271.4,
+   "shortfall": "The height caps bind (open spaces that grow with height on 18 plots, the plot's size (the gaps a taller building needs leave no floor plate) on 17 plots), so 594,271 m2 of floor area cannot be placed: FSI 1.87 of 7.00. Streets take 34% of the site and public open space 9%; built plots are 55%, their buildings cover 29% of them at 11.7 floors on average (FSI 0.55 x 0.29 x 11.7 = 1.87). The same footprints would need 43.9 floors to reach 7.00.",
+   "stated_fsi": null,
+   "passed": true,
+   "spacing_violations": 0,
+   "precedents": [
+    "New York — Lower East Side tenements (provisional data)",
+    "New York — Upper West Side grid (provisional data)",
+    "Melbourne — CBD laneways (Hoddle Grid) (provisional data)"
+   ],
+   "intent_blocks": {
+    "size_min": 6191.0,
+    "size_max": 16490.0,
+    "typology": null,
+    "corner_chamfer_m": null,
+    "superblock": null
+   },
+   "brief": "FSI 7 residential towers",
+   "edit_summary": ""
+  },
+  "mumbai-demo/fsi7-towers/comply": {
+   "mode": "comply",
+   "fsi_target": 2.4,
+   "fsi_source": "code",
+   "height_max_target_m": 74.1,
+   "height_max_source": "data",
+   "fsi_achieved": 1.562,
+   "height_max_m": 54.4,
+   "floors_max": 17,
+   "buildings": 20,
+   "mean_block_area_m2": 5729.5,
+   "block_side_m": 75.7,
+   "types": {
+    "tower_in_park": 18,
+    "slab": 2
+   },
+   "corner_chamfer_m": null,
+   "superblock": null,
+   "pedestrian_streets": 0,
+   "streets": 7,
+   "plots_at_cap": {
+    "plate_shrinks_with_height": 17,
+    "plot_size": 3
+   },
+   "shortfall_m2": 97048.1,
+   "shortfall": "The height caps bind (open spaces that grow with height on 17 plots, the plot's size (the gaps a taller building needs leave no floor plate) on 3 plots), so 97,048 m2 of floor area cannot be placed: FSI 1.56 of 2.40. Streets take 34% of the site and public open space 25% (the code asks for at least 25%); built plots are 39%, their buildings cover 30% of them at 13.3 floors on average (FSI 0.39 x 0.30 x 13.3 = 1.56). The same footprints would need 20.5 floors to reach 2.40.",
+   "stated_fsi": null,
+   "passed": true,
+   "spacing_violations": 0,
+   "precedents": [
+    "New York — Lower East Side tenements (provisional data)",
+    "New York — Upper West Side grid (provisional data)",
+    "Melbourne — CBD laneways (Hoddle Grid) (provisional data)"
+   ],
+   "intent_blocks": {
+    "size_min": 6191.0,
+    "size_max": 16490.0,
+    "typology": null,
+    "corner_chamfer_m": null,
+    "superblock": null
+   },
+   "brief": "FSI 7 residential towers",
+   "edit_summary": ""
+  },
+  "mumbai-demo/h200-fsi5/explore": {
+   "mode": "explore",
+   "fsi_target": 5.0,
+   "fsi_source": "user",
+   "height_max_target_m": 33.0,
+   "height_max_source": "data",
+   "fsi_achieved": 2.439,
+   "height_max_m": 32.0,
+   "floors_max": 10,
+   "buildings": 166,
+   "mean_block_area_m2": 6226.7,
+   "block_side_m": 78.9,
+   "types": {
+    "closed_perimeter_block": 166
+   },
+   "corner_chamfer_m": null,
+   "superblock": null,
+   "pedestrian_streets": 0,
+   "streets": 7,
+   "plots_at_cap": {
+    "intent_height": 148,
+    "plate_shrinks_with_height": 9,
+    "plot_size": 1
+   },
+   "shortfall_m2": 296464.2,
+   "shortfall": "The height caps bind (the precedents' upper height on 148 plots, open spaces that grow with height on 9 plots, the plot's size (the gaps a taller building needs leave no floor plate) on 1 plot), so 296,464 m2 of floor area cannot be placed: FSI 2.44 of 5.00. Streets take 28% of the site and public open space 13%; built plots are 38%, their buildings cover 64% of them at 9.9 floors on average (FSI 0.38 x 0.64 x 9.9 = 2.44). The same footprints would need 20.3 floors to reach 5.00.",
+   "stated_fsi": null,
+   "passed": true,
+   "spacing_violations": 0,
+   "precedents": [
+    "Barcelona — Eixample (provisional data)",
+    "New York — SoHo cast-iron district (provisional data)",
+    "Melbourne — CBD laneways (Hoddle Grid) (provisional data)"
+   ],
+   "intent_blocks": {
+    "size_min": 6867.0,
+    "size_max": 14265.0,
+    "typology": null,
+    "corner_chamfer_m": null,
+    "superblock": null
+   },
+   "brief": "max height 200 m, FSI 5",
+   "edit_summary": ""
+  },
+  "mumbai-demo/h200-fsi5/comply": {
+   "mode": "comply",
+   "fsi_target": 2.4,
+   "fsi_source": "code",
+   "height_max_target_m": 33.0,
+   "height_max_source": "data",
+   "fsi_achieved": 1.234,
+   "height_max_m": 32.0,
+   "floors_max": 10,
+   "buildings": 20,
+   "mean_block_area_m2": 6226.7,
+   "block_side_m": 78.9,
+   "types": {
+    "slab": 20
+   },
+   "corner_chamfer_m": null,
+   "superblock": null,
+   "pedestrian_streets": 0,
+   "streets": 7,
+   "plots_at_cap": {
+    "intent_height": 16,
+    "plate_shrinks_with_height": 4
+   },
+   "shortfall_m2": 135037.0,
+   "shortfall": "The height caps bind (the precedents' upper height on 16 plots, open spaces that grow with height on 4 plots), so 135,037 m2 of floor area cannot be placed: FSI 1.23 of 2.40. Streets take 28% of the site and public open space 26% (the code asks for at least 25%); built plots are 44%, their buildings cover 28% of them at 9.8 floors on average (FSI 0.44 x 0.28 x 9.8 = 1.23). The same footprints would need 19.1 floors to reach 2.40.",
+   "stated_fsi": null,
+   "passed": true,
+   "spacing_violations": 0,
+   "precedents": [
+    "Barcelona — Eixample (provisional data)",
+    "New York — SoHo cast-iron district (provisional data)",
+    "Melbourne — CBD laneways (Hoddle Grid) (provisional data)"
+   ],
+   "intent_blocks": {
+    "size_min": 6867.0,
+    "size_max": 14265.0,
+    "typology": null,
+    "corner_chamfer_m": null,
+    "superblock": null
+   },
+   "brief": "max height 200 m, FSI 5",
+   "edit_summary": ""
+  },
+  "mumbai-demo/barcelona/explore": {
+   "mode": "explore",
+   "fsi_target": 3.18,
+   "fsi_source": "data",
+   "height_max_target_m": 31.4,
+   "height_max_source": "data",
+   "fsi_achieved": 2.656,
+   "height_max_m": 28.8,
+   "floors_max": 9,
+   "buildings": 247,
+   "mean_block_area_m2": 1999.2,
+   "block_side_m": 44.7,
+   "types": {
+    "closed_perimeter_block": 223,
+    "terrace_row": 24
+   },
+   "corner_chamfer_m": null,
+   "superblock": null,
+   "pedestrian_streets": 1,
+   "streets": 13,
+   "plots_at_cap": {
+    "intent_height": 162,
+    "plate_shrinks_with_height": 1,
+    "street_envelope": 37
+   },
+   "shortfall_m2": 60706.1,
+   "shortfall": "The height caps bind (the precedents' upper height on 162 plots, the street envelope (daylight to the street) on 37 plots, open spaces that grow with height on 1 plot), so 60,706 m2 of floor area cannot be placed: FSI 2.66 of 3.18. Streets take 32% of the site and public open space 13%; built plots are 51%, their buildings cover 62% of them at 8.3 floors on average (FSI 0.51 x 0.62 x 8.3 = 2.66). The same footprints would need 10.0 floors to reach 3.18.",
+   "stated_fsi": null,
+   "passed": true,
+   "spacing_violations": 0,
+   "precedents": [
+    "Barcelona — El Born (provisional data)",
+    "Barcelona — Gràcia (provisional data)",
+    "Singapore — Kampong Glam (provisional data)"
+   ],
+   "intent_blocks": {
+    "size_min": 1469.0,
+    "size_max": 3051.0,
+    "typology": null,
+    "corner_chamfer_m": null,
+    "superblock": null
+   },
+   "brief": "like Barcelona",
+   "edit_summary": ""
+  },
+  "mumbai-demo/barcelona/comply": {
+   "mode": "comply",
+   "fsi_target": 2.4,
+   "fsi_source": "code",
+   "height_max_target_m": 31.4,
+   "height_max_source": "data",
+   "fsi_achieved": 1.245,
+   "height_max_m": 28.8,
+   "floors_max": 9,
+   "buildings": 47,
+   "mean_block_area_m2": 1975.7,
+   "block_side_m": 44.4,
+   "types": {
+    "closed_perimeter_block": 44,
+    "terrace_row": 3
+   },
+   "corner_chamfer_m": null,
+   "superblock": null,
+   "pedestrian_streets": 1,
+   "streets": 13,
+   "plots_at_cap": {
+    "intent_height": 18,
+    "plate_shrinks_with_height": 26
+   },
+   "shortfall_m2": 133661.2,
+   "shortfall": "The height caps bind (open spaces that grow with height on 26 plots, the precedents' upper height on 18 plots), so 133,661 m2 of floor area cannot be placed: FSI 1.25 of 2.40. Streets take 33% of the site and public open space 25% (the code asks for at least 25%); built plots are 40%, their buildings cover 39% of them at 8.0 floors on average (FSI 0.40 x 0.39 x 8.0 = 1.25). The same footprints would need 15.4 floors to reach 2.40.",
+   "stated_fsi": null,
+   "passed": true,
+   "spacing_violations": 0,
+   "precedents": [
+    "Barcelona — El Born (provisional data)",
+    "Barcelona — Gràcia (provisional data)",
+    "Singapore — Kampong Glam (provisional data)"
+   ],
+   "intent_blocks": {
+    "size_min": 1469.0,
+    "size_max": 3051.0,
+    "typology": null,
+    "corner_chamfer_m": null,
+    "superblock": null
+   },
+   "brief": "like Barcelona",
+   "edit_summary": ""
+  },
+  "mumbai-demo/barcelona-superblocks/explore": {
+   "mode": "explore",
+   "fsi_target": 2.94,
+   "fsi_source": "data",
+   "height_max_target_m": 25.9,
+   "height_max_source": "data",
+   "fsi_achieved": 1.562,
+   "height_max_m": 25.6,
+   "floors_max": 8,
+   "buildings": 139,
+   "mean_block_area_m2": 6773.9,
+   "block_side_m": 82.3,
+   "types": {
+    "closed_perimeter_block": 139
+   },
+   "corner_chamfer_m": null,
+   "superblock": null,
+   "pedestrian_streets": 0,
+   "streets": 7,
+   "plots_at_cap": {
+    "intent_height": 111,
+    "plate_shrinks_with_height": 2,
+    "street_envelope": 23
+   },
+   "shortfall_m2": 159555.4,
+   "shortfall": "The height caps bind (the precedents' upper height on 111 plots, the street envelope (daylight to the street) on 23 plots, open spaces that grow with height on 2 plots), so 159,555 m2 of floor area cannot be placed: FSI 1.56 of 2.94. Streets take 24% of the site and public open space 22%; built plots are 30%, their buildings cover 66% of them at 7.9 floors on average (FSI 0.30 x 0.66 x 7.9 = 1.56). The same footprints would need 14.8 floors to reach 2.94.",
+   "stated_fsi": null,
+   "passed": true,
+   "spacing_violations": 0,
+   "precedents": [
+    "Barcelona — Eixample",
+    "Berlin — Charlottenburg (provisional data)",
+    "Copenhagen — Nørrebro (provisional data)"
+   ],
+   "intent_blocks": {
+    "size_min": 10164.0,
+    "size_max": 21112.0,
+    "typology": null,
+    "corner_chamfer_m": null,
+    "superblock": null
+   },
+   "brief": "Barcelona superblocks",
+   "edit_summary": ""
+  },
+  "mumbai-demo/barcelona-superblocks/comply": {
+   "mode": "comply",
+   "fsi_target": 2.4,
+   "fsi_source": "code",
+   "height_max_target_m": 25.9,
+   "height_max_source": "data",
+   "fsi_achieved": 0.993,
+   "height_max_m": 25.6,
+   "floors_max": 8,
+   "buildings": 28,
+   "mean_block_area_m2": 6773.9,
+   "block_side_m": 82.3,
+   "types": {
+    "slab": 14,
+    "closed_perimeter_block": 14
+   },
+   "corner_chamfer_m": null,
+   "superblock": null,
+   "pedestrian_streets": 0,
+   "streets": 7,
+   "plots_at_cap": {
+    "intent_height": 22,
+    "plate_shrinks_with_height": 6
+   },
+   "shortfall_m2": 162849.6,
+   "shortfall": "The height caps bind (the precedents' upper height on 22 plots, open spaces that grow with height on 6 plots), so 162,850 m2 of floor area cannot be placed: FSI 0.99 of 2.40. Streets take 24% of the site and public open space 26% (the code asks for at least 25%); built plots are 44%, their buildings cover 29% of them at 7.7 floors on average (FSI 0.44 x 0.29 x 7.7 = 0.99). The same footprints would need 18.7 floors to reach 2.40.",
+   "stated_fsi": null,
+   "passed": true,
+   "spacing_violations": 0,
+   "precedents": [
+    "Barcelona — Eixample",
+    "Berlin — Charlottenburg (provisional data)",
+    "Copenhagen — Nørrebro (provisional data)"
+   ],
+   "intent_blocks": {
+    "size_min": 10164.0,
+    "size_max": 21112.0,
+    "typology": null,
+    "corner_chamfer_m": null,
+    "superblock": null
+   },
+   "brief": "Barcelona superblocks",
+   "edit_summary": ""
+  },
+  "mumbai-demo/paris-haussmann/explore": {
+   "mode": "explore",
+   "fsi_target": 1.27,
+   "fsi_source": "data",
+   "height_max_target_m": 26.6,
+   "height_max_source": "data",
+   "fsi_achieved": 1.27,
+   "height_max_m": 25.6,
+   "floors_max": 8,
+   "buildings": 166,
+   "mean_block_area_m2": 7165.1,
+   "block_side_m": 84.6,
+   "types": {
+    "closed_perimeter_block": 166
+   },
+   "corner_chamfer_m": null,
+   "superblock": null,
+   "pedestrian_streets": 0,
+   "streets": 7,
+   "plots_at_cap": {
+    "intent_height": 12
+   },
+   "shortfall_m2": 0.0,
+   "shortfall": null,
+   "stated_fsi": null,
+   "passed": true,
+   "spacing_violations": 0,
+   "precedents": [
+    "Barcelona — Eixample",
+    "Copenhagen — Nørrebro (provisional data)",
+    "Berlin — Prenzlauer Berg (provisional data)"
+   ],
+   "intent_blocks": {
+    "size_min": 10855.0,
+    "size_max": 22548.0,
+    "typology": null,
+    "corner_chamfer_m": null,
+    "superblock": null
+   },
+   "brief": "Paris Haussmann blocks",
+   "edit_summary": ""
+  },
+  "mumbai-demo/paris-haussmann/comply": {
+   "mode": "comply",
+   "fsi_target": 1.27,
+   "fsi_source": "data",
+   "height_max_target_m": 26.6,
+   "height_max_source": "data",
+   "fsi_achieved": 0.936,
+   "height_max_m": 25.6,
+   "floors_max": 8,
+   "buildings": 29,
+   "mean_block_area_m2": 7165.1,
+   "block_side_m": 84.6,
+   "types": {
+    "closed_perimeter_block": 15,
+    "slab": 14
+   },
+   "corner_chamfer_m": null,
+   "superblock": null,
+   "pedestrian_streets": 0,
+   "streets": 7,
+   "plots_at_cap": {
+    "intent_height": 22,
+    "plate_shrinks_with_height": 6
+   },
+   "shortfall_m2": 38652.5,
+   "shortfall": "The height caps bind (the precedents' upper height on 22 plots, open spaces that grow with height on 6 plots), so 38,652 m2 of floor area cannot be placed: FSI 0.94 of 1.27. Streets take 24% of the site and public open space 25% (the code asks for at least 25%); built plots are 42%, their buildings cover 28% of them at 7.8 floors on average (FSI 0.42 x 0.28 x 7.8 = 0.94). The same footprints would need 10.6 floors to reach 1.27.",
+   "stated_fsi": null,
+   "passed": true,
+   "spacing_violations": 0,
+   "precedents": [
+    "Barcelona — Eixample",
+    "Copenhagen — Nørrebro (provisional data)",
+    "Berlin — Prenzlauer Berg (provisional data)"
+   ],
+   "intent_blocks": {
+    "size_min": 10855.0,
+    "size_max": 22548.0,
+    "typology": null,
+    "corner_chamfer_m": null,
+    "superblock": null
+   },
+   "brief": "Paris Haussmann blocks",
+   "edit_summary": ""
+  },
+  "mumbai-demo/manhattan-grid-towers/explore": {
+   "mode": "explore",
+   "fsi_target": 4.09,
+   "fsi_source": "data",
+   "height_max_target_m": 76.9,
+   "height_max_source": "data",
+   "fsi_achieved": 1.891,
+   "height_max_m": 57.6,
+   "floors_max": 18,
+   "buildings": 38,
+   "mean_block_area_m2": 5691.9,
+   "block_side_m": 75.4,
+   "types": {
+    "tower_in_park": 28,
+    "slab": 8,
+    "open_perimeter_block": 2
+   },
+   "corner_chamfer_m": null,
+   "superblock": null,
+   "pedestrian_streets": 0,
+   "streets": 7,
+   "plots_at_cap": {
+    "plate_shrinks_with_height": 13,
+    "plot_size": 25
+   },
+   "shortfall_m2": 254565.4,
+   "shortfall": "The height caps bind (the plot's size (the gaps a taller building needs leave no floor plate) on 25 plots, open spaces that grow with height on 13 plots), so 254,565 m2 of floor area cannot be placed: FSI 1.89 of 4.09. Streets take 34% of the site and public open space 8%; built plots are 56%, their buildings cover 30% of them at 11.4 floors on average (FSI 0.56 x 0.30 x 11.4 = 1.89). The same footprints would need 24.7 floors to reach 4.09.",
+   "stated_fsi": null,
+   "passed": true,
+   "spacing_violations": 0,
+   "precedents": [
+    "New York — Upper West Side grid (provisional data)",
+    "New York — Lower East Side tenements (provisional data)",
+    "Melbourne — CBD laneways (Hoddle Grid) (provisional data)"
+   ],
+   "intent_blocks": {
+    "size_min": 5566.0,
+    "size_max": 14825.0,
+    "typology": null,
+    "corner_chamfer_m": null,
+    "superblock": null
+   },
+   "brief": "Manhattan grid towers",
+   "edit_summary": ""
+  },
+  "mumbai-demo/manhattan-grid-towers/comply": {
+   "mode": "comply",
+   "fsi_target": 2.4,
+   "fsi_source": "code",
+   "height_max_target_m": 76.9,
+   "height_max_source": "data",
+   "fsi_achieved": 1.745,
+   "height_max_m": 67.2,
+   "floors_max": 21,
+   "buildings": 17,
+   "mean_block_area_m2": 5691.9,
+   "block_side_m": 75.4,
+   "types": {
+    "tower_in_park": 16,
+    "slab": 1
+   },
+   "corner_chamfer_m": null,
+   "superblock": null,
+   "pedestrian_streets": 0,
+   "streets": 7,
+   "plots_at_cap": {
+    "plate_shrinks_with_height": 12,
+    "plot_size": 5
+   },
+   "shortfall_m2": 75877.4,
+   "shortfall": "The height caps bind (open spaces that grow with height on 12 plots, the plot's size (the gaps a taller building needs leave no floor plate) on 5 plots), so 75,877 m2 of floor area cannot be placed: FSI 1.74 of 2.40. Streets take 34% of the site and public open space 26% (the code asks for at least 25%); built plots are 38%, their buildings cover 32% of them at 14.4 floors on average (FSI 0.38 x 0.32 x 14.4 = 1.74). The same footprints would need 19.8 floors to reach 2.40.",
+   "stated_fsi": null,
+   "passed": true,
+   "spacing_violations": 0,
+   "precedents": [
+    "New York — Upper West Side grid (provisional data)",
+    "New York — Lower East Side tenements (provisional data)",
+    "Melbourne — CBD laneways (Hoddle Grid) (provisional data)"
+   ],
+   "intent_blocks": {
+    "size_min": 5566.0,
+    "size_max": 14825.0,
+    "typology": null,
+    "corner_chamfer_m": null,
+    "superblock": null
+   },
+   "brief": "Manhattan grid towers",
+   "edit_summary": ""
+  },
+  "mumbai-demo/edit-fsi7-medieval/explore": {
+   "mode": "explore",
+   "fsi_target": 2.25,
+   "fsi_source": "data",
+   "height_max_target_m": 46.1,
+   "height_max_source": "data",
+   "fsi_achieved": 2.177,
+   "height_max_m": 44.8,
+   "floors_max": 14,
+   "buildings": 155,
+   "mean_block_area_m2": 2697.5,
+   "block_side_m": 51.9,
+   "types": {
+    "informal_organic": 155
+   },
+   "corner_chamfer_m": null,
+   "superblock": null,
+   "pedestrian_streets": 0,
+   "streets": 11,
+   "plots_at_cap": {
+    "intent_height": 81,
+    "street_envelope": 20
+   },
+   "shortfall_m2": 8463.2,
+   "shortfall": "The height caps bind (the precedents' upper height on 81 plots, the street envelope (daylight to the street) on 20 plots), so 8,463 m2 of floor area cannot be placed: FSI 2.18 of 2.25. Streets take 34% of the site and public open space 22%; built plots are 31%, their buildings cover 53% of them at 13.4 floors on average (FSI 0.31 x 0.53 x 13.4 = 2.18). The same footprints would need 13.9 floors to reach 2.25.",
+   "stated_fsi": null,
+   "passed": true,
+   "spacing_violations": 0,
+   "precedents": [
+    "Siena — Terzo di Città (provisional data)",
+    "Zurich — Altstadt (provisional data)",
+    "Stockholm — Gamla stan (provisional data)"
+   ],
+   "intent_blocks": {
+    "size_min": 1625.0,
+    "size_max": 6622.0,
+    "typology": null,
+    "corner_chamfer_m": null,
+    "superblock": null
+   },
+   "brief": "A medieval European city with a modern twist that supports car traffic + edit 'make it FSI 7'",
+   "edit_summary": "edit refused (422): {\"code\":\"VALIDATION_FAILED\",\"message\":\"We couldn't turn that into a design change. Try something like 'make the buildings taller', 'more green space' or 'fewer cars'.\",\"retryable\":false}"
+  },
+  "mumbai-demo/edit-fsi7-medieval/comply": {
+   "mode": "comply",
+   "fsi_target": 2.25,
+   "fsi_source": "data",
+   "height_max_target_m": 46.1,
+   "height_max_source": "data",
+   "fsi_achieved": 1.612,
+   "height_max_m": 41.6,
+   "floors_max": 13,
+   "buildings": 18,
+   "mean_block_area_m2": 2697.5,
+   "block_side_m": 51.9,
+   "types": {
+    "informal_organic": 18
+   },
+   "corner_chamfer_m": null,
+   "superblock": null,
+   "pedestrian_streets": 0,
+   "streets": 11,
+   "plots_at_cap": {
+    "intent_height": 1,
+    "plate_shrinks_with_height": 16,
+    "plot_size": 1
+   },
+   "shortfall_m2": 73845.7,
+   "shortfall": "The height caps bind (open spaces that grow with height on 16 plots, the precedents' upper height on 1 plot, the plot's size (the gaps a taller building needs leave no floor plate) on 1 plot), so 73,846 m2 of floor area cannot be placed: FSI 1.61 of 2.25. Streets take 34% of the site and public open space 25% (the code asks for at least 25%); built plots are 40%, their buildings cover 38% of them at 10.5 floors on average (FSI 0.40 x 0.38 x 10.5 = 1.61). The same footprints would need 14.6 floors to reach 2.25.",
+   "stated_fsi": null,
+   "passed": true,
+   "spacing_violations": 0,
+   "precedents": [
+    "Siena — Terzo di Città (provisional data)",
+    "Zurich — Altstadt (provisional data)",
+    "Stockholm — Gamla stan (provisional data)"
+   ],
+   "intent_blocks": {
+    "size_min": 1625.0,
+    "size_max": 6622.0,
+    "typology": null,
+    "corner_chamfer_m": null,
+    "superblock": null
+   },
+   "brief": "A medieval European city with a modern twist that supports car traffic + edit 'make it FSI 7'",
+   "edit_summary": "edit refused (422): {\"code\":\"VALIDATION_FAILED\",\"message\":\"We couldn't turn that into a design change. Try something like 'make the buildings taller', 'more green space' or 'fewer cars'.\",\"retryable\":false}"
+  },
+  "mumbai-demo/edit-h200-towers/explore": {
+   "mode": "explore",
+   "fsi_target": 3.85,
+   "fsi_source": "data",
+   "height_max_target_m": 96.0,
+   "height_max_source": "user",
+   "fsi_achieved": 1.625,
+   "height_max_m": 48.0,
+   "floors_max": 15,
+   "buildings": 34,
+   "mean_block_area_m2": 5661.6,
+   "block_side_m": 75.2,
+   "types": {
+    "tower_in_park": 24,
+    "slab": 9,
+    "open_perimeter_block": 1
+   },
+   "corner_chamfer_m": null,
+   "superblock": null,
+   "pedestrian_streets": 0,
+   "streets": 7,
+   "plots_at_cap": {
+    "plot_size": 33
+   },
+   "shortfall_m2": 257545.0,
+   "shortfall": "The height caps bind (the plot's size (the gaps a taller building needs leave no floor plate) on 33 plots), so 257,545 m2 of floor area cannot be placed: FSI 1.63 of 3.85. Streets take 26% of the site and public open space 23%; built plots are 51%, their buildings cover 29% of them at 11.3 floors on average (FSI 0.51 x 0.29 x 11.3 = 1.63). The same footprints would need 26.7 floors to reach 3.85.",
+   "stated_fsi": null,
+   "passed": true,
+   "spacing_violations": 0,
+   "precedents": [
+    "New York — Lower East Side tenements (provisional data)",
+    "New York — Upper West Side grid (provisional data)",
+    "Rotterdam — Kop van Zuid (provisional data)"
+   ],
+   "intent_blocks": {
+    "size_min": 4218.0,
+    "size_max": 11235.0,
+    "typology": null,
+    "corner_chamfer_m": null,
+    "superblock": null
+   },
+   "brief": "Slender residential towers of 20 to 30 storeys standing in a large central park, with generous gaps between them. + edit 'max height 200 m'",
+   "edit_summary": "edit refused (422): {\"code\":\"VALIDATION_FAILED\",\"message\":\"We couldn't turn that into a design change. Try something like 'make the buildings taller', 'more green space' or 'fewer cars'.\",\"retryable\":false}"
+  },
+  "mumbai-demo/edit-h200-towers/comply": {
+   "mode": "comply",
+   "fsi_target": 2.4,
+   "fsi_source": "code",
+   "height_max_target_m": 96.0,
+   "height_max_source": "user",
+   "fsi_achieved": 2.041,
+   "height_max_m": 67.2,
+   "floors_max": 21,
+   "buildings": 24,
+   "mean_block_area_m2": 5661.6,
+   "block_side_m": 75.2,
+   "types": {
+    "tower_in_park": 20,
+    "slab": 4
+   },
+   "corner_chamfer_m": null,
+   "superblock": null,
+   "pedestrian_streets": 0,
+   "streets": 7,
+   "plots_at_cap": {
+    "code": 2,
+    "plate_shrinks_with_height": 3,
+    "plot_size": 19
+   },
+   "shortfall_m2": 41502.2,
+   "shortfall": "The height caps bind (the plot's size (the gaps a taller building needs leave no floor plate) on 19 plots, open spaces that grow with height on 3 plots, the code's rules at greater heights on 2 plots), so 41,502 m2 of floor area cannot be placed: FSI 2.04 of 2.40. Streets take 26% of the site and public open space 26% (the code asks for at least 25%); built plots are 48%, their buildings cover 30% of them at 14.3 floors on average (FSI 0.48 x 0.30 x 14.3 = 2.04). The same footprints would need 16.8 floors to reach 2.40.",
+   "stated_fsi": null,
+   "passed": true,
+   "spacing_violations": 0,
+   "precedents": [
+    "New York — Lower East Side tenements (provisional data)",
+    "New York — Upper West Side grid (provisional data)",
+    "Rotterdam — Kop van Zuid (provisional data)"
+   ],
+   "intent_blocks": {
+    "size_min": 4218.0,
+    "size_max": 11235.0,
+    "typology": null,
+    "corner_chamfer_m": null,
+    "superblock": null
+   },
+   "brief": "Slender residential towers of 20 to 30 storeys standing in a large central park, with generous gaps between them. + edit 'max height 200 m'",
+   "edit_summary": "edit refused (422): {\"code\":\"VALIDATION_FAILED\",\"message\":\"We couldn't turn that into a design change. Try something like 'make the buildings taller', 'more green space' or 'fewer cars'.\",\"retryable\":false}"
+  },
+  "generic/fsi7-towers/explore": {
+   "mode": "explore",
+   "fsi_target": 7.0,
+   "fsi_source": "user",
+   "height_max_target_m": 74.1,
+   "height_max_source": "data",
+   "fsi_achieved": 2.867,
+   "height_max_m": 64.0,
+   "floors_max": 20,
+   "buildings": 80,
+   "mean_block_area_m2": 9501.7,
+   "block_side_m": 97.5,
+   "types": {
+    "tower_in_park": 69,
+    "slab": 9,
+    "open_perimeter_block": 2
+   },
+   "corner_chamfer_m": null,
+   "superblock": null,
+   "pedestrian_streets": 0,
+   "streets": 7,
+   "plots_at_cap": {
+    "plate_shrinks_with_height": 57,
+    "plot_size": 21
+   },
+   "shortfall_m2": 1033256.7,
+   "shortfall": "The height caps bind (open spaces that grow with height on 57 plots, the plot's size (the gaps a taller building needs leave no floor plate) on 21 plots), so 1,033,257 m2 of floor area cannot be placed: FSI 2.87 of 7.00. Streets take 24% of the site and public open space 6%; built plots are 70%, their buildings cover 31% of them at 13.2 floors on average (FSI 0.70 x 0.31 x 13.2 = 2.87). The same footprints would need 32.3 floors to reach 7.00.",
+   "stated_fsi": null,
+   "passed": true,
+   "spacing_violations": 0,
+   "precedents": [
+    "New York — Lower East Side tenements (provisional data)",
+    "New York — Upper West Side grid (provisional data)",
+    "Melbourne — CBD laneways (Hoddle Grid) (provisional data)"
+   ],
+   "intent_blocks": {
+    "size_min": 6191.0,
+    "size_max": 16490.0,
+    "typology": null,
+    "corner_chamfer_m": null,
+    "superblock": null
+   },
+   "brief": "FSI 7 residential towers",
+   "edit_summary": ""
+  },
+  "generic/fsi7-towers/comply": {
+   "mode": "comply",
+   "fsi_target": 7.0,
+   "fsi_source": "user",
+   "height_max_target_m": 74.1,
+   "height_max_source": "data",
+   "fsi_achieved": 2.867,
+   "height_max_m": 64.0,
+   "floors_max": 20,
+   "buildings": 80,
+   "mean_block_area_m2": 9501.7,
+   "block_side_m": 97.5,
+   "types": {
+    "tower_in_park": 69,
+    "slab": 9,
+    "open_perimeter_block": 2
+   },
+   "corner_chamfer_m": null,
+   "superblock": null,
+   "pedestrian_streets": 0,
+   "streets": 7,
+   "plots_at_cap": {
+    "plate_shrinks_with_height": 57,
+    "plot_size": 21
+   },
+   "shortfall_m2": 1033256.7,
+   "shortfall": "The height caps bind (open spaces that grow with height on 57 plots, the plot's size (the gaps a taller building needs leave no floor plate) on 21 plots), so 1,033,257 m2 of floor area cannot be placed: FSI 2.87 of 7.00. Streets take 24% of the site and public open space 6%; built plots are 70%, their buildings cover 31% of them at 13.2 floors on average (FSI 0.70 x 0.31 x 13.2 = 2.87). The same footprints would need 32.3 floors to reach 7.00.",
+   "stated_fsi": null,
+   "passed": true,
+   "spacing_violations": 0,
+   "precedents": [
+    "New York — Lower East Side tenements (provisional data)",
+    "New York — Upper West Side grid (provisional data)",
+    "Melbourne — CBD laneways (Hoddle Grid) (provisional data)"
+   ],
+   "intent_blocks": {
+    "size_min": 6191.0,
+    "size_max": 16490.0,
+    "typology": null,
+    "corner_chamfer_m": null,
+    "superblock": null
+   },
+   "brief": "FSI 7 residential towers",
+   "edit_summary": ""
+  },
+  "generic/h200-fsi5/explore": {
+   "mode": "explore",
+   "fsi_target": 5.0,
+   "fsi_source": "user",
+   "height_max_target_m": 33.0,
+   "height_max_source": "data",
+   "fsi_achieved": 2.817,
+   "height_max_m": 32.0,
+   "floors_max": 10,
+   "buildings": 396,
+   "mean_block_area_m2": 8042.9,
+   "block_side_m": 89.7,
+   "types": {
+    "closed_perimeter_block": 396
+   },
+   "corner_chamfer_m": null,
+   "superblock": null,
+   "pedestrian_streets": 0,
+   "streets": 8,
+   "plots_at_cap": {
+    "intent_height": 385
+   },
+   "shortfall_m2": 545784.0,
+   "shortfall": "The height caps bind (the precedents' upper height on 385 plots), so 545,784 m2 of floor area cannot be placed: FSI 2.82 of 5.00. Streets take 23% of the site and public open space 10%; built plots are 47%, their buildings cover 60% of them at 10.0 floors on average (FSI 0.47 x 0.60 x 10.0 = 2.82). The same footprints would need 17.7 floors to reach 5.00.",
+   "stated_fsi": null,
+   "passed": true,
+   "spacing_violations": 0,
+   "precedents": [
+    "Barcelona — Eixample (provisional data)",
+    "New York — SoHo cast-iron district (provisional data)",
+    "Melbourne — CBD laneways (Hoddle Grid) (provisional data)"
+   ],
+   "intent_blocks": {
+    "size_min": 6867.0,
+    "size_max": 14265.0,
+    "typology": null,
+    "corner_chamfer_m": null,
+    "superblock": null
+   },
+   "brief": "max height 200 m, FSI 5",
+   "edit_summary": ""
+  },
+  "generic/h200-fsi5/comply": {
+   "mode": "comply",
+   "fsi_target": 5.0,
+   "fsi_source": "user",
+   "height_max_target_m": 33.0,
+   "height_max_source": "data",
+   "fsi_achieved": 2.817,
+   "height_max_m": 32.0,
+   "floors_max": 10,
+   "buildings": 396,
+   "mean_block_area_m2": 8042.9,
+   "block_side_m": 89.7,
+   "types": {
+    "closed_perimeter_block": 396
+   },
+   "corner_chamfer_m": null,
+   "superblock": null,
+   "pedestrian_streets": 0,
+   "streets": 8,
+   "plots_at_cap": {
+    "intent_height": 385
+   },
+   "shortfall_m2": 545784.0,
+   "shortfall": "The height caps bind (the precedents' upper height on 385 plots), so 545,784 m2 of floor area cannot be placed: FSI 2.82 of 5.00. Streets take 23% of the site and public open space 10%; built plots are 47%, their buildings cover 60% of them at 10.0 floors on average (FSI 0.47 x 0.60 x 10.0 = 2.82). The same footprints would need 17.7 floors to reach 5.00.",
+   "stated_fsi": null,
+   "passed": true,
+   "spacing_violations": 0,
+   "precedents": [
+    "Barcelona — Eixample (provisional data)",
+    "New York — SoHo cast-iron district (provisional data)",
+    "Melbourne — CBD laneways (Hoddle Grid) (provisional data)"
+   ],
+   "intent_blocks": {
+    "size_min": 6867.0,
+    "size_max": 14265.0,
+    "typology": null,
+    "corner_chamfer_m": null,
+    "superblock": null
+   },
+   "brief": "max height 200 m, FSI 5",
+   "edit_summary": ""
+  },
+  "generic/barcelona/explore": {
+   "mode": "explore",
+   "fsi_target": 3.18,
+   "fsi_source": "data",
+   "height_max_target_m": 31.4,
+   "height_max_source": "data",
+   "fsi_achieved": 2.849,
+   "height_max_m": 28.8,
+   "floors_max": 9,
+   "buildings": 595,
+   "mean_block_area_m2": 2298.3,
+   "block_side_m": 47.9,
+   "types": {
+    "closed_perimeter_block": 571,
+    "terrace_row": 24
+   },
+   "corner_chamfer_m": null,
+   "superblock": null,
+   "pedestrian_streets": 1,
+   "streets": 16,
+   "plots_at_cap": {
+    "intent_height": 313,
+    "street_envelope": 63
+   },
+   "shortfall_m2": 82847.0,
+   "shortfall": "The height caps bind (the precedents' upper height on 313 plots, the street envelope (daylight to the street) on 63 plots), so 82,847 m2 of floor area cannot be placed: FSI 2.85 of 3.18. Streets take 26% of the site and public open space 11%; built plots are 59%, their buildings cover 60% of them at 8.1 floors on average (FSI 0.59 x 0.60 x 8.1 = 2.85). The same footprints would need 9.1 floors to reach 3.18.",
+   "stated_fsi": null,
+   "passed": true,
+   "spacing_violations": 0,
+   "precedents": [
+    "Barcelona — El Born (provisional data)",
+    "Barcelona — Gràcia (provisional data)",
+    "Singapore — Kampong Glam (provisional data)"
+   ],
+   "intent_blocks": {
+    "size_min": 1469.0,
+    "size_max": 3051.0,
+    "typology": null,
+    "corner_chamfer_m": null,
+    "superblock": null
+   },
+   "brief": "like Barcelona",
+   "edit_summary": ""
+  },
+  "generic/barcelona/comply": {
+   "mode": "comply",
+   "fsi_target": 3.18,
+   "fsi_source": "data",
+   "height_max_target_m": 31.4,
+   "height_max_source": "data",
+   "fsi_achieved": 2.849,
+   "height_max_m": 28.8,
+   "floors_max": 9,
+   "buildings": 595,
+   "mean_block_area_m2": 2298.3,
+   "block_side_m": 47.9,
+   "types": {
+    "closed_perimeter_block": 571,
+    "terrace_row": 24
+   },
+   "corner_chamfer_m": null,
+   "superblock": null,
+   "pedestrian_streets": 1,
+   "streets": 16,
+   "plots_at_cap": {
+    "intent_height": 313,
+    "street_envelope": 63
+   },
+   "shortfall_m2": 82847.0,
+   "shortfall": "The height caps bind (the precedents' upper height on 313 plots, the street envelope (daylight to the street) on 63 plots), so 82,847 m2 of floor area cannot be placed: FSI 2.85 of 3.18. Streets take 26% of the site and public open space 11%; built plots are 59%, their buildings cover 60% of them at 8.1 floors on average (FSI 0.59 x 0.60 x 8.1 = 2.85). The same footprints would need 9.1 floors to reach 3.18.",
+   "stated_fsi": null,
+   "passed": true,
+   "spacing_violations": 0,
+   "precedents": [
+    "Barcelona — El Born (provisional data)",
+    "Barcelona — Gràcia (provisional data)",
+    "Singapore — Kampong Glam (provisional data)"
+   ],
+   "intent_blocks": {
+    "size_min": 1469.0,
+    "size_max": 3051.0,
+    "typology": null,
+    "corner_chamfer_m": null,
+    "superblock": null
+   },
+   "brief": "like Barcelona",
+   "edit_summary": ""
+  },
+  "generic/barcelona-superblocks/explore": {
+   "mode": "explore",
+   "fsi_target": 2.94,
+   "fsi_source": "data",
+   "height_max_target_m": 25.9,
+   "height_max_source": "data",
+   "fsi_achieved": 2.012,
+   "height_max_m": 25.6,
+   "floors_max": 8,
+   "buildings": 364,
+   "mean_block_area_m2": 10567.4,
+   "block_side_m": 102.8,
+   "types": {
+    "closed_perimeter_block": 363,
+    "terrace_row": 1
+   },
+   "corner_chamfer_m": null,
+   "superblock": null,
+   "pedestrian_streets": 1,
+   "streets": 7,
+   "plots_at_cap": {
+    "intent_height": 179,
+    "plate_shrinks_with_height": 7,
+    "plot_size": 1,
+    "street_envelope": 114
+   },
+   "shortfall_m2": 231946.3,
+   "shortfall": "The height caps bind (the precedents' upper height on 179 plots, the street envelope (daylight to the street) on 114 plots, open spaces that grow with height on 7 plots, the plot's size (the gaps a taller building needs leave no floor plate) on 1 plot), so 231,946 m2 of floor area cannot be placed: FSI 2.01 of 2.94. Streets take 15% of the site and public open space 12%; built plots are 43%, their buildings cover 66% of them at 7.2 floors on average (FSI 0.43 x 0.66 x 7.2 = 2.01). The same footprints would need 10.6 floors to reach 2.94.",
+   "stated_fsi": null,
+   "passed": true,
+   "spacing_violations": 0,
+   "precedents": [
+    "Barcelona — Eixample",
+    "Berlin — Charlottenburg (provisional data)",
+    "Copenhagen — Nørrebro (provisional data)"
+   ],
+   "intent_blocks": {
+    "size_min": 10164.0,
+    "size_max": 21112.0,
+    "typology": null,
+    "corner_chamfer_m": null,
+    "superblock": null
+   },
+   "brief": "Barcelona superblocks",
+   "edit_summary": ""
+  },
+  "generic/barcelona-superblocks/comply": {
+   "mode": "comply",
+   "fsi_target": 2.94,
+   "fsi_source": "data",
+   "height_max_target_m": 25.9,
+   "height_max_source": "data",
+   "fsi_achieved": 2.012,
+   "height_max_m": 25.6,
+   "floors_max": 8,
+   "buildings": 364,
+   "mean_block_area_m2": 10567.4,
+   "block_side_m": 102.8,
+   "types": {
+    "closed_perimeter_block": 363,
+    "terrace_row": 1
+   },
+   "corner_chamfer_m": null,
+   "superblock": null,
+   "pedestrian_streets": 1,
+   "streets": 7,
+   "plots_at_cap": {
+    "intent_height": 179,
+    "plate_shrinks_with_height": 7,
+    "plot_size": 1,
+    "street_envelope": 114
+   },
+   "shortfall_m2": 231946.3,
+   "shortfall": "The height caps bind (the precedents' upper height on 179 plots, the street envelope (daylight to the street) on 114 plots, open spaces that grow with height on 7 plots, the plot's size (the gaps a taller building needs leave no floor plate) on 1 plot), so 231,946 m2 of floor area cannot be placed: FSI 2.01 of 2.94. Streets take 15% of the site and public open space 12%; built plots are 43%, their buildings cover 66% of them at 7.2 floors on average (FSI 0.43 x 0.66 x 7.2 = 2.01). The same footprints would need 10.6 floors to reach 2.94.",
+   "stated_fsi": null,
+   "passed": true,
+   "spacing_violations": 0,
+   "precedents": [
+    "Barcelona — Eixample",
+    "Berlin — Charlottenburg (provisional data)",
+    "Copenhagen — Nørrebro (provisional data)"
+   ],
+   "intent_blocks": {
+    "size_min": 10164.0,
+    "size_max": 21112.0,
+    "typology": null,
+    "corner_chamfer_m": null,
+    "superblock": null
+   },
+   "brief": "Barcelona superblocks",
+   "edit_summary": ""
+  },
+  "generic/paris-haussmann/explore": {
+   "mode": "explore",
+   "fsi_target": 1.27,
+   "fsi_source": "data",
+   "height_max_target_m": 26.6,
+   "height_max_source": "data",
+   "fsi_achieved": 1.27,
+   "height_max_m": 25.6,
+   "floors_max": 8,
+   "buildings": 395,
+   "mean_block_area_m2": 10196.0,
+   "block_side_m": 101.0,
+   "types": {
+    "closed_perimeter_block": 394,
+    "terrace_row": 1
+   },
+   "corner_chamfer_m": null,
+   "superblock": null,
+   "pedestrian_streets": 0,
+   "streets": 7,
+   "plots_at_cap": {
+    "intent_height": 3,
+    "plot_size": 3
+   },
+   "shortfall_m2": 0.0,
+   "shortfall": null,
+   "stated_fsi": null,
+   "passed": true,
+   "spacing_violations": 0,
+   "precedents": [
+    "Barcelona — Eixample",
+    "Copenhagen — Nørrebro (provisional data)",
+    "Berlin — Prenzlauer Berg (provisional data)"
+   ],
+   "intent_blocks": {
+    "size_min": 10855.0,
+    "size_max": 22548.0,
+    "typology": null,
+    "corner_chamfer_m": null,
+    "superblock": null
+   },
+   "brief": "Paris Haussmann blocks",
+   "edit_summary": ""
+  },
+  "generic/paris-haussmann/comply": {
+   "mode": "comply",
+   "fsi_target": 1.27,
+   "fsi_source": "data",
+   "height_max_target_m": 26.6,
+   "height_max_source": "data",
+   "fsi_achieved": 1.27,
+   "height_max_m": 25.6,
+   "floors_max": 8,
+   "buildings": 395,
+   "mean_block_area_m2": 10196.0,
+   "block_side_m": 101.0,
+   "types": {
+    "closed_perimeter_block": 394,
+    "terrace_row": 1
+   },
+   "corner_chamfer_m": null,
+   "superblock": null,
+   "pedestrian_streets": 0,
+   "streets": 7,
+   "plots_at_cap": {
+    "intent_height": 3,
+    "plot_size": 3
+   },
+   "shortfall_m2": 0.0,
+   "shortfall": null,
+   "stated_fsi": null,
+   "passed": true,
+   "spacing_violations": 0,
+   "precedents": [
+    "Barcelona — Eixample",
+    "Copenhagen — Nørrebro (provisional data)",
+    "Berlin — Prenzlauer Berg (provisional data)"
+   ],
+   "intent_blocks": {
+    "size_min": 10855.0,
+    "size_max": 22548.0,
+    "typology": null,
+    "corner_chamfer_m": null,
+    "superblock": null
+   },
+   "brief": "Paris Haussmann blocks",
+   "edit_summary": ""
+  },
+  "generic/manhattan-grid-towers/explore": {
+   "mode": "explore",
+   "fsi_target": 4.09,
+   "fsi_source": "data",
+   "height_max_target_m": 76.9,
+   "height_max_source": "data",
+   "fsi_achieved": 2.365,
+   "height_max_m": 73.6,
+   "floors_max": 23,
+   "buildings": 88,
+   "mean_block_area_m2": 5995.0,
+   "block_side_m": 77.4,
+   "types": {
+    "tower_in_park": 69,
+    "slab": 15,
+    "open_perimeter_block": 4
+   },
+   "corner_chamfer_m": null,
+   "superblock": null,
+   "pedestrian_streets": 0,
+   "streets": 9,
+   "plots_at_cap": {
+    "plate_shrinks_with_height": 40,
+    "plot_size": 48
+   },
+   "shortfall_m2": 431156.8,
+   "shortfall": "The height caps bind (the plot's size (the gaps a taller building needs leave no floor plate) on 48 plots, open spaces that grow with height on 40 plots), so 431,157 m2 of floor area cannot be placed: FSI 2.37 of 4.09. Streets take 30% of the site and public open space 5%; built plots are 64%, their buildings cover 29% of them at 12.6 floors on average (FSI 0.64 x 0.29 x 12.6 = 2.37). The same footprints would need 21.8 floors to reach 4.09.",
+   "stated_fsi": null,
+   "passed": true,
+   "spacing_violations": 0,
+   "precedents": [
+    "New York — Upper West Side grid (provisional data)",
+    "New York — Lower East Side tenements (provisional data)",
+    "Melbourne — CBD laneways (Hoddle Grid) (provisional data)"
+   ],
+   "intent_blocks": {
+    "size_min": 5566.0,
+    "size_max": 14825.0,
+    "typology": null,
+    "corner_chamfer_m": null,
+    "superblock": null
+   },
+   "brief": "Manhattan grid towers",
+   "edit_summary": ""
+  },
+  "generic/manhattan-grid-towers/comply": {
+   "mode": "comply",
+   "fsi_target": 4.09,
+   "fsi_source": "data",
+   "height_max_target_m": 76.9,
+   "height_max_source": "data",
+   "fsi_achieved": 2.365,
+   "height_max_m": 73.6,
+   "floors_max": 23,
+   "buildings": 88,
+   "mean_block_area_m2": 5995.0,
+   "block_side_m": 77.4,
+   "types": {
+    "tower_in_park": 69,
+    "slab": 15,
+    "open_perimeter_block": 4
+   },
+   "corner_chamfer_m": null,
+   "superblock": null,
+   "pedestrian_streets": 0,
+   "streets": 9,
+   "plots_at_cap": {
+    "plate_shrinks_with_height": 40,
+    "plot_size": 48
+   },
+   "shortfall_m2": 431156.8,
+   "shortfall": "The height caps bind (the plot's size (the gaps a taller building needs leave no floor plate) on 48 plots, open spaces that grow with height on 40 plots), so 431,157 m2 of floor area cannot be placed: FSI 2.37 of 4.09. Streets take 30% of the site and public open space 5%; built plots are 64%, their buildings cover 29% of them at 12.6 floors on average (FSI 0.64 x 0.29 x 12.6 = 2.37). The same footprints would need 21.8 floors to reach 4.09.",
+   "stated_fsi": null,
+   "passed": true,
+   "spacing_violations": 0,
+   "precedents": [
+    "New York — Upper West Side grid (provisional data)",
+    "New York — Lower East Side tenements (provisional data)",
+    "Melbourne — CBD laneways (Hoddle Grid) (provisional data)"
+   ],
+   "intent_blocks": {
+    "size_min": 5566.0,
+    "size_max": 14825.0,
+    "typology": null,
+    "corner_chamfer_m": null,
+    "superblock": null
+   },
+   "brief": "Manhattan grid towers",
+   "edit_summary": ""
+  },
+  "generic/edit-fsi7-medieval/explore": {
+   "mode": "explore",
+   "fsi_target": 2.25,
+   "fsi_source": "data",
+   "height_max_target_m": 46.1,
+   "height_max_source": "data",
+   "fsi_achieved": 2.256,
+   "height_max_m": 44.8,
+   "floors_max": 14,
+   "buildings": 372,
+   "mean_block_area_m2": 3178.3,
+   "block_side_m": 56.4,
+   "types": {
+    "informal_organic": 372
+   },
+   "corner_chamfer_m": null,
+   "superblock": null,
+   "pedestrian_streets": 0,
+   "streets": 13,
+   "plots_at_cap": {
+    "intent_height": 92,
+    "street_envelope": 57
+   },
+   "shortfall_m2": 0.0,
+   "shortfall": null,
+   "stated_fsi": null,
+   "passed": true,
+   "spacing_violations": 0,
+   "precedents": [
+    "Siena — Terzo di Città (provisional data)",
+    "Zurich — Altstadt (provisional data)",
+    "Stockholm — Gamla stan (provisional data)"
+   ],
+   "intent_blocks": {
+    "size_min": 1625.0,
+    "size_max": 6622.0,
+    "typology": null,
+    "corner_chamfer_m": null,
+    "superblock": null
+   },
+   "brief": "A medieval European city with a modern twist that supports car traffic + edit 'make it FSI 7'",
+   "edit_summary": "edit refused (422): {\"code\":\"VALIDATION_FAILED\",\"message\":\"We couldn't turn that into a design change. Try something like 'make the buildings taller', 'more green space' or 'fewer cars'.\",\"retryable\":false}"
+  },
+  "generic/edit-fsi7-medieval/comply": {
+   "mode": "comply",
+   "fsi_target": 2.25,
+   "fsi_source": "data",
+   "height_max_target_m": 46.1,
+   "height_max_source": "data",
+   "fsi_achieved": 2.256,
+   "height_max_m": 44.8,
+   "floors_max": 14,
+   "buildings": 372,
+   "mean_block_area_m2": 3178.3,
+   "block_side_m": 56.4,
+   "types": {
+    "informal_organic": 372
+   },
+   "corner_chamfer_m": null,
+   "superblock": null,
+   "pedestrian_streets": 0,
+   "streets": 13,
+   "plots_at_cap": {
+    "intent_height": 92,
+    "street_envelope": 57
+   },
+   "shortfall_m2": 0.0,
+   "shortfall": null,
+   "stated_fsi": null,
+   "passed": true,
+   "spacing_violations": 0,
+   "precedents": [
+    "Siena — Terzo di Città (provisional data)",
+    "Zurich — Altstadt (provisional data)",
+    "Stockholm — Gamla stan (provisional data)"
+   ],
+   "intent_blocks": {
+    "size_min": 1625.0,
+    "size_max": 6622.0,
+    "typology": null,
+    "corner_chamfer_m": null,
+    "superblock": null
+   },
+   "brief": "A medieval European city with a modern twist that supports car traffic + edit 'make it FSI 7'",
+   "edit_summary": "edit refused (422): {\"code\":\"VALIDATION_FAILED\",\"message\":\"We couldn't turn that into a design change. Try something like 'make the buildings taller', 'more green space' or 'fewer cars'.\",\"retryable\":false}"
+  },
+  "generic/edit-h200-towers/explore": {
+   "mode": "explore",
+   "fsi_target": 3.85,
+   "fsi_source": "data",
+   "height_max_target_m": 96.0,
+   "height_max_source": "user",
+   "fsi_achieved": 1.99,
+   "height_max_m": 76.8,
+   "floors_max": 24,
+   "buildings": 71,
+   "mean_block_area_m2": 6364.3,
+   "block_side_m": 79.8,
+   "types": {
+    "tower_in_park": 55,
+    "open_perimeter_block": 7,
+    "slab": 7,
+    "detached_pavilion": 2
+   },
+   "corner_chamfer_m": null,
+   "superblock": null,
+   "pedestrian_streets": 0,
+   "streets": 9,
+   "plots_at_cap": {
+    "plate_shrinks_with_height": 4,
+    "plot_size": 67
+   },
+   "shortfall_m2": 464951.2,
+   "shortfall": "The height caps bind (the plot's size (the gaps a taller building needs leave no floor plate) on 67 plots, open spaces that grow with height on 4 plots), so 464,951 m2 of floor area cannot be placed: FSI 1.99 of 3.85. Streets take 24% of the site and public open space 24%; built plots are 53%, their buildings cover 29% of them at 13.2 floors on average (FSI 0.53 x 0.29 x 13.2 = 1.99). The same footprints would need 25.5 floors to reach 3.85.",
+   "stated_fsi": null,
+   "passed": true,
+   "spacing_violations": 0,
+   "precedents": [
+    "New York — Lower East Side tenements (provisional data)",
+    "New York — Upper West Side grid (provisional data)",
+    "Rotterdam — Kop van Zuid (provisional data)"
+   ],
+   "intent_blocks": {
+    "size_min": 4218.0,
+    "size_max": 11235.0,
+    "typology": null,
+    "corner_chamfer_m": null,
+    "superblock": null
+   },
+   "brief": "Slender residential towers of 20 to 30 storeys standing in a large central park, with generous gaps between them. + edit 'max height 200 m'",
+   "edit_summary": "edit refused (422): {\"code\":\"VALIDATION_FAILED\",\"message\":\"We couldn't turn that into a design change. Try something like 'make the buildings taller', 'more green space' or 'fewer cars'.\",\"retryable\":false}"
+  },
+  "generic/edit-h200-towers/comply": {
+   "mode": "comply",
+   "fsi_target": 3.85,
+   "fsi_source": "data",
+   "height_max_target_m": 96.0,
+   "height_max_source": "user",
+   "fsi_achieved": 1.99,
+   "height_max_m": 76.8,
+   "floors_max": 24,
+   "buildings": 71,
+   "mean_block_area_m2": 6364.3,
+   "block_side_m": 79.8,
+   "types": {
+    "tower_in_park": 55,
+    "open_perimeter_block": 7,
+    "slab": 7,
+    "detached_pavilion": 2
+   },
+   "corner_chamfer_m": null,
+   "superblock": null,
+   "pedestrian_streets": 0,
+   "streets": 9,
+   "plots_at_cap": {
+    "plate_shrinks_with_height": 4,
+    "plot_size": 67
+   },
+   "shortfall_m2": 464951.2,
+   "shortfall": "The height caps bind (the plot's size (the gaps a taller building needs leave no floor plate) on 67 plots, open spaces that grow with height on 4 plots), so 464,951 m2 of floor area cannot be placed: FSI 1.99 of 3.85. Streets take 24% of the site and public open space 24%; built plots are 53%, their buildings cover 29% of them at 13.2 floors on average (FSI 0.53 x 0.29 x 13.2 = 1.99). The same footprints would need 25.5 floors to reach 3.85.",
+   "stated_fsi": null,
+   "passed": true,
+   "spacing_violations": 0,
+   "precedents": [
+    "New York — Lower East Side tenements (provisional data)",
+    "New York — Upper West Side grid (provisional data)",
+    "Rotterdam — Kop van Zuid (provisional data)"
+   ],
+   "intent_blocks": {
+    "size_min": 4218.0,
+    "size_max": 11235.0,
+    "typology": null,
+    "corner_chamfer_m": null,
+    "superblock": null
+   },
+   "brief": "Slender residential towers of 20 to 30 storeys standing in a large central park, with generous gaps between them. + edit 'max height 200 m'",
+   "edit_summary": "edit refused (422): {\"code\":\"VALIDATION_FAILED\",\"message\":\"We couldn't turn that into a design change. Try something like 'make the buildings taller', 'more green space' or 'fewer cars'.\",\"retryable\":false}"
+  }
+ }
+}

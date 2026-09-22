@@ -57,7 +57,7 @@ from shapely.geometry import Point, Polygon, box
 from shapely.geometry.base import BaseGeometry
 from shapely.ops import nearest_points
 
-from pingala_kernel import codecheck, heightpolicy, uses, validation
+from pingala_kernel import codecheck, heightpolicy, stated, uses, validation
 from pingala_kernel import typology as typ
 from pingala_kernel import volume as vol
 from pingala_kernel.codecheck import HIGH_RISE_M, CodeCheck, Plot
@@ -190,9 +190,9 @@ class Params:
             field_type=str(pval(m.get("height_field_type"), "attractor")),
             fsi_target=float(pval(m.get("fsi_target"), 1.5)),
             min_floors=max(1, round(hmin / FLOOR_HEIGHT_M)),
-            cap_floors=max(
-                1, math.floor(min(hmax, ctx.limits.height_max_m) / FLOOR_HEIGHT_M + 1e-9)
-            ),
+            # the stated or the code's height caps; the data's upper height yields to a stated
+            # FSI (owner's rule, :mod:`pingala_kernel.stated`)
+            cap_floors=max(1, math.floor(stated.height_cap_m(ctx) / FLOOR_HEIGHT_M + 1e-9)),
             continuity=min(0.95, max(0.0, float(pval(edge.get("wall_continuity"), 0.8)))),
         )
 
@@ -523,9 +523,16 @@ class PlotPlan:
         free = 0.0 if d.spec.party_walls == 2 else d.side_at(height)
         side_free = max(code_side, free)
         rear = max(code_rear, d.rear_at(height))
-        if d.spec.gh_side and geo.access_width_m > 0:
-            # free-standing buildings keep k x height to the buildings across the street too
-            across = (d.gap_to_height * height - geo.access_width_m) / 2
+        if (d.spec.gh_side or d.safety_gaps) and geo.access_width_m > 0:
+            # free-standing buildings keep k x height to the buildings across the street too;
+            # sized for a stated goal (``stated.sized_for_goal``), every building steps back from
+            # a street narrower than the safety floor at its height (half of it on each side)
+            need = (
+                validation.required_gap(height, height)
+                if d.safety_gaps
+                else d.gap_to_height * height
+            )
+            across = (need - geo.access_width_m) / 2
             if across > max(self.front, extra_front) + 1e-9:
                 extra_front = across
         street_side = max(self.front, extra_front, side_free) if geo.corner else 0.0
@@ -1476,6 +1483,19 @@ def fsi_shortfall(ctx: Ctx, buildings: list[Building], p: Params) -> dict[str, A
             f"{report['shortfall_m2']:,.0f} m2 of floor area cannot be placed: FSI "
             f"{built:.2f} of {goal_fsi:.2f}."
         )
+    no_room = int((ctx.state.get("open_plots") or {}).get("no_room", 0))
+    if no_room:
+        text += (
+            f" {no_room} plot{'s are' if no_room != 1 else ' is'} left open: the safety spacing "
+            "floor (max(3 m, 0.25 H) up to 15 m tall, max(6 m, 0.3 H) above, max(12 m, 0.3 H) "
+            "next to a building above 24 m) leaves no room there beside the taller buildings."
+        )
+    if stated.fsi_stated(ctx):
+        text = (
+            f"You stated FSI {p.fsi_target:g}; only the safety floors, your own limits"
+            + (" and the code" if ctx.limits.fsi_max < 1e9 else "")
+            + f" bind it. {text}"
+        )
     # W2b: the arithmetic behind it (land -> plots -> footprints -> floors)
     site = ctx.site_area
     fsi_buildings = [b for b in buildings if b.counts_in_fsi]
@@ -1973,23 +1993,27 @@ def _cap_reason(ctx: Ctx, p: Params, plan: PlotPlan, slot: vol.Slot, pol: Any) -
         pp.cap_m / FLOOR_HEIGHT_M + 1e-9
     ) <= plan.cap_floors:
         return "context_gradient"
-    if ctx.limits.height_max_m < p.hmax - 1e-9:
+    yields = stated.data_height_yields(ctx)
+    if ctx.limits.height_max_m < (stated.MAX_HEIGHT_M if yields else p.hmax) - 1e-9:
         return "code_height_limit"
     if heightpolicy.explicit_height(ctx):
         return "brief_height"
+    if yields:
+        return "max_height"
     return "intent_height"
 
 
 CAP_LABELS = {
     "brief_height": "the brief's maximum height",
     "intent_height": "the precedents' upper height",
+    "max_height": "the tallest building Pingala models (300 m)",
     "code_height_limit": "the code's height limit",
     "code": "the code's rules at greater heights",
     "typology_character": "the typology's character height",
     "context_gradient": "the measured step near water or parks",
     "street_envelope": "the street envelope (daylight to the street)",
     "plate_shrinks_with_height": "open spaces that grow with height",
-    "plot_size": "the plot's size (the gaps a taller building needs leave no floor plate)",
+    "plot_size": "the plot's size (the safety gaps a taller building needs leave no floor plate)",
 }
 
 
@@ -2057,8 +2081,12 @@ def conserving_massing(
     podiums_of = _podiums_by_plot(buildings)
     volume.fixed = podiums_of
     reshaped = _resolve_spacing(volume, res, buildings, plan_of, plan_by, "as_designed")
+    if _trim_close(buildings, res):
+        _sync(res, buildings)
     volume.top_up(res)
     _apply(res, buildings, plan_of, plan_by)
+    if _trim_close(buildings, res):  # a top-up plate may land within centimetres again
+        _sync(res, buildings)
     gross_after = sum(b.gross_area for b in buildings if b.counts_in_fsi)
     ctx.state["buildings"] = buildings
     ctx.state["volume"] = _volume_report(
@@ -2256,6 +2284,37 @@ def _resolve_spacing(
         volume.fixed = _podiums_by_plot(buildings)
 
     return volume.resolve_spacing(res, grounds, reshape)
+
+
+#: a pair still closer than the spacing floor by at most this (m) after reshaping is trimmed
+TRIM_M = 1.0
+
+
+def _trim_close(buildings: list[Building], res: vol.Result) -> int:
+    """The last centimetres of the spacing floor (geometric precision after reshaping): a pair
+    still closer than the floor by at most :data:`TRIM_M` has the smaller plot's buildings cut
+    back from the other plot (a few square metres of plate; the top-up hands them on)."""
+    by_plot: dict[str, list[Building]] = {}
+    for b in buildings:
+        by_plot.setdefault(b.parcel_id, []).append(b)
+    flat = [b for pid in sorted(by_plot) for b in by_plot[pid]]
+    pairs, _ = validation.spacing_pairs(flat)
+    trimmed = 0
+    for p in pairs:
+        if p.required - p.distance > TRIM_M:
+            continue
+        a, b = res.alloc.get(p.a, 0.0), res.alloc.get(p.b, 0.0)
+        pid, other = (p.a, p.b) if (a, p.a) <= (b, p.b) else (p.b, p.a)
+        # a buffer's arcs are chords: pad for their sagitta so the cut really keeps the floor
+        keep_off = union_all([x.footprint for x in by_plot.get(other, [])]).buffer(
+            p.required * 1.005 + 0.1, quad_segs=16
+        )
+        for x in by_plot.get(pid, []):
+            piece = _largest(overlay("difference", x.footprint, keep_off))
+            if piece is not None and piece.area >= 0.9 * x.footprint.area:
+                x.footprint = snap(piece)
+                trimmed += 1
+    return trimmed
 
 
 def _cut_podiums(pid: str, buildings: list[Building], res: vol.Result) -> None:

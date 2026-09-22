@@ -114,18 +114,19 @@ message BriefSignals {
   string density = 8;
   string height = 9;
   int64 storeys_max = 10;
-  double fsi_target = 11;
-  double open_space_share = 12;
-  bool green = 13;
-  bool modern_twist = 14;
-  repeated string uses = 15;
-  repeated string attractors = 16;
-  bool arcades = 17;
-  bool courtyards = 18;
-  string language = 19;
-  repeated string notes = 20;
-  repeated BriefQuantity quantities = 21;
-  repeated FeelDimension feel = 22;
+  double height_max_m = 11;
+  double fsi_target = 12;
+  double open_space_share = 13;
+  bool green = 14;
+  bool modern_twist = 15;
+  repeated string uses = 16;
+  repeated string attractors = 17;
+  bool arcades = 18;
+  bool courtyards = 19;
+  string language = 20;
+  repeated string notes = 21;
+  repeated BriefQuantity quantities = 22;
+  repeated FeelDimension feel = 23;
 }
 
 message BuildableMetrics {
@@ -333,6 +334,7 @@ message DesignIntentBlocks {
   ParamNumber courtyard_presence = 7;
   ParamEnum typology = 8;
   DesignIntentBlocksTypologyMix typology_mix = 9;
+  ParamNumber corner_chamfer_m = 10;
 }
 
 message DesignIntentBlocksTypologyMix {
@@ -429,6 +431,7 @@ message DesignIntentNetwork {
   ParamNumber connectivity_index = 6;
   ParamNumber organicness = 7;
   ParamNumber dead_end_ratio = 8;
+  ParamNumber superblock = 9;
 }
 
 message DesignIntentNetworkCarriagewaySplit {

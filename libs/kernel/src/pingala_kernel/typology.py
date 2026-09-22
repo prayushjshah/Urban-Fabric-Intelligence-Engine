@@ -580,6 +580,10 @@ def signal_evidence(intent: Mapping[str, Any]) -> dict[str, tuple[float, str]]:
     s = (intent.get("brief_reading") or {}).get("signals") or {}
     out: dict[str, tuple[float, str]] = {}
     storeys = s.get("storeys_max")
+    metres = s.get("height_max_m")
+    if isinstance(metres, int | float) and metres > 0:  # RFC-0020: a height stated in metres
+        from_m = max(1, round(float(metres) / FLOOR_HEIGHT_M))
+        storeys = min(storeys, from_m) if isinstance(storeys, int) else from_m
     level = s.get("height")
     if isinstance(storeys, int):  # a number of storeys says more than a word
         level = "high" if storeys >= 12 else ("low" if storeys <= 4 else "mid")
@@ -871,8 +875,11 @@ def typology_mix(intent: Mapping[str, Any]) -> dict[str, float]:
 
 
 def height_cap_m(ctx: Ctx) -> float:
-    hmax = float(pval(ctx.intent["massing"].get("height_max"), 18.0))
-    return min(hmax, ctx.limits.height_max_m)
+    """The height cap: the stated or the code's maximum height; the data's upper height unless
+    the user stated the FSI (:mod:`pingala_kernel.stated`)."""
+    from pingala_kernel import stated
+
+    return stated.height_cap_m(ctx)
 
 
 def excluded_typologies(ctx: Ctx) -> dict[str, str]:
@@ -906,6 +913,19 @@ CODE_PARTY_FACTOR: Final = 0.5
 CODE_ADAPTABLE: Final = frozenset({"courtyard_house", "informal_organic"})
 #: a typology whose character height is well below the intent's mean height scores this share
 TOO_LOW_FACTOR: Final = 0.6
+#: a stated FSI: a typology the brief does not name scores STATED_FACTOR x when it would need more
+#: than STATED_STRETCH x its character floors to hold the FSI (owner's rule, ``stated``)
+STATED_STRETCH: Final = 1.5
+STATED_FACTOR: Final = 0.2
+#: brief words that describe a character rather than name a building type: a stated FSI outranks
+#: them ("a medieval city" + "make it FSI 7"), a named type ("perimeter blocks") it does not
+CHARACTER_WORDS: Final = frozenset(
+    {
+        "medieval", "winding", "old town", "old city", "village", "organic", "fine grain",
+        "fine-grain", "narrow lanes", "gali", "galis", "suburban", "garden city", "european block",
+        "housing estate",
+    }
+)
 
 
 def code_party_walls(ctx: Ctx, climate: str) -> dict[str, str]:
@@ -969,9 +989,12 @@ def evidence_scores(
       brief names it: then it is built in the code's form (free-standing, the code's marginal open
       spaces on every side, courts kept) and the adaptation is explained (``Evidence.adapted``).
     """
+    from pingala_kernel import stated
+
     words = word_evidence(intent)
     named = named_in_brief(intent)
     signals = signal_evidence(intent)
+    fsi_goal = _intent_value(intent, "fsi_target") if stated.fsi_stated_in(intent) else None
     fit = intent_fit(intent, climate)
     organic = organic_evidence(intent)
     prior = climate_prior(climate) if climate != "unknown" else {}
@@ -1023,6 +1046,18 @@ def evidence_scores(
         elif top is None and hmean is not None and hmean >= TALL_M * 0.8:
             s += WEIGHTS["brief_signals"] * 1.5 * hweight
             why.append(f"the intent's mean height ({hmean:.0f} m) is a tower's")
+        stated_type = any(w not in CHARACTER_WORDS for w in named.get(t, []))
+        if fsi_goal is not None and top is not None and not stated_type:
+            # a stated FSI (owner's rule): a typology the data suggests yields when it could only
+            # hold the FSI far above its character height; one the brief names never does
+            cov = max(0.1, profile(t, climate).median("coverage", 0.5))
+            need = fsi_goal / (stated.BLOCK_SHARE_FALLBACK * cov)
+            if need > STATED_STRETCH * top:
+                s *= STATED_FACTOR * STATED_STRETCH * top / need  # the further, the less
+                why.append(
+                    f"it could hold the stated FSI {fsi_goal:g} only at about {need:.0f} floors, "
+                    f"over {STATED_STRETCH:g}x its character ({top} floors)"
+                )
         scores[t] = round(s, 4)
         evidence[t] = why
     return Evidence(scores, evidence, adapted, named)
@@ -1250,6 +1285,10 @@ class Design:
     ring_depth_m: float | None = None
     ring_coverage: float | None = None
     ring_court_share: float = 0.0
+    #: slabs facing each other keep SLAB_FACTOR x k x H; a stated FSI keeps the safety floor only
+    slab_factor: float = SLAB_FACTOR
+    #: the gap-to-height is the safety floor, not the climate preference (a stated FSI)
+    safety_gaps: bool = False
 
     def floors_cap(self, cap: int) -> int:
         top = self.floors_max if self.floors_max is not None else self.spec.floors_max
@@ -1261,7 +1300,7 @@ class Design:
         return max(self.side_m, self.gap_m / 2, need)
 
     def rear_at(self, height: float) -> float:
-        k = self.gap_to_height * (SLAB_FACTOR if self.typology == "slab" else 1.0)
+        k = self.gap_to_height * (self.slab_factor if self.typology == "slab" else 1.0)
         need = k * height / 2 if self.spec.gh_rear else 0.0
         return max(self.rear_m, need)
 
@@ -1372,15 +1411,30 @@ def design_for(ctx: Ctx, typology: str, index: int, climate: str) -> Design:
     plot_depth = max(6.0, steer(blk.get("parcel_depth"), "plot_depth_m", 7, 25.0))
     court = draw("courtyard_share", 8, 0.0)
     continuity = draw("frontage_continuity", 9, 0.5)
+    from pingala_kernel import stated
+
     k = GAP_TO_HEIGHT.get(climate, GAP_TO_HEIGHT["unknown"])
+    slab_factor = SLAB_FACTOR
     # plots are sized for the height they will carry: the open space a building of the expected
     # height needs on each side (gap >= k x height where the typology breathes outward) plus a
     # usable floor plate, so a tall brief never gets plots too small to build on
     expected = expected_height(ctx, spec)
+    need = stated.needed_height_m(ctx, coverage)
+    safety = need is not None
+    if need is not None:
+        # a stated FSI (owner's rule, :mod:`stated`): the climate's gap-to-height is a preference
+        # that yields to it; only the safety floor binds, and plots are sized for the height the
+        # built-up area needs (never above the height cap)
+        k = min(k, stated.SAFETY_GAP_TO_HEIGHT)
+        slab_factor = 1.0
+        expected = min(stated.height_cap_m(ctx), max(expected, need))
+        # taller than the typology's character: the safety floor between buildings grows with
+        # height behind every row and beside every free side, so the plots keep room for it
+        spec = replace(spec, gh_rear=True, gh_side=spec.gh_side or spec.party_walls < 2)
     side_need = 0.0 if party else max(side, gap / 2, k * expected / 2 if spec.gh_side else 0.0)
     rear_need = max(rear, k * expected / 2 if spec.gh_rear else 0.0)
     if typology == "slab":
-        rear_need = max(rear_need, SLAB_FACTOR * k * expected / 2)
+        rear_need = max(rear_need, slab_factor * k * expected / 2)
     if adapted:
         # the code form: plots sized for the code's marginal open spaces on every side
         code_side, code_rear = _code_open_space(ctx, expected, prof)
@@ -1400,6 +1454,15 @@ def design_for(ctx: Ctx, typology: str, index: int, climate: str) -> Design:
         joined = 1 if spec.party_walls == 1 else 2  # free sides of a pair / a detached plot
         frontage = max(frontage, MIN_PLATE_M + joined * side_need)
         plot_depth = max(plot_depth, front + MIN_PLATE_M + rear_need)
+    if safety and spec.party_walls == 2 and spec.courtyard != "house":
+        # rows: deep enough for the building and its rear safety gap at the needed height
+        plot_depth = max(plot_depth, front + max(depth, MIN_PLATE_M) + rear_need)
+    if safety and spec.party_walls == 0:
+        # a stated FSI: free-standing lots sized so they hold it (``stated.lot_side_m``); fewer,
+        # larger lots, and the plates grow to the buildable region where the volume needs them
+        side_lot = stated.lot_side_m(ctx, max(frontage, plot_depth - front))
+        frontage = max(frontage, side_lot)
+        plot_depth = max(plot_depth, side_lot + front)
     if typology == "slab":
         depth = min(max(depth, 10.0), 16.0)  # CEPT: slab depth ~10-15 m
     if typology == "courtyard_house":
@@ -1421,7 +1484,7 @@ def design_for(ctx: Ctx, typology: str, index: int, climate: str) -> Design:
     return Design(
         typology, spec, prof.group, climate, front, side, rear, gap, coverage, depth, frontage,
         plot_depth, court, continuity, plate, k, floors_max, basis, ring_depth, ring_cov,
-        ring_court,
+        ring_court, slab_factor, safety,
     )
 
 

@@ -1091,6 +1091,13 @@ export interface DesignIntent {
       value?: number;
       unit?: "share";
     };
+    /**
+     * RFC-0020 (UPS 1.11.0). Superblocks: the street grid is grouped into superblocks of this many blocks per side (3 = Barcelona's superilla, 3 x 3 blocks) whose interior streets are calmed (pedestrian priority, no through traffic); the perimeter streets carry the traffic. 0 or absent = no superblocks
+     */
+    superblock?: ParamNumber & {
+      value?: number;
+      unit?: "count";
+    };
   };
   mobility: {
     car_access_level: ParamEnum & {
@@ -1417,6 +1424,13 @@ export interface DesignIntent {
           ];
       provenance: Provenance;
       locked?: boolean;
+    };
+    /**
+     * RFC-0020 (UPS 1.11.0). Chamfered (cut) block corners: the length of the 45-degree cut at each street corner of a block (Barcelona's Eixample about 20 m, Paris's pan coupe about 5 m), measured on the named place's buildings; 0 or absent = square corners
+     */
+    corner_chamfer_m?: ParamNumber & {
+      value?: number;
+      unit?: "m";
     };
   };
   massing: {
@@ -1836,6 +1850,10 @@ export interface BriefSignals {
   density?: SignalLevel;
   height?: SignalLevel;
   storeys_max?: number;
+  /**
+   * RFC-0020 (UPS 1.11.0): a maximum building height the brief states in metres ('max height 200 m'); storeys_max stays for heights stated in storeys
+   */
+  height_max_m?: number;
   fsi_target?: number;
   open_space_share?: UnitScore;
   green?: boolean;

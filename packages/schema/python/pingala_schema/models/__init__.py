@@ -1699,7 +1699,7 @@ class Kind7(Enum):
     open_space_min = 'open_space_min'
 
 
-class Unit67(Enum):
+class Unit69(Enum):
     ratio = 'ratio'
     share = 'share'
     m = 'm'
@@ -1970,6 +1970,12 @@ class BriefSignals(BaseModel):
     density: SignalLevel | None = None
     height: SignalLevel | None = None
     storeys_max: int | None = Field(None, ge=1, le=100)
+    height_max_m: float | None = Field(
+        None,
+        description="RFC-0020 (UPS 1.11.0): a maximum building height the brief states in metres ('max height 200 m'); storeys_max stays for heights stated in storeys",
+        ge=3.0,
+        le=1000.0,
+    )
     fsi_target: float | None = Field(None, gt=0.0, le=10.0)
     open_space_share: float | None = Field(None, ge=0.0, le=1.0)
     green: bool | None = None
@@ -2333,6 +2339,11 @@ class DeadEndRatio(ParamNumber):
     unit: Literal['share']
 
 
+class Superblock(ParamNumber):
+    value: float = Field(..., ge=0.0, le=5.0)
+    unit: Literal['count']
+
+
 class Network(BaseModel):
     model_config = ConfigDict(
         extra='forbid',
@@ -2345,6 +2356,10 @@ class Network(BaseModel):
     connectivity_index: ConnectivityIndex
     organicness: Organicness
     dead_end_ratio: DeadEndRatio
+    superblock: Superblock | None = Field(
+        None,
+        description="RFC-0020 (UPS 1.11.0). Superblocks: the street grid is grouped into superblocks of this many blocks per side (3 = Barcelona's superilla, 3 x 3 blocks) whose interior streets are calmed (pedestrian priority, no through traffic); the perimeter streets carry the traffic. 0 or absent = no superblocks",
+    )
 
 
 class CarAccessLevel(ParamEnum):
@@ -2466,6 +2481,11 @@ class TypologyMix(BaseModel):
     locked: bool | None = False
 
 
+class CornerChamferM(ParamNumber):
+    value: float = Field(..., ge=0.0, le=40.0)
+    unit: Literal['m']
+
+
 class Blocks(BaseModel):
     model_config = ConfigDict(
         extra='forbid',
@@ -2484,6 +2504,10 @@ class Blocks(BaseModel):
     typology_mix: TypologyMix | None = Field(
         None,
         description='RFC-0013 (UPS 1.5.0). A weighted mix of block typologies (shares of the buildable block area, normalised by the kernel); wins over typology auto / mixed',
+    )
+    corner_chamfer_m: CornerChamferM | None = Field(
+        None,
+        description="RFC-0020 (UPS 1.11.0). Chamfered (cut) block corners: the length of the 45-degree cut at each street corner of a block (Barcelona's Eixample about 20 m, Paris's pan coupe about 5 m), measured on the named place's buildings; 0 or absent = square corners",
     )
 
 
@@ -2981,7 +3005,7 @@ class HardConstraint(BaseModel):
     id: str = Field(..., description='ULID', pattern='^[0-9A-HJKMNP-TV-Z]{26}$')
     kind: Kind7
     value: float
-    unit: Unit67 | None = None
+    unit: Unit69 | None = None
     applies_to: AppliesTo
     provenance: Provenance
     strictest_of: list[Id] | None = None

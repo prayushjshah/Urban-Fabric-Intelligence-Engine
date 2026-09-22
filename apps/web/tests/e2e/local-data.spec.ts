@@ -83,7 +83,7 @@ test('verified designs carry no provisional label', async ({ page }) => {
   await expect(page.getByRole('radio', { name: /For Rhino/ })).toBeVisible();
   await expect(page.getByText('Includes a provisional-data notice')).toHaveCount(0);
   await page.goto('/project/demo/review');
-  await expect(page.getByRole('toolbar', { name: 'Headline settings' })).toBeVisible();
+  await expect(page.getByRole('list', { name: 'The essentials' })).toBeVisible();
   await expect(page.getByText('Based on provisional local data.')).toHaveCount(0);
 });
 
