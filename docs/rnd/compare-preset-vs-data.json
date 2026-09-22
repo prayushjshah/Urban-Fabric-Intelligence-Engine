@@ -1,0 +1,447 @@
+{
+  "baseline": "D:\\pingala-data\\rnd\\archive-preset-era-2026-09-22\\runs-baseline.db",
+  "data_era": "D:\\pingala-data\\rnd\\data-era-2026-09-22\\runs.db",
+  "rounds": {
+    "0": {
+      "status_before": {
+        "done": 99,
+        "failed": 1
+      },
+      "status_after": {
+        "done": 100
+      },
+      "shared_scenarios": 99,
+      "before": {
+        "scenarios": 99,
+        "options": 792,
+        "judge_versions": {
+          "0.1.0": 792
+        },
+        "kernel": "0.4.0",
+        "mode": {
+          "not recorded (comply)": 99
+        },
+        "judge": {
+          "best_gated_mean": 0.6318,
+          "top_gated_mean": 0.5954,
+          "all_gated_mean": 0.5832,
+          "fidelity_top": 0.7211,
+          "context_top": 0.3742,
+          "continuity_top": 0.3329,
+          "realism_top": 0.4641,
+          "liveability_top": 0.8076,
+          "diversity_all": 0.4962,
+          "silent_gaps_per_option": 0.8864,
+          "best_gated_quartiles": [
+            0.46,
+            0.581,
+            0.624,
+            0.685,
+            0.794
+          ],
+          "top_gated_quartiles": [
+            0.447,
+            0.552,
+            0.592,
+            0.643,
+            0.774
+          ]
+        },
+        "like_for_like": {
+          "fidelity_top_mean": 0.7452,
+          "fidelity_top_by_ask": {
+            "cars": 0.5477,
+            "density": 0.6509,
+            "form": 0.8267,
+            "height": 0.8153,
+            "open_space": 0.8974,
+            "trees": 0.7853
+          },
+          "realism_nn_top": 0.4641,
+          "compliance_pass_all": 1.0,
+          "violations_per_option": 0.0,
+          "delivered_top": {
+            "fsi": 1.6,
+            "floors_mean": 5.871,
+            "floors_max": 7.0,
+            "open_space_ratio": 0.3,
+            "coverage": 0.265,
+            "tree_cover": 0.243,
+            "pedestrian_share": 0.0,
+            "buildings": 77.0
+          }
+        },
+        "fsi_vs_brief_ask": {
+          "scenarios": 35,
+          "median_ratio": 0.6858,
+          "reached_share": 0.3714,
+          "over_generic_cap_scenarios": 7,
+          "over_generic_cap_median_ratio": 0.2772
+        },
+        "fsi_vs_intent_target": {
+          "scenarios": 0,
+          "median_ratio": null,
+          "reached_share": null,
+          "tiers": {},
+          "plots_at_cap_top": {}
+        },
+        "spacing": {
+          "options_recorded": 0,
+          "violations_total": null,
+          "options_with_violation_share": null
+        },
+        "provenance_mean_per_intent": {},
+        "seconds_mean": 5.8797
+      },
+      "after": {
+        "scenarios": 99,
+        "options": 792,
+        "judge_versions": {
+          "0.2.0": 792
+        },
+        "kernel": "0.8.0",
+        "mode": {
+          "explore": 99
+        },
+        "judge": {
+          "best_gated_mean": 0.6413,
+          "top_gated_mean": 0.6164,
+          "all_gated_mean": 0.5969,
+          "fidelity_top": 0.6935,
+          "context_top": 0.6119,
+          "continuity_top": 0.8429,
+          "realism_top": 0.4376,
+          "liveability_top": 0.6928,
+          "diversity_all": 0.5638,
+          "silent_gaps_per_option": 1.1174,
+          "best_gated_quartiles": [
+            0.474,
+            0.605,
+            0.647,
+            0.683,
+            0.757
+          ],
+          "top_gated_quartiles": [
+            0.414,
+            0.576,
+            0.617,
+            0.674,
+            0.757
+          ]
+        },
+        "like_for_like": {
+          "fidelity_top_mean": 0.6664,
+          "fidelity_top_by_ask": {
+            "cars": 0.4971,
+            "density": 0.5245,
+            "form": 0.8527,
+            "height": 0.7955,
+            "open_space": 0.7464,
+            "trees": 0.4903
+          },
+          "realism_nn_top": 0.5028,
+          "compliance_pass_all": 1.0,
+          "violations_per_option": 0.0,
+          "delivered_top": {
+            "fsi": 1.205,
+            "floors_mean": 6.769,
+            "floors_max": 7.0,
+            "open_space_ratio": 0.21,
+            "coverage": 0.201,
+            "tree_cover": 0.14,
+            "pedestrian_share": 0.0,
+            "buildings": 51.0
+          }
+        },
+        "fsi_vs_brief_ask": {
+          "scenarios": 35,
+          "median_ratio": 0.5161,
+          "reached_share": 0.0857,
+          "over_generic_cap_scenarios": 7,
+          "over_generic_cap_median_ratio": 0.2282
+        },
+        "fsi_vs_intent_target": {
+          "scenarios": 99,
+          "median_ratio": 0.635,
+          "reached_share": 0.2424,
+          "tiers": {
+            "secondary": 40,
+            "primary": 42,
+            "tertiary": 5,
+            "context": 12
+          },
+          "plots_at_cap_top": {
+            "party_wall": 1764,
+            "brief_height": 1487,
+            "intent_height": 824,
+            "plate_shrinks_with_height": 340,
+            "street_envelope": 261,
+            "plot_size": 205
+          }
+        },
+        "spacing": {
+          "options_recorded": 792,
+          "violations_total": 0,
+          "options_with_violation_share": 0.0
+        },
+        "provenance_mean_per_intent": {
+          "data": 44.12,
+          "default": 26.55,
+          "user": 6.33
+        },
+        "seconds_mean": 18.5941
+      }
+    },
+    "4": {
+      "status_before": {
+        "done": 99,
+        "skipped_crash": 1
+      },
+      "status_after": {
+        "done": 100
+      },
+      "shared_scenarios": 99,
+      "before": {
+        "scenarios": 99,
+        "options": 792,
+        "judge_versions": {
+          "0.1.0": 792
+        },
+        "kernel": "0.4.0",
+        "mode": {
+          "not recorded (comply)": 99
+        },
+        "judge": {
+          "best_gated_mean": 0.6374,
+          "top_gated_mean": 0.594,
+          "all_gated_mean": 0.5872,
+          "fidelity_top": 0.7098,
+          "context_top": 0.3661,
+          "continuity_top": 0.3113,
+          "realism_top": 0.4812,
+          "liveability_top": 0.8235,
+          "diversity_all": 0.4597,
+          "silent_gaps_per_option": 0.9116,
+          "best_gated_quartiles": [
+            0.481,
+            0.587,
+            0.638,
+            0.686,
+            0.768
+          ],
+          "top_gated_quartiles": [
+            0.454,
+            0.553,
+            0.59,
+            0.641,
+            0.738
+          ]
+        },
+        "like_for_like": {
+          "fidelity_top_mean": 0.7373,
+          "fidelity_top_by_ask": {
+            "cars": 0.507,
+            "density": 0.6485,
+            "form": 0.8304,
+            "height": 0.8158,
+            "open_space": 0.8964,
+            "trees": 0.8132
+          },
+          "realism_nn_top": 0.4812,
+          "compliance_pass_all": 1.0,
+          "violations_per_option": 0.0,
+          "delivered_top": {
+            "fsi": 1.518,
+            "floors_mean": 6.0,
+            "floors_max": 7.0,
+            "open_space_ratio": 0.284,
+            "coverage": 0.269,
+            "tree_cover": 0.261,
+            "pedestrian_share": 0.0,
+            "buildings": 89.0
+          }
+        },
+        "fsi_vs_brief_ask": {
+          "scenarios": 34,
+          "median_ratio": 0.7163,
+          "reached_share": 0.3824,
+          "over_generic_cap_scenarios": 7,
+          "over_generic_cap_median_ratio": 0.2256
+        },
+        "fsi_vs_intent_target": {
+          "scenarios": 0,
+          "median_ratio": null,
+          "reached_share": null,
+          "tiers": {},
+          "plots_at_cap_top": {}
+        },
+        "spacing": {
+          "options_recorded": 0,
+          "violations_total": null,
+          "options_with_violation_share": null
+        },
+        "provenance_mean_per_intent": {},
+        "seconds_mean": 6.2798
+      },
+      "after": {
+        "scenarios": 99,
+        "options": 792,
+        "judge_versions": {
+          "0.2.0": 792
+        },
+        "kernel": "0.8.0",
+        "mode": {
+          "explore": 99
+        },
+        "judge": {
+          "best_gated_mean": 0.6415,
+          "top_gated_mean": 0.6139,
+          "all_gated_mean": 0.6015,
+          "fidelity_top": 0.6839,
+          "context_top": 0.6083,
+          "continuity_top": 0.8287,
+          "realism_top": 0.4474,
+          "liveability_top": 0.6932,
+          "diversity_all": 0.573,
+          "silent_gaps_per_option": 1.1136,
+          "best_gated_quartiles": [
+            0.482,
+            0.604,
+            0.638,
+            0.695,
+            0.78
+          ],
+          "top_gated_quartiles": [
+            0.418,
+            0.575,
+            0.619,
+            0.672,
+            0.76
+          ]
+        },
+        "like_for_like": {
+          "fidelity_top_mean": 0.6567,
+          "fidelity_top_by_ask": {
+            "cars": 0.4809,
+            "density": 0.5314,
+            "form": 0.8112,
+            "height": 0.788,
+            "open_space": 0.7414,
+            "trees": 0.4889
+          },
+          "realism_nn_top": 0.5088,
+          "compliance_pass_all": 1.0,
+          "violations_per_option": 0.0,
+          "delivered_top": {
+            "fsi": 1.24,
+            "floors_mean": 6.744,
+            "floors_max": 7.0,
+            "open_space_ratio": 0.197,
+            "coverage": 0.209,
+            "tree_cover": 0.146,
+            "pedestrian_share": 0.0,
+            "buildings": 52.0
+          }
+        },
+        "fsi_vs_brief_ask": {
+          "scenarios": 34,
+          "median_ratio": 0.5516,
+          "reached_share": 0.1765,
+          "over_generic_cap_scenarios": 7,
+          "over_generic_cap_median_ratio": 0.2334
+        },
+        "fsi_vs_intent_target": {
+          "scenarios": 99,
+          "median_ratio": 0.678,
+          "reached_share": 0.2828,
+          "tiers": {
+            "secondary": 41,
+            "primary": 41,
+            "tertiary": 5,
+            "context": 12
+          },
+          "plots_at_cap_top": {
+            "party_wall": 1761,
+            "brief_height": 1596,
+            "intent_height": 919,
+            "plate_shrinks_with_height": 271,
+            "plot_size": 259,
+            "street_envelope": 233,
+            "context_gradient": 1
+          }
+        },
+        "spacing": {
+          "options_recorded": 792,
+          "violations_total": 0,
+          "options_with_violation_share": 0.0
+        },
+        "provenance_mean_per_intent": {
+          "data": 44.13,
+          "default": 26.55,
+          "user": 6.32
+        },
+        "seconds_mean": 18.5738
+      }
+    }
+  },
+  "priors_before": {
+    "best": {
+      "scenarios": 98,
+      "mean_delta": 0.0056,
+      "sd": 0.0339,
+      "better": 51,
+      "worse": 44
+    },
+    "top": {
+      "scenarios": 98,
+      "mean_delta": -0.0021,
+      "sd": 0.0477,
+      "better": 48,
+      "worse": 49
+    }
+  },
+  "priors_after": {
+    "best": {
+      "scenarios": 100,
+      "mean_delta": 0.0008,
+      "sd": 0.0335,
+      "better": 51,
+      "worse": 47
+    },
+    "top": {
+      "scenarios": 100,
+      "mean_delta": -0.0023,
+      "sd": 0.0393,
+      "better": 48,
+      "worse": 51
+    }
+  },
+  "all_status_after": {
+    "eval:0:done": 100,
+    "eval:1:done": 100,
+    "eval:2:done": 100,
+    "eval:3:done": 100,
+    "eval:4:done": 100,
+    "train:1:done": 100,
+    "train:2:done": 100,
+    "train:3:done": 100,
+    "train:4:done": 100
+  },
+  "all_status_before": {
+    "eval:0:done": 99,
+    "eval:0:failed": 1,
+    "eval:1:done": 100,
+    "eval:2:done": 100,
+    "eval:3:done": 96,
+    "eval:3:skipped_crash": 4,
+    "eval:4:done": 99,
+    "eval:4:skipped_crash": 1,
+    "train:1:done": 100,
+    "train:2:done": 98,
+    "train:2:skipped_crash": 2,
+    "train:3:done": 97,
+    "train:3:skipped_crash": 3,
+    "train:4:done": 97,
+    "train:4:skipped_crash": 3
+  }
+}

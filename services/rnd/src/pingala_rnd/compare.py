@@ -42,7 +42,9 @@ Row = tuple[dict[str, Any], dict[str, Any], list[dict[str, Any]]]
 
 
 def _ro(path: Path) -> sqlite3.Connection:
-    return sqlite3.connect(f"file:{path.as_posix()}?mode=ro", uri=True)
+    """Read-only and immutable: nothing is written next to the store, not even the WAL index
+    (an archived baseline stays byte-for-byte as it was). Run it on a finished store."""
+    return sqlite3.connect(f"file:{path.as_posix()}?mode=ro&immutable=1", uri=True)
 
 
 def load(path: Path, phase: str, round_: int) -> tuple[dict[str, int], dict[str, Row]]:
