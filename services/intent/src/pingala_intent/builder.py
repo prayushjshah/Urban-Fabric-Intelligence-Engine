@@ -58,11 +58,21 @@ from pingala_intent.signals import (
     SignalView,
     reading,
     signal_values,
+    stated_height_max,
 )
 from pingala_intent.summary import compose_summary
 from pingala_intent.use_stats import load_use_stats
 
 FLOOR_M = 3.2
+#: RFC-0020: a superblock is 3 x 3 blocks (Barcelona's superilla model: Barcelona Urban Mobility
+#: Plan 2013-2018, Agencia d'Ecologia Urbana de Barcelona; about 400 m square), a design rule the
+#: brief names, not a measured value
+SUPERBLOCK_BLOCKS = 3
+SUPERBLOCK_NOTE = (
+    "The brief asks for superblocks: groups of 3 x 3 blocks whose interior streets are calmed "
+    "(pedestrian priority, no through traffic) and whose perimeter streets carry the traffic, as "
+    "in Barcelona's superilles (Urban Mobility Plan 2013-2018)."
+)
 KERNEL_CHOOSES: dict[str, Any] = {
     "source": "default",
     "note": "Pingala chooses per plot where the local code permits more floor area.",
@@ -390,6 +400,7 @@ class Builder:
             self.site_context or {},
             mode="comply" if mode == "comply" else "explore",
             restricted=confidentiality == "restricted",
+            brief=self.brief_text,
         )
         self.density = dens
         feel = dens.overrides if dens.tier == "tertiary" else {}
@@ -629,9 +640,11 @@ class Builder:
             h_min = self.pn(hmin, "m", min_e.provenance(), 1)
         else:
             h_min, hmin, _ = self.value("height_min", None, "m", 3.0, 300.0, 1)
-        if s.storeys_max:
-            cap = s.storeys_max * FLOOR_M
-            prov = self.user_prov(f"The brief caps buildings at {s.storeys_max} storeys.")
+        stated = stated_height_max(s, FLOOR_M)
+        if stated is not None:
+            # a stated maximum height is the cap (user provenance, RFC-0020): no data lowers it
+            cap, phrase = stated
+            prov = self.user_prov(f"The brief caps buildings at {phrase}.")
             h_max, hmax = self.pn(cap, "m", prov, 1), cap
             # the cap stands for the upper heights (mean + 1 std); the mean keeps the measured ratio
             ratio = hmean / (hmean + var) if hmean + var > 0 else 1.0
@@ -641,7 +654,7 @@ class Builder:
                     hmean,
                     "m",
                     self.user_prov(
-                        f"The brief caps buildings at {s.storeys_max} storeys; the mean keeps the "
+                        f"The brief caps buildings at {phrase}; the mean keeps the "
                         "measured mean-to-upper-height ratio.",
                         mean_d,
                     ),
@@ -974,6 +987,19 @@ class Builder:
             ),
             "mode": "comply" if mode == "comply" else "explore",
         }
+        # RFC-0020: the precedents' measured block corners (chamfers) and a superblock ask
+        chamfer = E.precedents_chamfer()
+        if chamfer is not None:
+            intent["blocks"]["corner_chamfer_m"] = self.pn(
+                min(40.0, chamfer.value), "m", chamfer.provenance(), 1
+            )
+        if "superblock" in keywords:
+            intent["network"]["superblock"] = self.pn(
+                SUPERBLOCK_BLOCKS,
+                "count",
+                self.user_prov(SUPERBLOCK_NOTE),
+                0,
+            )
         return intent
 
     # helpers ------------------------------------------------------------------------------

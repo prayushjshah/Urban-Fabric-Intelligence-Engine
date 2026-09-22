@@ -58,6 +58,7 @@
         "density": { "$ref": "#/$defs/SignalLevel" },
         "height": { "$ref": "#/$defs/SignalLevel" },
         "storeys_max": { "type": "integer", "minimum": 1, "maximum": 100 },
+        "height_max_m": { "type": "number", "minimum": 3, "maximum": 1000, "description": "RFC-0020 (UPS 1.11.0): a maximum building height the brief states in metres ('max height 200 m'); storeys_max stays for heights stated in storeys" },
         "fsi_target": { "type": "number", "exclusiveMinimum": 0, "maximum": 10 },
         "open_space_share": { "$ref": "common.schema.json#/$defs/UnitScore" },
         "green": { "type": "boolean" },

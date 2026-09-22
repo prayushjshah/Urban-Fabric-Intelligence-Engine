@@ -8,7 +8,7 @@ from typing import Any
 from pingala_schema.ids import new_id, new_trace_id
 from pingala_schema.validate import validate
 
-UPS_VERSION = "1.10.0"  # RFC-0019 (massing previews, park context, height context); 1.9.0: RFC-0018 (density basis, design mode, baseline report); 1.8.0: RFC-0016 (uses, catchment, water); 1.7.0: RFC-0015 (unchecked rules, zone basis); 1.6.0: RFC-0014; 1.5.0: RFC-0013; 1.4.0: RFC-0011 + RFC-0012
+UPS_VERSION = "1.11.0"  # RFC-0020 (stated height in metres, chamfered corners, superblocks); 1.10.0: RFC-0019 (massing previews, park context, height context); 1.9.0: RFC-0018 (density basis, design mode, baseline report); 1.8.0: RFC-0016 (uses, catchment, water); 1.7.0: RFC-0015 (unchecked rules, zone basis); 1.6.0: RFC-0014; 1.5.0: RFC-0013; 1.4.0: RFC-0011 + RFC-0012
 SUPPORTED_MAJOR = 1
 
 

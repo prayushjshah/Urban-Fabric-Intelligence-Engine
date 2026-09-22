@@ -67,8 +67,10 @@ class SignalView:
     """Read-only plain-value view for the builder: enum values as strings, unsaid lists as ``[]``
     and other unsaid fields as ``None``."""
 
-    def __init__(self, signals: BriefSignals) -> None:
-        self._values = signal_values(signals)
+    def __init__(self, signals: BriefSignals | SignalView) -> None:
+        self._values = (
+            dict(signals._values) if isinstance(signals, SignalView) else signal_values(signals)
+        )
 
     def __getattr__(self, name: str) -> Any:
         if name not in BriefSignals.model_fields:
@@ -202,6 +204,10 @@ _SYNONYMS = {
     "riverfront": "waterfront",
     "seafront": "waterfront",
     "lake": "waterfront",
+    # Barcelona's superilla (plural superilles): a group of blocks with calmed interior streets
+    "superill": "superblock",
+    "super block": "superblock",
+    "super-block": "superblock",
 }
 _WORD_NUMBERS = {
     "two": 2,
@@ -242,6 +248,56 @@ DESIGN_CUES: dict[str, tuple[str, ...]] = {
 
 def _has(t: str, *patterns: str) -> bool:
     return any(re.search(p, t) for p in patterns)
+
+
+# ------------------------------------------------------------------ stated height (RFC-0020)
+
+_METRES = r"(\d{1,4}(?:\.\d+)?)\s*(m\b|metres?\b|meters?\b|mtrs?\b|ft\b|feet\b|foot\b)"
+#: a maximum height stated in metres (or feet): "max height 200 m", "height limit of 60 metres",
+#: "no taller than 90 m", "up to 120 m tall", "200 m max"
+_HEIGHT_MAX_PATTERNS = (
+    rf"\b(?:max(?:imum|\.)?|highest|tallest)\s+(?:building\s+)?height\s*(?:of|is|:|=|at|to)?\s*"
+    rf"(?:about\s+|around\s+)?{_METRES}",
+    rf"\bheights?\s*(?:limit|cap|ceiling|max(?:imum)?)\s*(?:of|is|:|=|at|to)?\s*{_METRES}",
+    rf"\b(?:no|not|never)\s+(?:taller|higher)\s+than\s+{_METRES}",
+    rf"\b(?:up to|at most|under|below|within)\s+{_METRES}\s*(?:tall|high|in height)\b",
+    rf"\btallest\s+(?:building\s+|tower\s+)?(?:of|at|is)?\s*{_METRES}",
+    rf"(?<![\d.]){_METRES}\s*(?:max(?:imum)?\s+height|height\s+(?:limit|cap|max(?:imum)?))\b",
+    rf"\bheight\s*(?:of|:|=)?\s*(?:up to|at most)\s+{_METRES}",
+)
+
+
+def read_height_max_m(t: str) -> float | None:
+    """A maximum building height the lower-cased brief ``t`` states in metres (feet converted);
+    ``None`` when it states none (storeys are read separately as ``storeys_max``)."""
+    for pattern in _HEIGHT_MAX_PATTERNS:
+        m = re.search(pattern, t)
+        if not m:
+            continue
+        value = float(m.group(1))
+        if m.group(2).startswith(("ft", "feet", "foot")):
+            value *= 0.3048
+        if 3.0 <= value <= 1000.0:
+            return round(value, 1)
+    return None
+
+
+def stated_height_max(signals: Any, floor_m: float = 3.2) -> tuple[float, str] | None:
+    """The brief's stated maximum height ``(metres, phrase)``: metres when stated, else storeys x
+    ``floor_m``; the lower of the two when both are stated. ``signals`` is a ``SignalView`` or a
+    plain signal dict."""
+
+    def get(name: str) -> Any:
+        return signals.get(name) if isinstance(signals, dict) else getattr(signals, name, None)
+
+    found: list[tuple[float, str]] = []
+    metres = get("height_max_m")
+    if isinstance(metres, int | float) and metres > 0:
+        found.append((float(metres), f"{float(metres):g} m"))
+    storeys = get("storeys_max")
+    if isinstance(storeys, int) and storeys > 0:
+        found.append((storeys * floor_m, f"{storeys} storeys"))
+    return min(found) if found else None
 
 
 # ------------------------------------------------------------------ amounts (RFC-0018, primary)
@@ -483,6 +539,7 @@ def read_brief_rules(text: str) -> BriefSignals:
         storeys = int(raw) if raw.isdigit() else _WORD_NUMBERS[raw]
         if 1 <= storeys <= 100:
             s["storeys_max"] = storeys
+    s["height_max_m"] = read_height_max_m(t)
     m = re.search(r"\b(fsi|far)\s*(of\s*)?(\d+(?:\.\d+)?)", t)
     if m and 0 < float(m.group(3)) <= 10:
         s["fsi_target"] = float(m.group(3))

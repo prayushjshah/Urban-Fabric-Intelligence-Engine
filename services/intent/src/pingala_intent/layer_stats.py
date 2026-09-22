@@ -19,6 +19,12 @@ What counts (``pingala_ingest.normalise`` writes the layers):
 - **Lengths** per class (all analysis streets), one-way car length, cycleway length.
 - **Green share**: area of vegetated open-space polygons (parks, gardens, grass, woods) over the
   tile area. Tree crowns are not mapped in our data; this is the measured green ground.
+- **Block corners** (format 0.2, RFC-0020): the buildings are merged into built blocks (1 m
+  closing) and every convex corner of a built block (two edges of at least 20 m meeting at about
+  a right angle) is checked for a 45-degree cut of 3-35 m between them. ``chamfer_share`` is the
+  share of those corners cut, ``chamfer_m`` the median cut length (Barcelona's Eixample: 49-55% of
+  corners, 19.7-19.9 m; Paris's Haussmannian 9th: 41%, 4.7 m; Poblenou 22%; Manhattan, Siena and
+  Amsterdam's canal ring: 0-2%).
 
 OSM class -> kernel class: ``motorway/trunk/primary`` arterial, ``secondary/tertiary/busway``
 collector, ``residential/unclassified/road`` local, ``service/living_street`` lane,
@@ -36,7 +42,11 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Final
 
-STATS_FORMAT: Final = "pingala-layer-stats/0.1"
+STATS_FORMAT: Final = "pingala-layer-stats/0.2"
+#: a street corner of a built block: two edges of at least this length (m) about 90 degrees apart
+CORNER_EDGE_M: Final = 20.0
+#: a corner cut (chamfer) is 3-35 m long and turns 30-60 degrees at both ends
+CHAMFER_M: Final = (3.0, 35.0)
 STATS_FILE: Final = "layer_stats.json"
 LEVELS: Final = ("arterial", "collector", "local", "lane", "pedestrian")
 CAR_LEVELS: Final = ("arterial", "collector", "local", "lane")
@@ -109,6 +119,76 @@ def _lines(geometry: Mapping[str, Any]) -> list[Sequence[Sequence[float]]]:
     return []
 
 
+def _turn(a: Sequence[float], b: Sequence[float], c: Sequence[float], d: Sequence[float]) -> float:
+    """Turn (degrees, 0-180) between the directions a->b and c->d."""
+    t1 = math.atan2(b[1] - a[1], b[0] - a[0])
+    t2 = math.atan2(d[1] - c[1], d[0] - c[0])
+    return abs((math.degrees(t2 - t1) + 180.0) % 360.0 - 180.0)
+
+
+def block_corners(layers: Mapping[str, Any]) -> dict[str, Any] | None:
+    """Corner cuts of the built blocks (module doc): ``{corners, chamfer_share, chamfer_m}``;
+    None when the layers carry no buildings or no block corner."""
+    from shapely import union_all
+    from shapely.geometry import shape
+    from shapely.geometry.polygon import orient
+
+    geoms = []
+    for b in layers.get("buildings") or []:
+        try:
+            g = shape(b["geometry"])
+        except (KeyError, TypeError, ValueError, AttributeError):
+            continue
+        if g.is_valid and not g.is_empty:
+            geoms.append(g.buffer(1.0, join_style="mitre"))
+    if not geoms:
+        return None
+    merged = union_all(geoms).buffer(-1.0, join_style="mitre")
+    polys = [p for p in getattr(merged, "geoms", [merged]) if p.geom_type == "Polygon"]
+    corners, cuts = 0, []
+    lo, hi = CHAMFER_M
+
+    def left(
+        p: Sequence[float], q: Sequence[float], r: Sequence[float], s: Sequence[float]
+    ) -> bool:
+        """p->q then r->s turns left: a convex (street) corner of a counter-clockwise ring."""
+        return (q[0] - p[0]) * (s[1] - r[1]) - (q[1] - p[1]) * (s[0] - r[0]) > 0
+
+    for poly in polys:
+        if poly.area < 1500.0:
+            continue
+        ring = list(orient(poly.simplify(1.0), 1.0).exterior.coords)[:-1]
+        n = len(ring)
+        for i in range(n):
+            a, b, c, d = ring[i - 1], ring[i], ring[(i + 1) % n], ring[(i + 2) % n]
+            seg = math.dist(b, c)
+            long_in = math.dist(a, b) >= CORNER_EDGE_M
+            if long_in and seg >= CORNER_EDGE_M and 75 < _turn(a, b, b, c) < 105:
+                if left(a, b, b, c):
+                    corners += 1  # a square street corner at b
+                continue
+            if not lo <= seg <= hi or not long_in or math.dist(c, d) < CORNER_EDGE_M:
+                continue
+            if (
+                left(a, b, c, d)
+                and 75 < _turn(a, b, c, d) < 105
+                and 30 < _turn(a, b, b, c) < 60
+                and 30 < _turn(b, c, c, d) < 60
+            ):
+                corners += 1  # a cut corner between b and c
+                cuts.append(seg)
+    if corners == 0:
+        return None
+    cuts.sort()
+    mid = len(cuts) // 2
+    median = (cuts[mid] if len(cuts) % 2 else (cuts[mid - 1] + cuts[mid]) / 2) if cuts else 0.0
+    return {
+        "corners": corners,
+        "chamfer_share": round(len(cuts) / corners, 3),
+        "chamfer_m": round(median, 1),
+    }
+
+
 def sample_stats(layers: Mapping[str, Any]) -> dict[str, Any]:
     """Per-sample street and green statistics from one ``layers.json`` (projected metres)."""
     widths: dict[str, list[float]] = {lv: [] for lv in LEVELS}
@@ -150,6 +230,7 @@ def sample_stats(layers: Mapping[str, Any]) -> dict[str, Any]:
         "green_share": round(min(1.0, green_m2 / tile_m2), 4) if tile_m2 else None,
         "trees_mapped": len(layers.get("trees") or []),
         "area_ha": area_ha,
+        "block_corners": block_corners(layers),
     }
 
 
@@ -209,6 +290,8 @@ class SampleLayerStats:
     green_share: float | None
     #: land use and active frontage of the place (``use_stats.py``, W2b); None = not computed
     uses: Mapping[str, Any] | None = None
+    #: corner cuts of the built blocks (format 0.2): corners, chamfer_share, chamfer_m
+    block_corners: Mapping[str, Any] | None = None
 
     @property
     def street_m(self) -> float:
@@ -269,6 +352,7 @@ def parse_layer_stats(raw: Mapping[str, Any]) -> LayerStats:
             cycleway_m=float(s.get("cycleway_m") or 0.0),
             green_share=s.get("green_share"),
             uses=s.get("uses"),
+            block_corners=s.get("block_corners"),
         )
     return LayerStats(samples, str(raw.get("source") or ""))
 
@@ -279,9 +363,7 @@ def with_uses(stats: LayerStats, uses: Mapping[str, Mapping[str, Any]]) -> Layer
         return stats
     from dataclasses import replace
 
-    samples = {
-        k: replace(s, uses=uses.get(k, s.uses)) for k, s in stats.samples.items()
-    }
+    samples = {k: replace(s, uses=uses.get(k, s.uses)) for k, s in stats.samples.items()}
     return LayerStats(samples, stats.source)
 
 
@@ -296,8 +378,10 @@ def load_layer_stats(library_dir: Path, *, build: bool = True) -> LayerStats:
         except (OSError, ValueError):
             cached = None
     index_path = library_dir / "index.json"
-    stale = cached is None or (
-        index_path.is_file() and cached.get("index_fingerprint") != _fingerprint(index_path)
+    stale = (
+        cached is None
+        or cached.get("format") != STATS_FORMAT
+        or (index_path.is_file() and cached.get("index_fingerprint") != _fingerprint(index_path))
     )
     if stale and build and index_path.is_file():
         cached = build_layer_stats(library_dir)

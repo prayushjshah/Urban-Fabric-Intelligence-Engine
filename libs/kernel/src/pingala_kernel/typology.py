@@ -580,6 +580,10 @@ def signal_evidence(intent: Mapping[str, Any]) -> dict[str, tuple[float, str]]:
     s = (intent.get("brief_reading") or {}).get("signals") or {}
     out: dict[str, tuple[float, str]] = {}
     storeys = s.get("storeys_max")
+    metres = s.get("height_max_m")
+    if isinstance(metres, int | float) and metres > 0:  # RFC-0020: a height stated in metres
+        from_m = max(1, round(float(metres) / FLOOR_HEIGHT_M))
+        storeys = min(storeys, from_m) if isinstance(storeys, int) else from_m
     level = s.get("height")
     if isinstance(storeys, int):  # a number of storeys says more than a word
         level = "high" if storeys >= 12 else ("low" if storeys <= 4 else "mid")

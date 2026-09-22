@@ -44,7 +44,7 @@ from pingala_knowledge.analysed import PROVISIONAL_LABEL
 from pingala_knowledge.embedding import text_embedding
 from pingala_knowledge.store import Filters, SampleRecord, VectorStore
 
-from pingala_intent.signals import BriefSignals, SignalView
+from pingala_intent.signals import BriefSignals, SignalView, stated_height_max
 
 FLOOR_M: Final = 3.2
 #: A lead precedent at or above this score is a close match: the summary names it and the Review
@@ -94,6 +94,7 @@ CUE_TAGS: Final[dict[str, frozenset[str]]] = {
     "grid": frozenset({"grid", "planned", "wards", "chamfered"}),
     "car-free": frozenset({"car-free", "pedestrian"}),
     "market": frozenset({"market", "bazaar", "souk", "katra"}),
+    "superblock": frozenset({"superblock"}),
 }
 #: Tags that contradict a cue (a tower brief should not lean on a low-rise place, and so on).
 CUE_CONTRA: Final[dict[str, frozenset[str]]] = {
@@ -163,8 +164,9 @@ def form_target(signals: BriefSignals, brief: str = "") -> FormTarget:
     s = SignalView(signals)
     kw = set(s.style_keywords)
     hmax: float | None = None
-    if s.storeys_max:
-        hmax = s.storeys_max * FLOOR_M
+    stated = stated_height_max(s, FLOOR_M)
+    if stated is not None:
+        hmax = stated[0]
     elif s.height == "high" or "high-rise" in kw:
         hmax = 90.0
     elif s.height == "low" or "low-rise" in kw:
@@ -207,6 +209,8 @@ def form_target(signals: BriefSignals, brief: str = "") -> FormTarget:
         cues.append("car-free")
     if kw & {"market", "bazaar"}:
         cues.append("market")
+    if "superblock" in kw:
+        cues.append("superblock")
     return FormTarget(
         height_mean_m=_typical_mean(hmax) if hmax else None,
         height_max_m=hmax,
@@ -465,20 +469,36 @@ def query_text(brief: str, signals: BriefSignals) -> str:
 def rank_precedents(
     store: VectorStore, brief: str, signals: BriefSignals, k: int = 3
 ) -> list[RankedSample]:
-    """The ``k`` library samples that best fit the brief, best first (deterministic)."""
+    """The ``k`` library samples that best fit the brief, best first (deterministic).
+
+    A named place the library has (``places.resolve``) narrows the choice to that place: its lead
+    place alone when one leads (the design reproduces its measured form), else the best ``k`` of
+    its places."""
+    from pingala_intent import places
+
     ids = store.list_ids(Filters())
     if not ids or k <= 0:
         return []
     texts = store.similarities("text", text_embedding(query_text(brief, signals), True), ids)
     target = form_target(signals, brief)
+    records = [r for sid in ids if (r := store.get(sid)) is not None]
+    named = places.resolve(
+        places.names_in(brief, records, SignalView(signals).precedent_places),
+        records,
+        signals,
+        brief,
+    )
+    if named is not None:
+        records = [named.lead] if named.lead is not None else list(named.records)
     ranked: list[RankedSample] = []
-    for sid in ids:
-        record = store.get(sid)
-        if record is None:
-            continue
-        comps = score_components(target, sample_form(record), texts.get(sid, 0.0), record)
+    for record in records:
+        comps = score_components(target, sample_form(record), texts.get(record.id, 0.0), record)
+        if named is not None:
+            comps["place"] = 1.0  # the named place, however the brief spelt it
         ranked.append(RankedSample(record, round(combine(comps), 6), comps))
     ranked.sort(key=lambda r: (-r.score, r.record.key))
+    if named is not None:
+        return ranked[:k]
     chosen: list[RankedSample] = []
     places: set[str] = set()
     cities: dict[str, int] = {}
