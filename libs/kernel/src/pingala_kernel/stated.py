@@ -42,6 +42,9 @@ MAX_HEIGHT_M = 300.0
 SAFETY_GAP_TO_HEIGHT = 0.3
 #: share of the site the buildable blocks take when the blocks are not laid out yet
 BLOCK_SHARE_FALLBACK = 0.55
+#: lots are sized to hold this multiple of the net FSI needed: real lots are not squares (street
+#: set-backs, irregular blocks) and neighbours are placed first
+LOT_MARGIN = 1.25
 
 
 def _stated(node: Any) -> bool:
@@ -142,7 +145,7 @@ def free_standing_net_fsi(side: float, cap_m: float) -> float:
     return best
 
 
-def lot_side_m(ctx: Ctx, least: float) -> float:
+def lot_side_m(ctx: Ctx, least: float, margin: float = LOT_MARGIN) -> float:
     """The lot side (m) a free-standing typology needs so its lots hold the stated FSI
     (:func:`free_standing_net_fsi`), at least ``least``; ``least`` when the FSI is not stated or
     no lot up to 200 m holds it (the shortfall then names the plot size)."""
@@ -152,7 +155,7 @@ def lot_side_m(ctx: Ctx, least: float) -> float:
     cap = height_cap_m(ctx)
     side = max(least, 20.0)
     while side <= 200.0:
-        if free_standing_net_fsi(side, cap) >= need * 1.05:
+        if free_standing_net_fsi(side, cap) >= need * margin:
             return side
         side += 2.0
     return max(least, 200.0)

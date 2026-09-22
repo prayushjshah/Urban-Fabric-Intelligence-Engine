@@ -116,6 +116,9 @@ async def test_an_fsi_edited_on_review_reaches_the_variant(real_gateway: Gateway
     assert variant["intent_id"] == edited["id"]
     bm = variant["metrics"]["block_metrics"]
     assert bm["stated_fsi"]["binds"] is True
-    assert variant["metrics"]["fsi_achieved"] == pytest.approx(7.0, rel=0.05), bm.get(
-        "fsi_shortfall"
+    shortfall = (bm.get("fsi_shortfall") or {}).get("text", "")
+    assert variant["metrics"]["fsi_achieved"] == pytest.approx(7.0, rel=0.05), (
+        shortfall,
+        (bm.get("volume") or {}).get("plots_at_cap"),
+        sorted({b.get("typology") for b in variant["buildings"]} - {None}),
     )

@@ -24,7 +24,7 @@ import numpy as np
 from shapely import union_all
 from shapely.geometry import LineString, Point, shape
 
-from pingala_kernel import codecheck, validation
+from pingala_kernel import codecheck, stated, validation
 from pingala_kernel.core import (
     FLOOR_HEIGHT_M,
     MIN_EDGE_LENGTH_M,
@@ -93,6 +93,10 @@ def spacing(ctx: Ctx) -> tuple[float, float]:
     street = float(pval(net.get("row_width_by_level", {}).get("local"), DEFAULT_ROW["local"]))
     base = min(max(inter, math.sqrt(avg_block) + street), side_from_perimeter * 1.25 + street)
     base = max(base, 30.0)
+    if stated.fsi_stated(ctx):
+        # a stated FSI: the data's block size yields where it is too small for a lot that holds
+        # the FSI at the safety floor (``stated.lot_side_m``)
+        base = max(base, stated.lot_side_m(ctx, 0.0, 1.0) + street)
     return base * 1.3, base  # blocks slightly elongated along the long site axis
 
 
