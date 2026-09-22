@@ -48,9 +48,11 @@ Judge totals (0.632 → 0.641 best) are not comparable, because the judge change
 - a deterministic kernel failure, GEOS "Overlay input is mixed-dimension" in stage 4, now falls
   back to the areal parts (`libs/kernel/.../core.py`; only reached where it used to fail).
 
-**Tests (2026-09-22):** see the table in `docs/roadmap/investor-readiness.md` and the W4 commit
-message; all 18 Python packages pass (`uv run python scripts/test_all.py`), web tsc / Vitest /
-live Playwright (2/2) pass.
+**Tests (2026-09-22, after the W4 changes):** Python **1,758 passed / 40 skipped, 18/18 packages**
+(`uv run python scripts/test_all.py`; kernel 157, schema 403, intent 227, site 190, datahub 180,
+gateway 121, knowledge 96, generator 64, ingest 64, typology 55, rnd 48, analysis 44, benchmarks
+29, common 27, codepacks 22, methods 12, fabric 12, perception 7). Web tsc / Vitest / live
+Playwright (2/2) passed after the merges (`144a635`); W4 changed no web code.
 
 **Waiting for you:** the DCPR engine repository; sign-off of RFC-0016, RFC-0018, RFC-0019 and the
 constitution 2.2.0 amendment; the owner decisions in `docs/roadmap/next-package.md`; the data

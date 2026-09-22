@@ -22,7 +22,7 @@ blocked on the owner. Nothing here is a plan; the plan is `docs/roadmap/next-pac
 | **Exports** | 3DM, DXF, glTF (GLB), OBJ, IFC4, XLSX, GeoJSON and the PDF guideline book, each re-opened by an independent reader in the gateway tests (`services/gateway/src/pingala_gateway/exports/`) |
 | **Worldwide scenario evaluation at scale** | 900/900 runs (500 scenarios, 55 cities, 3 languages) in Explore on the data-driven engine, 0 native crashes, 3 workers, resumable, with a before/after against the archived preset-era baseline: `docs/rnd/results-data-era.md`. Gains: realism (nearest neighbour) 0.46 → 0.50, street continuity 0.33 → 0.84 |
 | **Audit of every decision** | `docs/audit/decision-provenance-v2.md`: 28 decisions, none HARD-CODED at row level (v1: 16) |
-| **Tests** | All 18 Python packages pass (`uv run python scripts/test_all.py`; counts in `STATUS.md`); web tsc, Vitest and live Playwright pass |
+| **Tests** | 1,758 Python tests pass, 40 skipped, 18/18 packages (`uv run python scripts/test_all.py`); web tsc, Vitest and live Playwright pass |
 
 ## 2. Honestly partial
 
