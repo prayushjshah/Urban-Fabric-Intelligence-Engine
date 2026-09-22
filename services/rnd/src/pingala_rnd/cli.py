@@ -8,6 +8,7 @@
     pingala rnd query S0042 --k 5  # best past designs for a scenario's brief + site
     pingala rnd compare --baseline <archived runs.db>   # before/after of the held-out rounds
     pingala rnd status
+    pingala rnd conformance build|oracle|run|compare|iterate   # docs/rnd/conformance-spec.md
 
 Working mode: set ``PINGALA_RND_TREAT_PROVISIONAL_AS_VALIDATED=true`` to use provisional Data Hub
 areas as if validated (owner direction 2026-09-21). Review records are never changed.
@@ -23,6 +24,16 @@ import typer
 
 app = typer.Typer(help="Internal R&D: scenarios, judge, reinforcement, design memory.",
                   no_args_is_help=True)
+
+
+def _conformance() -> typer.Typer:
+    from pingala_rnd.conformance.cli import app as conformance_app
+
+    return conformance_app
+
+
+app.add_typer(_conformance(), name="conformance",
+              help="Conformance harness: 500 scenarios, checks, edits, Claude oracle, report.")
 
 
 def _workspace(root: Path | None, source: Path | None = None) -> Any:

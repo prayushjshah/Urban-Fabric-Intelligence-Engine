@@ -1,0 +1,228 @@
+"""``pingala rnd conformance ...``: the conformance harness from the command line.
+
+    pingala rnd conformance build     # 500 scenarios + checks + edits + site summaries (JSON)
+    pingala rnd conformance oracle    # Claude's expectations (batched CLI calls, cached, budget)
+    pingala rnd conformance run       # scenario + edit through the software (3 workers, resumable)
+    pingala rnd conformance compare   # hard + oracle checks -> report.json + baseline markdown
+    pingala rnd conformance iterate   # re-run a subset after a fix and compare with the baseline
+
+Defaults: ``--root D:/pingala-data/rnd/conformance-2026-09-22`` (outside the repo) and
+``--source D:/pingala-data/rnd/data-era-2026-09-22`` (area bundles + R&D library built from the
+read-only Data Hub copy; the live ``datahub.db`` is never opened).
+"""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from typing import Annotated, Any
+
+import typer
+
+app = typer.Typer(help="Conformance harness: scenarios, checks, edits, Claude oracle, report.",
+                  no_args_is_help=True)
+
+DEFAULT_ROOT = Path("D:/pingala-data/rnd/conformance-2026-09-22")
+DEFAULT_SOURCE = Path("D:/pingala-data/rnd/data-era-2026-09-22")
+
+RootOpt = Annotated[Path, typer.Option(help="Conformance directory (outside the repo)")]
+SourceOpt = Annotated[Path, typer.Option(help="R&D inputs: areas/ and library/")]
+
+
+def _ws(root: Path, source: Path) -> Any:
+    from pingala_rnd.conformance.runner import Workspace
+
+    return Workspace(root, source)
+
+
+def _select(scenarios: list[dict[str, Any]], split: str | None, ids: str | None,
+            tier: str | None, edit: str | None, limit: int | None) -> list[str]:
+    chosen = scenarios
+    if ids:
+        wanted = {x.strip() for x in ids.split(",") if x.strip()}
+        chosen = [s for s in chosen if s["id"] in wanted]
+    if split:
+        chosen = [s for s in chosen if s["split"] == split]
+    if tier:
+        chosen = [s for s in chosen if s["tier"] == tier]
+    if edit:
+        chosen = [s for s in chosen if s["edit"]["type"] == edit]
+    out = [s["id"] for s in chosen]
+    return out[:limit] if limit else out
+
+
+def _sample_per_edit(scenarios: list[dict[str, Any]], ids: list[str], per_edit: int) -> list[str]:
+    """``per_edit`` scenarios per edit type (stable seeded order): the Claude edit-reader sample."""
+    from pingala_rnd.conformance import MASTER_SEED
+    from pingala_rnd.conformance.build import stable_seed
+
+    by_id = {s["id"]: s for s in scenarios}
+    taken: dict[str, int] = {}
+    out = []
+    for sid in sorted(ids, key=lambda x: stable_seed(MASTER_SEED, "claude-sample", x)):
+        kind = by_id[sid]["edit"]["type"]
+        if taken.get(kind, 0) < per_edit:
+            taken[kind] = taken.get(kind, 0) + 1
+            out.append(sid)
+    return sorted(out)
+
+
+@app.command()
+def build(
+    root: RootOpt = DEFAULT_ROOT,
+    source: SourceOpt = DEFAULT_SOURCE,
+    base: Annotated[Path | None, typer.Option(help="R&D scenarios.jsonl (the sites)")] = None,
+    n: int = 500,
+    summaries: Annotated[bool, typer.Option(help="Build the site summaries")] = True,
+) -> None:
+    """Generate the scenario set (deterministic) with checks, edits and site summaries."""
+    from pingala_rnd import scenarios as rnd_scenarios
+    from pingala_rnd.conformance import build as cb
+    from pingala_rnd.conformance.runner import _setup_env
+
+    ws = _ws(root, source)
+    _setup_env(ws)
+    base_path = base or source / "scenarios" / "scenarios.jsonl"
+    items = cb.generate(rnd_scenarios.load(base_path), n=n)
+    if summaries:
+        done = [0]
+
+        def tick(_: str) -> None:
+            done[0] += 1
+            if done[0] % 50 == 0:
+                typer.echo(f"  site summaries: {done[0]}/{len(items)}")
+
+        cb.add_summaries(items, ws.areas, tick)
+    digest = cb.save(items, ws.scenarios)
+    typer.echo(f"{len(items)} scenarios -> {ws.scenarios} (sha256 {digest[:16]})")
+    typer.echo(json.dumps(cb.describe(items), indent=1))
+
+
+@app.command()
+def oracle(
+    root: RootOpt = DEFAULT_ROOT,
+    source: SourceOpt = DEFAULT_SOURCE,
+    max_calls: Annotated[int | None, typer.Option(help="CLI calls in this invocation")] = None,
+    budget: Annotated[int, typer.Option(help="Total CLI calls allowed (ledger)")] = 120,
+    env_file: Annotated[Path | None, typer.Option(help="The app's .env (located if empty)")] = None,
+    split: str | None = None,
+    ids: str | None = None,
+    limit: int | None = None,
+) -> None:
+    """Ask Claude (local Claude Code CLI) for its expectations, 10 scenarios per call, cached."""
+    from pingala_rnd.conformance import build as cb
+    from pingala_rnd.conformance.oracle import Oracle, cli_transport
+
+    ws = _ws(root, source)
+    scenarios = cb.load(ws.scenarios)
+    wanted = set(_select(scenarios, split, ids, None, None, limit))
+    transport, model_id = cli_transport(env_file, ws.oracle / "cli-cache")
+    status = Oracle(root, transport, model_id, budget).run(
+        [s for s in scenarios if s["id"] in wanted], max_calls=max_calls, log=typer.echo)
+    typer.echo(json.dumps(status, indent=1))
+
+
+@app.command()
+def run(
+    root: RootOpt = DEFAULT_ROOT,
+    source: SourceOpt = DEFAULT_SOURCE,
+    label: Annotated[str, typer.Option(help="Run label (results under runs/<label>)")] = "baseline",
+    workers: Annotated[int, typer.Option(help="Worker processes (1-3)")] = 3,
+    edit_reader: Annotated[str, typer.Option(help="rules | claude")] = "rules",
+    budget: Annotated[int, typer.Option(help="Total CLI calls allowed (ledger)")] = 120,
+    env_file: Path | None = None,
+    options: Annotated[int, typer.Option(help="Options per study")] = 8,
+    split: str | None = None,
+    ids: str | None = None,
+    tier: str | None = None,
+    edit: str | None = None,
+    limit: int | None = None,
+    batch: Annotated[int, typer.Option(help="Scenarios per worker process")] = 25,
+    keep_variants: bool = True,
+    per_edit: Annotated[int | None, typer.Option(
+        help="Stratified sample: this many scenarios per edit type")] = None,
+) -> None:
+    """Run scenarios + edits through the software (resumable; crashed chunks rerun once)."""
+    from pingala_rnd.conformance import build as cb
+    from pingala_rnd.conformance.runner import run_label
+
+    ws = _ws(root, source)
+    scenarios = cb.load(ws.scenarios)
+    chosen = _select(scenarios, split, ids, tier, edit, None if per_edit else limit)
+    if per_edit:
+        chosen = _sample_per_edit(scenarios, chosen, per_edit)[:limit]
+    counts = run_label(ws, label, chosen, workers=workers, edit_reader=edit_reader,
+                       env_file=env_file, max_calls=budget, n_options=options,
+                       keep_variants=keep_variants, batch=batch)
+    typer.echo(json.dumps({"label": label, "scenarios": len(chosen), "counts": counts}))
+
+
+@app.command()
+def compare(
+    root: RootOpt = DEFAULT_ROOT,
+    source: SourceOpt = DEFAULT_SOURCE,
+    label: str = "baseline",
+    claude_label: Annotated[str | None, typer.Option(
+        help="Run label of the Claude edit-reader sample")] = "claude-edit",
+    out: Annotated[Path | None, typer.Option(help="report.json path")] = None,
+    markdown: Annotated[Path | None, typer.Option(help="Also write the baseline markdown")] = None,
+) -> None:
+    """Evaluate hard + oracle checks; write report.json (and the baseline markdown)."""
+    from pingala_rnd.conformance.report import build_report, write_markdown
+
+    ws = _ws(root, source)
+    report = build_report(ws, label, claude_label=claude_label)
+    path = out or root / "report.json"
+    path.write_text(json.dumps(report, indent=1, ensure_ascii=False, default=str),
+                    encoding="utf-8")
+    typer.echo(f"report -> {path}")
+    typer.echo(json.dumps(report["summary"], indent=1))
+    if markdown is not None:
+        write_markdown(report, markdown)
+        typer.echo(f"markdown -> {markdown}")
+
+
+@app.command()
+def iterate(
+    root: RootOpt = DEFAULT_ROOT,
+    source: SourceOpt = DEFAULT_SOURCE,
+    label: Annotated[str, typer.Option(help="New run label, e.g. fix-fsi-1")] = "iterate",
+    baseline: Annotated[str, typer.Option(help="Label to compare against")] = "baseline",
+    cluster: Annotated[str | None, typer.Option(
+        help="Re-run only scenarios in this mismatch cluster (from report.json)")] = None,
+    split: Annotated[str | None, typer.Option(help="heldout (default) | train | all")] = "heldout",
+    ids: str | None = None,
+    tier: str | None = None,
+    edit: str | None = None,
+    limit: Annotated[int | None, typer.Option(help="At most N scenarios")] = 60,
+    workers: int = 3,
+    options: int = 8,
+) -> None:
+    """Re-run a subset quickly after a fix and show pass-rate deltas against the baseline."""
+    from pingala_rnd.conformance import build as cb
+    from pingala_rnd.conformance.report import build_report, delta
+    from pingala_rnd.conformance.runner import run_label
+
+    ws = _ws(root, source)
+    scenarios = cb.load(ws.scenarios)
+    if cluster:
+        base_report = json.loads((root / "report.json").read_text("utf-8"))
+        members = next((c["scenarios"] for c in base_report["clusters"] if c["key"] == cluster),
+                       None)
+        if members is None:
+            raise typer.BadParameter(f"no cluster {cluster!r} in report.json")
+        ids = ",".join(members)
+    chosen = _select(scenarios, None if split == "all" else split, ids, tier, edit, limit)
+    counts = run_label(ws, label, chosen, workers=workers, n_options=options)
+    typer.echo(json.dumps({"label": label, "scenarios": len(chosen), "counts": counts}))
+    new = build_report(ws, label, ids=chosen, claude_label=None)
+    old = build_report(ws, baseline, ids=chosen, claude_label=None)
+    result = delta(old, new)
+    (ws.reports).mkdir(parents=True, exist_ok=True)
+    (ws.reports / f"iterate-{label}.json").write_text(json.dumps(
+        {"label": label, "baseline": baseline, "ids": chosen, "delta": result}, indent=1),
+        encoding="utf-8")
+    typer.echo(json.dumps(result, indent=1))
+
+
+__all__ = ["app"]
