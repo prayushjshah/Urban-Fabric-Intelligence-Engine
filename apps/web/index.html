@@ -16,9 +16,89 @@
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <title>Pingala</title>
+    <script>
+      // Apply the saved theme before first paint (mirrors applyTheme in src/state/preferences.ts).
+      try {
+        var saved = JSON.parse(localStorage.getItem('pingala.preferences') || 'null');
+        if (saved && (saved.theme === 'light' || saved.theme === 'dark')) {
+          document.documentElement.dataset.theme = saved.theme;
+        }
+      } catch (e) {}
+    </script>
+    <style>
+      /* First-load splash (BRAND.md). Colours are the tokens, with the tokens.css values as
+         fallbacks for the moment before the stylesheet arrives (kept in sync by splash.test.ts). */
+      html,
+      body {
+        margin: 0;
+        background: var(--color-bg, #f8f6f0);
+        color: var(--color-text, #1b2330);
+      }
+      @media (prefers-color-scheme: dark) {
+        html:not([data-theme='light']),
+        html:not([data-theme='light']) body {
+          background: var(--color-bg, #12161d);
+          color: var(--color-text, #ecebe6);
+        }
+      }
+      html[data-theme='dark'],
+      html[data-theme='dark'] body {
+        background: var(--color-bg, #12161d);
+        color: var(--color-text, #ecebe6);
+      }
+      .boot {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 14px;
+        font-family:
+          system-ui,
+          -apple-system,
+          'Segoe UI',
+          Roboto,
+          'Helvetica Neue',
+          Arial,
+          sans-serif;
+        animation: boot-in 200ms ease-out 250ms both;
+      }
+      .boot__mark {
+        width: 58px;
+        height: 32px;
+        fill: currentColor;
+      }
+      .boot__name {
+        margin: 0;
+        font-size: 1.375rem;
+        font-weight: 600;
+        letter-spacing: -0.01em;
+      }
+      @keyframes boot-in {
+        from {
+          opacity: 0;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .boot {
+          animation: none;
+        }
+      }
+    </style>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div class="boot" role="status" aria-label="Loading Pingala">
+        <svg class="boot__mark" viewBox="0 0 881 490" aria-hidden="true" focusable="false">
+          <path
+            fill-rule="evenodd"
+            d="M321 0L325 1L326 35L327 37L327 62L329 68L329 90L339 91L346 96L347 109L351 112L352 125L353 127L353 133L357 134L358 167L366 172L366 404L481 404L493 405L493 425L514 425L515 426L515 488L514 489L286 489L286 170L287 136L290 133L292 126L294 126L294 114L296 110L299 109L300 96L305 92L311 90L316 90L316 64L318 62L320 1Z M1 136L48 136L49 137L50 151L58 153L59 163L76 165L77 166L77 398L87 398L88 406L88 442L107 442L107 424L108 423L141 423L142 424L142 440L152 439L153 415L159 413L160 396L165 393L170 391L171 169L175 168L196 168L196 138L199 137L212 137L213 141L213 152L231 153L232 154L232 173L248 173L249 382L248 440L240 441L240 488L239 489L86 490L18 489L18 444L3 444L1 443L0 411L0 245Z M561 140L568 140L586 145L617 146L619 147L619 187L632 190L633 191L633 213L645 215L646 216L647 239L658 243L659 248L660 265L672 270L674 272L675 292L687 297L688 298L689 320L700 336L704 337L706 332L713 320L714 297L723 293L726 290L727 271L736 266L739 266L739 249L740 243L752 238L753 216L760 213L768 211L769 190L781 185L783 185L784 165L793 162L794 148L795 147L822 146L840 146L842 147L843 155L855 156L856 157L856 189L881 189L881 489L782 489L782 352L777 355L766 364L765 380L757 384L753 385L752 404L750 411L742 413L738 413L738 439L736 441L729 442L729 488L728 489L674 489L673 488L672 413L658 411L657 401L657 385L645 383L643 382L642 375L642 363L638 361L628 353L625 352L625 488L624 489L541 489L540 488L540 182L557 173L558 142ZM593 267L592 268L592 273L610 273L610 267Z"
+          />
+        </svg>
+        <p class="boot__name" aria-hidden="true">Pingala</p>
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

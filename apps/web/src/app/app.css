@@ -876,9 +876,10 @@
   white-space: nowrap;
 }
 
+/* The chosen preview uses the shared selected style (accent tint + primary hairline); the old
+   sunken fill was near-invisible on the dark surface. */
 .refine__preview .ds-segmented__option.is-checked {
-  background: var(--color-surface-sunken);
-  box-shadow: none;
+  color: var(--color-text);
 }
 
 .refine__preview-note {

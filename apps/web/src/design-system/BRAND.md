@@ -2,17 +2,21 @@
 
 ## Naming hierarchy
 
-| Level          | Name                           | Like      | Where it appears                                                                                                                                                                    |
-| -------------- | ------------------------------ | --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Company        | **UrbanLM** (monogram **ULM**) | Anthropic | Quiet colophon ("Pingala by UrbanLM") on the projects home and in the account menu's About line; app icon and favicon; export and PDF covers (not wired yet, they live in services) |
-| Product        | **Pingala**                    | Claude    | Document title, web manifest `name`/`short_name`, header product mark                                                                                                               |
-| Model / engine | **Pingala 1**                  | Opus      | Version stamps, the About line ("Model: Pingala 1"), exports                                                                                                                        |
+| Level          | Name                           | Like      | Where it appears                                                                                                                                                                                                                                                        |
+| -------------- | ------------------------------ | --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Company        | **UrbanLM** (monogram **ULM**) | Anthropic | The ULM monogram in the header, before "Pingala" (ink, text colour); quiet colophon ("Pingala by UrbanLM") on the projects home and in the account menu's About line; app icon and favicon; the first-load splash; "by UrbanLM" on the PDF cover and the XLSX title row |
+| Product        | **Pingala**                    | Claude    | Document title, web manifest `name`/`short_name`, the header wordmark, the splash, the PDF cover and the XLSX title row                                                                                                                                                 |
+| Model / engine | **Pingala 1**                  | Opus      | Version stamps (PDF cover, provenance page, XLSX title row and About sheet), the About line ("Model: Pingala 1")                                                                                                                                                        |
 
 Don't use "UrbanLM" as the app name, and don't call the product "Pingala 1".
 
+**Header** (owner decision, 2026-09-22): the ULM monogram in ink (`<CompanyMark variant="monogram"
+height={18} />`, text colour), then "Pingala". The monogram is the company mark shown beside the
+product name, not a product logo of its own.
+
 ## Palette
 
-Owner palette (reference: [`docs/brand/palette-reference.jpg`](../../docs/brand/palette-reference.jpg)),
+Owner palette (reference: [`docs/brand/palette-reference.jpg`](../../../../docs/brand/palette-reference.jpg)),
 exported as `brand` in `tokens.ts`:
 
 | Name         | Hex       | Role                                                                                                |
@@ -52,8 +56,24 @@ contrast ratios.
 | `warning` on `warningSoft`                | #8A5A00 / #FBF1DC = **5.28**  | #E8BF6A / #342B18 = **8.04**  |
 | `success` on `surface`                    | #2F6B3A / #FFFFFF = **6.39**  | #8FD19A / #1A1F28 = **9.25**  |
 
+Selected states are non-text UI and need 3:1 against their surroundings (also asserted in
+`tokens.test.ts`):
+
+| Indicator                                            | Light                         | Dark                          |
+| ---------------------------------------------------- | ----------------------------- | ----------------------------- |
+| `text` on `accentSoft` (selected segment label)      | #1B2330 / #E4EEFB = **13.48** | #ECEBE6 / #1C2A40 = **12.09** |
+| `accent` hairline on `surfaceSunken` (segment track) | #2E5AA7 / #EFEDE6 = **5.72**  | #86C5FF / #0E1117 = **10.30** |
+| `accentText` tick on `accent` (selected option card) | #FFFFFF / #2E5AA7 = **6.70**  | #0B1A30 / #86C5FF = **9.50**  |
+
 Other tokens:
 
+- **Selected** (segmented controls, including the Refine massing preview): `accentSoft` fill, `text`
+  label and a 1 px `accent` hairline. A raised `surface` segment alone nearly vanished on the dark
+  track. Option-card ticks are painted in `accentText` through a CSS mask, never a fixed white.
+- **Maps**: the open basemap of the site picker stays light in both themes, so drawing on it uses the
+  light tokens (`color.light.accent` line, `color.light.surface` corners); Sea Breeze is under 2:1
+  on a light map. The Explore and validation maps read the live CSS tokens, with `color.light.*` as
+  fallbacks rather than literal hex.
 - **Disabled** state: `surfaceSunken` fill with `textMuted` text.
 - **Borders**: `border` and `borderStrong` are decorative dividers. They are not the only boundary cue.
 - **Scene colours** (`scene`, `massing`, `road`, `openSpace`) stay neutral so buildings and plots read
@@ -103,8 +123,43 @@ separate light and dark files.
 - **Minimum size**: wordmark 12 px tall, monogram 16 px tall. Below 48 px, use the `-solid`
   variants, because window dots turn into noise.
 - **Don'ts**: don't recolour the mark in citrus on white or put it on busy imagery. Don't add strokes,
-  shadows or gradients. Don't stretch it. Don't redraw the skyline letters. Don't use the ULM
-  monogram as the Pingala product mark in the header.
+  shadows or gradients. Don't stretch it. Don't redraw the skyline letters. Don't show the ULM
+  monogram on its own as if it were the product: it always sits beside the name "Pingala" (header,
+  splash, PDF cover). An earlier rule kept the monogram out of the header; the owner's decision of
+  2026-09-22 supersedes it.
+
+## First load
+
+`index.html` paints a quiet splash inside `#root` until React mounts and replaces it: the solid ULM
+monogram (inline SVG, `fill: currentColor`) over "Pingala", centred, fading in after 250 ms so fast
+loads never flash it. It has no controls. Its colours are `var(--color-bg)` and `var(--color-text)`
+with the `tokens.css` values as fallbacks for the moment before the stylesheet arrives
+(`splash.test.ts` keeps the fallbacks and the path in sync). A tiny inline script applies the saved
+theme (`pingala.preferences`) before first paint, so a user who picked Light or Dark never sees
+the other theme flash. The development sign-in has no screen of its own: the live client exchanges
+a development token in the background during this load.
+
+## Exports
+
+The service keeps its own copies of the solid marks in
+`services/gateway/src/pingala_gateway/book/brand/` (never read from the web app at runtime);
+`pingala_gateway.book.brand` holds the names and palette.
+
+- **PDF guideline book cover**: the ULM monogram as a vector fill in ink `#1B2330`, "Pingala" in
+  Amalfi Tile (18 pt bold), a quiet "by UrbanLM" in `textMuted` on the right, over a 0.8 pt Amalfi
+  rule. Then the title, the variant and the version stamp ("Model: Pingala 1 · kernel … · code pack
+  …"). The provisional-data notice, the Explore/Comply statement with the code deltas and the
+  NOT COMPLIANT label follow unchanged. The provenance page repeats "Model: Pingala 1".
+- **XLSX**: the Summary sheet starts with a title row, "Pingala: parameters and areas" (Amalfi, bold)
+  and "by UrbanLM · Model: Pingala 1" (muted). A provisional-data notice, when there is one, stays the
+  very first row. The About sheet lists "Made with: Pingala by UrbanLM" and "Model: Pingala 1".
+- Citrus is not used in exports: print is on white, where citrus fails every pairing.
+
+## Review screenshots
+
+[`docs/brand-screens/`](../../docs/brand-screens/) holds every main screen in light and dark
+(`<screen>-<scheme>-<tag>.png`) and the PDF cover (`pdf-cover-<comply|explore>-<tag>.png`). To
+regenerate the app screens, run `BRAND_SCREENS=<tag> npx playwright test tests/visual/brand-screens.spec.ts`.
 
 ## App icon and favicons
 

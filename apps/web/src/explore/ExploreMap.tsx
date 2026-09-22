@@ -9,6 +9,7 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import { useEffect, useRef, useState } from 'react';
 import type { PrecedentPlace } from '@/api';
+import { color } from '@/design-system/tokens';
 import { WORLD_LAND } from './world';
 
 setWorkerUrl(workerUrl);
@@ -42,12 +43,12 @@ function cssVar(name: string, fallback: string): string {
 
 function colors() {
   return {
-    sea: cssVar('--color-surface-sunken', '#efede6'),
-    land: cssVar('--color-surface', '#ffffff'),
-    coast: cssVar('--color-border', '#e2dfd6'),
-    accent: cssVar('--color-accent', '#2e5aa7'),
-    muted: cssVar('--color-text-muted', '#545d6b'),
-    ring: cssVar('--color-surface', '#ffffff'),
+    sea: cssVar('--color-surface-sunken', color.light.surfaceSunken),
+    land: cssVar('--color-surface', color.light.surface),
+    coast: cssVar('--color-border', color.light.border),
+    accent: cssVar('--color-accent', color.light.accent),
+    muted: cssVar('--color-text-muted', color.light.textMuted),
+    ring: cssVar('--color-surface', color.light.surface),
   };
 }
 

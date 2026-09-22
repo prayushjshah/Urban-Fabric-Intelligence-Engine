@@ -10,6 +10,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { ReviewAreaDetail, ReviewItem } from '@/api';
 import { satellitePlaceholder } from '@/api/validation/fixtures';
 import { needsDecision } from '@/api/validation/flags';
+import { color } from '@/design-system/tokens';
 
 setWorkerUrl(workerUrl);
 
@@ -91,14 +92,14 @@ export default function ReviewMap({ area, items, selectedId, imagery, onSelect }
     const el = container.current;
     if (!el || failed) return;
     const colors = {
-      bg: cssVar('--color-scene', '#eceae5'),
-      road: cssVar('--color-road', '#d4d0c8'),
-      massing: cssVar('--color-massing', '#fbfaf7'),
-      border: cssVar('--color-border-strong', '#b8b3a7'),
-      accent: cssVar('--color-accent', '#2e5aa7'),
-      warning: cssVar('--color-warning', '#8a5a00'),
-      success: cssVar('--color-success', '#2f6b3a'),
-      danger: cssVar('--color-danger', '#b42318'),
+      bg: cssVar('--color-scene', color.light.scene),
+      road: cssVar('--color-road', color.light.road),
+      massing: cssVar('--color-massing', color.light.massing),
+      border: cssVar('--color-border-strong', color.light.borderStrong),
+      accent: cssVar('--color-accent', color.light.accent),
+      warning: cssVar('--color-warning', color.light.warning),
+      success: cssVar('--color-success', color.light.success),
+      danger: cssVar('--color-danger', color.light.danger),
     };
     const satellite = satellitePlaceholder(area.area_version_id);
     const [minLon, minLat, maxLon, maxLat] = area.bbox;

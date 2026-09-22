@@ -60,6 +60,8 @@ describe('design tokens', () => {
     ['accent', 'bg'],
     ['accent', 'surface'],
     ['accent', 'accentSoft'],
+    // Selected segment / option card label on the Sea Breeze tint.
+    ['text', 'accentSoft'],
     ['highlightText', 'highlight'],
     ['text', 'highlightSoft'],
     ['danger', 'surface'],
@@ -77,6 +79,30 @@ describe('design tokens', () => {
     for (const bg of ['bg', 'surface', 'surfaceSunken'] as const) {
       expect(ratio(theme.focus, theme[bg]), `focus on ${bg}`).toBeGreaterThanOrEqual(3);
     }
+  });
+
+  // Selected-state indicators are non-text UI: 3:1 against what surrounds them (WCAG 1.4.11).
+  // The primary hairline of a selected segment sits on the sunken track or a surface; the tick
+  // of a selected option card is accentText on the primary fill.
+  const SELECTION_PAIRS: [ColorToken, ColorToken][] = [
+    ['accent', 'surfaceSunken'],
+    ['accent', 'surface'],
+    ['accent', 'accentSoft'],
+    ['accentText', 'accent'],
+  ];
+
+  it.each(['light', 'dark'] as const)('%s theme selection indicators reach 3:1', (name) => {
+    const theme = color[name];
+    for (const [fg, bg] of SELECTION_PAIRS) {
+      expect(ratio(theme[fg], theme[bg]), `${fg} on ${bg}`).toBeGreaterThanOrEqual(3);
+    }
+  });
+
+  it('draws on the always-light basemap with the light primary in both themes', () => {
+    // A typical light basemap land tone; the site outline must read on it even in dark mode.
+    const basemapLand = '#F2EFE9';
+    expect(ratio(color.light.accent, basemapLand)).toBeGreaterThanOrEqual(3);
+    expect(ratio(color.dark.accent, basemapLand)).toBeLessThan(3);
   });
 
   it('uses the owner palette for primary, accent and warm tint', () => {

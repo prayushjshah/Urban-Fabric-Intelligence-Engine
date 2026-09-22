@@ -8,6 +8,7 @@ import {
 import 'maplibre-gl/dist/maplibre-gl.css';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import { useEffect, useRef, useState, type Ref } from 'react';
+import { color } from '@/design-system/tokens';
 import type { LngLat } from './geo';
 
 setWorkerUrl(workerUrl);
@@ -54,10 +55,11 @@ function supportsWebGL(): boolean {
   }
 }
 
-function cssVar(name: string, fallback: string): string {
-  const value = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
-  return value || fallback;
-}
+/**
+ * The open basemap is a light map in both themes, so the drawing uses the light-theme tokens:
+ * the dark-mode primary (Sea Breeze) is under 2:1 on the light map, Amalfi Tile is over 5:1.
+ */
+const DRAW = { line: color.light.accent, corner: color.light.surface } as const;
 
 const reducedMotion = () =>
   window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
@@ -171,7 +173,7 @@ export default function DrawMap({
     map.on('load', () => {
       loaded = true;
       map.addSource('site-draft', { type: 'geojson', data: draftData([], false) });
-      const accent = cssVar('--color-accent', '#2e5aa7');
+      const accent = DRAW.line;
       map.addLayer({
         id: 'draft-fill',
         type: 'fill',
@@ -196,7 +198,7 @@ export default function DrawMap({
         filter: ['==', ['get', 'kind'], 'corner'],
         paint: {
           'circle-radius': ['case', ['==', ['get', 'first'], 1], 7, 5.5],
-          'circle-color': '#ffffff',
+          'circle-color': DRAW.corner,
           'circle-stroke-color': accent,
           'circle-stroke-width': 2.5,
         },
