@@ -395,8 +395,9 @@ def _misread(subject: str, intent: Mapping[str, Any], what: str) -> str | None:
         return None
     signals = intent.get("signals") or {}
     if what in ("height", "storeys"):
-        # the rule reader has no metres pattern; a storey count is its only height signal
-        return None if signals.get("storeys_max") else "not_read"
+        # RFC-0020: the reader carries both a height in metres and a storey count
+        read = signals.get("height_max_m") or signals.get("storeys_max")
+        return None if read else "not_read"
     if what == "open":
         return None if signals.get("open_space_share") else "not_read"
     return None

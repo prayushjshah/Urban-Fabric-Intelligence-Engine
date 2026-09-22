@@ -122,6 +122,13 @@ def intent_facts(intent: Mapping[str, Any] | None) -> dict[str, Any]:
         "pedestrian_only_share": _num(_pvalue(intent, "mobility", "pedestrian_only_share")),
         "on_street_share": _on_street_share(intent),
         "organicness": _num(_pvalue(intent, "network", "organicness")),
+        # RFC-0020: named-place form (recorded, not scored by the oracle in version 1.0.0)
+        "corner_chamfer_m": _num(_pvalue(intent, "blocks", "corner_chamfer_m")),
+        "superblock": _pvalue(intent, "network", "superblock"),
+        # the density hierarchy's chain (RFC-0018): which tier and key set the FSI, e.g. a
+        # named place (``secondary:place=used``)
+        "fsi_chain": [f"{s.get('tier')}:{s.get('key')}={s.get('status')}"
+                      for s in (basis.get("chain") or [])][:8],
         "block_size_m2": (blocks_lo + blocks_hi) / 2 if blocks_lo and blocks_hi else None,
         "precedents": [p.get("name") for p in intent.get("precedents") or []][:3],
         "conflicts": [
@@ -215,6 +222,9 @@ def measure_variant(
         "shortfall_text": shortfall.get("text"),
         "plots_at_cap": dict(volume.get("plots_at_cap") or {}),
         "mode": variant.get("mode"),
+        "corner_chamfer_m": _num((bm.get("blocks_detail") or {}).get("corner_chamfer_m"))
+        or _num(_pvalue(intent, "blocks", "corner_chamfer_m")),
+        "superblock": _pvalue(intent, "network", "superblock"),
         "content_hash": variant.get("content_hash"),
     }
 

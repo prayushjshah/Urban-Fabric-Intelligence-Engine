@@ -374,7 +374,11 @@ def test_edit_path_rules_and_fake_model(conf, paris_area, store) -> None:
     rules = EditPath()
     taller = rules.apply(intent, site, "make it taller")
     assert taller["status"] == "applied" and "/massing/height_max" in taller["changed"]
-    assert rules.apply(intent, site, "make it FSI 7")["status"] == "not_understood"
+    # RFC-0020: a stated value in an edit binds without a model (``stated_edits.py``)
+    stated = rules.apply(intent, site, "make it FSI 7")
+    assert stated["status"] == "applied" and stated["changed"]["/massing/fsi_target"] == 7
+    assert rules.apply(intent, site, "make it feel like Siena")["status"] in (
+        "applied", "not_understood", "no_change")
 
     async def fake(prompt: Any, *, cache: bool = True) -> EditReading:
         assert "Designer's request" in prompt.user_text()
