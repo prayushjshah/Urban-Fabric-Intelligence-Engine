@@ -25,6 +25,16 @@ app = typer.Typer(help="Internal R&D: scenarios, judge, reinforcement, design me
                   no_args_is_help=True)
 
 
+def _conformance() -> typer.Typer:
+    from pingala_rnd.conformance.cli import app as conformance_app
+
+    return conformance_app
+
+
+app.add_typer(_conformance(), name="conformance",
+              help="Conformance harness: 500 scenarios, checks, edits, Claude oracle, report.")
+
+
 def _workspace(root: Path | None, source: Path | None = None) -> Any:
     from pingala_common.config import get_settings
 
