@@ -337,8 +337,6 @@ class PlotPlan:
         self.cap_floors = params.cap_floors
         #: the typology's character height (floors); kernel 0.8.0: the suggested height, not a cap
         self.character_floors = params.cap_floors
-        #: the cap was lowered to the party-wall height (kernel 0.8.0)
-        self.party_capped = False
         self.min_floors = params.min_floors
         self.depth = params.depth
         self.coverage = params.coverage
@@ -1882,22 +1880,6 @@ def _desired_floors(
     return out
 
 
-#: floors a party wall may rise to (the spacing floor's fire-separation limit, 24 m)
-PARTY_WALL_FLOORS = math.floor(validation.PARTY_WALL_MAX_M / FLOOR_HEIGHT_M + 1e-9)
-
-
-def party_wall_caps(plans: list[PlotPlan]) -> None:
-    """Buildings joined by party walls stay within the height a party wall may have (a safety
-    floor, :data:`validation.PARTY_WALL_MAX_M`): above it the row would have to break apart."""
-    for plan in plans:
-        d = plan.design
-        if d is None or d.spec.party_walls == 0 or plan.party is None:
-            continue
-        if plan.min_floors <= PARTY_WALL_FLOORS < plan.cap_floors:
-            plan.cap_floors = PARTY_WALL_FLOORS
-            plan.party_capped = True
-
-
 def _fit_area(plan: PlotPlan, floors: int, area: float) -> Polygon | None:
     """A plate of about ``area`` at ``floors`` where the plan now anchors it (stagger)."""
     return plan.shaped(floors, area)
@@ -1986,8 +1968,6 @@ def _cap_reason(ctx: Ctx, p: Params, plan: PlotPlan, slot: vol.Slot, pol: Any) -
         ) + 1e-6:
             return "street_envelope"
         return "plate_shrinks_with_height"
-    if plan.party_capped:
-        return "party_wall"
     pp = pol.plot(plan.parcel.id) if pol is not None else None
     if pp is not None and math.isfinite(pp.cap_m) and math.floor(
         pp.cap_m / FLOOR_HEIGHT_M + 1e-9
@@ -2009,7 +1989,6 @@ CAP_LABELS = {
     "context_gradient": "the measured step near water or parks",
     "street_envelope": "the street envelope (daylight to the street)",
     "plate_shrinks_with_height": "open spaces that grow with height",
-    "party_wall": "the party-wall height (24 m, fire separation)",
     "plot_size": "the plot's size (the gaps a taller building needs leave no floor plate)",
 }
 
@@ -2027,12 +2006,11 @@ def conserving_massing(
     spacing is resolved by reshaping; the two previews consume the same allocation."""
     # kernel 0.8.0: a typology's character height is what the design suggests, not a cap: the
     # caps are the brief's or user's heights, the intent's upper height, the code (Comply), the
-    # model-suggested height policy and the safety floors (party walls, spacing)
+    # model-suggested height policy and the safety floors (spacing)
     for plan in plans:
         plan.cap_floors = max(plan.cap_floors, p.cap_floors)
     pol = heightpolicy.build(ctx, plans)
     ctx.state["height_policy_capped"] = heightpolicy.apply_caps(ctx, plans, pol)
-    party_wall_caps(plans)
     desired = _desired_floors(ctx, plans, p, rng, pol)
     goal = min(p.fsi_target, ctx.limits.fsi_max) * ctx.site_area
     plan_by = {plan.parcel.id: plan for plan in plans}

@@ -10,7 +10,7 @@ plots once, and every massing (the design and its two previews) consumes exactly
   a least building and the plot's capacity (the most floor area it takes below its height cap:
   plates may fill the buildable region there). Capped plots hand their excess to the others.
 - **Solving a plot** at its allocation, spacing to the buildings already placed included (the
-  global spacing floor is an exclusion zone around them; party walls up to 24 m stay attached):
+  global spacing floor is an exclusion zone around them; party walls stay attached at any height):
   a footprint that shrinks (spacing, set-backs, courts, a tower plate) goes up in floors; a height
   that is lowered grows the plate. Three modes:
 
@@ -43,7 +43,7 @@ from shapely.geometry.base import BaseGeometry
 from pingala_kernel import validation
 from pingala_kernel.core import FLOOR_HEIGHT_M, Ctx, overlay, polygons, r3, snap
 from pingala_kernel.heightpolicy import Policy
-from pingala_kernel.validation import ATTACHED_M, PARTY_WALL_MAX_M, required_gap
+from pingala_kernel.validation import ATTACHED_M, required_gap
 
 #: plate x floors within this share of the allocation counts as consuming it
 TOL = 0.01
@@ -313,7 +313,7 @@ class Volume:
                 d = float(region.distance(g))
                 if d >= need + _margin(need):
                     continue
-                if d <= ATTACHED_M and max(height, hq) <= PARTY_WALL_MAX_M + 1e-9:
+                if d <= ATTACHED_M:
                     exempt.append(q)
                     continue
                 parts.append(g.buffer(need + _margin(need), quad_segs=8))
@@ -326,7 +326,7 @@ class Volume:
         for q in self._near.get(pid, []):
             for g, hq in self._ground(res, q):
                 d = float(fp.distance(g))
-                if d <= ATTACHED_M and max(height, hq) <= PARTY_WALL_MAX_M + 1e-9:
+                if d <= ATTACHED_M:
                     continue
                 if d >= self._need(pid, q, height, hq, strict) - 0.01:
                     continue

@@ -43,13 +43,13 @@ Categories: **data**, **interface** (schema / API contracts), **system behaviour
 4. Previews: open space % does not change; faint selection in dark mode; mock plate overlap. "Character" label now means brief fidelity.
 
 ### Logical flow across layers
-1. The 24 m party-wall cap and the 0.5 × H tower gap: owner decisions that drive the largest shortfalls.
+1. ~~The 24 m party-wall cap and the 0.5 × H tower gap~~: decided 2026-09-22 (see "Owner decisions taken" below). Character height (suggestion) and Paris estimated heights are still open.
 2. Optimiser genes ignore each parameter's measured IQR (already in `data_ref`); the daylight proxy and "light" objective ignore the measured H/W distributions.
 3. Gap report lacks street-pattern, grain, courtyard and uses topics; chat-edit "limited by the rules" not checked end to end in Explore.
 4. LLM and rule readers can land on different density tiers.
 
 ### Suggested priority order for the next package (data collection and features together)
-1. **Owner inputs first**: integrate the DCPR engine at `baseline_fsi`; decide the 24 m party-wall cap, the tower gap and character height; sign RFC-0016/0018/0019 and the constitution amendment.
+1. **Owner inputs first**: integrate the DCPR engine at `baseline_fsi`; decide character height and Paris estimated heights (24 m cap, tower gap and RFC-0016/0018/0019 + constitution 2.2.0 decided 2026-09-22); add the Mumbai refuge-area rule (above 24 m) via the DCPR engine.
 2. **FSI reach in Explore** (system behaviour 1 + logical flow 1): share floor area before sizing plots, allow a second tower per lot, then re-run the 500 scenarios.
 3. **Measure what we hold** (data 4 + logical flow 2 + architecture 4): replace the seven typed constants with library measurements and add the constants guard test. No new collection needed.
 4. **Brief reading** (system behaviour 2-3, interface 2): batch-evaluate the Gemini reader on the 500 briefs (paid tier), add the typed ask list, fix the car-free and residential-only contradictions.
@@ -173,11 +173,19 @@ Categories: **data**, **interface** (schema / API contracts), **system behaviour
 
 Result: in Explore, the share of the FSI target reached rose from 25–89% to 42–100% across the 8 test briefs. Floor area lost to spacing is now 0 on every run (Amsterdam previously lost 17–23k m² per run).
 
+### Owner decisions taken (2026-09-22)
+
+| Decision | Applied |
+|---|---|
+| The 24 m party-wall cap was an unfounded assumption: there is no such general regulation | Removed from the kernel. Party walls are allowed at any height, and the "party_wall" height cap is gone |
+| Mumbai fire provision: above 24 m a refuge area every 15 m, totalling 4% of the built-up area | Recorded for the DCPR code pack (the owner's DCPR engine), not modelled by Pingala's own rules. Until then it is not considered |
+| Tower gap: keep the ratio (0.3 × H floor, 0.5 × H preferred), and two buildings taller than 24 m stand at least 12 m apart | Kernel spacing floor: max(12 m, 0.3 × H) above 24 m |
+| RFC-0016, RFC-0018, RFC-0019 and constitution 2.2.0 | Accepted |
+
 ### Owner decisions pending
 
 | Decision | Current behaviour | Evidence |
 |---|---|---|
-| Should the 0.5 × H tower gap be a hard cap? | It is a preference. The 0.3 × H safety floor always holds, but on Mumbai the share of tower floor area with the full gap fell from 0.98 to 0.28 | volume-height README |
 | Should character height be a suggestion or a cap? | A suggestion. Buildings rise only to reach the FSI target; Mumbai medieval reaches 14 floors (faithful to the FSI, less so to the medieval look) | volume-height README |
 | Should official estimated heights (Paris IGN) count? | Measured heights only, so Paris drops out of most groups | volume-height README |
 

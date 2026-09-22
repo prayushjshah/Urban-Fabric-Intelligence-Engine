@@ -43,10 +43,9 @@ def _pairs_too_close(v: dict[str, Any]) -> list[tuple[str, str, float, float]]:
             need = validation.required_gap(ha, hb)
             if d > 60:
                 continue
-            attached = d <= validation.ATTACHED_M
-            if attached and max(ha, hb) <= validation.PARTY_WALL_MAX_M:
-                continue
-            if attached or d < need - 0.02:
+            if d <= validation.ATTACHED_M:
+                continue  # a party wall: allowed at any height (owner, 2026-09-22)
+            if d < need - 0.02:
                 out.append((pa, pb, d, need))
     return out
 
@@ -56,6 +55,10 @@ def test_spacing_rule() -> None:
     assert validation.required_gap(3.2, 15.0) == pytest.approx(3.75)
     assert validation.required_gap(16.0, 3.2) == 6.0
     assert validation.required_gap(60.0, 10.0) == pytest.approx(18.0)
+    # above 24 m two buildings stand at least 12 m apart (owner, 2026-09-22)
+    assert validation.required_gap(24.0, 10.0) == pytest.approx(7.2)
+    assert validation.required_gap(25.6, 25.6) == 12.0
+    assert validation.required_gap(38.4, 3.2) == 12.0
 
 
 @pytest.mark.parametrize("pref", ["auto", "tower_in_park", "terrace_row", "detached_pavilion"])

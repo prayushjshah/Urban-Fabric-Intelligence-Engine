@@ -6,17 +6,20 @@ stricter rules are checked building by building in :mod:`pingala_kernel.codechec
 **Spacing floor** (:func:`required_gap`): the clear distance between two buildings of different
 plots, measured anywhere (across a side gap, a rear yard or a street), is at least
 
-- ``max(3 m, 0.25 x H)`` when the taller one (``H``) is up to 15 m, and
+- ``max(3 m, 0.25 x H)`` when the taller one (``H``) is up to 15 m,
 - ``max(6 m, 0.3 x H)`` above 15 m (6 m is also the fire-access minimum around a building taller
-  than 15 m).
+  than 15 m), and
+- ``max(12 m, 0.3 x H)`` above 24 m (owner decision 2026-09-22: two buildings taller than 24 m
+  stand at least 12 m apart).
 
 Basis: DCPR 2034 Reg. 41 Table A-style marginal open spaces (about H/5 per side, i.e. ~0.4 x H
 between two buildings of a pair of plots) and common international fire and daylight practice
 (NBC 2016 Part 4 fire-tender access around buildings above 15 m; a 25-30 degree obstruction
 angle ~ 0.3-0.5 x H between facing walls). Where no code pack applies these are the Pingala
-default. Buildings sharing a wall (closer than :data:`ATTACHED_M`) are exempt along that wall
-only while the taller one is at most :data:`PARTY_WALL_MAX_M` high (about 7 floors; above that a
-party wall needs fire separation the kernel does not model).
+default. Buildings sharing a wall (closer than :data:`ATTACHED_M`) are exempt along that wall at
+any height: there is no general fire-separation height limit on party walls (owner decision
+2026-09-22; the earlier 24 m cap was an unfounded assumption). Code-specific fire provisions, such
+as Mumbai's refuge areas above 24 m, belong to the code pack.
 
 **Streets** (:data:`MIN_CARRIAGEWAY_M`, :data:`MIN_FOOTPATH_M`, :data:`MIN_STREET_LENGTH_M`): every
 street class has a least carriageway and footpath (IRC / street-design practice: two lanes on
@@ -45,9 +48,11 @@ from shapely import STRtree, union_all
 from pingala_kernel.core import Ctx, r3
 
 ATTACHED_M = 0.3
-PARTY_WALL_MAX_M = 24.0
 LOW_RISE_M = 15.0
 FIRE_ACCESS_M = 6.0
+#: above this height two buildings stand at least HIGH_RISE_MIN_GAP_M apart (owner, 2026-09-22)
+HIGH_RISE_M = 24.0
+HIGH_RISE_MIN_GAP_M = 12.0
 REPAIR_PASSES = 4
 MIN_FOOTPRINT_M2 = 25.0
 #: least carriageway / footpath (m) by street class (pedestrian: the whole right of way)
@@ -69,7 +74,9 @@ def required_gap(h_a: float, h_b: float) -> float:
     h = max(h_a, h_b)
     if h <= LOW_RISE_M:
         return max(3.0, 0.25 * h)
-    return max(FIRE_ACCESS_M, 0.3 * h)
+    if h <= HIGH_RISE_M:
+        return max(FIRE_ACCESS_M, 0.3 * h)
+    return max(HIGH_RISE_MIN_GAP_M, 0.3 * h)
 
 
 def street_minimums(cls: str, one_way: bool = False) -> tuple[float, float]:
@@ -158,9 +165,7 @@ def spacing_pairs(buildings: list[Any]) -> tuple[list[Pair], int]:
             d = float(shapes[i].distance(shapes[j]))
             need = required_gap(heights[i], heights[j])
             attached = d <= ATTACHED_M
-            if attached and max(heights[i], heights[j]) <= PARTY_WALL_MAX_M + 1e-9:
-                continue
-            if d >= need - 0.01 and not attached:
+            if attached or d >= need - 0.01:
                 continue
             ids = tuple(sorted(b.id for b in [*g.buildings, *grounds[j].buildings]))
             out.append(Pair(g.parcel_id, grounds[j].parcel_id, d, need, attached, ids))
@@ -218,18 +223,14 @@ def violations(ctx: Ctx) -> list[dict[str, Any]]:
         worst = min(report.spacing, key=lambda p: (p.distance - p.required, p.a, p.b))
         ids = sorted({i for p in report.spacing for i in p.building_ids})
         n = len(report.spacing)
-        what = (
-            f"share a wall above {PARTY_WALL_MAX_M:g} m"
-            if worst.attached
-            else f"stand {worst.distance:.1f} m apart but need {worst.required:.1f} m"
-        )
+        what = f"stand {worst.distance:.1f} m apart but need {worst.required:.1f} m"
         out.append(
             {
                 "constraint_id": fid(f"constraint:{site}:spacing"),
                 "message": (
                     f"{n} pair{'s' if n != 1 else ''} of buildings stand too close for light, "
                     f"air and fire access (Pingala spacing floor: at least 3 m, 0.25 x height up "
-                    f"to 15 m, 6 m and 0.3 x height above): the closest {what}."
+                    f"to 15 m, 6 m and 0.3 x height above, 12 m above 24 m): the closest {what}."
                 ),
                 "actual": r3(worst.distance),
                 "limit": r3(worst.required),
@@ -267,7 +268,8 @@ __all__ = [
     "MIN_CARRIAGEWAY_M",
     "MIN_FOOTPATH_M",
     "MIN_STREET_LENGTH_M",
-    "PARTY_WALL_MAX_M",
+    "HIGH_RISE_M",
+    "HIGH_RISE_MIN_GAP_M",
     "Report",
     "required_gap",
     "run",

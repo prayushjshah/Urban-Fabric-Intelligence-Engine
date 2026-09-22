@@ -19,6 +19,8 @@ Sync Impact Report (2026-09-22, amendment 6)
   (`reported_as_baseline`), `density.py`; `pingala_codepacks.baseline.baseline_fsi` (the FSI
   seam); web mode badge and switch (site-rules chip); CLAUDE.md "Hard constraints win".
 - Templates: no changes required (plan Constitution Check reads this file at runtime)
+- Approval: approved by the owner on 2026-09-22 ("Approve all": constitution 2.2.0, RFC-0016,
+  RFC-0018, RFC-0019).
 
 Previous report (amendment 5, 2026-09-21)
 - Version change: 2.1.1 → 2.1.2 (PATCH: clarification of VIII; nothing new is sent to any model)

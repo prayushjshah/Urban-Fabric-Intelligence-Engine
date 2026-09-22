@@ -19,7 +19,10 @@ def test_after_beats_before_with_full_compliance(tmp_path: Path) -> None:
     assert before["fsi_mean"] == 0.73  # kernel 0.1.0 on seed 42
     assert rows["amalgamation + podium"]["fsi_mean"] >= 1.2  # kernel 0.5.0 massing
     assert after["fsi_mean"] >= 1.1  # kernel 0.6.0: gaps grow with height (RFC-0013)
-    assert before["pass_rate"] == after["pass_rate"] == 1.0
+    assert after["pass_rate"] == 1.0
+    # the kernel 0.1.0 baseline does not repair spacing: since the owner's 12 m floor between
+    # buildings above 24 m (2026-09-22) its close pairs are hard warnings, never silent
+    assert before["pass_rate"] == 0.0
     assert after["permissible_fsi"] == 2.4
     assert after["share_of_permissible"] <= 1.0
 
