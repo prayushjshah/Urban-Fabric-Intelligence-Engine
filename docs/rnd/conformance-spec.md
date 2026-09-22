@@ -3,6 +3,9 @@
 **Version:** `conformance/1.0.0` (checks `conformance-checks/1.0.0`, oracle `conformance-oracle/1.0.0`).
 **Code:** `services/rnd/src/pingala_rnd/conformance/`.
 **Results:** outside the repo, under `D:/pingala-data/rnd/conformance-2026-09-22/`.
+**Engine:** the baseline runs on `003-policy-lab` after the RFC-0020 engine fixes (stated values
+bind, named places drive the form, stated chat edits). The run made before those fixes is kept
+under the label `prefix` for a before/after on the same scenarios, checks and oracle answers.
 
 ## What this is, in plain words
 
@@ -32,7 +35,7 @@ The harness does exactly that:
 - **"Matching Claude" must never mean breaking a safety floor or a Comply-mode code limit, and must never mean hard-coding answers per scenario.** The follow-up loop may change dataset weights or the datasets themselves. It must not special-case a scenario, a city or a brief string.
 - **Improvements are judged on the held-out set** (100 scenarios, 20% of every tier) to avoid overfitting to the 400 training scenarios. The `iterate` command defaults to the held-out set.
 - Claude answers in a chat, so it gives numbers only and cannot see the geometry. Its ranges are one designer's opinion; two runs of the same prompt can differ. The prompt and its version are fixed in the repo (`oracle.py`, `ORACLE_VERSION` plus a prompt digest), so reruns are comparable.
-- The bulk run reads briefs and edits with Pingala's **rule-based fallback** (no model). This is the reader used when no model is configured or the model fails. The product on the owner's machine reads with the Claude Code CLI (`LLM_PROVIDER=claude_code`). A sample of edits is therefore also run with the Claude Code edit reader (see "Budget"). Rule-reader failures are real failures of the fallback, but they overstate what a user sees when the model reader works.
+- The bulk run reads briefs and edits with Pingala's **rule-based fallback** (no model). This is the reader used when no model is configured or the model fails. Since RFC-0020 the fallback applies stated values on its own (`stated_edits.py`: "make it FSI 7", "max height 200 m"), so it is stronger than it was, but it still cannot read a feel word or a named place in an edit. The product on the owner's machine reads with the Claude Code CLI (`LLM_PROVIDER=claude_code`). A sample of edits is therefore also run with the Claude Code edit reader (see "Budget"). Rule-reader failures are real failures of the fallback, but they overstate what a user sees when the model reader works.
 
 ## The 500 scenarios
 
@@ -140,7 +143,7 @@ Every check reads fields the kernel writes on the variant (`metrics`, `metrics.b
 - **Not legitimate (engine choices):** `intent_height` (the precedents' upper height), `typology_character`, `context_gradient` and `street_envelope` (the daylight envelope to the street). A shortfall at these fails. The failure reason names the cap, e.g. `short:intent_height`, so the cluster shows what to fix.
 
 **Failure reasons say where it broke:**
-- `not_read`: the brief reader missed the number.
+- `not_read`: the brief reader has no signal for it (`brief_reading.signals`: `fsi_target`, `height_max_m`, `storeys_max`, `open_space_share`, `quantities`).
 - `intent_above` / `intent_target_differs`: the builder changed it.
 - `kernel_exceeds` / `short:<cap>`: the kernel.
 - `edit_not_understood`: the edit reader.
@@ -159,6 +162,11 @@ Claude returns a range `[lo, hi]` (plus an expected value and a one-line rationa
 | `typology` | the building type holding most floor area: one of the kernel's 10 (`closed_perimeter_block`, `open_perimeter_block`, `terrace_row`, `semi_detached`, `detached_pavilion`, `courtyard_house`, `tower_in_park`, `slab`, `point_block_on_podium`, `informal_organic`), plus up to 3 acceptable alternatives | the typology with the most floor area in `buildings[]` (footprint × floors) |
 | `street_pattern` | grid / mixed / organic | Boeing's street orientation entropy of `network.edges` (normalised, the library's own function): grid ≤ 0.881 (orientation order φ ≥ 0.35), organic ≥ 0.968 (φ ≤ 0.10), mixed between |
 | `car_access` | none / limited / full | `mobility.car_access_level` |
+
+RFC-0020 added `blocks.corner_chamfer_m` and `network.superblock` to the intent. The harness
+**records** both (and the density hierarchy's chain, so a named place shows as
+`secondary:place=used`) but does not score them: the oracle prompt of version 1.0.0 does not ask
+for them. Extending the prompt means a new oracle version and a fresh set of calls.
 
 - **Tolerance band:** a number passes if it is inside Claude's range widened by 10% at each end; shares are widened by ±0.05 instead. Labels must match: the typology must be the primary or one of the acceptable alternatives.
 - **Stage attribution:** when a number is outside the band, the reason says whether the **intent** was already outside (`intent_low` / `intent_high`: the builder or its data) or the intent was inside and the **kernel** missed it (`kernel_low` / `kernel_high`). The street pattern uses the intent's `organicness` the same way.
