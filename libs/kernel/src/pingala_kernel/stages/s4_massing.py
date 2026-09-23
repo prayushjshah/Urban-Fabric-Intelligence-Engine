@@ -1412,6 +1412,29 @@ def stagger(
     return {"moved": len(moved)}
 
 
+def _drop_podiums_over_cap(buildings: list[Building], cap_m: float) -> list[Building]:
+    """A tower that grew past the height cap after its podium was placed loses the podium.
+
+    A podium is only refused up front (:func:`typology_podiums`, :func:`add_podiums`) at the
+    height the tower had then; a later top-up can still add floors, and the podium's own height
+    would push the building past a cap the brief stated. Dropping the podium costs above-ground
+    parking, never floor area: podium floors are parking and never counted in FSI.
+    """
+    if not math.isfinite(cap_m):
+        return buildings
+    over = {
+        b.parcel_id
+        for b in buildings
+        if b.structure == "building" and b.base_m > 0 and b.height > cap_m + 1e-9
+    }
+    if not over:
+        return buildings
+    for b in buildings:
+        if b.structure == "building" and b.parcel_id in over:
+            b.base_m = 0.0
+    return [b for b in buildings if not (b.structure == "podium" and b.parcel_id in over)]
+
+
 def typology_podiums(
     buildings: list[Building], plan_of: dict[str, PlotPlan], cap_m: float = math.inf
 ) -> list[Building]:
@@ -1849,8 +1872,10 @@ def run(ctx: Ctx) -> None:
         buildings, plan_of = conserving_massing(ctx, code, plans, p, rng, unbuilt)
     else:
         buildings, plan_of = legacy_massing(ctx, code, plans, p, rng, unbuilt)
+    buildings = _drop_podiums_over_cap(buildings, p.cap_floors * FLOOR_HEIGHT_M)
     # every building pair and street is checked (typology mode resolved spacing by reshaping)
     validation.run(ctx)
+    ctx.state["buildings"] = buildings
     if ctx.options.typology:
         # W2a: a plot whose building the FSI cap, the code check or the spacing floor removed
         # is never silently empty: it becomes a pocket open space, counted with its reason
