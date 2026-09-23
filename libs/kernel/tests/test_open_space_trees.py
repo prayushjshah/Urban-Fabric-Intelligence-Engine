@@ -174,3 +174,15 @@ def test_park_planting_changes_with_the_seed_only(
     b = _trees(generate(park_intent, site, seed=2))
     again = _trees(generate(copy.deepcopy(park_intent), copy.deepcopy(site), seed=1))
     assert a == again and a != b
+
+
+@pytest.mark.parametrize("ratio", [0.4, 0.5, 0.6])
+def test_a_high_open_space_share_is_delivered(
+    intent: dict[str, Any], site: dict[str, Any], ratio: float
+) -> None:
+    """The fill used to give up when what was still needed was more than one carve could take,
+    and the design landed points below the share the brief stated (conformance C0113, C0142,
+    C0174, 2026-09-23). It now takes what a carve may take and comes back for the rest."""
+    variant = generate(_with(intent, hierarchy=["plaza", "pocket"], ratio=ratio, trees=0.1), site,
+                       seed=42)
+    assert variant["metrics"]["open_space_ratio"] >= ratio - 0.02

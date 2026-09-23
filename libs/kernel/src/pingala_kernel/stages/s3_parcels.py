@@ -306,8 +306,11 @@ def _reserve_open_space(ctx: Ctx, blocks: list[Block]) -> list[OpenSpace]:
                 options.append((0, -round(far, 1), round(b.geom.area, 1), b.id, b, b.geom))
             elif b.id not in carved:
                 piece = max(b.buildable, key=lambda p: (p.area, geom_key(p)))
-                area = max(need, osp.MIN_CARVED_M2)
-                if area > piece.area * osp.MAX_CARVE_SHARE:
+                # what is still needed, or as much of this piece as one carve may take: a need
+                # larger than any single carve is met from several blocks instead of abandoned,
+                # so a stated open-space share is delivered (conformance, 2026-09-23)
+                area = min(max(need, osp.MIN_CARVED_M2), piece.area * osp.MAX_CARVE_SHARE)
+                if area < MIN_PARCEL_AREA_M2:
                     continue
                 toward = min(existing, key=lambda g: (g.distance(piece), geom_key(g)), default=None)
                 far_pt = piece.centroid if toward is None else _away(piece, toward)
