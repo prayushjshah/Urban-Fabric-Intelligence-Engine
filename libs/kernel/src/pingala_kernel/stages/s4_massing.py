@@ -1412,13 +1412,22 @@ def stagger(
     return {"moved": len(moved)}
 
 
-def typology_podiums(buildings: list[Building], plan_of: dict[str, PlotPlan]) -> list[Building]:
+def typology_podiums(
+    buildings: list[Building], plan_of: dict[str, PlotPlan], cap_m: float = math.inf
+) -> list[Building]:
     """Point blocks on podiums without a code pack: a one-level parking podium around each
-    tower plate where the lot holds one (podium floors are parking, not FSI)."""
+    tower plate where the lot holds one (podium floors are parking, not FSI).
+
+    A podium lifts the tower it stands under, so a tower that would pass ``cap_m`` once lifted
+    gets none: a height the brief states caps the whole building, podium included (the same
+    guard :func:`add_podiums` applies under a code pack)."""
     out: list[Building] = []
+    base_m = PODIUM_FLOORS * FLOOR_HEIGHT_M
     for b in sorted(buildings, key=lambda b: b.id):
         plan = plan_of[b.id]
         if plan.design is None or not plan.design.spec.podium or b.base_m > 0:
+            continue
+        if b.height + base_m > cap_m + 1e-9:
             continue
         slab = plan.podium_slab()
         if slab is None or not slab.buffer(0.01).contains(b.footprint):
@@ -1426,7 +1435,7 @@ def typology_podiums(buildings: list[Building], plan_of: dict[str, PlotPlan]) ->
         ring = snap(overlay("difference", slab, b.footprint))
         if not isinstance(ring, Polygon) or not ring.is_valid or ring.area < MIN_PODIUM_PARKING_M2:
             continue
-        b.base_m = PODIUM_FLOORS * FLOOR_HEIGHT_M
+        b.base_m = base_m
         podium = Building(
             f"{b.id}-podium",
             b.parcel_id,
@@ -2063,7 +2072,8 @@ def conserving_massing(
     ctx.state["plan_of"] = plan_of
 
     if code is None:
-        buildings += typology_podiums(buildings, plan_of)
+        # a stated height caps the whole building, podium included
+        buildings += typology_podiums(buildings, plan_of, p.cap_floors * FLOOR_HEIGHT_M)
     if code is not None:
         ctx.state["code_repair_passes"] = _repair(ctx, code, buildings, plan_of)
         _sync(res, buildings, plan_of)

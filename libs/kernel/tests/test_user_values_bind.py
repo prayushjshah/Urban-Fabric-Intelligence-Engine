@@ -106,6 +106,19 @@ def test_a_stated_height_is_the_cap() -> None:
     assert "intent_height" not in caps
 
 
+@pytest.mark.parametrize("cap", [40.0, 56.0, 72.0])
+def test_a_podium_never_lifts_a_tower_past_the_stated_cap(cap: float) -> None:
+    """A parking podium lifts the tower it stands under. Without a code pack the podium was
+    added with no height check, so a stated cap could be passed by the podium's own height
+    (conformance C0101: 56 m stated, 57.6 m built = 17 floors on a 3.2 m podium)."""
+    site = _generic_site()
+    v = generate(_intent(fsi_target=_user(7.0, "ratio"), height_max=_user(cap, "m")), site, 1)
+    for b in v["buildings"]:
+        assert float(b["height_m"]) <= cap + 1e-6, b
+        # the podium's height is inside the tower's, not on top of the cap
+        assert float(b.get("base_m") or 0.0) + float(b["floors"]) * 3.2 <= cap + 1e-6
+
+
 def test_height_cap_rules() -> None:
     site = _generic_site()
     ctx = make_ctx(_intent(fsi_target=_user(7.0, "ratio")), site, 1)
