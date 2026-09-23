@@ -18,7 +18,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Any
 
-CHECKS_VERSION = "conformance-checks/1.0.0"
+CHECKS_VERSION = "conformance-checks/1.1.0"
 
 #: stated FSI / built-up area: achieved within this share of the target
 FSI_TOL = 0.05
@@ -26,6 +26,8 @@ FSI_TOL = 0.05
 HEIGHT_SLACK_M = 0.5
 #: "the tallest reaches >= 90% of it" when the FSI needs tall buildings
 REACH = 0.90
+#: one storey, as the kernel builds them: a stated cap is reached to within one whole floor
+FLOOR_HEIGHT_M = 3.2
 #: a stated open-space share holds within this (absolute)
 OPEN_SLACK = 0.02
 #: relative edits ("more green", "denser") must move the metric at least this much
@@ -231,9 +233,18 @@ def _fsi_target(check: Mapping[str, Any], run: Mapping[str, Any], view: Mapping[
     if basis == "bua":
         area = float(ctx.get("site_area_m2") or 0)
         return (float(p["bua_m2"]) / area, None) if area > 0 else (None, "no_site_area")
-    # homes / people: the engine converts with its own factors; the intent must have read it
+    # homes / people: the engine converts with its own factors; the intent must have read it.
+    # The converted target counts as read whether its provenance stayed ``user`` or a later cap
+    # (in Comply, the code) took it over: the density hierarchy's chain says the amount was used
+    # (RFC-0018, ``fsi_basis.chain``), and the code cap is the same cap basis ``fsi`` allows.
     intent = view.get("intent") or {}
-    if intent.get("fsi_source") != "user" or intent.get("fsi_target") is None:
+    chain = " ".join(str(x) for x in (intent.get("fsi_chain") or []))
+    used_amount = "=used" in chain and any(
+        k in chain for k in ("homes", "population", "dwellings", "persons", "gfa")
+    )
+    if intent.get("fsi_target") is None or not (
+        intent.get("fsi_source") == "user" or used_amount
+    ):
         return None, "not_read"
     return float(intent["fsi_target"]), None
 
@@ -298,7 +309,7 @@ def evaluate_hard(check: Mapping[str, Any], run: Mapping[str, Any], scenario: Ma
                 return _res(check, "fail", "intent_above", target, got, f"intent height_max {ih}")
             return _res(check, "fail", "kernel_exceeds", target, got,
                         f"intent height_max {ih}")
-        return _reach(check, m, got, target, REACH * target)
+        return _reach(check, m, got, target, REACH * target, mode)
     if op in ("storeys_cap", "storeys_reach"):
         n = int(p["floors"])
         got = int(m["floors_max"])
@@ -310,7 +321,7 @@ def evaluate_hard(check: Mapping[str, Any], run: Mapping[str, Any], scenario: Ma
             if reason == "kernel_exceeds" and ih is not None and ih > n * 3.2 + 3.2:
                 reason = "intent_above"
             return _res(check, "fail", reason, n, got, f"intent height_max {ih}")
-        return _reach(check, m, got, n, REACH * n)
+        return _reach(check, m, got, float(n), REACH * n, mode, storeys=True)
     if op == "open_min":
         share = float(p["share"])
         got = float(m["open_share"])
@@ -407,16 +418,41 @@ def _misread(subject: str, intent: Mapping[str, Any], what: str) -> str | None:
 
 
 def _reach(check: Mapping[str, Any], m: Mapping[str, Any], got: float, target: float,
-           need: float) -> dict[str, Any]:
+           need: float, mode: str = "explore", storeys: bool = False) -> dict[str, Any]:
+    """The tallest building uses the height the brief allowed, when the FSI falls short.
+
+    Two allowances, both evidenced on the 2026-09-23 baseline and both matching what the stated
+    FSI check already does (:func:`fsi_explained`):
+
+    - **one storey of granularity.** Floors are whole and 3.2 m tall, so a stated 18 m cap gives
+      5 floors = 16.0 m and the next floor (19.2 m) would break the cap. Asking for 90% of 18 m
+      = 16.2 m asks for a building that cannot be built under the cap.
+    - **a legitimate binding cap.** A safety floor (``plot_size``,
+      ``plate_shrinks_with_height``) or, in Comply, the code, is the same reason the stated FSI
+      check accepts for falling short: the plot cannot hold a taller building at all. An
+      *engine* cap (``intent_height``, ``typology_character``, ``context_gradient``,
+      ``street_envelope``) still fails: there the design gave up height it was allowed.
+    """
     goal = m.get("fsi_goal")
     short = goal is not None and float(m["fsi"]) < float(goal) * (1 - FSI_TOL)
     if not short:
         return _res(check, "na", "fsi_met", need, got)
     if got >= need - 1e-6:
         return _res(check, "pass", "", need, got)
-    caps = m.get("plots_at_cap") or {}
-    top = max(caps, key=lambda k: (caps[k], k)) if caps else "none"
-    return _res(check, "fail", f"tallest_short:{top}", need, got)
+    step = 1.0 if storeys else FLOOR_HEIGHT_M
+    if got + step > target + 1e-6:
+        # one more floor would break the stated cap: the design is already as tall as allowed
+        return _res(check, "pass", "at_cap_within_a_floor", need, got)
+    caps = {k: int(v) for k, v in (m.get("plots_at_cap") or {}).items()}
+    if caps:
+        legit = USER_CAPS | SAFETY_CAPS | (CODE_CAPS if mode == "comply" else frozenset())
+        top = max(caps, key=lambda k: (caps[k], k))
+        good = sum(v for k, v in caps.items() if k in legit)
+        if good * 2 >= sum(caps.values()):
+            return _res(check, "pass", f"explained:{top}", need, got,
+                        str(m.get("shortfall_text"))[:200])
+        return _res(check, "fail", f"tallest_short:{top}", need, got)
+    return _res(check, "fail", "tallest_short:none", need, got)
 
 
 def _surfaced(check: Mapping[str, Any], part: Mapping[str, Any], m: Mapping[str, Any]

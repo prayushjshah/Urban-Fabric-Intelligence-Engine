@@ -166,6 +166,49 @@ def test_height_cap_and_reach() -> None:
     assert r["status"] == "fail" and r["reason"] == "tallest_short:intent_height"
 
 
+def test_reach_allows_a_floor_of_granularity_and_a_legitimate_cap() -> None:
+    """Checks 1.1.0. Evidence from the 2026-09-23 baseline: a stated 18 m cap gives 5 whole
+    floors = 16.0 m and the sixth (19.2 m) would break the cap, yet the check asked for 16.2 m;
+    and a safety floor that stops the FSI short (``plot_size``, ``plate_shrinks_with_height``)
+    is the same reason ``fsi_target`` already accepts. An engine cap still fails."""
+    reach = ck._c("edit.height_reach", "original", "height_reach", target_m=18.0)
+    at_cap = _m(fsi=1.5, fsi_goal=3.0, height_max_m=16.0, plots_at_cap={"brief_height": 6})
+    r = ck.evaluate_hard(reach, _run(at_cap), SCEN)
+    assert r["status"] == "pass" and r["reason"] == "at_cap_within_a_floor"
+    tall = ck._c("stated.height_reach", "original", "height_reach", target_m=160.0)
+    safety = _m(fsi=0.6, fsi_goal=4.2, height_max_m=48.0, shortfall_text="caps bind",
+                plots_at_cap={"plate_shrinks_with_height": 2})
+    r = ck.evaluate_hard(tall, _run(safety), SCEN)
+    assert r["status"] == "pass" and r["reason"] == "explained:plate_shrinks_with_height"
+    engine = _m(fsi=0.6, fsi_goal=4.2, height_max_m=48.0, shortfall_text="caps bind",
+                plots_at_cap={"intent_height": 5, "plot_size": 1})
+    r = ck.evaluate_hard(tall, _run(engine), SCEN)
+    assert r["status"] == "fail" and r["reason"] == "tallest_short:intent_height"
+    # a storey reach is granular by one whole floor, not by 3.2 m
+    st = ck._c("stated.storeys_reach", "original", "storeys_reach", floors=5)
+    on_cap = _m(fsi=1.5, fsi_goal=3.0, floors_max=5, plots_at_cap={"brief_height": 3})
+    assert ck.evaluate_hard(st, _run(on_cap), SCEN)["status"] == "pass"
+    low = _m(fsi=1.5, fsi_goal=3.0, floors_max=2, plots_at_cap={"intent_height": 3})
+    assert ck.evaluate_hard(st, _run(low), SCEN)["status"] == "fail"
+
+
+def test_a_capped_amount_still_counts_as_read() -> None:
+    """Checks 1.1.0. "1,320 housing units" on a Comply site: the amount was read (the density
+    chain says ``primary:homes=used``) and the code then capped the converted FSI, so the
+    provenance is ``code``. The old check called that ``not_read``."""
+    check = ck._c("stated.units", "original", "fsi_target", amount=1320, basis="units")
+    comply = {"mode": "comply", "code": {"pack": "dcpr"}}
+    capped = {"fsi_target": 2.4, "fsi_source": "code",
+              "fsi_chain": ["primary:homes=used", "primary:homes_fsi=used",
+                            "statutory:code_fsi=cap"]}
+    run = _run(_m(fsi=2.398), capped)
+    run["site_caps"]["code_fsi"] = 2.4
+    r = ck.evaluate_hard(check, run, comply)
+    assert r["status"] == "pass", r
+    never = {"fsi_target": 1.1, "fsi_source": "data", "fsi_chain": ["context:surroundings=used"]}
+    assert ck.evaluate_hard(check, _run(_m(fsi=1.1), never), comply)["reason"] == "not_read"
+
+
 def test_car_free_open_space_and_floors() -> None:
     car = ck._c("stated.car_free", "original", "car_free")
     ok = _run(_m(on_street_parking=0), {"car_access": "none"})
