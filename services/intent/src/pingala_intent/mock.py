@@ -81,6 +81,8 @@ MOCK_READER = "rules:mock-keywords-v1"
 #: Reader id of the rule-based chat edit (``text_to_patch``) and of a picked option (no model)
 EDIT_RULES_READER = "rules:edit-rules-v1"
 CHOICE_READER = "choice:pre-validated"
+#: the lowest building height UPS allows (``DesignIntent.massing.height_*``)
+MIN_HEIGHT_M = 3.0
 #: Response headers of ``POST /intents/{id}/edits`` for the feedback loop (gateway records them):
 #: who read the edit, the catalogue digest and the request's ambiguity class. Not in UPS.
 EDIT_READER_HEADER = "X-Pingala-Edit-Reader"
@@ -300,8 +302,9 @@ def apply_limits(
             conflict["constraint_ref"] = constraint_id
         intent["conflicts"].append(conflict)
         massing["height_max"].update(value=limit, provenance=copy.deepcopy(provenance))
-        massing["height_mean"]["value"] = min(
-            massing["height_mean"]["value"], round(limit * 0.7, 1)
+        # never below the floor UPS allows, or a very low limit leaves no valid intent
+        massing["height_mean"]["value"] = max(
+            MIN_HEIGHT_M, min(massing["height_mean"]["value"], round(limit * 0.7, 1))
         )
         massing["height_min"]["value"] = min(
             massing["height_min"]["value"], massing["height_mean"]["value"]
@@ -348,6 +351,30 @@ NO_PODIUMS = (
     r"\b(no podiums?|without (a |any )?podiums?|(don'?t|do not|never) (use|add|build) (a |any )?"
     r"podiums?|(drop|remove) (the )?podiums?)\b"
 )
+#: "more green", "make it greener", "add some trees"
+MORE_GREEN = (
+    r"\b(more green(ery)?|greener|more open space|more parks?|more trees|more planting|"
+    r"more landscap\w+|add (some |a few )?(green(ery)?|parks?|trees|planting))\b"
+)
+#: "remove cars", "no cars inside", "pedestrian only"
+NO_CARS = (
+    r"\b(fewer cars|car[- ]free|no cars|remove (the )?cars|without cars|no (motor )?vehicles|"
+    r"pedestrian[- ]only|traffic[- ]free|ban (the )?cars|get rid of (the )?cars|"
+    r"take (the )?cars out|keep (the )?cars out)\b"
+)
+#: "make blocks smaller", "smaller blocks, more junctions", "finer grain"
+SMALLER_BLOCKS = (
+    r"\b(smaller|finer|tighter|shorter|narrower) blocks?\b|\bblocks? (a bit |a little )?smaller\b"
+    r"|\bfiner[- ]grain(ed)?\b|\bbreak (up )?the blocks( up)?\b|\bmore junctions\b"
+    r"|\bmore streets? through\b"
+)
+#: the mirror: "bigger blocks", "fewer junctions"
+BIGGER_BLOCKS = (
+    r"\b(bigger|larger|coarser|longer) blocks?\b|\bblocks? (a bit |a little )?bigger\b"
+    r"|\bfewer junctions\b|\bcoarser[- ]grain(ed)?\b"
+)
+#: how much one "smaller blocks" / "bigger blocks" step moves the block size
+BLOCK_STEP = 0.7
 ALLOW_PODIUMS = (
     r"\b((allow|use|add|build) (a |the )?podiums?|towers? on (a )?podiums?|"
     r"podiums? (are|is) (fine|ok|okay|allowed))\b"
@@ -370,23 +397,32 @@ EDIT_RULES: list[EditRule] = [
         _scale(0.8, 0.1, 10),
         "Reduced",
     ),
+    EditRule(MORE_GREEN, "/open_space/ratio", _shift(0.05), "Increased"),
+    EditRule(MORE_GREEN, "/open_space/tree_cover_target", _shift(0.1), "Increased"),
     EditRule(
-        r"\b(more green|more open space|more parks?|more trees)\b",
+        r"\b(less green|fewer parks?|fewer trees|less open space)\b",
         "/open_space/ratio",
-        _shift(0.05),
-        "Increased",
+        _shift(-0.05),
+        "Reduced",
+    ),
+    EditRule(NO_CARS, "/mobility/car_access_level", lambda v: "none", "Changed"),
+    # block grain: "make blocks smaller" / "bigger blocks" moves both ends of the block size
+    # together, so the smallest never passes the largest (``edits.DEPENDENCIES``)
+    EditRule(
+        SMALLER_BLOCKS, "/blocks/size_min", _scale(BLOCK_STEP, 200, 40000), "Reduced",
+        unless=BIGGER_BLOCKS,
     ),
     EditRule(
-        r"\b(more green|more parks?|more trees)\b",
-        "/open_space/tree_cover_target",
-        _shift(0.1),
-        "Increased",
+        SMALLER_BLOCKS, "/blocks/size_max", _scale(BLOCK_STEP, 200, 40000), "Reduced",
+        unless=BIGGER_BLOCKS,
     ),
     EditRule(
-        r"\b(fewer cars|car[- ]free|no cars)\b",
-        "/mobility/car_access_level",
-        lambda v: "none",
-        "Changed",
+        BIGGER_BLOCKS, "/blocks/size_min", _scale(1 / BLOCK_STEP, 200, 40000), "Increased",
+        unless=SMALLER_BLOCKS,
+    ),
+    EditRule(
+        BIGGER_BLOCKS, "/blocks/size_max", _scale(1 / BLOCK_STEP, 200, 40000), "Increased",
+        unless=SMALLER_BLOCKS,
     ),
     EditRule(
         r"\b(more glass|more transparent|more glazing)\b",
@@ -454,6 +490,8 @@ def text_to_patch(
         prov["note"] = note
     patch: list[dict[str, Any]] = []
     summary: list[str] = []
+    #: rules that matched the words but could not move the value (already at its end of the range)
+    stuck: list[str] = []
     for rule in EDIT_RULES:
         if not re.search(rule.pattern, lowered):
             continue
@@ -475,6 +513,11 @@ def text_to_patch(
             )
         new_value = rule.change(param["value"])
         if new_value == param["value"]:
+            stuck.append(
+                f"The {_label(rule.path)} is already at "
+                f"{_fmt(param['value'], param.get('unit'))}, as far as it goes, so this edit "
+                "changes nothing."
+            )
             continue
         updated = {**param, "value": new_value, "provenance": copy.deepcopy(prov)}
         patch.append({"op": op, "path": rule.path, "value": updated})
@@ -485,10 +528,15 @@ def text_to_patch(
             f"to {_fmt(new_value, unit)}."
         )
     if not patch:
+        # an edit that was understood but cannot be honoured says so, instead of "not understood"
         raise PingalaError(
             "VALIDATION_FAILED",
-            "We couldn't turn that into a design change. Try something like 'make the buildings "
-            "taller', 'more green space' or 'fewer cars'.",
+            " ".join(dict.fromkeys(stuck))
+            if stuck
+            else (
+                "We couldn't turn that into a design change. Try something like 'make the "
+                "buildings taller', 'more green space' or 'fewer cars'."
+            ),
         )
     return patch, summary
 

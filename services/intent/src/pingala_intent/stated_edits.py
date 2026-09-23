@@ -5,8 +5,9 @@ Barcelona superblocks" name values, not directions. They are read deterministica
 model, and applied as ``set`` changes through the edit catalogue (``edits.plan_edit``: locks, caps
 and dependencies respected, ``user`` provenance), whichever reader read the rest of the edit:
 
-- **FSI** and **maximum height** (metres, feet or storeys): the brief reader's own patterns
-  (``signals.read_brief_rules``, ``signals.stated_height_max``);
+- **FSI**, **maximum height** (metres, feet or storeys) and a stated **open-space share**
+  ("30% open space", "make 35% of it parks"): the brief reader's own patterns
+  (``signals.read_brief_rules``, ``signals.stated_height_max``, ``signals.read_open_space_share``);
 - **a block typology** named in the kernel's typology vocabulary (``pingala_kernel.typology.WORDS``;
   the longest phrase wins: "perimeter blocks with courtyards" -> closed perimeter blocks);
 - **superblocks** ("superblocks", "superilla"): ``network.superblock`` = 3 (RFC-0020);
@@ -150,6 +151,10 @@ def stated_changes(
     height = stated_height_max(s, FLOOR_M)
     if height is not None:
         out.add("/massing/height_max", round(height[0], 1), f"stated maximum height {height[1]}")
+    share = s.get("open_space_share")
+    if isinstance(share, int | float) and 0 < float(share) <= 0.95:
+        # "30% open space", "make 35% of it parks": a share the edit states outright
+        out.add("/open_space/ratio", round(float(share), 3), f"stated open space {share:.0%}")
     named = _typology_named(text)
     if named is not None and re.search(ASKS_FOR, text.lower()):
         # "make these perimeter blocks", not "bump the towers up a few floors"

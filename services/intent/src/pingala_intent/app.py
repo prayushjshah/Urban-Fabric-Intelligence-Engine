@@ -36,7 +36,12 @@ from pingala_schema.factories import fid
 from pingala_intent import builder as builder_module
 from pingala_intent.builder import Builder, Precedent, normalise_weights
 from pingala_intent.claude_code_llm import ClaudeCodeIntentModel
-from pingala_intent.conflicts import add_code_conflicts, apply_limits, collect_limits
+from pingala_intent.conflicts import (
+    add_brief_conflicts,
+    add_code_conflicts,
+    apply_limits,
+    collect_limits,
+)
 from pingala_intent.gemini_llm import FallbackReason, GeminiIntentModel, IntentModelSettings
 from pingala_intent.local_llm import LocalIntentModel, LocalModelConfig
 from pingala_intent.mock import CreateIntentRequest, Interpreted, build_app
@@ -60,6 +65,18 @@ def knowledge_store() -> VectorStore:
     the same index the knowledge service serves; follows ``pingala library build`` (``index.json``
     changes) without a restart."""
     return _library().current().store
+
+
+def library_records() -> list[SampleRecord]:
+    """The measured places a chat edit may name (``stated_edits``): the live library."""
+    now = knowledge_store()
+    return [r for sid in now.list_ids(Filters()) if (r := now.get(sid)) is not None]
+
+
+def block_corners(sample_id: str) -> dict[str, Any] | None:
+    """A place's measured block corners (``layer_stats`` format 0.2)."""
+    st = builder_module.default_layer_stats().by_sample_id().get(sample_id)
+    return dict(st.block_corners) if st is not None and st.block_corners else None
 
 
 def retrieve(store: VectorStore, brief: str, signals: BriefSignals) -> list[Precedent]:
@@ -157,6 +174,7 @@ def create_app() -> FastAPI:
             mode=body.mode,
         )
         apply_limits(intent, collect_limits(body.site_context, body.user_limits, user_id))
+        add_brief_conflicts(intent, text)
         add_code_conflicts(intent, body.site_context)
         return Interpreted(intent, read.fallback_reason)
 
@@ -165,16 +183,6 @@ def create_app() -> FastAPI:
         sid: display_name(rec.name) for sid in store.list_ids(Filters()) if (rec := store.get(sid))
     }
 
-    def library() -> list[SampleRecord]:
-        """The measured places a chat edit may name (``stated_edits``)."""
-        now = knowledge_store()
-        return [r for sid in now.list_ids(Filters()) if (r := now.get(sid)) is not None]
-
-    def corners(sample_id: str) -> dict[str, Any] | None:
-        """A place's measured block corners (``layer_stats`` format 0.2)."""
-        st = builder_module.default_layer_stats().by_sample_id().get(sample_id)
-        return dict(st.block_corners) if st is not None and st.block_corners else None
-
     return build_app(
         mock=False,
         interpret=interpret,
@@ -182,8 +190,8 @@ def create_app() -> FastAPI:
         # chat edits: the same reader (constitution 2.1.1 VIII); rules when none is configured
         edit_reader=model.read_edit if model is not None else None,
         edit_reader_id=model.model_id if model is not None else None,
-        library=library,
-        corners=corners,
+        library=library_records,
+        corners=block_corners,
         description=(
             "Brief reading (Gemini API, local Claude Code CLI or rules) and deterministic "
             "intent building."

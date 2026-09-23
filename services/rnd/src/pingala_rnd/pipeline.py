@@ -199,7 +199,12 @@ def build_intent(
     """The confirmed DesignIntent the product would build for this brief and site."""
     from pingala_intent.app import retrieve
     from pingala_intent.builder import Builder
-    from pingala_intent.conflicts import add_code_conflicts, apply_limits, collect_limits
+    from pingala_intent.conflicts import (
+        add_brief_conflicts,
+        add_code_conflicts,
+        apply_limits,
+        collect_limits,
+    )
 
     reader = reader or RulesReader()
     sid = scenario["id"]
@@ -221,6 +226,7 @@ def build_intent(
     intent["id"] = fid(f"rnd-intent:{sid}")
     intent["brief_reading"]["read_at"] = READ_AT
     apply_limits(intent, collect_limits(dict(site), site.get("user_limits"), USER_ID))
+    add_brief_conflicts(intent, text)
     add_code_conflicts(intent, dict(site))
     intent["status"] = "confirmed"
     validate("DesignIntent", intent)

@@ -3,7 +3,8 @@
 The intent service's own FastAPI app (``pingala_intent.mock.build_app``, the routes the real
 service shares) is driven with a test client, so an edit goes through exactly what the Refine box
 does: the editable-parameter catalogue with the caps that bind in the intent's mode, the edit
-reader (the configured model, else the rule-based ``text_to_patch`` fallback), ``plan_edit`` /
+reader (the configured model, else the rule-based ``text_to_patch`` fallback), the measured
+library a chat edit that names a place takes its form from (``stated_edits``), ``plan_edit`` /
 ``build_patch``, the lock check and schema validation. Only ``interpret`` is replaced: it returns
 the intent the harness already built (the product's builder,
 :func:`pingala_rnd.pipeline.build_intent`).
@@ -26,6 +27,7 @@ class EditPath:
     def __init__(self, edit_reader: EditReaderFn | None = None,
                  edit_reader_id: str | None = None) -> None:
         from fastapi.testclient import TestClient
+        from pingala_intent.app import block_corners, library_records
         from pingala_intent.mock import Interpreted, build_app
 
         self._current: dict[str, Any] | None = None
@@ -35,8 +37,12 @@ class EditPath:
             return Interpreted(copy.deepcopy(self._current), None)
 
         self.reader_id = edit_reader_id or "rules:edit-rules-v1"
+        # the library and the measured block corners the product's own app passes
+        # (``pingala_intent.app.create_app``): without them a chat edit that names a place has
+        # nothing to take its form from, and the harness would not be driving the product's route
         self.app = build_app(mock=False, interpret=interpret, edit_reader=edit_reader,
-                             edit_reader_id=edit_reader_id)
+                             edit_reader_id=edit_reader_id, library=library_records,
+                             corners=block_corners)
         self.client = TestClient(self.app, raise_server_exceptions=True)
 
     def apply(self, intent: dict[str, Any], site: dict[str, Any], text: str) -> dict[str, Any]:

@@ -7,6 +7,7 @@ as DCPR 2034, or user limits already merged by the site service) plus any limits
 from __future__ import annotations
 
 import copy
+import re
 from dataclasses import dataclass
 from functools import cache
 from typing import Any
@@ -16,6 +17,8 @@ from pingala_codepacks.evaluator import PackError
 from pingala_schema.factories import fid
 
 FLOOR_M = 3.2
+#: the lowest building height UPS allows (``DesignIntent.massing.height_*``)
+MIN_HEIGHT_M = 3.0
 #: DCPR Reg. 2(75): a high-rise building is more than 32 m tall (same threshold as the kernel)
 HIGH_RISE_M = 32.0
 
@@ -265,7 +268,8 @@ def apply_limits(intent: dict[str, Any], limits: list[Limit]) -> None:
             # data measured (height_variance is the measured spread)
             mean, spread = m["height_mean"]["value"], m["height_variance"]["value"]
             ratio = mean / (mean + spread) if mean + spread > 0 else 1.0
-            m["height_mean"]["value"] = round(min(mean, lim.value * ratio), 1)
+            # never below the floor UPS allows: a very low limit must still leave a valid intent
+            m["height_mean"]["value"] = round(max(MIN_HEIGHT_M, min(mean, lim.value * ratio)), 1)
             m["height_min"]["value"] = round(
                 min(m["height_min"]["value"], m["height_mean"]["value"]), 1
             )
@@ -533,6 +537,64 @@ def _parking_conflict(intent: dict[str, Any], pack: str) -> None:
             "code_ref": {"pack": pack, "clause": rule["clause"], "rule_id": rule["rule_id"]},
         }
     )
+
+
+# ---------------------------------------------------------------------------------------------
+# The brief against itself (RFC-0020)
+#
+# A brief can ask for two things no design can hold at once: "FSI 6.5 but nothing taller than 8 m",
+# "60% of the site as park, FSI 5.2 and no more than 4 storeys", "car-free streets, but every plot
+# reachable by car". Constitution V: the clash is surfaced, never silent. The brief's own maximum
+# is the limit the user set, so it is followed and the conflict says so (``brief_vs_user_limit``:
+# both sides come from the user, and the message names each of them).
+
+
+def add_brief_conflicts(intent: dict[str, Any], brief_text: str | None = None) -> None:
+    """Contradictions inside the brief itself, as conflicts on the intent. Nothing is changed
+    here: the brief's stated maximum already bound in the builder, and this says which statement
+    the design followed and what it costs. ``brief_text`` is only read for the car-access clash,
+    which no single signal can carry."""
+    from pingala_intent.signals import car_contradiction, density_contradiction
+
+    signals = ((intent.get("brief_reading") or {}).get("signals")) or {}
+    add = intent["conflicts"].append
+    dense = density_contradiction(signals, FLOOR_M)
+    if dense is not None:
+        park = (
+            f", with {round(dense['open_space_share'] * 100)}% of the site kept open"
+            if dense["open_space_share"]
+            else ""
+        )
+        add(
+            {
+                "id": fid(f"conflict:{intent['id']}:brief-density-vs-height:{dense['cap_m']:g}"),
+                "kind": "brief_vs_user_limit",
+                "message": (
+                    f"The brief states FSI {dense['fsi']:g} and {dense['cap_phrase']}{park}. "
+                    f"{dense['cap_phrase']} is about {dense['floors']} floor"
+                    f"{'s' if dense['floors'] != 1 else ''}, which holds about FSI "
+                    f"{dense['reachable']:g} at most, so the two cannot both be met. Your stated "
+                    "maximum is followed and the density falls short of FSI "
+                    f"{dense['fsi']:g}; raise the height or lower the FSI to have both."
+                ),
+                "affected_params": ["/massing/fsi_target", "/massing/height_max"],
+                "resolution": "auto_resolved_by_constraint",
+            }
+        )
+    if brief_text and car_contradiction(" " + re.sub(r"\s+", " ", brief_text.lower()) + " "):
+        add(
+            {
+                "id": fid(f"conflict:{intent['id']}:brief-car-free-vs-access"),
+                "kind": "brief_vs_user_limit",
+                "message": (
+                    "The brief asks for car-free streets and also for cars to reach the plots. "
+                    "Car-free is followed: the streets stay car-free and vehicle access is kept "
+                    "to the edge for deliveries and emergencies. Say which you prefer."
+                ),
+                "affected_params": ["/mobility/car_access_level"],
+                "resolution": "auto_resolved_by_constraint",
+            }
+        )
 
 
 def add_code_conflicts(intent: dict[str, Any], site: dict[str, Any] | None) -> None:

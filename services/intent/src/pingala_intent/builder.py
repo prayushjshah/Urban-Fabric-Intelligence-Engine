@@ -64,6 +64,9 @@ from pingala_intent.summary import compose_summary
 from pingala_intent.use_stats import load_use_stats
 
 FLOOR_M = 3.2
+#: the lowest building height UPS allows (``DesignIntent.massing.height_*``): no derived height
+#: may fall below it, or the intent cannot be written at all
+MIN_HEIGHT_M = 3.0
 #: RFC-0020: a superblock is 3 x 3 blocks (Barcelona's superilla model: Barcelona Urban Mobility
 #: Plan 2013-2018, Agencia d'Ecologia Urbana de Barcelona; about 400 m square), a design rule the
 #: brief names, not a measured value
@@ -646,10 +649,12 @@ class Builder:
             cap, phrase = stated
             prov = self.user_prov(f"The brief caps buildings at {phrase}.")
             h_max, hmax = self.pn(cap, "m", prov, 1), cap
-            # the cap stands for the upper heights (mean + 1 std); the mean keeps the measured ratio
+            # the cap stands for the upper heights (mean + 1 std); the mean keeps the measured
+            # ratio, but never falls below one storey: a 2-storey brief scales the mean to 2.9 m
+            # otherwise, which is below the floor UPS allows and leaves the brief undesignable
             ratio = hmean / (hmean + var) if hmean + var > 0 else 1.0
             if hmean > cap * ratio:
-                hmean = cap * ratio
+                hmean = max(MIN_HEIGHT_M, min(cap, cap * ratio))
                 h_mean = self.pn(
                     hmean,
                     "m",
