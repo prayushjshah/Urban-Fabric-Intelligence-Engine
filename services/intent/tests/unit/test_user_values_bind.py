@@ -22,7 +22,16 @@ from pingala_intent import app, places
 from pingala_intent.app import retrieve
 from pingala_intent.builder import Builder, data_context
 from pingala_intent.edits import REVIEW_NOTE, catalogue, value_patch
-from pingala_intent.signals import read_brief_rules, read_height_max_m, stated_height_max
+from pingala_intent.signals import (
+    car_contradiction,
+    density_contradiction,
+    read_brief_rules,
+    read_height_max_m,
+    read_open_space_share,
+    read_storeys_max,
+    signal_values,
+    stated_height_max,
+)
 from pingala_intent.stated_edits import stated_changes
 from pingala_knowledge.store import Filters
 from pingala_schema import iter_errors
@@ -77,6 +86,118 @@ def library() -> list[Any]:
 )
 def test_height_in_metres_is_read(text: str, metres: float | None) -> None:
     assert read_height_max_m(text.lower()) == metres
+
+
+@pytest.mark.parametrize(
+    ("text", "metres"),
+    [
+        # the phrasings the conformance set showed the reader was missing (2026-09-23)
+        ("No building above 84 m.", 84.0),
+        ("We need FSI 5.5 but nothing taller than 12 m.", 12.0),
+        ("nothing over 12 m", 12.0),
+        ("no structure higher than 45 metres", 45.0),
+        ("cap the buildings at 120 metres", 120.0),
+        ("limit the towers to 90 m", 90.0),
+        ("keep buildings under 30 m", 30.0),
+        ("keep everything below 40 m", 40.0),
+        ("buildings of at most 25 m", 25.0),
+        ("no building may rise above 60 m", 60.0),
+        ("30 m or less", 30.0),
+        ("height of no more than 55 m", 55.0),
+        ("heights capped at 70 m", 70.0),
+        # not a building height
+        ("a 30 m wide street and a 20 m maximum setback", None),
+        ("plots at least 25 m deep", None),
+    ],
+)
+def test_more_height_phrasings_are_read(text: str, metres: float | None) -> None:
+    assert read_height_max_m(text.lower()) == metres
+
+
+@pytest.mark.parametrize(
+    ("text", "storeys"),
+    [
+        ("Max 5 storeys.", 5),
+        ("No more than 4 storeys.", 4),
+        ("Up to 45 floors.", 45),
+        ("keep everything to 10 storeys", 10),
+        ("lower the towers to 10 floors", 10),
+        ("nothing taller than five storeys", 5),
+        ("no building above 12 floors", 12),
+        ("storey limit of 8", 8),
+        ("6 storeys or fewer", 6),
+        ("Manhattan density, but max 2 floors.", 2),
+        ("20 storeys", 20),
+        # a minimum is not a cap, and "no floors stated" stays unsaid
+        ("at least 6 storeys please", None),
+        ("a cozy neighbourhood", None),
+    ],
+)
+def test_storeys_cap_phrasings_are_read(text: str, storeys: int | None) -> None:
+    assert read_storeys_max(text.lower()) == storeys
+
+
+@pytest.mark.parametrize(
+    ("text", "share"),
+    [
+        ("30% open space", 0.3),
+        ("At least 35% green open space.", 0.35),
+        ("60% of the site as park, FSI 5.2, and no more than 4 storeys.", 0.6),
+        ("Keep 40% of the site as parks.", 0.4),
+        ("make 35% of it parks", 0.35),
+        ("leave 20% of the land as open space", 0.2),
+        ("reserve 25 percent for gardens", 0.25),
+        ("green space of 15%", 0.15),
+        ("dedicate 45% of the site to parkland", 0.45),
+        # an upper bound is not a share to deliver, and no share stays unsaid
+        ("no more than 20% open space", None),
+        ("a green, leafy neighbourhood", None),
+    ],
+)
+def test_open_space_share_phrasings_are_read(text: str, share: float | None) -> None:
+    assert read_open_space_share(text.lower()) == share
+
+
+@pytest.mark.parametrize(
+    ("text", "contradicts"),
+    [
+        ("We need FSI 5.5 but nothing taller than 12 m.", True),
+        ("FSI 6.2, max 3 storeys.", True),
+        ("60% of the site as park, FSI 5.2, and no more than 4 storeys.", True),
+        # consistent: the height leaves room for the FSI at a plausible coverage
+        ("FSI 8. Up to 60 floors.", False),
+        ("Design the site. FAR 3.3 overall. No building above 84 m.", False),
+        ("FSI 2. Max 12 storeys. 30% open space.", False),
+        # nothing stated on one side
+        ("Make it like Manhattan.", False),
+        ("Max 3 storeys.", False),
+    ],
+)
+def test_a_brief_that_contradicts_itself_is_seen(text: str, contradicts: bool) -> None:
+    signals = signal_values(read_brief_rules(text))
+    assert (density_contradiction(signals) is not None) is contradicts
+    notes = " ".join(signals.get("notes") or [])
+    assert ("cannot" in notes or "at most" in notes) is contradicts
+
+
+def test_a_brief_that_wants_cars_and_no_cars_is_seen() -> None:
+    text = "Car-free streets, but every plot must be reachable by car for deliveries."
+    signals = signal_values(read_brief_rules(text))
+    # the stronger ask still binds: the streets stay car-free
+    assert signals["car_access"] == "none"
+    assert car_contradiction(text.lower())
+    assert any("car-free" in n and "also" in n for n in signals["notes"])
+    # a brief that only asks for car-free says nothing about a clash
+    plain = signal_values(read_brief_rules("A car-free neighbourhood."))
+    assert not car_contradiction("a car-free neighbourhood.")
+    assert not [n for n in plain.get("notes") or [] if "also" in n]
+
+
+def test_stated_quantities_are_english_only() -> None:
+    """The rule reader is English. A brief in another language states nothing it can read: the
+    model reader fills those fields (``merge_signals``), and the gap is not faked here."""
+    assert read_height_max_m("hauteur maximale 30 metres".lower()) is None
+    assert read_open_space_share("30 % d'espaces verts".lower()) is None
 
 
 def test_the_lower_of_metres_and_storeys_binds() -> None:
@@ -166,8 +287,11 @@ def test_stated_edit_values() -> None:
     h = stated_changes("max height 200 m", lib, _corners)
     assert [(c.path, c.value) for c in h.changes] == [("/massing/height_max", 200.0)]
     typ = stated_changes("make these perimeter blocks with courtyards", lib, _corners)
-    assert ("/blocks/typology", "closed_perimeter_block") in [(c.path, c.value) for c in typ.changes]
-    sb = {c.path: c.value for c in stated_changes("give me Barcelona superblocks", lib, _corners).changes}
+    assert ("/blocks/typology", "closed_perimeter_block") in [
+        (c.path, c.value) for c in typ.changes
+    ]
+    said = stated_changes("give me Barcelona superblocks", lib, _corners)
+    sb = {c.path: c.value for c in said.changes}
     assert sb["/network/superblock"] == 3
     assert sb["/blocks/typology"] == "closed_perimeter_block"
     assert sb["/blocks/corner_chamfer_m"] == pytest.approx(19.7, abs=0.5)
