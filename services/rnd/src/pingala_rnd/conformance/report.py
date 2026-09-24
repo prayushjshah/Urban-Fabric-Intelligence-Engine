@@ -208,13 +208,15 @@ def build_report(ws: Any, label: str, *, ids: Sequence[str] | None = None,
     per_edit: dict[str, Any] = {}
     for e in sorted({s["edit"]["type"] for s in scenarios.values()}):
         sub = [r for r in rows if r["edit_type"] == e and r["subject"] == "edit"]
-        applied = sum(1 for s in scenarios.values() if s["edit"]["type"] == e and
-                      ((runs.get(s["id"]) or {}).get("edit") or {}).get("status")
+        of_type = [s for s in scenarios.values() if s["edit"]["type"] == e]
+        ran = [s for s in of_type if (runs.get(s["id"]) or {}).get("status") == "done"]
+        applied = sum(1 for s in ran
+                      if ((runs.get(s["id"]) or {}).get("edit") or {}).get("status")
                       in ("applied", "options_chosen"))
-        n = sum(1 for s in scenarios.values() if s["edit"]["type"] == e)
         r = rates(sub)
-        per_edit[e] = {"scenarios": n, "applied": applied,
-                       "applied_rate": round(applied / n, 4) if n else None,
+        # the applied rate is over the scenarios that ran, so a partial run is not misread
+        per_edit[e] = {"scenarios": len(of_type), "run": len(ran), "applied": applied,
+                       "applied_rate": round(applied / len(ran), 4) if ran else None,
                        "hard": r["hard_edit"], "oracle": r["oracle_edit"]}
     per_check: dict[str, Any] = {}
     for r in rows:
@@ -228,7 +230,10 @@ def build_report(ws: Any, label: str, *, ids: Sequence[str] | None = None,
     fail_reasons = Counter(
         f"{r['id']}:{r.get('reason')}" for r in rows if r["status"] == "fail")
     report: dict[str, Any] = {
-        "version": CONFORMANCE_VERSION,
+        # the scenario set's own version (2.0.0 for the extended set), plus the harness constant
+        "version": max({str(s.get("version") or CONFORMANCE_VERSION)
+                        for s in scenarios.values()} or {CONFORMANCE_VERSION}),
+        "harness_version": CONFORMANCE_VERSION,
         "checks_version": CHECKS_VERSION,
         "oracle": {"version": ORACLE_VERSION, "prompt": prompt_digest(),
                    "answers": sum(1 for sid in scenarios if sid in answers),
@@ -462,10 +467,11 @@ def write_full_markdown(
     lines += [_row(f"Split: {sp}", r) for sp, r in report["split"].items()]
     lines += [_row(f"Mode: {m}", r) for m, r in report["modes"].items()]
     lines += ["", "## Per edit type", "",
-              "| Edit type | Scenarios | Applied | Hard (edit) | Oracle (edit) |",
-              "|---|---|---|---|---|"]
+              "| Edit type | Scenarios | Run | Applied | Hard (edit) | Oracle (edit) |",
+              "|---|---|---|---|---|---|"]
     for e, r in report["per_edit_type"].items():
-        lines.append(f"| {e} | {r['scenarios']} | {_pct(r['applied_rate'])} | "
+        lines.append(f"| {e} | {r['scenarios']} | {r.get('run', '-')} | "
+                     f"{_pct(r['applied_rate'])} | "
                      f"{_pct(r['hard'].get('rate'))} | {_pct(r['oracle'].get('rate'))} |")
     lines += ["", "## Per check", "",
               "| Check | Pass | Fail | n/a | Rate |", "|---|---|---|---|---|"]
