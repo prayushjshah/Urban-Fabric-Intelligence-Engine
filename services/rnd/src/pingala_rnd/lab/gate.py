@@ -26,7 +26,8 @@ Definitions, and where they depart from the consultants' words:
   ask but explicitly labelled as a machine metric.
 - **FSI hit rate** is the share of benchmark scenarios that stated an FSI and delivered it within
   15%, the number the consultants' Gate 3 tracks.
-- **Wall time** is the mean seconds per scenario.
+- **Wall time** is the mean seconds per *scenario*: its measured views added up, then averaged over
+  the scenarios, so it does not change when a view is added or dropped.
 
 ``fuzz`` is an input: the property-based fuzz harness is a separate deliverable in
 ``docs/ml/flywheel-plan.md``. Until it exists the gate reports the row as ``not_measured`` and
@@ -83,10 +84,9 @@ def measure(
 ) -> dict[str, Any]:
     """The benchmark metrics of one run group, from its experiment records."""
     wanted = set(scenario_ids)
-    records = [
-        r for r in store.records(run_group=run_group, source="conformance")
-        if str(r.get("scenario_id")) in wanted and str(r.get("view")) == view
-    ]
+    every = [r for r in store.records(run_group=run_group, source="conformance")
+             if str(r.get("scenario_id")) in wanted]
+    records = [r for r in every if str(r.get("view")) == view]
     if not records:
         return {"run_group": run_group, "records": 0}
     comply = [r for r in records if str((r.get("code_metrics") or {}).get("mode")) == "comply"]
@@ -95,7 +95,13 @@ def measure(
         if float((r.get("code_metrics") or {}).get("violations") or 0) == 0
         and (r.get("code_metrics") or {}).get("compliant")
     ]
-    wall = [float(r["wall_time_s"]) for r in records if r.get("wall_time_s") is not None]
+    # per *scenario*, not per measured view: every view of a scenario added up
+    per_scenario: dict[str, float] = {}
+    for r in every:
+        if r.get("wall_time_s") is not None:
+            sid = str(r.get("scenario_id"))
+            per_scenario[sid] = per_scenario.get(sid, 0.0) + float(r["wall_time_s"])
+    wall = list(per_scenario.values())
     realism = [
         float((r.get("judge_scores") or {})["realism"])
         for r in records if (r.get("judge_scores") or {}).get("realism") is not None
@@ -155,7 +161,12 @@ def determinism_rate(
     store: Any, group_a: str, group_b: str, scenario_ids: Sequence[str], *,
     view: str = "original_top",
 ) -> tuple[float | None, list[str]]:
-    """Share of scenarios whose design hash is identical in two runs of the same engine."""
+    """Share of scenarios whose design hash is identical in two runs of the same engine.
+
+    Two *different* run groups are needed: comparing a group with itself proves nothing, so that is
+    refused and reported as not measured."""
+    if group_a == group_b:
+        return None, []
     wanted = set(scenario_ids)
 
     def hashes(group: str) -> dict[str, str]:

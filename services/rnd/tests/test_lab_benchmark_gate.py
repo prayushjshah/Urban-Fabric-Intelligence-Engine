@@ -157,6 +157,7 @@ def test_the_gate_passes_an_unchanged_engine(tmp_path: Path) -> None:
         before = gt.measure(store, "old", scenario_ids=ids, scenarios=by_id)
         after = gt.measure(store, "new", scenario_ids=ids, scenarios=by_id)
         determinism, differing = gt.determinism_rate(store, "old", "new", ids)
+        assert gt.determinism_rate(store, "new", "new", ids) == (None, [])  # itself proves nothing
     assert determinism == 1.0 and differing == []
     result = gt.evaluate(before, after, fidelity_old=0.93, fidelity_new=0.93,
                          determinism=determinism, fuzz_failures=0)
