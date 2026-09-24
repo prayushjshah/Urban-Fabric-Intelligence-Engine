@@ -36,7 +36,10 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-MAX_WORKERS = 6
+#: The most worker processes a run may use. The box has 20 logical cores; the cap
+#: leaves room for the other tracks and keeps a crash from taking the machine down
+#: with it (owner direction 2026-09-25: cap 12, conformance runs at 8).
+MAX_WORKERS = 12
 DEFAULT_WORKERS = 3
 #: No output from a shard for this long means it is wedged or its kernel run is pathological.
 DEFAULT_TIMEOUT_S = 600.0

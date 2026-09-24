@@ -7,7 +7,8 @@
     pingala rnd lab sweep-plan         # the deterministic parameter-sweep plan
     pingala rnd lab sweep-run          # run it under the crash-proof supervisor
     pingala rnd lab benchmark          # freeze 100 briefs + 50 sites from the held-out split
-    pingala rnd lab conformance-run    # the conformance set under the supervisor, 1-6 workers
+    pingala rnd lab runset             # freeze a named id list you can run twice and compare
+    pingala rnd lab conformance-run    # the conformance set under the supervisor, 1-12 workers
 
 Default store: ``D:/pingala-data/experiments`` (outside the repository). The store is written by
 appending JSONL, so a native crash costs at most the record in flight; ``compact`` is idempotent.
@@ -213,6 +214,41 @@ def sweep_run(
 
 
 @app.command()
+def runset(
+    conformance: Annotated[Path, typer.Option(help="Conformance workspace")] = DEFAULT_CONFORMANCE,
+    name: Annotated[str, typer.Option(help="The set's name, e.g. core-1500")] = "core-1500",
+    size: Annotated[int, typer.Option(help="Scenarios in the set")] = 1500,
+    history: Annotated[int, typer.Option(
+        help="Scenarios pinned in because their numbers already exist (the original 500)")] = 500,
+    force: Annotated[bool, typer.Option(help="Re-freeze an existing set (say so in the report)")]
+    = False,
+) -> None:
+    """Freeze a named run set: an id list you can run twice, on two engines, and compare.
+
+    The set pins the scenarios that carry history (the original 500) and fills the rest in
+    stratified order, so it is balanced at every prefix and comparable with everything measured
+    before."""
+    from pingala_rnd.conformance import build as cb
+    from pingala_rnd.conformance.runner import Workspace
+    from pingala_rnd.lab import runsets as rs
+
+    ws = Workspace(conformance, conformance)
+    path = rs.path_for(conformance, name)
+    if path.is_file() and not force:
+        payload = rs.load(path)
+        typer.echo(f"{path} already exists; the set is frozen. --force to re-freeze.")
+        typer.echo(json.dumps(payload.get("describe") or rs.describe(payload), indent=1))
+        return
+    scenarios = cb.load(ws.scenarios)
+    payload = rs.freeze(scenarios, name=name, size=size,
+                        must_include=rs.history_ids(scenarios, history))
+    digest = rs.save(payload, path)
+    typer.echo(f"run set {name} -> {path}")
+    typer.echo(f"hash {digest}")
+    typer.echo(json.dumps(payload["describe"], indent=1))
+
+
+@app.command()
 def benchmark(
     conformance: Annotated[Path, typer.Option(help="Conformance workspace (the scenario set)")]
     = DEFAULT_CONFORMANCE,
@@ -257,10 +293,12 @@ def conformance_run(
     source: Annotated[Path, typer.Option(help="R&D inputs: areas/ and library/")] = DEFAULT_RND,
     store: StoreOpt = DEFAULT_ROOT,
     label: Annotated[str, typer.Option(help="Run label (results under runs/<label>)")] = "baseline",
-    workers: Annotated[int, typer.Option(help="Worker processes (1-6)")] = 3,
+    workers: Annotated[int, typer.Option(help="Worker processes (1-12)")] = 3,
     batch: Annotated[int, typer.Option(help="Scenarios per worker process")] = 25,
     timeout: Annotated[float, typer.Option(
         help="Seconds without a finished scenario before a shard is restarted")] = 900.0,
+    run_set: Annotated[str | None, typer.Option(
+        "--set", help="A frozen run set by name, e.g. core-1500 (runsets/<name>.json)")] = None,
     split: Annotated[str | None, typer.Option(help="heldout | train")] = None,
     tier: Annotated[str | None, typer.Option(help="One brief tier")] = None,
     ids: Annotated[str | None, typer.Option(help="Comma-separated scenario ids")] = None,
@@ -280,11 +318,20 @@ def conformance_run(
 
     ws = Workspace(conformance, source)
     scenarios = cb.load(ws.scenarios)
-    chosen = _select_scenarios(scenarios, split, tier, ids, benchmark_only, limit)
+    if run_set:
+        from pingala_rnd.lab import runsets as rs
+
+        frozen = rs.load(rs.path_for(conformance, run_set))
+        typer.echo(f"run set {run_set}: {frozen['size']} scenarios, hash {frozen['hash'][:16]}")
+        chosen = [str(i) for i in frozen["run_order"]]
+        if limit:
+            chosen = chosen[:limit]
+    else:
+        chosen = _select_scenarios(scenarios, split, tier, ids, benchmark_only, limit)
+        if order == "stratified":
+            chosen = _stratified(scenarios, chosen)
     if not chosen:
         raise typer.BadParameter("no scenarios selected")
-    if order == "stratified":
-        chosen = _stratified(scenarios, chosen)
     out = ws.runs(label)
     out.mkdir(parents=True, exist_ok=True)
     ids_file = out / "_ids.json"
@@ -323,27 +370,9 @@ def _stratified(scenarios: list[dict[str, Any]], chosen: list[str]) -> list[str]
     """Interleave the chosen ids round-robin over (tier, split, mode), so the scenarios finished
     first are a balanced sample of the whole set. A run stopped by the deadline, or read while it
     is still going, then reports numbers that mean something."""
-    from collections import defaultdict
+    from pingala_rnd.lab.runsets import stratified_order
 
-    by_id = {s["id"]: s for s in scenarios}
-    groups: dict[tuple[str, str, str], list[str]] = defaultdict(list)
-    for sid in chosen:
-        s = by_id[sid]
-        groups[(str(s["tier"]), str(s["split"]), str(s["mode"]))].append(sid)
-    keys = sorted(groups)
-    out: list[str] = []
-    index = 0
-    while len(out) < len(chosen):
-        moved = False
-        for key in keys:
-            bucket = groups[key]
-            if index < len(bucket):
-                out.append(bucket[index])
-                moved = True
-        if not moved:
-            break
-        index += 1
-    return out
+    return stratified_order(scenarios, chosen)
 
 
 def _select_scenarios(
