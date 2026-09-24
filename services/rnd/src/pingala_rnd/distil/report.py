@@ -106,37 +106,62 @@ def self_consistency_block(report: Mapping[str, Any]) -> str:
 
 
 def expectation_block(report: Mapping[str, Any]) -> str:
+    """Student 2 against both baselines: the median floor, and what the engine actually delivers."""
     held = report.get("heldout") or {}
     numeric = held.get("numeric") or {}
     labels = held.get("labels") or {}
     rows = []
     for name, got in numeric.items():
-        better = (isinstance(got.get("mdlr"), int | float)
-                  and isinstance(got.get("mdlr_median_baseline"), int | float)
-                  and got["mdlr"] < got["mdlr_median_baseline"])
-        rows.append([f"`{name}`", str(got.get("rows", "—")),
-                     f"**{_num(got.get('mdlr'))}**" if better else _num(got.get("mdlr")),
-                     _num(got.get("mdlr_median_baseline")),
-                     "yes" if better else "no"])
-    numbers = _table(["Number", "Rows", "Student (mdlr)", "Median baseline", "Beats it?"], rows)
+        rows.append([
+            f"`{name}`", str(got.get("rows", "—")),
+            _mark(got.get("mdlr"), got.get("mdlr_median_baseline"), lower_is_better=True),
+            _num(got.get("mdlr_median_baseline")),
+            str(got.get("engine_rows", "—")),
+            _mark(got.get("mdlr_on_engine_rows"), got.get("mdlr_engine_baseline"),
+                  lower_is_better=True),
+            _num(got.get("mdlr_engine_baseline")),
+        ])
+    numbers = _table(
+        ["Number", "Rows", "Student", "Median baseline", "Engine rows", "Student there",
+         "**Engine delivers**"], rows)
     rows = []
     for name, got in labels.items():
-        better = (isinstance(got.get("agreement"), int | float)
-                  and isinstance(got.get("commonest_baseline"), int | float)
-                  and got["agreement"] > got["commonest_baseline"])
-        rows.append([f"`{name}`", str(got.get("rows", "—")),
-                     f"**{_pct(got.get('agreement'))}**" if better else _pct(got.get("agreement")),
-                     f"{_pct(got.get('commonest_baseline'))} (`{got.get('commonest', '')}`)",
-                     "yes" if better else "no"])
-    classes = _table(["Label", "Rows", "Student", "Commonest-class baseline", "Beats it?"], rows)
-    skipped = [f"`{k}`" for k, v in ((report.get("training") or {}).get("numeric") or {}).items()
-               if "skipped" in v]
-    tail = (f"\n\n`mdlr` = median absolute log10 ratio (0.0 exact, 0.10 ≈ 26% out). "
-            f"{(report.get('training') or {}).get('rows', {})}.")
+        rows.append([
+            f"`{name}`", str(got.get("rows", "—")),
+            _mark(got.get("agreement"), got.get("commonest_baseline"), lower_is_better=False,
+                  percent=True),
+            f"{_pct(got.get('commonest_baseline'))} (`{got.get('commonest', '')}`)",
+            str(got.get("engine_rows", "—")),
+            _mark(got.get("agreement_on_engine_rows"), got.get("engine_baseline"),
+                  lower_is_better=False, percent=True),
+            _pct(got.get("engine_baseline")),
+        ])
+    classes = _table(
+        ["Label", "Rows", "Student", "Commonest-class baseline", "Engine rows", "Student there",
+         "**Engine delivers**"], rows)
+    training = report.get("training") or {}
+    skipped = [f"`{k}`" for k, v in (training.get("numeric") or {}).items() if "skipped" in v]
+    counts = training.get("rows") or {}
+    engine = report.get("engine_baseline") or {}
+    tail = (f"\n\n`mdlr` = median absolute log10 ratio (0.0 exact, 0.10 about 26% out); lower is "
+            f"better. Rows: {counts.get('fit', '—')} fitted, {counts.get('tuning', '—')} kept back "
+            f"to choose the tree count, {counts.get('heldout', '—')} held out. The engine columns "
+            f"cover the {held.get('engine_rows', 0)} held-out scenarios the harness actually ran "
+            f"(of {engine.get('rows', 0)} in `{engine.get('run_group', '')}`), so **Student "
+            f"there** and **Engine delivers** are the same rows and directly comparable.")
     if skipped:
         tail += (f" Not trained for want of labels, so the engine keeps its own number: "
                  f"{', '.join(skipped)}.")
     return f"**Numbers**\n\n{numbers}\n\n**Labels**\n\n{classes}{tail}"
+
+
+def _mark(value: Any, against: Any, *, lower_is_better: bool, percent: bool = False) -> str:
+    """A value, in bold when it beats the baseline it is paired with."""
+    shown = _pct(value) if percent else _num(value)
+    if not isinstance(value, int | float) or not isinstance(against, int | float):
+        return shown
+    better = value < against if lower_is_better else value > against
+    return f"**{shown}**" if better else shown
 
 
 def truth_block(reader_report: Mapping[str, Any]) -> str:

@@ -122,16 +122,26 @@ def test_blocks_survive_an_empty_workspace(tmp_path: Path) -> None:
 
 def test_the_expectation_table_marks_what_beat_its_baseline() -> None:
     got = dr.expectation_block({
-        "training": {"rows": {"fit": 328}, "numeric": {"block_aspect": {"skipped": "too few"}}},
+        "training": {"rows": {"fit": 328, "tuning": 89, "heldout": 103},
+                     "numeric": {"block_aspect": {"skipped": "too few"}}},
+        "engine_baseline": {"rows": 100, "run_group": "conformance-final"},
         "heldout": {"numeric": {
-            "fsi": {"rows": 103, "mdlr": 0.1009, "mdlr_median_baseline": 0.1249},
+            "fsi": {"rows": 103, "mdlr": 0.1009, "mdlr_median_baseline": 0.1249,
+                    "engine_rows": 100, "mdlr_on_engine_rows": 0.0885,
+                    "mdlr_engine_baseline": 0.1928},
             "height_max_m": {"rows": 103, "mdlr": 0.2, "mdlr_median_baseline": 0.1}},
             "labels": {"typology": {"rows": 103, "agreement": 0.55,
-                                    "commonest_baseline": 0.495, "commonest": "slab"}}},
+                                    "commonest_baseline": 0.495, "commonest": "slab",
+                                    "engine_rows": 100, "agreement_on_engine_rows": 0.52,
+                                    "engine_baseline": 0.21}}},
     })
-    assert "**0.1009**" in got, "a number that beat the baseline is marked"
-    assert "0.2000" in got and "| no |" in got, "a number that did not is not"
+    assert "**0.1009**" in got, "a number that beat the median baseline is marked"
+    assert "0.2000" in got and "**0.2000**" not in got, "a number that did not is not marked"
+    assert "**0.0885**" in got and "0.1928" in got, "the engine baseline is shown beside it"
+    assert "**52.0%**" in got and "21.0%" in got, "labels too"
     assert "`block_aspect`" in got, "a skipped target must be said"
+    assert "328 fitted, 89 kept back" in got
+    assert "100 held-out scenarios the harness actually ran" in got
 
 
 def test_the_labels_table_counts_the_imported_ones() -> None:

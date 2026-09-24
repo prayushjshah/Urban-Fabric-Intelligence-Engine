@@ -289,8 +289,15 @@ def _median_baseline(y: np.ndarray, in_log: bool) -> float:
     return float(np.median(values))
 
 
-def score(model: ExpectationModel, table: Table, split: str = "heldout") -> dict[str, Any]:
-    """Held-out error per target, against the median baseline.
+def score(model: ExpectationModel, table: Table, split: str = "heldout",
+          delivered: Mapping[str, Mapping[str, Any]] | None = None) -> dict[str, Any]:
+    """Held-out error per target, against two baselines.
+
+    * **median** — predict the training median for everything. The floor: a model that does not beat
+      this has learned nothing.
+    * **engine** — what the engine actually delivered for that scenario (:mod:`.delivered`, from the
+      shared experiment records). The one that matters: a prior is only worth having if it is closer
+      to what a competent designer would do than the engine already is.
 
     Numbers are scored by the **median absolute log10 ratio** (``mdlr``: 0.0 = exact, 0.1 = about
     26% out) as well as the plain median absolute error, because a ratio is what a designer feels.
@@ -301,6 +308,8 @@ def score(model: ExpectationModel, table: Table, split: str = "heldout") -> dict
     out: dict[str, Any] = {"split": split, "rows": int(mask.sum()), "numeric": {}, "labels": {}}
     if not mask.any():
         return out
+    engine = dict(delivered or {})
+    out["engine_rows"] = sum(1 for i, cid in enumerate(table.ids) if mask[i] and cid in engine)
     predictions = None
     for name, in_log in NUMERIC.items():
         if name not in model.numeric:
@@ -316,13 +325,26 @@ def score(model: ExpectationModel, table: Table, split: str = "heldout") -> dict
         got = np.clip(predictions[name][seen], *BOUNDS[name])
         want = y_all[seen]
         base = _median_baseline(y_all[np.isfinite(y_all) & train_mask], in_log)
-        out["numeric"][name] = {
+        row: dict[str, Any] = {
             "rows": int(seen.sum()),
             "mdlr": _mdlr(got, want),
             "mdlr_median_baseline": _mdlr(np.full_like(want, base), want),
             "mae": round(float(np.median(np.abs(got - want))), 4),
             "mae_median_baseline": round(float(np.median(np.abs(base - want))), 4),
         }
+        if engine:
+            ids = [cid for i, cid in enumerate(table.ids) if seen[i]]
+            pairs = [(g, w, engine.get(cid, {}).get(name))
+                     for cid, g, w in zip(ids, got, want, strict=True)]
+            usable = [(g, w, float(e)) for g, w, e in pairs
+                      if isinstance(e, int | float) and not isinstance(e, bool)]
+            if len(usable) >= 20:
+                row["engine_rows"] = len(usable)
+                row["mdlr_on_engine_rows"] = _mdlr(
+                    np.array([g for g, _, _ in usable]), np.array([w for _, w, _ in usable]))
+                row["mdlr_engine_baseline"] = _mdlr(
+                    np.array([e for _, _, e in usable]), np.array([w for _, w, _ in usable]))
+        out["numeric"][name] = row
     for name, clf in model.labels.items():
         col = np.asarray(table.labels[name])
         seen = (col != "") & mask
@@ -333,12 +355,24 @@ def score(model: ExpectationModel, table: Table, split: str = "heldout") -> dict
         hits = sum(1 for a, b in zip(got, want, strict=True) if a == b)
         train_col = col[(col != "") & train_mask]
         common = max(set(train_col), key=list(train_col).count) if train_col.size else ""
-        out["labels"][name] = {
+        row = {
             "rows": int(seen.sum()),
             "agreement": round(hits / len(want), 4),
             "commonest_baseline": round(sum(1 for b in want if b == common) / len(want), 4),
             "commonest": common,
         }
+        if engine:
+            ids = [cid for i, cid in enumerate(table.ids) if seen[i]]
+            pairs = [(g, w, engine.get(cid, {}).get(name))
+                     for cid, g, w in zip(ids, got, want, strict=True)]
+            usable = [(g, w, str(e)) for g, w, e in pairs if isinstance(e, str) and e]
+            if len(usable) >= 20:
+                row["engine_rows"] = len(usable)
+                row["agreement_on_engine_rows"] = round(
+                    sum(1 for g, w, _ in usable if g == w) / len(usable), 4)
+                row["engine_baseline"] = round(
+                    sum(1 for _, w, e in usable if e == w) / len(usable), 4)
+        out["labels"][name] = row
     return out
 
 

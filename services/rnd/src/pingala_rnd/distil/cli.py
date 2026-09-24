@@ -134,9 +134,14 @@ def train_expect(
     rate: Annotated[float, typer.Option(help="Learning rate")] = 0.08,
     depth: Annotated[int, typer.Option(help="Tree depth")] = 3,
     min_leaf: Annotated[int, typer.Option(help="Smallest leaf")] = 8,
+    experiments: Annotated[Path, typer.Option(help="Shared experiment records (engine baseline)")]
+    = Path("D:/pingala-data/experiments"),
+    run_group: Annotated[str, typer.Option(help="Run group the engine baseline comes from")]
+    = "conformance-final",
 ) -> None:
     """Train student 2 (the expectation model) on the teacher's labels, training split only."""
     from pingala_rnd.distil import corpus as dc
+    from pingala_rnd.distil import delivered as dl
     from pingala_rnd.distil import expectation as ex
 
     labels = _expectation_labels(root)
@@ -151,10 +156,15 @@ def train_expect(
                            rounds=rounds, rate=rate, max_depth=depth, min_leaf=min_leaf)
     out = root / "students" / "expectation.json"
     digest = ex.save(model, out)
+    # the engine's own delivered numbers, from the shared experiment records: the baseline that
+    # matters, because it is the thing a prior would replace
+    engine = dl.for_corpus(items, dl.load(experiments, run_group=run_group))
     report = {"labels": len(labels), "table_rows": len(table.ids), "model": str(out),
               "sha256": digest, "training": info,
-              "heldout": ex.score(model, table, "heldout"),
-              "train": ex.score(model, table, "train")}
+              "engine_baseline": {"rows": len(engine), "run_group": run_group,
+                                  "from": str(experiments)},
+              "heldout": ex.score(model, table, "heldout", engine),
+              "train": ex.score(model, table, "train", engine)}
     (root / "students" / "expectation-report.json").write_text(
         json.dumps(report, indent=1), encoding="utf-8")
     typer.echo(json.dumps(report, indent=1))

@@ -64,7 +64,7 @@ task. `pingala rnd distil teach <task>`.
 | Cost | £0 marginal — the owner's own Claude plan, local CLI, no API metering |
 
 Calls actually spent: <!-- distil:calls -->
-**165** of 300
+**183** of 300
 <!-- /distil:calls -->
 
 ### Prompt versions
@@ -86,7 +86,7 @@ of this pass's.
 | Task | Labels | Train | Held out |
 |---|---|---|---|
 | `reading` | **2000** | 1592 | 408 |
-| `expectation` | **1400** (incl. 500 imported) | 1146 | 254 |
+| `expectation` | **1760** (incl. 500 imported) | 1434 | 326 |
 | `paraphrase` | **100** | 0 | 100 |
 <!-- /distil:labels -->
 
@@ -212,24 +212,39 @@ Numbers whose spread is multiplicative (FSI, height, block area) are learned in 
 <!-- distil:expect -->
 **Numbers**
 
-| Number | Rows | Student (mdlr) | Median baseline | Beats it? |
-|---|---|---|---|---|
-| `fsi` | 103 | **0.1009** | 0.1249 | yes |
-| `height_max_m` | 103 | **0.1011** | 0.1249 | yes |
-| `block_area_m2` | 103 | **0.0934** | 0.1413 | yes |
-| `open_share` | 103 | **0.0895** | 0.1461 | yes |
-| `pedestrian_share` | 103 | **0.0836** | 0.1761 | yes |
+| Number | Rows | Student | Median baseline | Engine rows | Student there | **Engine delivers** |
+|---|---|---|---|---|---|---|
+| `fsi` | 305 | **0.0844** | 0.1347 | 100 | **0.0885** | 0.1928 |
+| `height_max_m` | 305 | **0.1023** | 0.1427 | 100 | **0.0990** | 0.1481 |
+| `block_area_m2` | 305 | **0.1118** | 0.1413 | 100 | **0.1037** | 0.2546 |
+| `block_aspect` | 205 | 0.0354 | 0.0300 | — | — | — |
+| `open_share` | 305 | **0.0947** | 0.1549 | 100 | **0.0858** | 0.1768 |
+| `pedestrian_share` | 305 | **0.1004** | 0.2218 | 100 | **0.0720** | 0.4912 |
 
 **Labels**
 
-| Label | Rows | Student | Commonest-class baseline | Beats it? |
-|---|---|---|---|---|
-| `typology` | 103 | **55.3%** | 49.5% (`closed_perimeter_block`) | yes |
-| `street_pattern` | 103 | **78.6%** | 64.1% (`grid`) | yes |
-| `car_access` | 103 | **78.6%** | 68.9% (`limited`) | yes |
+| Label | Rows | Student | Commonest-class baseline | Engine rows | Student there | **Engine delivers** |
+|---|---|---|---|---|---|---|
+| `typology` | 305 | **54.1%** | 35.4% (`closed_perimeter_block`) | 100 | **52.0%** | 21.0% |
+| `street_pattern` | 305 | **83.0%** | 65.6% (`grid`) | 100 | **80.0%** | 64.0% |
+| `car_access` | 305 | **79.3%** | 58.7% (`limited`) | — | — | — |
 
-`mdlr` = median absolute log10 ratio (0.0 exact, 0.10 ≈ 26% out). {'train': 417, 'fit': 328, 'tuning': 89, 'heldout': 103}. Not trained for want of labels, so the engine keeps its own number: `block_aspect`.
+`mdlr` = median absolute log10 ratio (0.0 exact, 0.10 about 26% out); lower is better. Rows: 1065 fitted, 270 kept back to choose the tree count, 305 held out. The engine columns cover the 100 held-out scenarios the harness actually ran (of 500 in `conformance-final`), so **Student there** and **Engine delivers** are the same rows and directly comparable.
 <!-- /distil:expect -->
+
+**The column that matters is the last one.** "Beats the median" only says the student learned
+something. "Closer to the teacher's expectation than the engine currently delivers" says the prior is
+worth having — and on the same held-out scenarios, the student is closer on every number and every
+label the experiment records cover. The pedestrian share is the extreme case: 0.072 against the
+engine's 0.491, which is the `pedestrian_share:intent_low` cluster the conformance baseline reported
+319 times.
+
+**Where it does not win.** `block_aspect` (0.0354) is *worse* than predicting the training median
+(0.0300): the teacher expects a block aspect close to 1.5 almost everywhere, so there is little for a
+model to learn and the median is hard to beat. That target should keep the median, not the student.
+`car_access` and `block_aspect` have no engine column at all, because the experiment records carry no
+delivered car access or block aspect — so for those two the engine comparison is simply unknown, and
+saying so is better than implying a win.
 
 The tree count is chosen on a **tuning slice carved out of the training rows** (a stable hash), not
 on the held-out split. An early version used the held-out rows for early stopping; a test that
