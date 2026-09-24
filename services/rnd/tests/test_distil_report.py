@@ -124,8 +124,8 @@ def test_the_expectation_table_marks_what_beat_its_baseline() -> None:
     got = dr.expectation_block({
         "training": {"rows": {"fit": 328, "tuning": 89, "heldout": 103},
                      "numeric": {"block_aspect": {"skipped": "too few"}}},
-        "engine_baseline": {"rows": 100, "run_group": "conformance-final"},
-        "heldout": {"numeric": {
+        "engine_baseline": {"rows": 500, "run_group": "conformance-final"},
+        "heldout": {"engine_rows": 100, "numeric": {
             "fsi": {"rows": 103, "mdlr": 0.1009, "mdlr_median_baseline": 0.1249,
                     "engine_rows": 100, "mdlr_on_engine_rows": 0.0885,
                     "mdlr_engine_baseline": 0.1928},
@@ -141,7 +141,8 @@ def test_the_expectation_table_marks_what_beat_its_baseline() -> None:
     assert "**52.0%**" in got and "21.0%" in got, "labels too"
     assert "`block_aspect`" in got, "a skipped target must be said"
     assert "328 fitted, 89 kept back" in got
-    assert "100 held-out scenarios the harness actually ran" in got
+    assert "cover the 100 held-out scenarios the harness actually ran" in got
+    assert "of 500 in `conformance-final`" in got
 
 
 def test_the_labels_table_counts_the_imported_ones() -> None:
