@@ -361,6 +361,12 @@ The machine throws native access violations at random. So:
 - a shard that exits non-zero, exits with a Windows native status (`0xC0000005` access violation,
   stack overflow, heap corruption, ...) or produces nothing for `--timeout` seconds is **killed and
   restarted from its checkpoint**, which is the work already on disk;
+- `--timeout` is therefore the **per-scenario** budget: it is measured from the last scenario that
+  finished, so a single scenario that hangs takes its shard down and is retried once. The worker
+  counts attempts in the scenario's own `.running` marker, so a scenario that exhausts the budget
+  twice is written out as `crashed` and skipped instead of blocking the run forever. The 500-scenario
+  baseline's slowest scenario took 1,276 s, so the default of 900 s is raised for a long run
+  (`--timeout 1800`);
 - every crash is logged with the **scenario it was on** (from the `.running` markers), the exit code
   and whether it was an exit or a timeout, into `runs/<label>/_supervisor.json` and the log;
 - the resume file plus the finished scenarios are the whole state, so a run **survives a reboot**;
