@@ -26,7 +26,8 @@
 
     "paths": {
       "@/*": ["./src/*"],
-      "@fixtures/*": ["../../packages/schema/fixtures/*"]
+      "@fixtures/*": ["../../packages/schema/fixtures/*"],
+      "@reports/*": ["../../docs/*"]
     }
   },
   "include": [

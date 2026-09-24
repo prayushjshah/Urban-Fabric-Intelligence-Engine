@@ -85,7 +85,7 @@ test('"Find fabric like…" finds a place and a click on its dot opens the card'
   const place = card(page);
   await expect(place.getByRole('heading', { name: 'Kyoto — Machiya district' })).toBeVisible();
   await expect(place.getByTestId('place-status')).toHaveText(
-    'Validated data — checked by a professional validator.',
+    'Validated data — its source and date are on request.',
   );
   await expect(
     place.getByRole('list', { name: 'Headline facts' }).getByRole('listitem'),

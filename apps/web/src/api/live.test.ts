@@ -1,10 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import {
-  createLiveApi,
-  GAVE_UP_MESSAGE,
-  RECONNECTING_NOTE,
-  REDOING_NOTE,
-} from './live';
+import { createLiveApi, GAVE_UP_MESSAGE, RECONNECTING_NOTE, REDOING_NOTE } from './live';
 import { ApiError } from './types';
 
 const json = (body: unknown, init: { status?: number; headers?: Record<string, string> } = {}) =>
@@ -170,7 +165,11 @@ describe('live API', () => {
     const api = createLiveApi('http://gw/v1');
     const seen: { type: string; id: string; note?: string }[] = [];
     api.subscribe('p', (e) =>
-      seen.push({ type: e.type, id: e.job.id, ...(e.type === 'job.retrying' ? { note: e.note } : {}) }),
+      seen.push({
+        type: e.type,
+        id: e.job.id,
+        ...(e.type === 'job.retrying' ? { note: e.note } : {}),
+      }),
     );
     await api.startGeneration('p', { intent_id: 'i', n_variants: 1 });
     await vi.advanceTimersByTimeAsync(5_000);
