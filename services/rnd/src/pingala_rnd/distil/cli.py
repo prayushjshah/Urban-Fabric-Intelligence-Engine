@@ -12,6 +12,7 @@ summaries, reused so no site pipeline has to run again).
 
 from __future__ import annotations
 
+import functools
 import json
 from pathlib import Path
 from typing import Annotated, Any
@@ -80,12 +81,10 @@ def teach(
 ) -> None:
     """Ask the teacher for a task's labels: 20 items per call, cached on disk, resumable."""
     from pingala_rnd.distil import corpus as dc
-    from pingala_rnd.distil.teacher import TASKS, Teacher, cli_transport
+    from pingala_rnd.distil.teacher import TASKS, Teacher, cli_transport, merge_labels
 
     if task not in TASKS:
         raise typer.BadParameter(f"task must be one of {', '.join(TASKS)}")
-    from pingala_rnd.distil.teacher import merge_labels
-
     items = list(dc.load(_corpus_path(root))["items"][task])
     # labels imported free (the conformance oracle's cached answers) are never asked again
     have = set(merge_labels(*sorted((root / "teacher").glob(f"labels-{task}-imported-*.json"))))
@@ -99,6 +98,62 @@ def teach(
         task, items, max_calls=max_calls, workers=max(1, min(3, workers)),
         log=lambda line: typer.echo("  " + line))
     typer.echo(json.dumps(status, indent=1))
+
+
+def _rules_reader() -> Any:
+    """The deterministic rule reader as a ``text -> signals dict`` function, memoised.
+
+    Student 2's features come from this reader, not from the teacher and not from the grammar's
+    ground truth: it is what the engine has for certain at prediction time.
+    """
+    from pingala_intent.signals import read_brief_rules
+
+    @functools.cache
+    def read(text: str) -> Any:
+        return read_brief_rules(text).model_dump(mode="json", exclude_none=True)
+
+    return read
+
+
+def _expectation_labels(root: Path) -> dict[str, Any]:
+    from pingala_rnd.distil.teacher import Teacher, merge_labels
+
+    imported = sorted((root / "teacher").glob("labels-expectation-imported-*.json"))
+    return merge_labels(*imported, Teacher(root, None).labels_path("expectation"))
+
+
+@app.command("train-expect")
+def train_expect(
+    root: RootOpt = DEFAULT_ROOT,
+    rounds: Annotated[int, typer.Option(help="Boosting rounds (a tuning slice picks the count)")]
+    = 150,
+    rate: Annotated[float, typer.Option(help="Learning rate")] = 0.08,
+    depth: Annotated[int, typer.Option(help="Tree depth")] = 3,
+    min_leaf: Annotated[int, typer.Option(help="Smallest leaf")] = 8,
+) -> None:
+    """Train student 2 (the expectation model) on the teacher's labels, training split only."""
+    from pingala_rnd.distil import corpus as dc
+    from pingala_rnd.distil import expectation as ex
+
+    labels = _expectation_labels(root)
+    if not labels:
+        raise typer.BadParameter("no expectation labels yet: run import-oracle and/or teach")
+    items = dc.load(_corpus_path(root))["items"]["expectation"]
+    table = ex.build_table(items, labels, _rules_reader())
+    teachers = {str(r.get("teacher_model") or "") for r in labels.values()}
+    prompts = {str(r.get("teacher_prompt") or "") for r in labels.values()}
+    model, info = ex.train(table, teacher_model="+".join(sorted(t for t in teachers if t)),
+                           teacher_prompt="+".join(sorted(p for p in prompts if p)),
+                           rounds=rounds, rate=rate, max_depth=depth, min_leaf=min_leaf)
+    out = root / "students" / "expectation.json"
+    digest = ex.save(model, out)
+    report = {"labels": len(labels), "table_rows": len(table.ids), "model": str(out),
+              "sha256": digest, "training": info,
+              "heldout": ex.score(model, table, "heldout"),
+              "train": ex.score(model, table, "train")}
+    (root / "students" / "expectation-report.json").write_text(
+        json.dumps(report, indent=1), encoding="utf-8")
+    typer.echo(json.dumps(report, indent=1))
 
 
 @app.command()
