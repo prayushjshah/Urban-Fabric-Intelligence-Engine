@@ -22,11 +22,29 @@ import {
  * (`POST /dev/token`). The token lives in memory and, when available, sessionStorage.
  * Job progress: the gateway's event stream needs an `Authorization` header, which `EventSource`
  * cannot send, so jobs started from this client are polled and turned into project events.
+ *
+ * Surviving a server restart (`pingala watchdog`): a request that cannot reach the server is not
+ * an error straight away. We keep trying for RECONNECT_WINDOW_MS while the supervisor starts the
+ * server again, and a watched job the restarted server has forgotten is started again **once with
+ * the same request**, so the same seed gives the same design. Both cases send a `job.retrying`
+ * event, so the screen says we are still working instead of showing a dead end.
  */
 
 /** One development token per persona, so tabs signed in as different people don't collide. */
 const TOKEN_KEY = `pingala.devToken:${currentUser.id}`;
 const POLL_MS = 500;
+/** How long a request waits for a restarting server before it gives up. */
+const RECONNECT_WINDOW_MS = 90_000;
+/** How long between attempts while the server is away. */
+const RECONNECT_STEP_MS = 1_000;
+
+export const RECONNECTING_NOTE =
+  "The server stopped answering for a moment. We're waiting for it and carrying on — nothing is lost.";
+export const RECONNECTED_NOTE = 'Back in touch with the server. Still working.';
+export const REDOING_NOTE =
+  'The server restarted, so we are building this design again from the same seed. The result will be the same one.';
+export const GAVE_UP_MESSAGE =
+  "We couldn't reach the Pingala server, even after waiting for it. Your brief and settings are safe. Check that the server is running, then try again.";
 
 export const NOT_RUNNING_MESSAGE =
   "We couldn't reach the Pingala server. Start the preview server with `uv run pingala preview`, then try again.";
@@ -70,24 +88,55 @@ export function createLiveApi(baseUrl: string): PingalaApi {
   const base = baseUrl.replace(/\/$/, '');
   let token: string | null = readToken();
   let signingIn: Promise<string> | null = null;
+  /** Set while the server is away, so listeners are told once rather than once per request. */
+  let awaySince: number | null = null;
+
+  const sleep = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
+
+  /**
+   * `fetch`, except that a server which is not answering is waited for rather than reported. The
+   * wait is bounded: after RECONNECT_WINDOW_MS a plain "we couldn't reach the server" error is
+   * raised, so nothing hangs for ever.
+   */
+  async function fetchThroughRestart(url: string, init: RequestInit): Promise<Response> {
+    const deadline = Date.now() + RECONNECT_WINDOW_MS;
+    for (;;) {
+      try {
+        const response = await fetch(url, init);
+        if (awaySince !== null) {
+          awaySince = null;
+          announce(RECONNECTED_NOTE);
+        }
+        return response;
+      } catch {
+        if (Date.now() >= deadline) {
+          awaySince = null;
+          throw new ApiError(
+            { code: 'UPSTREAM_UNAVAILABLE', message: GAVE_UP_MESSAGE, retryable: true },
+            0,
+          );
+        }
+        if (awaySince === null) {
+          awaySince = Date.now();
+          announce(RECONNECTING_NOTE);
+        }
+        await sleep(RECONNECT_STEP_MS);
+      }
+    }
+  }
 
   async function signIn(): Promise<string> {
-    let response: Response;
-    try {
-      response = await fetch(`${base}/dev/token`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify({
-          email: currentUser.email,
-          name: currentUser.name,
-          org: currentUser.organisation,
-          // Development sign-in only: capabilities for the local preview's validation window.
-          ...(devCapabilities().length ? { capabilities: devCapabilities() } : {}),
-        }),
-      });
-    } catch {
-      throw unreachable();
-    }
+    const response = await fetchThroughRestart(`${base}/dev/token`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify({
+        email: currentUser.email,
+        name: currentUser.name,
+        org: currentUser.organisation,
+        // Development sign-in only: capabilities for the local preview's validation window.
+        ...(devCapabilities().length ? { capabilities: devCapabilities() } : {}),
+      }),
+    });
     if (!response.ok) {
       throw new ApiError(
         {
@@ -115,22 +164,17 @@ export function createLiveApi(baseUrl: string): PingalaApi {
 
   async function send(path: string, init: RequestInit, retried = false): Promise<Response> {
     const bearer = await ensureToken();
-    let response: Response;
-    try {
-      response = await fetch(`${base}${path}`, {
-        ...init,
-        headers: {
-          Accept: 'application/json',
-          ...(init.body && !(init.body instanceof FormData)
-            ? { 'Content-Type': 'application/json' }
-            : {}),
-          ...init.headers,
-          Authorization: `Bearer ${bearer}`,
-        },
-      });
-    } catch {
-      throw unreachable();
-    }
+    const response = await fetchThroughRestart(`${base}${path}`, {
+      ...init,
+      headers: {
+        Accept: 'application/json',
+        ...(init.body && !(init.body instanceof FormData)
+          ? { 'Content-Type': 'application/json' }
+          : {}),
+        ...init.headers,
+        Authorization: `Bearer ${bearer}`,
+      },
+    });
     if (response.status === 401 && !retried) {
       // Expired or from an earlier server run: sign in again once.
       token = null;
@@ -173,35 +217,91 @@ export function createLiveApi(baseUrl: string): PingalaApi {
   // Job progress as project events (polling).
 
   const listeners = new Map<string, Set<(event: ProjectEvent) => void>>();
-  const watched = new Map<string, { projectId: string; stop: boolean }>();
+  interface Watch {
+    projectId: string;
+    stop: boolean;
+    /** The job id the caller knows. It never changes, even when the server's own job does. */
+    id: string;
+    /** The job id on the server right now (a redo after a restart makes a new one). */
+    serverId: string;
+    /** The last job we saw, as the caller sees it, so a note can name the job it belongs to. */
+    job: Job;
+    /** Start the same work again, once, if the server forgets this job. */
+    resubmit?: () => Promise<Job>;
+    redone?: boolean;
+  }
+  const watched = new Map<string, Watch>();
 
   const emit = (projectId: string, event: ProjectEvent) => {
     listeners.get(projectId)?.forEach((listener) => listener(event));
   };
 
-  function watchJob(projectId: string, job: Job): void {
-    const watch = { projectId, stop: false };
+  /** Tell whoever is waiting that the work goes on. Nothing to say if nothing is being watched. */
+  function announce(note: string): void {
+    for (const watch of watched.values()) {
+      if (!watch.stop) emit(watch.projectId, { type: 'job.retrying', job: watch.job, note });
+    }
+  }
+
+  function watchJob(projectId: string, job: Job, resubmit?: () => Promise<Job>): void {
+    const watch: Watch = {
+      projectId,
+      stop: false,
+      id: job.id,
+      serverId: job.id,
+      job,
+      ...(resubmit ? { resubmit } : {}),
+    };
     watched.set(job.id, watch);
     let lastStage = -1;
     let failures = 0;
+
+    /** What the caller sees: the server's job under the id the caller was given. */
+    const asCaller = (current: Job): Job => ({ ...current, id: watch.id });
+
+    const fail = (problem: Problem) => {
+      watched.delete(watch.id);
+      emit(projectId, { type: 'job.failed', job: { ...watch.job, status: 'failed' }, problem });
+    };
+
     const tick = async () => {
       if (watch.stop) return;
       let current: Job;
       try {
-        current = await request<Job>(`/jobs/${job.id}`);
+        current = await request<Job>(`/jobs/${watch.serverId}`);
         failures = 0;
       } catch (error) {
+        // A restarted server has no memory of a job it was running: start the same work again,
+        // once, with the same request — so the same seed gives the same design. The caller keeps
+        // the job id it already has.
+        const forgotten = error instanceof ApiError && error.status === 404;
+        if (forgotten && watch.resubmit && !watch.redone) {
+          watch.redone = true;
+          emit(projectId, { type: 'job.retrying', job: watch.job, note: REDOING_NOTE });
+          try {
+            const fresh = await watch.resubmit();
+            watch.serverId = fresh.id;
+            watch.job = asCaller(fresh);
+            lastStage = -1;
+            failures = 0;
+            setTimeout(tick, POLL_MS);
+            return;
+          } catch (again: unknown) {
+            fail(again instanceof ApiError ? again.problem : unreachable().problem);
+            return;
+          }
+        }
         failures += 1;
         if (failures >= 5) {
-          watched.delete(job.id);
-          const problem = error instanceof ApiError ? error.problem : unreachable().problem;
-          emit(projectId, { type: 'job.failed', job: { ...job, status: 'failed' }, problem });
+          fail(error instanceof ApiError ? error.problem : unreachable().problem);
           return;
         }
         setTimeout(tick, POLL_MS * 2);
         return;
       }
+      current = asCaller(current);
       if (watch.stop) return;
+      watch.job = current;
       const stage = current.progress?.stage ?? 0;
       if (current.status === 'running' && stage !== lastStage && stage > 0) {
         lastStage = stage;
@@ -211,7 +311,7 @@ export function createLiveApi(baseUrl: string): PingalaApi {
         setTimeout(tick, POLL_MS);
         return;
       }
-      watched.delete(job.id);
+      watched.delete(watch.id);
       if (current.status === 'succeeded') {
         if (current.progress && current.progress.stage !== lastStage && current.kind !== 'export') {
           emit(projectId, { type: 'job.progress', job: current });
@@ -312,7 +412,9 @@ export function createLiveApi(baseUrl: string): PingalaApi {
     confirmIntent: (intentId) => post(`/intents/${intentId}/confirm`),
     startGeneration: async (projectId, input) => {
       const job = await post<Job>('/generations', input);
-      watchJob(projectId, job);
+      // The same request again: with no seed the server derives the design's own repeatable seed
+      // from the intent, so a redo after a restart gives the same design, not a different one.
+      watchJob(projectId, job, () => post<Job>('/generations', input));
       return job;
     },
     cancelJob: async (jobId) => {
@@ -340,7 +442,7 @@ export function createLiveApi(baseUrl: string): PingalaApi {
     briefGap: (variantId) => request(`/variants/${enc(variantId)}/brief-gap`),
     createExport: async (projectId, variantId, input) => {
       const job = await post<Job>(`/variants/${variantId}/exports`, input);
-      watchJob(projectId, job);
+      watchJob(projectId, job, () => post<Job>(`/variants/${variantId}/exports`, input));
       return job;
     },
     getExport: (exportId) => request(`/exports/${exportId}`),

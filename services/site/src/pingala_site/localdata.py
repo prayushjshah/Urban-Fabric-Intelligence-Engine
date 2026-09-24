@@ -88,8 +88,9 @@ FEATURE_KINDS = {
 
 COLLECTING_NOTICE = "Getting local data for this place (streets, buildings, land use)…"
 PROVISIONAL_NOTICE = (
-    "Based on provisional local data: streets, buildings and land use come from open sources "
-    "and have not yet been checked by a professional."
+    "Based on local data validated for use: streets, buildings and land use come from open "
+    "sources, with their source and date recorded. It has not been through our own "
+    "two-person review."
 )
 RETURNED_NOTICE = (
     "Local data for this place was returned to review; it is provisional until checked again."

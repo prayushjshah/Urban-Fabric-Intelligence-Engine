@@ -28,7 +28,7 @@ export function GenerateStep({ projectId }: StepProps) {
   );
 
   if (!ctx || !intent) return null;
-  const { status, stage, error } = ctx.generation;
+  const { status, stage, error, note } = ctx.generation;
   const shownStage = Math.max(1, stage);
   const failed = status === 'failed';
 
@@ -91,7 +91,11 @@ export function GenerateStep({ projectId }: StepProps) {
             >
               <span style={{ width: `${(stage / STAGE_COUNT) * 100}%` }} />
             </div>
-            <p className="progress__note muted">You can leave this page — we'll keep working.</p>
+            {/* Not a new control: one line of text, replaced (not added) while we are waiting on
+                a server that went away, so the screen never looks stuck. */}
+            <p className="progress__note muted" data-testid="generate-note">
+              {note ?? "You can leave this page — we'll keep working."}
+            </p>
             <div className="generate__actions">
               <Disclosure id="generate.stages" label="Stage details">
                 <ol className="stage-list">

@@ -6,7 +6,7 @@ import copy
 from typing import Any
 
 from pingala_kernel import generate
-from pingala_kernel.rules import PROVISIONAL_DATA_NOTE
+from pingala_kernel.rules import LOCAL_DATA_NOTE
 from pingala_schema import factories as f
 from pingala_schema import iter_errors
 from pingala_schema.invariants import has_provisional_data
@@ -24,9 +24,9 @@ def test_provisional_local_data_is_pinned_and_noted(
     cells = provisional_site["local_data"]["cells"]
     assert variant["version_stamp"]["data_versions"] == sorted(cells, key=lambda c: c["cell_key"])
     assert has_provisional_data(variant) and not has_provisional_data(plain)
-    assert all(PROVISIONAL_DATA_NOTE in r["provenance"]["note"] for r in variant["rules"])
+    assert all(LOCAL_DATA_NOTE in r["provenance"]["note"] for r in variant["rules"])
     notes = [r["provenance"].get("note", "") for r in plain["rules"]]
-    assert not any(PROVISIONAL_DATA_NOTE in note for note in notes)
+    assert not any(LOCAL_DATA_NOTE in note for note in notes)
     # local data status never changes geometry; the same inputs stay byte-identical
     assert variant["content_hash"] == plain["content_hash"]
     assert generate(intent, provisional_site, seed=7) == variant
@@ -41,7 +41,7 @@ def test_verified_local_data_is_pinned_without_notice(
     versions = variant["version_stamp"]["data_versions"]
     assert versions and not any(v["version_id"].startswith("provisional:") for v in versions)
     notes = [r["provenance"].get("note", "") for r in variant["rules"]]
-    assert not any(PROVISIONAL_DATA_NOTE in note for note in notes)
+    assert not any(LOCAL_DATA_NOTE in note for note in notes)
 
 
 def test_unavailable_local_data_pins_nothing(intent: dict[str, Any], site: dict[str, Any]) -> None:

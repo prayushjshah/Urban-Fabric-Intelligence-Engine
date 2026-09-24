@@ -7,12 +7,18 @@ stage's plain-language label as progress.
 Inputs are resolved in this order: inline ``intent`` / ``site_context`` in the request, then the
 upstream intent and site services (``INTENT_URL`` / ``SITE_URL``), then — in dev only, while those
 modules are mocked — the canonical GS-01 fixtures.
+
+Every kernel run happens in an isolated child process (``isolate.py``), so a native fault cannot
+take this service down: the child is replaced, the same seed is run again, and a run that stops
+twice is reported as having stopped. An options study keeps the options that did finish and says
+how many stopped.
 """
 
 from __future__ import annotations
 
 import asyncio
 import copy
+import logging
 from typing import Any
 
 import httpx
@@ -23,9 +29,11 @@ from pingala_common.errors import PingalaError, not_found
 from pingala_common.schemas import require_ups
 from pingala_common.service import add_job_routes, create_service_app, respond
 from pingala_common.workflows import LocalJobRunner, Progress
-from pingala_kernel import STAGES, generate
+from pingala_kernel import STAGES
 from pingala_schema import factories
 
+from pingala_generator.isolate import generate_isolated, realise_isolated
+from pingala_generator.isolate import status as isolation_status
 from pingala_generator.memory_hook import design_memory_priors
 from pingala_generator.mock import (
     MAX_SEED,
@@ -34,7 +42,16 @@ from pingala_generator.mock import (
     default_seed,
     options_label,
 )
-from pingala_generator.optimiser import Optimiser, finalise
+from pingala_generator.optimiser import Candidate, Optimiser, finalise
+
+log = logging.getLogger("pingala.generator")
+
+#: Every option stopped twice on its own seed: there is nothing to show, and we say so.
+ALL_OPTIONS_STOPPED = (
+    "Every option we tried hit an error on this site, twice on the same seed, so there is nothing "
+    "to show yet. Your brief, site and settings are safe. Try a different site boundary, or send "
+    "this to us with the project name."
+)
 
 
 async def _fetch(module: str, path: str, object_type: str) -> dict[str, Any] | None:
@@ -130,7 +147,9 @@ def create_app() -> FastAPI:
 
         async def work(progress: Progress) -> None:
             for seed in seeds:
-                variant = await asyncio.to_thread(generate, intent, site, seed, progress.stage)
+                variant = await asyncio.to_thread(
+                    generate_isolated, intent, site, seed, progress.stage
+                )
                 variants[variant["id"]] = variant
                 progress.add_result(variant["id"])
 
@@ -140,37 +159,79 @@ def create_app() -> FastAPI:
         intent: dict[str, Any], site: dict[str, Any], n: int, base_seed: int
     ) -> dict[str, Any]:
         """US4: a seeded NSGA-II options study; options stream as they finish, best first at the
-        end. One kernel run per candidate, off the event loop (in-process batch)."""
+        end. One isolated kernel run per candidate, off the event loop (in-process batch).
+
+        One candidate that stops twice on the same seed does not end the study: it is counted and
+        the rest continue, so the gallery shows what really finished and says what did not."""
         optimiser = Optimiser(intent, site, n, base_seed)
         optimiser.priors = design_memory_priors(intent, site, n)  # [] unless the setting is on
 
+        def realise_one(candidate: Candidate) -> dict[str, Any] | None:
+            """One option, isolated. ``None`` when the same seed stopped twice."""
+            try:
+                return realise_isolated(
+                    optimiser.intent,
+                    optimiser.site,
+                    candidate.seed,
+                    candidate.genome,
+                    label=candidate.label,
+                    index=candidate.index,
+                    base_seed=optimiser.base_seed,
+                    origin=candidate.origin,
+                    set_id=optimiser.set_id,
+                )
+            except PingalaError as exc:
+                if exc.code != "GENERATION_FAILED":
+                    raise
+                log.warning(
+                    "option %s (seed %s) stopped: %s",
+                    candidate.label,
+                    candidate.seed,
+                    exc.detail,
+                )
+                return None
+
         async def work(progress: Progress) -> None:
             done = 0
+            stopped = 0
             optimiser.set_id = progress.job_id  # DesignOption.set_id (RFC-0008)
             book.phase(progress.job_id, "exploring")
             progress.stage(0, options_label("exploring", 0, n))
-            for candidate in optimiser.explore():
-                variant = await asyncio.to_thread(optimiser.realise, candidate)
+
+            async def run(candidate: Candidate) -> dict[str, Any] | None:
+                """One option. Counts a stop instead of ending the study."""
+                nonlocal done, stopped
+                variant = await asyncio.to_thread(realise_one, candidate)
+                done += 1
+                if variant is None:
+                    stopped += 1
+                    book.stopped(progress.job_id)
+                    return None
                 variants[variant["id"]] = variant
                 optimiser.record(candidate, variant)
-                progress.add_result(variant["id"])
-                done += 1
+                return variant
+
+            for candidate in optimiser.explore():
+                variant = await run(candidate)
+                if variant is not None:
+                    progress.add_result(variant["id"])
                 progress.stage(done, options_label("exploring", done, n))
+            if not optimiser.population:
+                raise PingalaError("GENERATION_FAILED", ALL_OPTIONS_STOPPED)
             while children := optimiser.breed():
                 book.phase(progress.job_id, "improving")
                 progress.stage(done, options_label("improving", done, n))
                 for candidate in children:
-                    variant = await asyncio.to_thread(optimiser.realise, candidate)
-                    variants[variant["id"]] = variant
-                    optimiser.record(candidate, variant)
-                    done += 1
+                    await run(candidate)
                     progress.stage(done, options_label("improving", done, n))
                 optimiser.survive(children)
             ranked = optimiser.result()
             finalise(ranked, variants)
             progress.set_results([c.variant_id for c in ranked if c.variant_id])
             book.phase(progress.job_id, "done")
-            progress.stage(optimiser.total_evaluations, options_label("done", n, n))
+            progress.stage(
+                optimiser.total_evaluations, options_label("done", n, n, stopped=stopped)
+            )
 
         job = runner.submit("generation", work, stages=optimiser.total_evaluations)
         book.open(job.id, n)
@@ -179,6 +240,12 @@ def create_app() -> FastAPI:
     @app.get("/generations/{job_id}/options")
     async def get_options(job_id: str) -> dict[str, Any]:
         return book.summary(job_id)
+
+    @app.get("/generation-health", include_in_schema=False)
+    async def generation_health() -> dict[str, Any]:
+        """How design generation is running: isolation mode, live workers, crashes and retries.
+        The watchdog and the health endpoint read this."""
+        return isolation_status()
 
     @app.get("/variants/{variant_id}")
     async def get_variant(variant_id: str, request: Request) -> JSONResponse:

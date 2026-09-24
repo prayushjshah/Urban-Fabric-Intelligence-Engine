@@ -244,6 +244,37 @@ def preview(
     uvicorn.run("pingala_gateway.app:create_app", factory=True, host=host, port=port)
 
 
+@app.command()
+def watchdog(
+    host: Annotated[str, typer.Option(help="Keep 127.0.0.1: dev sign-in is enabled")] = "127.0.0.1",
+    port: Annotated[int, typer.Option()] = 8000,
+    interval: Annotated[float, typer.Option(help="Seconds between health checks")] = 3.0,
+    unhealthy_checks: Annotated[
+        int, typer.Option(help="Health checks in a row that may fail before a restart")
+    ] = 3,
+    max_restarts: Annotated[
+        int, typer.Option(help="Give up after this many restarts (0 = never give up)")
+    ] = 0,
+) -> None:
+    """Run the preview API under a supervisor: if the server process dies, start it again.
+
+    Use this instead of `pingala preview` wherever the machine (or the host) can kill the process:
+    the API comes back by itself, the web app retries the request it was waiting on, and every
+    restart is printed with its reason. Design generation is already isolated in its own child
+    process, so a fault in the geometry kernel never reaches the server.
+    """
+    from pingala_common.watchdog import Watchdog
+
+    dog = Watchdog(
+        host=host,
+        port=port,
+        interval_s=interval,
+        unhealthy_checks=unhealthy_checks,
+        max_restarts=max_restarts,
+    )
+    raise typer.Exit(dog.run())
+
+
 # ---------------------------------------------------------------------------------------------
 # auth
 

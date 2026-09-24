@@ -96,7 +96,10 @@ async def test_confirm_starts_collection_then_fills_local_data(
     ready = await _until_ready(client, hub, confirmed["id"])
     local = ready["local_data"]
     assert local["status"] == "provisional"
-    assert "not yet been checked by a professional" in local["notice"]
+    # the notice matches the owner attestation: validated for use, and what it is not
+    assert "validated for use" in local["notice"]
+    assert "two-person review" in local["notice"]
+    assert "not yet been checked" not in local["notice"]
     assert local["cells"]
     assert all(c["version_id"].startswith("provisional:") for c in local["cells"])
     assert {entry["layer"] for entry in local["layers"]} == {"streets", "buildings", "land_use"}

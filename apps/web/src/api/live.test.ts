@@ -1,5 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createLiveApi, NOT_RUNNING_MESSAGE } from './live';
+import {
+  createLiveApi,
+  GAVE_UP_MESSAGE,
+  RECONNECTING_NOTE,
+  REDOING_NOTE,
+} from './live';
 import { ApiError } from './types';
 
 const json = (body: unknown, init: { status?: number; headers?: Record<string, string> } = {}) =>
@@ -81,18 +86,103 @@ describe('live API', () => {
     expect((await api.briefGap('v1')).headline).toBeNull();
   });
 
-  it('explains how to start the preview server when it is not running', async () => {
+  it('waits for a server that went away, then carries on when it comes back', async () => {
+    // The supervisor (`pingala watchdog`) restarts the API. A request caught in the gap must not
+    // become an error on the designer's screen: it waits, and then completes.
+    vi.useFakeTimers();
+    let away = 3;
     vi.stubGlobal(
       'fetch',
-      vi.fn(async () => {
-        throw new TypeError('Failed to fetch');
+      vi.fn(async (url: string) => {
+        if (away > 0) {
+          away -= 1;
+          throw new TypeError('Failed to fetch');
+        }
+        if (url.endsWith('/dev/token')) return json({ access_token: 't' });
+        return json([{ id: 'p1' }]);
       }),
     );
     const api = createLiveApi('http://gw/v1');
-    const failure = await api.listProjects().catch((e: unknown) => e);
-    expect(failure).toBeInstanceOf(ApiError);
-    expect((failure as ApiError).problem.message).toBe(NOT_RUNNING_MESSAGE);
-    expect(NOT_RUNNING_MESSAGE).toContain('uv run pingala preview');
+    const pending = api.listProjects();
+    await vi.advanceTimersByTimeAsync(5_000);
+    await expect(pending).resolves.toEqual([{ id: 'p1' }]);
+  });
+
+  it('tells a waiting job that the server went away, and gives up honestly in the end', async () => {
+    vi.useFakeTimers();
+    const fetchMock = vi.fn(async (url: string) => {
+      if (url.endsWith('/dev/token')) return json({ access_token: 't' });
+      if (url.endsWith('/generations')) {
+        return json({ id: 'j1', kind: 'generation', status: 'queued' }, { status: 202 });
+      }
+      throw new TypeError('Failed to fetch');
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    const api = createLiveApi('http://gw/v1');
+    const notes: string[] = [];
+    api.subscribe('p', (e) => {
+      if (e.type === 'job.retrying') notes.push(e.note);
+    });
+    await api.startGeneration('p', { intent_id: 'i' });
+    await vi.advanceTimersByTimeAsync(5_000);
+    expect(notes).toContain(RECONNECTING_NOTE);
+
+    const pending = api.listProjects().catch((e: unknown) => e);
+    await vi.advanceTimersByTimeAsync(120_000);
+    const settled = await pending;
+    expect(settled).toBeInstanceOf(ApiError);
+    expect((settled as ApiError).problem.message).toBe(GAVE_UP_MESSAGE);
+  });
+
+  it('runs a forgotten job again with the same request, keeping the job id it gave out', async () => {
+    // A restarted server has no memory of the job. The same request goes back (no seed, so the
+    // server derives the design's own repeatable seed), and the caller's job id never changes.
+    vi.useFakeTimers();
+    const posts: unknown[] = [];
+    let secondJob = false;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: RequestInit) => {
+        if (url.endsWith('/dev/token')) return json({ access_token: 't' });
+        if (url.endsWith('/generations')) {
+          posts.push(typeof init?.body === 'string' ? JSON.parse(init.body) : undefined);
+          secondJob = posts.length > 1;
+          return json(
+            { id: secondJob ? 'j2' : 'j1', kind: 'generation', status: 'queued' },
+            { status: 202 },
+          );
+        }
+        if (url.endsWith('/jobs/j1')) {
+          return json({ code: 'NOT_FOUND', message: 'gone', retryable: false }, { status: 404 });
+        }
+        if (url.endsWith('/jobs/j2')) {
+          return json({
+            id: 'j2',
+            kind: 'generation',
+            status: 'succeeded',
+            progress: { stage: 8, of: 8, label: 'done' },
+            result_ids: ['v1'],
+          });
+        }
+        return json({ id: 'v1' });
+      }),
+    );
+    const api = createLiveApi('http://gw/v1');
+    const seen: { type: string; id: string; note?: string }[] = [];
+    api.subscribe('p', (e) =>
+      seen.push({ type: e.type, id: e.job.id, ...(e.type === 'job.retrying' ? { note: e.note } : {}) }),
+    );
+    await api.startGeneration('p', { intent_id: 'i', n_variants: 1 });
+    await vi.advanceTimersByTimeAsync(5_000);
+
+    expect(posts).toEqual([
+      { intent_id: 'i', n_variants: 1 },
+      { intent_id: 'i', n_variants: 1 },
+    ]);
+    expect(seen.find((e) => e.type === 'job.retrying')?.note).toBe(REDOING_NOTE);
+    const succeeded = seen.find((e) => e.type === 'job.succeeded');
+    expect(succeeded).toBeDefined();
+    expect(succeeded?.id).toBe('j1');
   });
 
   it('turns a polled generation job into progress and success events', async () => {

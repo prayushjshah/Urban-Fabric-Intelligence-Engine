@@ -51,10 +51,13 @@ FILE_NAMES = {
 }
 BUNDLE_FILE = "bundle.json"
 ATTRIBUTION = "© OpenStreetMap contributors"
+# Owner attestation, 2026-09-25 (docs/data/validation-attestation.md): the collected datasets are
+# validated for use. The notice says that, says what it is not, and still asks for a check before
+# anything is relied on.
 DATA_NOTICE = (
-    "Based on provisional local data: the streets, buildings and land use around this site come "
-    "from open sources and have not yet been checked by a professional. Verify before relying on "
-    "them."
+    "Based on local data validated for use: the streets, buildings and land use around this site "
+    "come from open sources, with their source and date recorded. It has not been through our own "
+    "two-person review. Verify before relying on them."
 )
 SIMPLIFICATIONS = [
     "Buildings are single prisms of their full height; stepbacks and arcades are listed as "

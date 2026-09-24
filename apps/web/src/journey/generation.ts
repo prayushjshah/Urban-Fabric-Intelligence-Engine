@@ -32,6 +32,11 @@ interface RunOptions {
   seed?: number;
   onProgress?: (job: Job) => void;
   onJob?: (jobId: string) => void;
+  /**
+   * The work is still going, but something got in the way and we are trying again (the server
+   * restarted). One plain sentence for the person waiting; `null` clears it.
+   */
+  onNote?: (note: string | null) => void;
 }
 
 /** Start a generation job and resolve with the finished variant. */
@@ -41,15 +46,23 @@ export function runJob({
   seed,
   onProgress,
   onJob,
+  onNote,
 }: RunOptions): Promise<DesignVariant> {
   return new Promise<DesignVariant>((resolve, reject) => {
     let id: string | null = null;
     const buffered: ProjectEvent[] = [];
 
     const handle = (event: ProjectEvent) => {
+      // A retry may hand the work to a new job id; follow it, and keep the note.
+      if (event.type === 'job.retrying') {
+        if (event.job.id !== id) return;
+        onNote?.(event.note);
+        return;
+      }
       if (event.job.id !== id) return;
       switch (event.type) {
         case 'job.progress':
+          onNote?.(null);
           onProgress?.(event.job);
           break;
         case 'job.succeeded': {
@@ -121,6 +134,7 @@ export function ensureGeneration(projectId: string, seed?: number): void {
         sendJourney(projectId, { type: 'GENERATION_PROGRESS', stage: job.progress.stage });
       }
     },
+    onNote: (note) => sendJourney(projectId, { type: 'GENERATION_NOTE', note }),
   })
     .then((variant) => {
       if (activeJobs.has(projectId)) sendJourney(projectId, { type: 'GENERATION_DONE', variant });

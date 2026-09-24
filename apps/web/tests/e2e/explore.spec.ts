@@ -99,7 +99,7 @@ test('"Use in a brief" starts a project with the place as a reference', async ({
   await openRoute(page, explore);
   await pickFromList(page, 'Amsterdam — Jordaan');
   await expect(card(page).getByTestId('place-status')).toHaveText(
-    'Provisional data — not yet checked by a validator.',
+    'Validated for use, not through our two-person review — source and date on request.',
   );
   await expect(card(page)).toContainText('Starts a new project with this place as a reference.');
   await card(page).getByRole('button', { name: 'Use in a brief' }).click();

@@ -83,10 +83,15 @@ PHASE_LABELS = {
 }
 
 
-def options_label(phase: str, done: int, n: int) -> str:
+def options_label(phase: str, done: int, n: int, *, stopped: int = 0) -> str:
     if phase == "exploring":
         return f"Making options: {min(done, n)} of {n} ready"
-    return PHASE_LABELS.get(phase, "Making options")
+    label = PHASE_LABELS.get(phase, "Making options")
+    if phase == "done" and stopped:
+        # Honest about a short gallery: what stopped is said, never quietly dropped.
+        word = "option" if stopped == 1 else "options"
+        return f"{label}, and {stopped} {word} stopped with an error on this site"
+    return label
 
 
 def option_sort_key(summary: dict[str, Any]) -> tuple[Any, ...]:
@@ -108,11 +113,17 @@ class OptionsBook:
         self._jobs: dict[str, dict[str, Any]] = {}
 
     def open(self, job_id: str, requested: int) -> None:
-        self._jobs[job_id] = {"requested": requested, "phase": "exploring"}
+        self._jobs[job_id] = {"requested": requested, "phase": "exploring", "stopped": 0}
 
     def phase(self, job_id: str, phase: str) -> None:
         if job_id in self._jobs:
             self._jobs[job_id]["phase"] = phase
+
+    def stopped(self, job_id: str) -> None:
+        """One option hit an error twice on the same seed and produced nothing. Counted, and said
+        in the study's label, so a short gallery is never passed off as the whole study."""
+        if job_id in self._jobs:
+            self._jobs[job_id]["stopped"] += 1
 
     def summary(self, job_id: str) -> dict[str, Any]:
         from pingala_generator.optimiser import summary
@@ -131,6 +142,7 @@ class OptionsBook:
             "label": job.label,
             "requested": meta["requested"],
             "ready": len(options),
+            "stopped": meta.get("stopped", 0),
             "options": options,
         }
 

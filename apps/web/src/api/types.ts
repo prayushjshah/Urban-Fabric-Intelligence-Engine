@@ -576,7 +576,14 @@ export type ProjectEvent =
   | { type: 'job.progress'; job: Job }
   | { type: 'job.succeeded'; job: Job }
   | { type: 'job.failed'; job: Job; problem: Problem }
-  | { type: 'job.cancelled'; job: Job };
+  | { type: 'job.cancelled'; job: Job }
+  /**
+   * The work is still going, but something got in the way and we are trying again: the server
+   * restarted under us, or it stopped answering for a moment. `note` is one plain sentence for the
+   * person waiting. The job id may change, because a job the server has forgotten is started
+   * again with the same seed.
+   */
+  | { type: 'job.retrying'; job: Job; note: string };
 
 export class ApiError extends Error {
   readonly problem: Problem;

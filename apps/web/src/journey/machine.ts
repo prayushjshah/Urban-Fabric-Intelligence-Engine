@@ -37,6 +37,11 @@ export interface JourneyContext {
     status: GenerationStatus;
     stage: number;
     error: string | null;
+    /**
+     * One plain sentence while the work is still going but something got in the way (the server
+     * restarted and we are carrying on). Not an error; cleared when the design arrives.
+     */
+    note?: string | null;
   };
   /** Previous designs for Undo (most recent last). */
   history: Snapshot[];
@@ -67,6 +72,7 @@ export type JourneyEvent =
   | { type: 'CONFIRM'; intent: DesignIntent }
   | { type: 'GENERATION_STARTED' }
   | { type: 'GENERATION_PROGRESS'; stage: number }
+  | { type: 'GENERATION_NOTE'; note: string | null }
   | { type: 'GENERATION_DONE'; variant: DesignVariant }
   | { type: 'GENERATION_FAILED'; message: string }
   | { type: 'GENERATION_CANCELLED' }
@@ -83,7 +89,7 @@ export const initialContext = (): JourneyContext => ({
   site: null,
   intent: null,
   variant: null,
-  generation: { status: 'idle', stage: 0, error: null },
+  generation: { status: 'idle', stage: 0, error: null, note: null },
   history: [],
   locked: [],
   readingFallback: null,
@@ -173,14 +179,14 @@ export function transition(state: JourneyState, event: JourneyEvent): JourneySta
           variant: null,
           history: [],
           locked: [],
-          generation: { status: 'idle', stage: 0, error: null },
+          generation: { status: 'idle', stage: 0, error: null, note: null },
         },
         'generate',
       );
 
     case 'GENERATION_STARTED':
       if (step !== 'generate' || ctx.generation.status !== 'idle') return state;
-      return next({ generation: { status: 'running', stage: 0, error: null } });
+      return next({ generation: { status: 'running', stage: 0, error: null, note: null } });
 
     case 'GENERATION_PROGRESS':
       if (ctx.generation.status !== 'running') return state;
@@ -188,13 +194,17 @@ export function transition(state: JourneyState, event: JourneyEvent): JourneySta
         generation: { ...ctx.generation, stage: Math.max(ctx.generation.stage, event.stage) },
       });
 
+    case 'GENERATION_NOTE':
+      if (ctx.generation.status !== 'running') return state;
+      return next({ generation: { ...ctx.generation, note: event.note } });
+
     case 'GENERATION_DONE':
       if (ctx.generation.status !== 'running') return state;
       // Auto-advance to Refine when the first design is ready.
       return next(
         {
           variant: event.variant,
-          generation: { ...ctx.generation, status: 'done', stage: 8, error: null },
+          generation: { ...ctx.generation, status: 'done', stage: 8, error: null, note: null },
         },
         step === 'generate' ? 'refine' : step,
       );

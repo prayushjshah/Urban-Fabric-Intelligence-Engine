@@ -470,8 +470,9 @@ def content_hash(variant: dict[str, Any]) -> str:
 
 
 PROVISIONAL_NOTICE = (
-    "Based on provisional local data: streets, buildings and land use have not yet been checked "
-    "by a professional."
+    "Based on local data validated for use: streets, buildings and land use come from open "
+    "sources, with their source and date recorded. It has not been through our own "
+    "two-person review."
 )
 
 
