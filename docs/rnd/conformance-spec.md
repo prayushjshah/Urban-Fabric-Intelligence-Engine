@@ -1,6 +1,9 @@
 # Conformance spec: 500 scenarios, pass/fail checks, one edit each, and Claude as a reference
 
-**Version:** `conformance/1.0.0` (checks `conformance-checks/1.0.0`, oracle `conformance-oracle/1.0.0`).
+**Version:** `conformance/1.0.0` (checks `conformance-checks/1.1.0`, oracle `conformance-oracle/1.0.0`).
+**Checks 1.1.0** (2026-09-23) corrects three check definitions; the corrections and the evidence
+for each are in "Checks 1.1.0: what changed and why" below. The oracle answers and the scenario
+file are untouched, so the baseline is re-scored, not re-run.
 **Code:** `services/rnd/src/pingala_rnd/conformance/`.
 **Results:** outside the repo, under `D:/pingala-data/rnd/conformance-2026-09-22/`.
 **Engine:** the baseline runs on `003-policy-lab` after the RFC-0020 engine fixes (stated values
@@ -103,6 +106,8 @@ A no-op edit is never drawn: for example, "remove cars" on a car-free brief.
    - the **"As briefed"** option, which is the intent unchanged.
 4. **Edit.** The intent service's own FastAPI routes are driven in process (`editpath.py`: `POST /intents`, then `POST /intents/{id}/edits`):
    - the edit reader sees the editable-parameter catalogue, with the caps that bind in the mode;
+   - the measured library and its block corners are passed in, as `pingala_intent.app` passes
+     them, so an edit that names a place takes that place's form (`stated_edits`);
    - the reader is the rule fallback, or the Claude Code CLI with `--edit-reader claude`;
    - when the reader offers options, the first enabled one is picked, as a designer clicking the first card would;
    - the options study is then run again on the edited intent, with the same seed.
@@ -122,10 +127,10 @@ Every check reads fields the kernel writes on the variant (`metrics`, `metrics.b
 |---|---|---|
 | **Stated FSI** (`fsi_target`, basis `fsi`) | achieved FSI within ±5% of the target (Comply: target = min(stated, code FSI)); **or** the FSI falls short and the kernel's explanation names a *legitimate* binding cap on at least half the capped plots | `metrics.fsi_achieved`; `block_metrics.fsi_shortfall.text`; `block_metrics.volume.plots_at_cap` |
 | Stated built-up area (basis `bua`) | the same, with target = BUA / site area | the same, plus the site area |
-| Stated homes / people (basis `units` / `population`) | the intent read the amount (FSI target with provenance `user`), then the same FSI test against the intent's converted target (Pingala's own data factors per region) | `massing.fsi_target` (value, provenance), `massing.fsi_basis.tier` |
+| Stated homes / people (basis `units` / `population`) | the intent read the amount (the density hierarchy's chain used it), then the same FSI test against the intent's converted target (Pingala's own data factors per region), capped by the code in Comply | `massing.fsi_target` (value, provenance), `massing.fsi_basis.tier` and `.chain` |
 | **Stated max height** (`height_cap`) | no building above the height + 0.5 m (Comply: min(stated, code height)) | `buildings[].height_m` (not podiums or parking) |
-| Tallest reaches it (`height_reach`) | if the FSI falls short (achieved < 95% of the kernel's goal), the tallest building is ≥ 90% of the stated height; otherwise n/a | the same, plus `fsi_shortfall.goal_fsi` |
-| **Stated storeys** (`storeys_cap` / `storeys_reach`) | no building above N floors / tallest ≥ 0.9 N when the FSI falls short | `buildings[].floors` |
+| Tallest reaches it (`height_reach`) | if the FSI falls short (achieved < 95% of the kernel's goal), the tallest building is ≥ 90% of the stated height, **or** it is within one storey of the stated cap (the next floor would break it), **or** the shortfall names a legitimate binding cap (the same list the stated-FSI check uses); otherwise n/a | the same, plus `fsi_shortfall.goal_fsi` and `volume.plots_at_cap` |
+| **Stated storeys** (`storeys_cap` / `storeys_reach`) | no building above N floors / tallest ≥ 0.9 N when the FSI falls short, with the same two allowances as `height_reach` (one whole floor, a legitimate cap) | `buildings[].floors` |
 | **Stated open space** (`open_min`) | open-space share ≥ stated − 2 points | `metrics.open_space_ratio` |
 | **Car-free** (`car_free`) | intent car access `none` **and** no on-street parking | `mobility.car_access_level`; `parking.on_street` |
 | Safety: spacing | 0 spacing violations in the design as built | `previews.as_designed.spacing_violations`, `metrics.buildable.spacing_violations` |
@@ -147,6 +152,44 @@ Every check reads fields the kernel writes on the variant (`metrics`, `metrics.b
 - `intent_above` / `intent_target_differs`: the builder changed it.
 - `kernel_exceeds` / `short:<cap>`: the kernel.
 - `edit_not_understood`: the edit reader.
+
+## Checks 1.1.0: what changed and why
+
+Three check definitions were wrong. Each is corrected below with the evidence, and each
+correction is *narrow*: nothing that measures the engine's own choices was relaxed. Re-scoring
+the same `baseline` runs under 1.1.0 turns **28 of 316 failing hard checks into passes** and
+changes nothing else (4,081 -> 4,109 passes, 1,151 n/a unchanged).
+
+**1. "The tallest reaches it" asked for a height the cap forbids.** With whole floors of 3.2 m,
+a stated 18 m cap allows 5 floors = 16.0 m; the sixth would be 19.2 m and break the cap. The
+check asked for 90% of 18 m = 16.2 m, which no design can reach under the cap. 4 checks
+(C0081, C0122, C0304, C0341) failed at exactly 16.0 against 16.2. 1.1.0 passes a tallest
+building that is within one whole storey of the stated cap, with the reason
+`at_cap_within_a_floor`.
+
+**2. "The tallest reaches it" ignored the caps the stated-FSI check accepts.** The stated-FSI
+check passes a shortfall that a *user cap* or a *safety floor* explains (`brief_height`,
+`plot_size`, `plate_shrinks_with_height`), because the plot cannot hold more. `height_reach` and
+`storeys_reach` read the same `plots_at_cap` labels but failed on every one of them. Example
+C0406 ("Make it like Manhattan. No building above 160 m. 35% open space."): 2 plots, both at
+`plate_shrinks_with_height`, tallest 48 m; the kernel's own note says the spacing that grows with
+height leaves no plate above 15 floors. 1.1.0 passes a reach shortfall whose binding caps are the
+same legitimate list (in Comply, the code too), with the reason `explained:<cap>`; an **engine**
+cap (`intent_height`, `typology_character`, `context_gradient`, `street_envelope`) still fails,
+and one still does (C0046, `tallest_short:intent_height`). 16 checks moved.
+
+**3. A stated amount that the code capped was called "not read".** For basis `units` /
+`population` the check required the intent's FSI to still carry `user` provenance. On a Comply
+site the code legitimately caps the converted target, so the provenance becomes `code` and the
+check reported `not_read` — although the density hierarchy's chain says the amount *was* read
+(`primary:homes=used`, `primary:homes_fsi=used`, then `statutory:code_fsi=cap`). C0126
+("1,320 housing units") delivered FSI 2.398 against the code's 2.4 and was scored a failure.
+1.1.0 accepts the converted target when the chain used the amount, and applies the same code cap
+basis `fsi` already applies. 6 checks moved (C0126, C0264, C0408, C0465 and two `edit.keep`).
+
+**What was deliberately not changed.** The stated open-space check has no "explained by a cap"
+path, and 1.1.0 does not add one: a stated share is deliverable geometry, and where the kernel
+fell short the kernel was fixed instead.
 
 ## Oracle checks: definitions
 
