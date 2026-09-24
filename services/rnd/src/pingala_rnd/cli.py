@@ -9,6 +9,8 @@
     pingala rnd compare --baseline <archived runs.db>   # before/after of the held-out rounds
     pingala rnd status
     pingala rnd conformance build|oracle|run|compare|iterate   # docs/rnd/conformance-spec.md
+    pingala rnd lab migrate|compact|stats|schema|sweep|benchmark  # the experiment laboratory
+    pingala rnd gate --old <label> --new <label>                # the regression gate
 
 Working mode: set ``PINGALA_RND_TREAT_PROVISIONAL_AS_VALIDATED=true`` to use provisional Data Hub
 areas as if validated (owner direction 2026-09-21). Review records are never changed.
@@ -32,8 +34,16 @@ def _conformance() -> typer.Typer:
     return conformance_app
 
 
+def _lab() -> typer.Typer:
+    from pingala_rnd.lab.cli import app as lab_app
+
+    return lab_app
+
+
 app.add_typer(_conformance(), name="conformance",
               help="Conformance harness: 500 scenarios, checks, edits, Claude oracle, report.")
+app.add_typer(_lab(), name="lab",
+              help="Experiment records, the parameter sweep, the frozen benchmark, the gate.")
 
 
 def _workspace(root: Path | None, source: Path | None = None) -> Any:
