@@ -1,0 +1,316 @@
+"""A crash-proof supervisor for long batch runs on a workstation that dies at random.
+
+The machine throws native access violations (hardware; ``docs/ml/consultant/handover-2026-09-23.md``
+records the same fact, and GDAL/GEOS make it worse in one process). So no run may depend on a
+process staying alive, and no crash may be silent.
+
+What the supervisor does:
+
+- **Shards** the work by a stable hash of the item id, and runs one worker process per shard, each
+  process handling a batch of items and then exiting (so leaked native memory is returned).
+- **Watches** every shard. A shard that exits non-zero, that exits with a Windows native status
+  (``0xC0000005`` access violation, stack overflow, heap corruption) or that makes no progress for
+  ``timeout_s`` is killed and restarted from its checkpoint. The checkpoint is the work already on
+  disk: a completed item leaves a file behind, so a restart never repeats it.
+- **Logs every crash** with the item it was on (from the ``.running`` markers the worker leaves),
+  the exit code, and whether it was an exit or a timeout, into ``_supervisor.json`` and
+  ``logs/supervisor.log``. :func:`crash_stats` turns that into crashes per 1,000 runs for the
+  report.
+- **Resumes** after a reboot: the resume file plus the completed items on disk are the whole state.
+- Prints one progress line a human can read: done, rate, ETA, crashes.
+
+The supervisor knows nothing about scenarios: it is given the item ids, a way to build a worker
+command line, and a way to ask which items are done.
+"""
+
+from __future__ import annotations
+
+import json
+import subprocess
+import sys
+import time
+import zlib
+from collections.abc import Callable, Sequence
+from dataclasses import dataclass, field
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any
+
+MAX_WORKERS = 6
+DEFAULT_WORKERS = 3
+#: No output from a shard for this long means it is wedged or its kernel run is pathological.
+DEFAULT_TIMEOUT_S = 600.0
+POLL_S = 2.0
+
+#: Windows native failure statuses worth naming in the report.
+NATIVE_STATUS: dict[int, str] = {
+    0xC0000005: "access_violation",
+    0xC000001D: "illegal_instruction",
+    0xC00000FD: "stack_overflow",
+    0xC0000374: "heap_corruption",
+    0xC0000409: "stack_buffer_overrun",
+    0xC0000094: "integer_divide_by_zero",
+}
+
+
+def now_utc() -> str:
+    return datetime.now(UTC).isoformat(timespec="seconds").replace("+00:00", "Z")
+
+
+def shard_of(item_id: str, shards: int) -> int:
+    return zlib.crc32(item_id.encode("utf-8")) % max(1, shards)
+
+
+def native_name(code: int | None) -> str | None:
+    """The name of a Windows native failure status, from a ``returncode`` of either sign."""
+    if code is None or code == 0:
+        return None
+    unsigned = code & 0xFFFFFFFF
+    return NATIVE_STATUS.get(unsigned)
+
+
+def human_time(seconds: float) -> str:
+    seconds = max(0.0, float(seconds))
+    hours, rest = divmod(int(seconds), 3600)
+    minutes, secs = divmod(rest, 60)
+    if hours:
+        return f"{hours}h{minutes:02d}m"
+    if minutes:
+        return f"{minutes}m{secs:02d}s"
+    return f"{secs}s"
+
+
+@dataclass
+class Crash:
+    utc: str
+    shard: int
+    kind: str  # "exit" | "timeout"
+    exit_code: int | None
+    native: str | None
+    items: list[str] = field(default_factory=list)
+
+    def to_json(self) -> dict[str, Any]:
+        return {"utc": self.utc, "shard": self.shard, "kind": self.kind,
+                "exit_code": self.exit_code, "native": self.native, "items": list(self.items)}
+
+
+@dataclass
+class Supervisor:
+    """Runs ``ids`` to completion, restarting dead shards.
+
+    ``argv`` builds one worker command line: ``argv(shard, shards, batch)``. ``completed`` returns
+    the ids already finished (read from disk, so a reboot loses nothing). ``running_items`` returns
+    the ids a shard was working on when it died, used to attribute a crash.
+    """
+
+    state_dir: Path
+    label: str
+    ids: Sequence[str]
+    argv: Callable[[int, int, int], list[str]]
+    completed: Callable[[], set[str]]
+    running_items: Callable[[int, int], list[str]] = lambda shard, shards: []
+    #: The key an item is sharded by. Items that must run in one process (a base design and its
+    #: perturbations) share a key, so the parent's record exists before its children run.
+    shard_key: Callable[[str], str] = str
+    workers: int = DEFAULT_WORKERS
+    batch: int = 25
+    timeout_s: float = DEFAULT_TIMEOUT_S
+    log: Callable[[str], None] | None = None
+    max_rounds: int | None = None
+
+    def __post_init__(self) -> None:
+        self.workers = max(1, min(MAX_WORKERS, int(self.workers)))
+        self.state_dir = Path(self.state_dir)
+        self.state_dir.mkdir(parents=True, exist_ok=True)
+        self.crashes: list[Crash] = []
+        self.rounds = 0
+        self.started = time.monotonic()
+        self.started_utc = now_utc()
+        self._load_resume()
+
+    # ------------------------------------------------------------------ state
+
+    @property
+    def resume_path(self) -> Path:
+        return self.state_dir / "_supervisor.json"
+
+    def _load_resume(self) -> None:
+        if not self.resume_path.is_file():
+            return
+        try:
+            state = json.loads(self.resume_path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            return
+        self.started_utc = str(state.get("started_utc") or self.started_utc)
+        self.rounds = int(state.get("rounds") or 0)
+        for item in state.get("crashes") or []:
+            self.crashes.append(Crash(
+                utc=str(item.get("utc") or ""), shard=int(item.get("shard") or 0),
+                kind=str(item.get("kind") or "exit"), exit_code=item.get("exit_code"),
+                native=item.get("native"), items=list(item.get("items") or []),
+            ))
+
+    def save_resume(self, done: int) -> dict[str, Any]:
+        state = {
+            "label": self.label,
+            "started_utc": self.started_utc,
+            "updated_utc": now_utc(),
+            "total": len(self.ids),
+            "done": done,
+            "rounds": self.rounds,
+            "workers": self.workers,
+            "batch": self.batch,
+            "timeout_s": self.timeout_s,
+            "crashes": [c.to_json() for c in self.crashes],
+            **crash_stats(self.crashes, done),
+        }
+        tmp = self.resume_path.with_suffix(".tmp")
+        tmp.write_text(json.dumps(state, indent=1) + "\n", encoding="utf-8")
+        tmp.replace(self.resume_path)
+        return state
+
+    def _done(self) -> int:
+        return len(self.completed() & set(self.ids))
+
+    def _say(self, text: str) -> None:
+        if self.log:
+            self.log(text)
+
+    # ------------------------------------------------------------------ the loop
+
+    def run(self) -> dict[str, Any]:
+        wanted = list(self.ids)
+        shards = self.workers
+        limit = self.max_rounds if self.max_rounds is not None else 4 * len(wanted) + 10
+        self.started = time.monotonic()
+        last_done = len(self.completed() & set(wanted))
+        while self.rounds < limit:
+            done_ids = self.completed() & set(wanted)
+            pending = [i for i in wanted if i not in done_ids]
+            if not pending:
+                break
+            self.rounds += 1
+            self._round(pending, shards)
+            done = len(self.completed() & set(wanted))
+            self.save_resume(done)
+            if done == last_done and self.rounds > 2 * shards:
+                # nothing finished in a whole round: the work itself is failing, not the machine
+                self._say(f"{self.label}: no progress in round {self.rounds}; stopping")
+                break
+            last_done = done
+        done = len(self.completed() & set(wanted))
+        self.save_resume(done)
+        return {"label": self.label, "total": len(wanted), "done": done, "rounds": self.rounds,
+                "crash_log": [c.to_json() for c in self.crashes],
+                **crash_stats(self.crashes, done)}
+
+    def _round(self, pending: Sequence[str], shards: int) -> None:
+        active = sorted({shard_of(self.shard_key(i), shards) for i in pending})
+        procs: list[tuple[int, subprocess.Popen[bytes]]] = []
+        for shard in active:
+            cmd = self.argv(shard, shards, self.batch)
+            procs.append((shard, subprocess.Popen(cmd)))
+        self._watch(procs, shards, len(pending))
+
+    def _watch(self, procs: Sequence[tuple[int, subprocess.Popen[bytes]]], shards: int,
+               pending: int) -> None:
+        last_progress = time.monotonic()
+        last_count = self._done()
+        total = len(self.ids)
+        alive = {shard: proc for shard, proc in procs}
+        while alive:
+            time.sleep(POLL_S)
+            count = self._done()
+            if count != last_count:
+                last_count, last_progress = count, time.monotonic()
+                self._progress(count, total)
+            for shard in list(alive):
+                proc = alive[shard]
+                code = proc.poll()
+                if code is None:
+                    continue
+                del alive[shard]
+                if code != 0:
+                    self._record_crash(shard, shards, "exit", code)
+            if alive and time.monotonic() - last_progress > self.timeout_s:
+                for shard, proc in list(alive.items()):
+                    self._record_crash(shard, shards, "timeout", None)
+                    _kill(proc)
+                    del alive[shard]
+        self._progress(self._done(), total, end=True)
+
+    def _record_crash(self, shard: int, shards: int, kind: str, code: int | None) -> None:
+        items = []
+        try:
+            items = list(self.running_items(shard, shards))
+        except Exception:  # attribution is best effort; the crash is recorded either way
+            items = []
+        crash = Crash(utc=now_utc(), shard=shard, kind=kind, exit_code=code,
+                      native=native_name(code), items=items)
+        self.crashes.append(crash)
+        detail = crash.native or (f"exit {code}" if kind == "exit" else f"no output for "
+                                                                       f"{self.timeout_s:.0f}s")
+        self._say(f"{self.label}: shard {shard}/{shards} {kind} ({detail}); "
+                  f"items {', '.join(items) or 'unknown'}; restarting from the checkpoint")
+
+    def _progress(self, done: int, total: int, *, end: bool = False) -> None:
+        elapsed = time.monotonic() - self.started
+        rate = done / elapsed if elapsed > 0 and done else 0.0
+        left = (total - done) / rate if rate > 0 else 0.0
+        per = 1 / rate if rate > 0 else 0.0
+        crashes = len(self.crashes)
+        per_k = f"{1000 * crashes / done:.1f}/1k" if done else "-"
+        line = (f"[{self.label}] {done}/{total} ({100 * done / max(1, total):.1f}%) | "
+                f"{self.workers} workers | {per:.1f}s/run | ETA {human_time(left)} | "
+                f"crashes {crashes} ({per_k})")
+        self._say(line)
+        if end:
+            self._say(f"[{self.label}] finished {done}/{total} in {human_time(elapsed)}")
+
+
+def _kill(proc: subprocess.Popen[bytes]) -> None:
+    try:
+        proc.kill()  # Windows: TerminateProcess; POSIX: SIGKILL
+        proc.wait(timeout=30)
+    except Exception:
+        pass
+
+
+def crash_stats(crashes: Sequence[Crash], done: int) -> dict[str, Any]:
+    """Crashes per 1,000 finished runs, and the breakdown the report prints."""
+    from collections import Counter
+
+    kinds = Counter(c.kind for c in crashes)
+    natives = Counter(c.native or "unnamed" for c in crashes)
+    items: list[str] = []
+    for c in crashes:
+        items.extend(c.items)
+    return {
+        "crashes": len(crashes),
+        "crashes_per_1000_runs": round(1000 * len(crashes) / done, 2) if done else None,
+        "crash_kinds": dict(kinds),
+        "crash_natives": dict(natives),
+        "crashed_items": sorted(set(items)),
+        "repeat_crashed_items": sorted(
+            {i for i in items if items.count(i) > 1}
+        ),
+    }
+
+
+def python_exe() -> str:
+    return sys.executable
+
+
+__all__ = [
+    "DEFAULT_TIMEOUT_S",
+    "DEFAULT_WORKERS",
+    "MAX_WORKERS",
+    "NATIVE_STATUS",
+    "Crash",
+    "Supervisor",
+    "crash_stats",
+    "human_time",
+    "native_name",
+    "python_exe",
+    "shard_of",
+]
