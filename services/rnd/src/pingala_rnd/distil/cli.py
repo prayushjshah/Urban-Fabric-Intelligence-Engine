@@ -6,6 +6,7 @@
     pingala rnd distil train-reader    # student 1: the brief reader, then the held-out tables
     pingala rnd distil train-expect    # student 2: the expectation model, then the held-out error
     pingala rnd distil fit             # fit the engine's own free parameters (training split)
+    pingala rnd distil report          # fill the evidence tables from the measured JSON
     pingala rnd distil status          # calls used, labels held, where a run stopped
 
 Defaults: ``--root D:/pingala-data/distil-2026-09-25`` (outside the repo) and
@@ -285,6 +286,33 @@ def fit_parameters(
     (root / "priors-report.json").write_text(json.dumps(report, indent=1), encoding="utf-8")
     typer.echo(f"priors -> {path}")
     typer.echo(json.dumps(report, indent=1))
+
+
+@app.command("report")
+def write_report(
+    root: RootOpt = DEFAULT_ROOT,
+    conformance: ConfOpt = DEFAULT_CONFORMANCE,
+    readme: Annotated[Path | None, typer.Option(help="The evidence doc to fill")] = None,
+    iterate_label: Annotated[str, typer.Option(help="Conformance iterate label to report")]
+    = "distil-1",
+) -> None:
+    """Fill the evidence tables in docs/research/distillation/README.md from the measured JSON.
+
+    Only the marked blocks change, so a number in the doc is always the number in the report and a
+    transcription error cannot survive a rerun.
+    """
+    from pingala_rnd.conformance.build import repo_root
+    from pingala_rnd.distil import report as dr
+
+    path = readme or repo_root() / "docs" / "research" / "distillation" / "README.md"
+    if not path.is_file():
+        raise typer.BadParameter(f"no evidence doc at {path}")
+    made = dr.blocks(root, conformance, iterate_label=iterate_label)
+    filled = dr.render(path, made)
+    typer.echo(f"{path} <- {len(filled)} blocks: {', '.join(filled)}")
+    missing = sorted(set(made) - set(filled))
+    if missing:
+        typer.echo(f"  no marker in the doc for: {', '.join(missing)}")
 
 
 @app.command()

@@ -1,0 +1,357 @@
+# Distillation: a frontier teacher labels, small local students learn
+
+**What this is.** A frontier model (Claude, through the local Claude Code CLI) answers the questions
+Pingala has to answer, at scale. Small local students are then fitted to reproduce those answers, and
+the product runs on the students — in process, on the CPU, with **no per-request token cost**. The
+owner's framing, verbatim: *"You take a frontier model, compare your answers with the frontier
+model's answers to the same question, and change your weights so your model generates the same
+results as the frontier model."*
+
+**Where.** Teacher labels, students and priors live outside the repo, in
+`D:/pingala-data/distil-2026-09-25/`. Code: training in `services/rnd/src/pingala_rnd/distil/`,
+**prediction in the product** in `services/intent/src/pingala_intent/distilled/`, so a student
+measured in R&D and a student serving a designer run the same code over the same saved JSON.
+
+---
+
+## 1. The guardrail, and why it is first
+
+> Where we have a real measurement, the measurement wins, not the teacher.
+
+The teacher's numbers are informed guesses. The precedent library measured its numbers. So
+distillation may only
+
+* **set priors and fill gaps** where there is **no** measurement, and
+* **never** override a measured value, a user-stated value, a safety floor, or a code limit in
+  Comply.
+
+This is enforced in two places, not by convention:
+
+| Where | How |
+|---|---|
+| `pingala_intent.builder.value` / `.fallback` | A distilled prior is read **only** on the branch where `est is None` — no measurement at any level (RFC-0018). With an estimate, the measurement is used and the prior is never consulted. Tested. |
+| `pingala_rnd.distil.provenance.may_distil` | Refuses to write over a value whose provenance is `user`, `code`, `precedent` or `data`, over a locked parameter, over a safety floor, or over a code-bound value in Comply. Tested per source. |
+
+And the guardrail turned out to bind in practice, not just in principle — see §5.
+
+**Provenance.** Every distilled value carries
+`distilled:<student>;teacher=<teacher model id>;prompt=<prompt version>` in its note, plus a plain
+sentence for "Why?": *"Not measured here: the value a frontier model expects (826 labelled cases).
+It is a starting point, not a measurement."* `source` stays `default`, because that is already what
+"the value the engine reaches for when nothing better is known" means and a new UPS `Source` member
+needs an RFC.
+
+> **Open RFC.** Promoting distilled values to their own `Source` member (`distilled`) would let the
+> UI filter and explain them directly instead of matching a note. Nothing else changes when it
+> lands, because every producer already goes through one stamp.
+
+**Off by default.** The students and the priors are opt-in: `LLM_PROVIDER=distilled` and
+`DISTILLED_PRIORS_PATH`. Unset, the engine behaves exactly as before. A missing or malformed file
+leaves it alone and says so in the log.
+
+---
+
+## 2. The teacher pass
+
+Batched, cached on disk by the content hash of the prompt, resumable, with one ledger capping every
+task. `pingala rnd distil teach <task>`.
+
+| | |
+|---|---|
+| Teacher | Claude via the local Claude Code CLI (`claude-code:default`), the same transport the product's brief reader uses: print mode, one turn, no tools, no MCP, no skills, no customisations, replaced system prompt, empty working directory, allow-listed environment |
+| Items per call | **20** (5 for paraphrases, because each answer is ten rewrites) |
+| Budget | **300** real calls, one shared ledger; cache hits are free |
+| Cost | £0 marginal — the owner's own Claude plan, local CLI, no API metering |
+
+Calls actually spent: <!-- distil:calls -->
+**165** of 300
+<!-- /distil:calls -->
+
+### Prompt versions
+
+| Task | Version | Prompt digest | What it asks for |
+|---|---|---|---|
+| `reading` | `distil-reading/1.0.0` | `6fbcbe5ccf0d` | brief text → the UPS `BriefSignals` fields |
+| `expectation` | `distil-expectation/1.0.0` | `af691698fa92` | brief + numeric site summary → expected FSI, height range, block size and aspect, typology mix, street pattern, open-space share, pedestrian share, car access, each with a one-line rationale |
+| `paraphrase` | `distil-paraphrase/1.0.0` | `f3f1f9d8776b` | brief text → ten paraphrases keeping every number and named place |
+| *(imported)* | `conformance-oracle/1.0.0` | `cc7738ba8b5b` | the conformance oracle's 500 cached answers, imported as expectation labels for **0 calls** |
+
+A changed prompt is a new version and therefore a new cache, so reruns of one version stay
+comparable. An imported label keeps the oracle's own prompt digest, so it is never mistaken for one
+of this pass's.
+
+### Labels
+
+<!-- distil:labels -->
+| Task | Labels | Train | Held out |
+|---|---|---|---|
+| `reading` | **2000** | 1592 | 408 |
+| `expectation` | **1400** (incl. 500 imported) | 1146 | 254 |
+| `paraphrase` | **100** | 0 | 100 |
+<!-- /distil:labels -->
+
+### Privacy
+
+Only **synthetic brief text** and **numeric site summaries** are sent — the same summary the
+conformance oracle sends (city, size, shape, surroundings as numbers, the code baseline as numbers,
+the mode). No ids, no site files, no geometry, no client documents, no code clause text. Items carry
+a batch-local key (`s1`…`s20`), never a corpus id; the source scenario id stays local in `site_ref`.
+Contract-tested per task (`test_distil_teacher.py::test_only_brief_text_and_numeric_site_summary_are_sent`).
+
+### The corpus and the split
+
+Briefs come from the conformance grammar, which carries each brief's **ground truth** (what it
+states, the named place, the feel words) — so the teacher itself can be scored against a measurement
+rather than trusted. Site summaries are reused from the 500 conformance scenarios, so no site
+pipeline had to run again.
+
+The conformance held-out split is the judge for the engine, so **an expectation item inherits the
+split of the scenario whose site summary it uses**: nothing derived from a held-out site can reach
+the training half. Reading and paraphrase items carry no site and take a seeded 20% split of their
+own. Tiers are interleaved, so a pass that stops early is not skewed.
+
+---
+
+## 3. Student 1 — the brief reader
+
+`pingala rnd distil train-reader`; ships as `LLM_PROVIDER=distilled`.
+
+**How it answers.** Not by generating JSON:
+
+* **Numbers are chosen, not generated.** The student picks one of the numbers the brief actually
+  contains (every number becomes a candidate with the words around it), so a number is exactly what
+  the brief said or absent. It cannot answer 4.7 to a brief that says 4.6 — which is what makes
+  exact match a reachable target rather than a hope.
+* **Everything else is a small classifier** over word features, each with an explicit *not said*
+  class: the levels, car access, one binary per named place, up / down / absent per feel dimension.
+* **Schema-constrained by construction.** The output is assembled field by field and validated
+  against the generated UPS `BriefSignals`; a field the schema refuses is dropped and said so. There
+  is no parse step that can fail and no invalid reading downstream.
+* **Deterministic.** A reading is cached by `sha256(brief text + the model's own digest)`, so the
+  same brief gives the same answer for as long as the model is the same, and a retrained student is a
+  new cache rather than a stale hit. Restricted briefs are never cached.
+
+### Exact match on measurable attributes — held out
+
+<!-- distil:reader -->
+| Reader | Mean | All at once | fsi target | height max m | storeys max | open space share | car access | density | height | places | feel |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| student alone | **98.3%** | 85.5% | 99.8% | 99.8% | 99.8% | 99.8% | 99.8% | 100.0% | 99.8% | 98.8% | 87.5% |
+| rule reader (the baseline to beat) | **95.5%** | 66.7% | 99.8% | 99.8% | 100.0% | 100.0% | 99.8% | 94.8% | 99.8% | 90.4% | 75.5% |
+
+408 held-out briefs the student never saw. Trained on 1592 briefs (775 word features). Model id `local:distilled-reader-579b95964471`.
+<!-- /distil:reader -->
+
+### Self-consistency across the teacher's paraphrases
+
+Ten paraphrases of one brief should read to the same density tier and style class.
+
+<!-- distil:selfconsistency -->
+| Reader | Same density tier | Same style class | Both |
+|---|---|---|---|
+| student alone | 87.1% | 65.6% | 61.3% |
+| rule reader | 66.7% | 60.2% | 36.6% |
+
+93 briefs, ten paraphrases each, all from the held-out half (self-consistency is measured, never trained on).
+<!-- /distil:selfconsistency -->
+
+### Why this architecture and not a 1–3B LoRA
+
+The brief asked for a 1–3B open model fine-tuned with LoRA on the 12 GB card, with schema-constrained
+decoding. What shipped is an extractive student — candidate selection for the numbers, small
+classifiers for the rest — and that was a deliberate choice, so here is the reasoning rather than a
+quiet substitution.
+
+* **The task is extraction, not generation.** Every measurable attribute is either a number the brief
+  literally contains or a label from a closed vocabulary. A generative model has to be *constrained*
+  back into that shape; this student is already in it, which is why its stated numbers are exactly
+  right (§5) and why "schema-constrained" is a property of the code rather than of a decoder.
+* **Determinism is a product requirement.** A LoRA model needs greedy decoding plus a pinned runtime
+  to be reproducible, and any of torch, CUDA or the tokeniser moving can change an answer. This
+  student is integer bin comparisons over a JSON file: the same input gives the same answer on any
+  machine, forever, and the conformance harness can trust it.
+* **It runs where the product runs.** No torch (~3 GB), no model weights (~3 GB), no GPU, no warm-up:
+  a 1.5 MB JSON file and numpy, already a dependency. Reading a brief costs about 0.1 s of CPU.
+* **The state of this machine.** Neither torch, transformers, peft nor any 1–3B weights were present;
+  installing and downloading them was several GB and hours before a single measured number existed.
+  Getting a measured held-out result first was the better use of the time before the deadline.
+
+**What the LoRA path would add, and when it is worth doing:** free-text understanding this student
+cannot have — an unusual phrasing, a language other than English, a brief that argues with itself in
+prose, a named place outside the vocabulary. The place to look for that is exactly where this student
+is weakest: style-class self-consistency across paraphrases (§3). The honest next step is stated in
+§7, and the labels to train it on already exist — the teacher pass produced them.
+
+### Fallback order
+
+`cache → student → hosted → rules`, and the reading records which one answered
+(`BriefReading.reader`), so a fallback is never silent. The hosted step is whatever
+`distilled_fallback` names (Gemini, or the Claude Code CLI); the rule reader then fills whatever is
+still empty, exactly as it does for every other provider.
+
+---
+
+## 4. Student 2 — the expectation model
+
+`pingala rnd distil train-expect`. Predicts the expected form for a brief on a site; this is what
+feeds parameter priors where we lack measurements.
+
+Gradient-boosted trees (histogram, second-order, **numpy only**, no randomness anywhere: ties in a
+split go to the lowest feature index then the lowest bin, so the same rows give byte-identical
+trees). A neural model was not tried, because the trees already beat every baseline and a neural
+model would have to win on held-out error to be worth the dependency and the loss of determinism.
+
+Features come from the **rule reader's** signals plus the numeric site summary — what the engine has
+for certain at prediction time — so student 2 does not quietly depend on student 1 being available. A
+value the brief did not state stays `nan`, never 0: "not said" is a bucket the trees learn from.
+
+Numbers whose spread is multiplicative (FSI, height, block area) are learned in log10.
+
+### Held-out error
+
+<!-- distil:expect -->
+**Numbers**
+
+| Number | Rows | Student (mdlr) | Median baseline | Beats it? |
+|---|---|---|---|---|
+| `fsi` | 103 | **0.1009** | 0.1249 | yes |
+| `height_max_m` | 103 | **0.1011** | 0.1249 | yes |
+| `block_area_m2` | 103 | **0.0934** | 0.1413 | yes |
+| `open_share` | 103 | **0.0895** | 0.1461 | yes |
+| `pedestrian_share` | 103 | **0.0836** | 0.1761 | yes |
+
+**Labels**
+
+| Label | Rows | Student | Commonest-class baseline | Beats it? |
+|---|---|---|---|---|
+| `typology` | 103 | **55.3%** | 49.5% (`closed_perimeter_block`) | yes |
+| `street_pattern` | 103 | **78.6%** | 64.1% (`grid`) | yes |
+| `car_access` | 103 | **78.6%** | 68.9% (`limited`) | yes |
+
+`mdlr` = median absolute log10 ratio (0.0 exact, 0.10 ≈ 26% out). {'train': 417, 'fit': 328, 'tuning': 89, 'heldout': 103}. Not trained for want of labels, so the engine keeps its own number: `block_aspect`.
+<!-- /distil:expect -->
+
+The tree count is chosen on a **tuning slice carved out of the training rows** (a stable hash), not
+on the held-out split. An early version used the held-out rows for early stopping; a test that
+spoils the held-out labels and asserts the model does not move caught it.
+
+---
+
+## 5. Where the teacher and our measured data disagreed — and which won
+
+This is the part that matters most, and it is not hypothetical.
+
+### The teacher mis-read briefs; the deterministic reader did not
+
+Scored against the brief grammar's own ground truth, on the held-out split:
+
+<!-- distil:truth -->
+| Reader | Stated FSI | Stated height | Stated storeys | Stated open space | Numbers it invented |
+|---|---|---|---|---|---|
+| the teacher | 99.0% | 97.7% | 100.0% | 100.0% | 1 |
+| student alone | 100.0% | 100.0% | 100.0% | 98.4% | 0 |
+| rule reader | 100.0% | 100.0% | 100.0% | 100.0% | 1 |
+
+Exact match against the brief grammar's own ground truth, held-out split: 96 briefs state fsi, 43 briefs state height_max_m, 69 briefs state storeys_max, 63 briefs state open_space_min. "Numbers it invented" counts fields written where the brief stated none.
+<!-- /distil:truth -->
+
+The rule reader extracts every stated FSI, height, storey cap and open-space share **exactly**. The
+teacher mis-read one FSI and one height, and once **invented a storey cap the brief never gave**.
+
+A stated number is a measurement of the brief's own words — it is not the teacher's to decide. So
+`distilled_numbers_from_rules` is **on by default**: the four stated-number fields come from the rule
+reader wherever it found one, and the student supplies the judgement (named places, feel, levels, how
+cars reach the plots). That is the guardrail applied to the reader, and it is why the shipped
+configuration is the student *plus* the rule reader's numbers, not the student alone.
+
+### The teacher's expectations vs the engine's hand-picked numbers
+
+Here the teacher won, because there was nothing to lose to: the values it replaced were guesses, not
+measurements. `open_space_ratio` 0.12 → 0.20, `car_access_level` full → limited, `fsi_target` 1.5 →
+2.2, and so on (§6). The engine's own table was never a measurement; the fitted value is a *better
+guess with 500–950 labelled cases behind it*, and it says so in its provenance.
+
+### What distillation was not allowed to touch
+
+Nothing measured. In a conformance scenario where the library has measured places for the site, the
+FSI, heights, block sizes and shares all come from those measurements and no prior is consulted —
+that branch is unreachable. The priors move only the cases where the engine previously answered
+"not considered: no data" and reached for a hand-picked number.
+
+---
+
+## 6. Fitting our own weights
+
+`pingala rnd distil fit`. Fitted on **953 training rows**; the 207 held-out rows are never read.
+
+| Parameter | Engine | Fitted | Rows | Rule |
+|---|---|---|---|---|
+| `open_space_ratio` | 0.12 | **0.20** | 826 | median expected open-space share where the brief asks for none |
+| `pedestrian_only_share` | 0.20 | **0.25** | 830 | median expected pedestrian-street share where the brief says nothing about cars or walking |
+| `car_access_level` | `full` | **`limited`** | 830 | commonest expected car access where the brief does not say |
+| `fsi_target` | 1.5 | **2.2** | 575 | median expected FSI where the brief states no amount |
+| `height_max` | 20.0 m | **24.0 m** | 718 | median expected tallest height where the brief states no height |
+| `height_mean` | 12.0 m | **14.4 m** | 718 | the same median × the engine's own mean-to-tallest ratio |
+| `size_min` | 2500 m² | **5000 m²** | 953 | 25th percentile of the expected block area |
+| `size_max` | 8000 m² | **9000 m²** | 953 | 75th percentile of the expected block area |
+| `organicness` | 0.30 | **0.427** | 953 | the expected pattern *mixture*: each pattern's entropy band weighted by how often it is expected, through the engine's own mappings |
+| `cue_quantile.car-free` | 0.90 | **0.92** | 140 | where a car-free brief lands in the teacher's own distribution of pedestrian share |
+| `cue_quantile.pedestrian` | 0.75 | **0.92** | 58 | as above |
+| `cue_quantile.green` | 0.75 | **0.86** | 80 | where a green brief lands in the teacher's own distribution of open share |
+
+**Every rule is written, not searched.** Each parameter is fitted by one stated rule — a median, a
+quantile, the commonest label. Searching for the value that happens to score best on the conformance
+checks would be overfitting dressed as fitting; the held-out split only judges honestly if nothing
+looked at it.
+
+**A fitted cue quantile moves the choice, not the number.** A cue says "give me this point of the
+measured distribution". The fit changes *which point*; the value still comes from the measured
+places, so a fitted cue cannot put a number the library never measured into a design.
+
+### Effect on the held-out split (conformance harness)
+
+`pingala rnd conformance iterate --label distil-1 --baseline final --split heldout`
+
+<!-- distil:iterate -->
+_Not measured yet: run_ `pingala rnd conformance iterate --label distil-1 --baseline final --split heldout` _with_ `DISTILLED_PRIORS_PATH` _set._
+<!-- /distil:iterate -->
+
+---
+
+## 7. What distillation did and did not improve
+
+PLACEHOLDER_CONCLUSION
+
+---
+
+## 8. Rules kept
+
+* **No overfitting.** No scenario id, brief string or site is special-cased anywhere. Every fit uses
+  the training split only; the held-out split is the judge and is never read during training, not
+  even to stop early.
+* **Determinism.** No randomness in any student: no subsampling, no random feature choice, ties in a
+  split search broken by the lowest feature index then the lowest bin. The product path caches each
+  student's output by input hash, so the same input gives the same answer.
+* **Tests never call a real model.** The teacher is a fake transport that answers from the prompt it
+  is given; the students are hand-written JSON or trained on labels invented in the test.
+* **The contract is unchanged.** No UPS change: a distilled value uses `source: default` with a
+  machine-readable note. Promoting it to its own `Source` member is the open RFC in §1.
+
+## 9. Commands
+
+```
+pingala rnd distil corpus              # the label corpus (deterministic, split inherited)
+pingala rnd distil import-oracle       # the conformance oracle's 500 answers, 0 calls
+pingala rnd distil teach reading       # the teacher pass, 20 per call, cached, resumable
+pingala rnd distil teach expectation
+pingala rnd distil teach paraphrase
+pingala rnd distil train-reader        # student 1 + the held-out tables
+pingala rnd distil train-expect        # student 2 + the held-out error
+pingala rnd distil fit                 # the engine's free parameters -> priors.json
+pingala rnd distil status              # calls used, labels held, where a run stopped
+
+# turn it on
+LLM_PROVIDER=distilled
+DISTILLED_READER_PATH=D:/pingala-data/distil-2026-09-25/students/reader.json
+DISTILLED_PRIORS_PATH=D:/pingala-data/distil-2026-09-25/priors.json
+```

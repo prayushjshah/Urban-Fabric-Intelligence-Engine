@@ -1,0 +1,279 @@
+"""The evidence tables, rendered from the measured JSON rather than transcribed by hand.
+
+``pingala rnd distil report`` reads the reports the training and fitting commands wrote and fills
+the marked blocks of ``docs/research/distillation/README.md``::
+
+    <!-- distil:reader -->
+    ... generated ...
+    <!-- /distil:reader -->
+
+Everything outside those markers is prose somebody wrote, and it is never touched. Running the
+command twice gives the same file, so a number in the doc is always the number in the JSON — a
+transcription error cannot survive a rerun.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+from collections.abc import Mapping, Sequence
+from pathlib import Path
+from typing import Any
+
+REPORT_VERSION = "distil-report/1.0.0"
+
+
+def _read(path: Path) -> dict[str, Any]:
+    try:
+        return dict(json.loads(path.read_text(encoding="utf-8")))
+    except (OSError, ValueError):
+        return {}
+
+
+def _pct(x: Any) -> str:
+    return f"{float(x) * 100:.1f}%" if isinstance(x, int | float) else "—"
+
+
+def _num(x: Any, digits: int = 4) -> str:
+    return f"{float(x):.{digits}f}" if isinstance(x, int | float) else "—"
+
+
+def _table(header: Sequence[str], rows: Sequence[Sequence[str]]) -> str:
+    out = ["| " + " | ".join(header) + " |",
+           "|" + "|".join("---" for _ in header) + "|"]
+    out += ["| " + " | ".join(r) + " |" for r in rows]
+    return "\n".join(out)
+
+
+# ------------------------------------------------------------------------------ the blocks
+
+
+def teacher_block(status: Mapping[str, Any]) -> str:
+    return f"**{status.get('calls_used', '—')}** of 300"
+
+
+def labels_block(status: Mapping[str, Any], counts: Mapping[str, Any]) -> str:
+    rows = []
+    for task in ("reading", "expectation", "paraphrase"):
+        got = status.get(task) or {}
+        split = counts.get(task) or {}
+        extra = f" (incl. {got['imported']} imported)" if got.get("imported") else ""
+        rows.append([f"`{task}`", f"**{got.get('labels', '—')}**{extra}",
+                     str(split.get("train", "—")), str(split.get("heldout", "—"))])
+    return _table(["Task", "Labels", "Train", "Held out"], rows)
+
+
+def reader_block(report: Mapping[str, Any]) -> str:
+    held = report.get("heldout") or {}
+    readers = held.get("readers") or {}
+    order = [k for k in ("shipped", "student", "rules") if k in readers]
+    names = {"shipped": "**shipped** (student + rule-reader numbers)",
+             "student": "student alone", "rules": "rule reader (the baseline to beat)"}
+    attributes = ["fsi_target", "height_max_m", "storeys_max", "open_space_share", "car_access",
+                  "density", "height", "places", "feel"]
+    header = ["Reader", "Mean", "All at once", *[a.replace("_", " ") for a in attributes]]
+    rows = []
+    for key in order:
+        got = readers[key]
+        per = got.get("per_attribute") or {}
+        rows.append([names.get(key, key), f"**{_pct(got.get('mean'))}**",
+                     _pct(got.get("every_attribute")),
+                     *[_pct(per.get(a)) for a in attributes]])
+    note = (f"\n\n{held.get('rows', '—')} held-out briefs the student never saw. "
+            f"Trained on {(report.get('training') or {}).get('rows', '—')} briefs "
+            f"({(report.get('training') or {}).get('words', '—')} word features). "
+            f"Model id `{report.get('model_id', '—')}`.")
+    train = (report.get("train") or {}).get("readers") or {}
+    if "shipped" in train and "shipped" in readers:
+        note += (f" On the training half the shipped reader scores "
+                 f"{_pct(train['shipped'].get('mean'))} — the gap to "
+                 f"{_pct(readers['shipped'].get('mean'))} held out is the honest one.")
+    return _table(header, rows) + note
+
+
+def self_consistency_block(report: Mapping[str, Any]) -> str:
+    got = report.get("self_consistency") or {}
+    if not got:
+        return "_Not measured: no paraphrase labels._"
+    order = [k for k in ("shipped", "student", "rules") if k in got]
+    names = {"shipped": "**shipped**", "student": "student alone", "rules": "rule reader"}
+    rows = [[names.get(k, k), _pct(got[k].get("density_tier")), _pct(got[k].get("style_class")),
+             _pct(got[k].get("both"))] for k in order]
+    briefs = (got.get(order[0]) or {}).get("briefs", "—") if order else "—"
+    return (_table(["Reader", "Same density tier", "Same style class", "Both"], rows)
+            + f"\n\n{briefs} briefs, ten paraphrases each, all from the held-out half "
+              "(self-consistency is measured, never trained on).")
+
+
+def expectation_block(report: Mapping[str, Any]) -> str:
+    held = report.get("heldout") or {}
+    numeric = held.get("numeric") or {}
+    labels = held.get("labels") or {}
+    rows = []
+    for name, got in numeric.items():
+        better = (isinstance(got.get("mdlr"), int | float)
+                  and isinstance(got.get("mdlr_median_baseline"), int | float)
+                  and got["mdlr"] < got["mdlr_median_baseline"])
+        rows.append([f"`{name}`", str(got.get("rows", "—")),
+                     f"**{_num(got.get('mdlr'))}**" if better else _num(got.get("mdlr")),
+                     _num(got.get("mdlr_median_baseline")),
+                     "yes" if better else "no"])
+    numbers = _table(["Number", "Rows", "Student (mdlr)", "Median baseline", "Beats it?"], rows)
+    rows = []
+    for name, got in labels.items():
+        better = (isinstance(got.get("agreement"), int | float)
+                  and isinstance(got.get("commonest_baseline"), int | float)
+                  and got["agreement"] > got["commonest_baseline"])
+        rows.append([f"`{name}`", str(got.get("rows", "—")),
+                     f"**{_pct(got.get('agreement'))}**" if better else _pct(got.get("agreement")),
+                     f"{_pct(got.get('commonest_baseline'))} (`{got.get('commonest', '')}`)",
+                     "yes" if better else "no"])
+    classes = _table(["Label", "Rows", "Student", "Commonest-class baseline", "Beats it?"], rows)
+    skipped = [f"`{k}`" for k, v in ((report.get("training") or {}).get("numeric") or {}).items()
+               if "skipped" in v]
+    tail = (f"\n\n`mdlr` = median absolute log10 ratio (0.0 exact, 0.10 ≈ 26% out). "
+            f"{(report.get('training') or {}).get('rows', {})}.")
+    if skipped:
+        tail += (f" Not trained for want of labels, so the engine keeps its own number: "
+                 f"{', '.join(skipped)}.")
+    return f"**Numbers**\n\n{numbers}\n\n**Labels**\n\n{classes}{tail}"
+
+
+def truth_block(reader_report: Mapping[str, Any]) -> str:
+    """The teacher, the student, the shipped reader and the rule reader against ground truth."""
+    keys = ("fsi", "height_max_m", "storeys_max", "open_space_min")
+    sources = [("teacher", "the teacher"), ("student", "student alone"),
+               ("shipped", "**shipped** (student + rule-reader numbers)"),
+               ("rules", "rule reader")]
+    rows = []
+    for key, name in sources:
+        got = reader_report.get(f"{key}_vs_ground_truth") or {}
+        per = got.get("per_key") or {}
+        invented = got.get("said_when_the_brief_did_not") or {}
+        if not per:
+            continue
+        rows.append([name, *[_pct(per.get(k, {}).get("exact")) for k in keys],
+                     str(sum(int(v) for v in invented.values()))])
+    header = ["Reader", "Stated FSI", "Stated height", "Stated storeys", "Stated open space",
+              "Numbers it invented"]
+    counts = ((reader_report.get("teacher_vs_ground_truth") or {}).get("per_key") or {})
+    tail = ("\n\nExact match against the brief grammar's own ground truth, held-out split: "
+            + ", ".join(f"{counts.get(k, {}).get('stated', '—')} briefs state {k}" for k in keys)
+            + ". \"Numbers it invented\" counts fields written where the brief stated none.")
+    return _table(header, rows) + tail
+
+
+def iterate_block(iterate: Mapping[str, Any]) -> str:
+    delta = iterate.get("delta") or {}
+    if not delta:
+        return ("_Not measured yet: run_ `pingala rnd conformance iterate --label distil-1 "
+                "--baseline final --split heldout` _with_ `DISTILLED_PRIORS_PATH` _set._")
+    rows = []
+    for name, got in sorted(delta.items()):
+        if not isinstance(got, Mapping):
+            continue
+        before, after = got.get("baseline"), got.get("new")
+        if not isinstance(before, Mapping) or not isinstance(after, Mapping):
+            continue
+        rows.append([f"`{name}`", _rate(before), _rate(after), _arrow(before, after)])
+    if not rows:
+        return "```json\n" + json.dumps(delta, indent=1)[:4000] + "\n```"
+    head = (f"{len(iterate.get('ids') or [])} held-out scenarios, label "
+            f"`{iterate.get('label', '')}` against baseline `{iterate.get('baseline', '')}`.\n\n")
+    return head + _table(["Checks", "Baseline", "With the fitted priors", "Change"], rows)
+
+
+def _rate(got: Mapping[str, Any]) -> str:
+    rate, passed, total = got.get("rate"), got.get("pass"), got.get("total")
+    if isinstance(rate, int | float):
+        return f"{_pct(rate)} ({passed}/{total})" if total else _pct(rate)
+    return "—"
+
+
+def _arrow(before: Mapping[str, Any], after: Mapping[str, Any]) -> str:
+    a, b = before.get("rate"), after.get("rate")
+    if not isinstance(a, int | float) or not isinstance(b, int | float):
+        return "—"
+    diff = (b - a) * 100
+    if abs(diff) < 0.05:
+        return "no change"
+    return f"**{diff:+.1f} pt**"
+
+
+# ------------------------------------------------------------------------------ rendering
+
+
+BLOCK = "<!-- distil:{name} -->"
+END = "<!-- /distil:{name} -->"
+
+
+def blocks(root: Path, conformance: Path, *, iterate_label: str = "distil-1") -> dict[str, str]:
+    """Every generated block, from the reports on disk."""
+    status = _read(root / "status.json")
+    if not status:
+        status = _status_from_disk(root)
+    reader = _read(root / "students" / "reader-report.json")
+    expect = _read(root / "students" / "expectation-report.json")
+    iterate = _read(conformance / "reports" / f"iterate-{iterate_label}.json")
+    counts = _split_counts(root)
+    return {
+        "calls": teacher_block(status),
+        "labels": labels_block(status, counts),
+        "reader": reader_block(reader),
+        "selfconsistency": self_consistency_block(reader),
+        "expect": expectation_block(expect),
+        "truth": truth_block(reader),
+        "iterate": iterate_block(iterate),
+    }
+
+
+def _status_from_disk(root: Path) -> dict[str, Any]:
+    from pingala_rnd.distil.teacher import TASKS, Teacher, merge_labels
+
+    teacher = Teacher(root, None)
+    out: dict[str, Any] = {"calls_used": teacher.ledger.used()}
+    for task in TASKS:
+        imported = sorted((root / "teacher").glob(f"labels-{task}-imported-*.json"))
+        out[task] = {"labels": len(merge_labels(*imported, teacher.labels_path(task))),
+                     "own": len(teacher.labels(task)),
+                     "imported": len(merge_labels(*imported))}
+    return out
+
+
+def _split_counts(root: Path) -> dict[str, dict[str, int]]:
+    from pingala_rnd.distil import corpus as dc
+    from pingala_rnd.distil.teacher import TASKS, Teacher, merge_labels
+
+    path = root / "corpus" / "corpus.json"
+    if not path.is_file():
+        return {}
+    items = dc.load(path)["items"]
+    teacher = Teacher(root, None)
+    out: dict[str, dict[str, int]] = {}
+    for task in TASKS:
+        imported = sorted((root / "teacher").glob(f"labels-{task}-imported-*.json"))
+        have = set(merge_labels(*imported, teacher.labels_path(task)))
+        counts = {"train": 0, "heldout": 0}
+        for item in items.get(task, []):
+            if item["id"] in have:
+                counts[item["split"]] = counts.get(item["split"], 0) + 1
+        out[task] = counts
+    return out
+
+
+def render(readme: Path, made: Mapping[str, str]) -> list[str]:
+    """Fill every marked block; returns the names filled. Idempotent."""
+    text = readme.read_text(encoding="utf-8")
+    filled: list[str] = []
+    for name, body in made.items():
+        start, end = BLOCK.format(name=name), END.format(name=name)
+        pattern = re.compile(re.escape(start) + r".*?" + re.escape(end), re.S)
+        if not pattern.search(text):
+            continue
+        text = pattern.sub(f"{start}\n{body}\n{end}", text)
+        filled.append(name)
+    readme.write_text(text, encoding="utf-8", newline="\n")
+    return sorted(filled)
+
+
+__all__ = ["BLOCK", "END", "REPORT_VERSION", "blocks", "render"]
