@@ -291,3 +291,83 @@ def test_sqlite_schema_matches_the_postgres_field_list(tmp_path: Path) -> None:
     }
     conn.close()
     assert fields == local
+
+
+# ------------------------------------------------------------------------------ reclassifying
+
+
+def test_a_design_that_built_nothing_is_a_geometry_failure_not_a_height_one() -> None:
+    nothing = {"spacing_violations": 0, "street_issues": 0, "narrow_edges": 0, "edges": 8,
+               "blocks": 2, "buildings": 0, "heights_ok": False, "passed": True, "violations": 0}
+    fails = fx.from_metrics(nothing)
+    assert [f["class"] for f in fails] == ["geometry"]
+    built_but_flat = {**nothing, "buildings": 5, "heights_ok": False}
+    assert [f["class"] for f in fx.from_metrics(built_but_flat)] == ["heights"]
+
+
+def test_reclassify_corrects_the_taxonomy_without_rerunning_anything(tmp_path: Path) -> None:
+    from pingala_rnd.lab.records import reclassify
+
+    stale = a_record(
+        status="rejected",
+        geometry_metrics={"fsi": 0.0, "blocks": 2, "buildings": 0, "edges": 8,
+                          "street_issues": 0, "narrow_edges": 0, "spacing_violations": 0,
+                          "heights_ok": False},
+        code_metrics={"compliant": True, "violations": 0, "mode": "explore"},
+        failures=[{"class": "heights", "rule": "safety.heights_present", "detail": "old"},
+                  {"class": "geometry", "rule": "geometry.empty", "detail": "old"}],
+    )
+    with ExperimentStore(tmp_path) as store:
+        store.writer("g1", "s0").write(stale)
+        store.compact()
+        result = reclassify(store, run_group="g1")
+        assert result["examined"] == 1 and result["rewritten"] == 1
+        store.compact("g1")
+        assert store.count() == 1  # the row was replaced, not added
+        row = store.records()[0]
+        assert [f["class"] for f in row["failures"]] == ["geometry"]
+        assert row["status"] == "rejected"
+        # the measurements are untouched
+        assert row["geometry_metrics"]["blocks"] == 2
+        assert row["experiment_id"] == stale["experiment_id"]
+
+
+def test_reclassify_keeps_the_classes_it_cannot_recompute(tmp_path: Path) -> None:
+    """A conformance record also carries classes derived from its check results. Those are kept."""
+    from pingala_rnd.lab.records import reclassify
+
+    record = a_record(
+        source="conformance",
+        status="rejected",
+        geometry_metrics={"fsi": 2.9, "blocks": 3, "buildings": 9, "edges": 12,
+                          "street_issues": 0, "narrow_edges": 0, "spacing_violations": 0,
+                          "heights_ok": True},
+        code_metrics={"compliant": True, "violations": 0, "mode": "explore"},
+        failures=[{"class": "fsi_miss", "rule": "stated.fsi:short", "detail": "from a check"},
+                  {"class": "spacing", "rule": "safety.spacing", "detail": "stale"}],
+    )
+    with ExperimentStore(tmp_path) as store:
+        store.writer("g1", "s0").write(record)
+        store.compact()
+        reclassify(store, run_group="g1")
+        store.compact("g1")
+        classes = [f["class"] for f in store.records()[0]["failures"]]
+    assert "fsi_miss" in classes  # a check-derived class survives
+    assert "spacing" not in classes  # a stale metric-derived class is dropped
+
+
+def test_reclassify_leaves_a_correct_record_alone(tmp_path: Path) -> None:
+    from pingala_rnd.lab.records import reclassify
+
+    good = a_record(
+        status="survived",
+        geometry_metrics={"fsi": 2.9, "blocks": 3, "buildings": 9, "edges": 12,
+                          "street_issues": 0, "narrow_edges": 0, "spacing_violations": 0,
+                          "heights_ok": True},
+        code_metrics={"compliant": True, "violations": 0, "mode": "explore"},
+        failures=[],
+    )
+    with ExperimentStore(tmp_path) as store:
+        store.writer("g1", "s0").write(good)
+        store.compact()
+        assert reclassify(store, run_group="g1")["rewritten"] == 0

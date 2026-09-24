@@ -162,7 +162,8 @@ def geometry_metrics(
                     "coverage", "block_area_m2", "blocks", "buildings", "spacing_violations",
                     "street_issues", "narrow_edges", "orientation_entropy", "pedestrian_share",
                     "on_street_parking", "tower_share", "court_blocks", "tree_cover",
-                    "built_area_m2", "edges", "street_pattern", "typology_dominant", "typology"):
+                    "built_area_m2", "edges", "heights_ok", "street_pattern",
+                    "typology_dominant", "typology"):
             if key in measured and measured[key] is not None:
                 out[key] = measured[key]
     if variant is None:

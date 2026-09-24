@@ -26,6 +26,12 @@ leaves this machine; :data:`SQLITE_DDL` is the local mirror.
 
 Compaction is idempotent: ``experiment_id`` is a digest of the identity fields, so a rerun of the
 same scenario under the same versions replaces its row rather than adding one.
+
+**Measurements are immutable; the classification derived from them is not.** ``failures`` and
+``status`` are a deterministic function of the measured metrics, so a correction to the failure
+taxonomy is applied by recomputing them (``pingala rnd lab reclassify``), which writes a corrected
+record under the same ``experiment_id`` and lets compaction replace the row. The kernel is never
+re-run for it, and no measured number changes.
 """
 
 from __future__ import annotations
@@ -184,6 +190,10 @@ GEOMETRY_METRICS: tuple[str, ...] = (
     "tree_cover",
     "built_area_m2",
     "edges",
+    # appended (not inserted) so the published column set only grows: every building has a height
+    # and at least one floor. Kept as a measurement so the failure classes can be recomputed from
+    # the record without re-running the kernel.
+    "heights_ok",
 )
 GEOMETRY_LABELS: tuple[str, ...] = ("street_pattern", "typology_dominant", "typology")
 
@@ -863,6 +873,69 @@ class ExperimentStore:
         return manifest
 
 
+def reclassify(
+    store: ExperimentStore,
+    *,
+    run_group: str | None = None,
+    source: str | None = None,
+    shard: str = "reclassified",
+) -> dict[str, Any]:
+    """Recompute ``failures`` and ``status`` from each record's stored measurements.
+
+    The measurements never change; only the classification derived from them does. A correction to
+    the failure taxonomy is applied here rather than by re-running the kernel: each corrected record
+    keeps its ``experiment_id``, so compaction replaces its row. Only records whose failures come
+    from the measurements alone are touched — a conformance record also carries classes derived from
+    its check results, which this cannot recompute, so those keep the failures they have and only
+    the metric-derived ones are refreshed.
+    """
+    from pingala_rnd.lab import failures as fx
+
+    rows = store.records(run_group=run_group, source=source)
+    changed: list[dict[str, Any]] = []
+    for row in rows:
+        if str(row.get("status")) in ("error", "crashed"):
+            continue
+        geometry = dict(row.get("geometry_metrics") or {})
+        code = dict(row.get("code_metrics") or {})
+        if not geometry:
+            continue
+        measured = {
+            **geometry,
+            "violations": code.get("violations", 0.0),
+            "passed": bool(code.get("compliant", True)),
+            # the stored measurement, not a reconstruction; older records without it fall back to
+            # "there is at least one building", which is all they can support
+            "heights_ok": geometry["heights_ok"] if "heights_ok" in geometry
+            else float(geometry.get("buildings") or 0) > 0,
+        }
+        derived = fx.from_metrics(measured, mode=str(code.get("mode") or "explore"))
+        kept = [f for f in row.get("failures") or []
+                if str(f.get("class")) not in _METRIC_CLASSES]
+        failures = [*derived, *kept]
+        status = fx.status_for(failures, shown=str(row.get("status")) == "shown")
+        before = json.dumps(row.get("failures") or [], sort_keys=True)
+        after = json.dumps(failures, sort_keys=True)
+        if before == after and status == row.get("status"):
+            continue
+        record = {k: row[k] for k in (*BODY_KEYS, *ENVELOPE_KEYS) if k in row}
+        record["failures"] = failures
+        record["status"] = status
+        record["record_version"] = RECORD_VERSION
+        changed.append(record)
+    if changed:
+        writer = store.writer(str(run_group or "reclassified"), shard)
+        writer.write_all(changed)
+    return {"examined": len(rows), "rewritten": len(changed),
+            "run_group": run_group, "source": source}
+
+
+#: Classes :func:`pingala_rnd.lab.failures.from_metrics` produces, and only those, are recomputed.
+_METRIC_CLASSES: frozenset[str] = frozenset(
+    {"spacing", "streets", "heights", "geometry", "compliance", "honesty"}
+)
+
+
 def _where(where: Mapping[str, Any]) -> tuple[str, tuple[Any, ...]]:
     parts, args = [], []
     for key, value in sorted(where.items()):
@@ -902,6 +975,7 @@ __all__ = [
     "param_column",
     "primary_failure",
     "read_jsonl",
+    "reclassify",
     "sha",
     "table",
     "validate",

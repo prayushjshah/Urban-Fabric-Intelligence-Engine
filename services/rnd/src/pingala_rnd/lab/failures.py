@@ -91,13 +91,17 @@ def from_metrics(
         out.append({"class": "streets", "rule": "safety.workable_streets",
                     "detail": f"street issues {issues}, rights-of-way under 3 m {narrow}, "
                               f"edges {int(_f(measured.get('edges')))}"})
-    if measured.get("heights_ok") is False:
+    buildings = int(_f(measured.get("buildings")))
+    blocks = int(_f(measured.get("blocks")))
+    if buildings == 0 or blocks == 0:
+        # nothing was built, so there is nothing to have a height: one class, not two. A parameter
+        # combination that leaves no buildable plate is a *geometry* failure, and that is what a
+        # failure predictor has to learn to see coming.
+        out.append({"class": "geometry", "rule": "geometry.empty",
+                    "detail": f"{blocks} blocks, {buildings} buildings"})
+    elif measured.get("heights_ok") is False:
         out.append({"class": "heights", "rule": "safety.heights_present",
                     "detail": "a building has no height or no floor"})
-    if int(_f(measured.get("buildings"))) == 0 or int(_f(measured.get("blocks"))) == 0:
-        out.append({"class": "geometry", "rule": "geometry.empty",
-                    "detail": f"{int(_f(measured.get('blocks')))} blocks, "
-                              f"{int(_f(measured.get('buildings')))} buildings"})
     violations = int(_f(measured.get("violations")))
     passed = measured.get("passed")
     if passed and violations:

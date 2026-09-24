@@ -2,6 +2,7 @@
 
     pingala rnd lab migrate            # the 900 R&D runs, 7,200 memory rows, conformance runs
     pingala rnd lab compact            # JSONL shards -> Parquet parts + the SQLite index
+    pingala rnd lab reclassify         # recompute failure classes from the measurements
     pingala rnd lab stats              # rows by source, status, kernel version, failure class
     pingala rnd lab schema             # where the Parquet lives and what its columns are
     pingala rnd lab sweep-plan         # the deterministic parameter-sweep plan
@@ -94,6 +95,29 @@ def compact(
     result = st.compact(run_group, force=force)
     typer.echo(json.dumps({"shards": len(result["shards"]), "rows": result["rows"],
                            "total": result["total"]}, indent=1))
+    st.close()
+
+
+@app.command()
+def reclassify(
+    store: StoreOpt = DEFAULT_ROOT,
+    run_group: Annotated[str | None, typer.Option(help="Only this run group")] = None,
+    source: Annotated[str | None, typer.Option(help="Only this source")] = None,
+    compact_after: Annotated[bool, typer.Option(help="Compact afterwards")] = True,
+) -> None:
+    """Recompute the failure classes and status of existing records from their measurements.
+
+    The kernel is not re-run and no measured number changes: a taxonomy correction is applied by
+    rewriting the derived classification under the same experiment id."""
+    from pingala_rnd.lab.records import reclassify as run_reclassify
+
+    st = _store(store)
+    result = run_reclassify(st, run_group=run_group, source=source)
+    typer.echo(json.dumps(result, indent=1))
+    if compact_after and result["rewritten"]:
+        st.compact(run_group)
+        typer.echo(json.dumps({"by_failure": st.counts_by("failure_class", source=source),
+                               "by_status": st.counts_by("status", source=source)}, indent=1))
     st.close()
 
 
