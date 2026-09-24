@@ -55,6 +55,7 @@ from typing import Any, Final, Literal
 
 from pingala_knowledge.store import Filters, SampleRecord, VectorStore
 
+from pingala_intent import evidence
 from pingala_intent.layer_stats import LayerStats, SampleLayerStats
 from pingala_intent.precedents import (
     display_name,
@@ -200,6 +201,9 @@ class Estimate:
     measured_share: float | None = None
     quantile: float | None = None
     precedent_refs: tuple[tuple[str, float], ...] = ()
+    #: the evidence weighting behind this value (``evidence.weights_ref``); None when it was not
+    #: weighted place by place (a typology profile, the methods dataset)
+    weighting: Mapping[str, Any] | None = None
 
     def data_ref(self) -> dict[str, Any]:
         ref: dict[str, Any] = {
@@ -215,6 +219,8 @@ class Estimate:
             ref["measured_share"] = round(max(0.0, min(1.0, self.measured_share)), 3)
         if self.quantile is not None:
             ref["quantile"] = self.quantile
+        if self.weighting is not None:
+            ref["weighting"] = dict(self.weighting)
         return ref
 
     def provenance(self, note: str | None = None) -> dict[str, Any]:
@@ -460,6 +466,9 @@ class DataContext:
     layers: LayerStats = field(default_factory=LayerStats)
     profiles: list[dict[str, Any]] = field(default_factory=list)
     site: SiteWhere | None = None
+    #: the places comparable with this brief and site (``retrieval.comparables``), best first.
+    #: Statistics are taken from these before any global quantile.
+    comparables: list[Any] = field(default_factory=list)
     typology: str | None = None
     typology_why: str = ""
     seed: int = 0
@@ -597,9 +606,10 @@ class Estimator:
             if got is None:
                 continue
             value, rel = got
-            if weight * rel <= 0:
+            ev = evidence.metric_weight(record, analysis_id, rel)
+            if weight * ev <= 0:
                 continue
-            obs.append(Obs(value, weight * rel, DatasetRef("precedent", record.id, weight)))
+            obs.append(Obs(value, weight * ev, DatasetRef("precedent", record.id, weight)))
             used.append(record)
             mass += weight * rel
             measured.append((rel, weight))
@@ -687,11 +697,14 @@ class Estimator:
             got = metric_value(record, analysis_id, transform)
             if got is None or got[1] <= 0:
                 continue
-            obs.append((got[0], got[1]))
-        reliable = sum(r for _, r in obs)
+            ev = evidence.metric_weight(record, analysis_id, got[1])
+            if ev <= 0:
+                continue
+            obs.append((got[0], got[1], ev, record.id))
+        reliable = sum(r for _, r, _, _ in obs)
         if len(obs) < MIN_SAMPLES[level] or reliable < MIN_RELIABLE[level]:
             return None
-        q25, med, q75 = weighted_quantiles([v for v, _ in obs], [r for _, r in obs])
+        q25, med, q75 = weighted_quantiles([v for v, _, _, _ in obs], [w for _, _, w, _ in obs])
         site = self.data.site
         where = site.describe(level) if site else "all our places"
         scope = "global" if level == "global" else f"{level}:{_slug(where)}"
@@ -700,7 +713,7 @@ class Estimator:
             f", {round(share * 100)}% of heights measured" if analysis_id in HEIGHT_METRICS else ""
         )
         note = (
-            f"{what}: reliability-weighted median of {len(obs)} library places in {where}"
+            f"{what}: evidence-weighted median of {len(obs)} library places in {where}"
             f"{measured}."
         )
         return Estimate(
@@ -714,6 +727,7 @@ class Estimator:
             (DatasetRef("library", f"library:{scope}"),),
             note,
             measured_share=share,
+            weighting=evidence.weights_ref([(rid, w) for _, _, w, rid in obs]),
         )
 
     def library_quantile(
@@ -743,6 +757,65 @@ class Estimator:
         (v,) = weighted_quantiles(values, ones, (q,))
         note = f"{what}: the {_ordinal(q)} percentile of {len(values)} measured library places."
         return Estimate(v, v, q25, q75, "global", "quantile", len(values), (ref,), note, quantile=q)
+
+    # ---------------------------------------------------------------- comparable places
+    def comparable_stat(
+        self,
+        what: str,
+        q: float,
+        getter: Callable[[SampleLayerStats], float | None] | None = None,
+        analysis_id: str | None = None,
+        transform: Callable[[float], float] | None = None,
+    ) -> Estimate | None:
+        """The ``q`` quantile of the *comparable* places (``retrieval.comparables``) instead of a
+        global one, weighted by evidence. ``None`` when too few of them measured it, so the caller
+        can fall back to the wider hierarchy or say "not considered: no data"."""
+        from pingala_intent import retrieval
+
+        pool = self.data.comparables
+        if not pool:
+            return None
+        by_id = self._stats_by_id
+
+        def value_of(record: SampleRecord) -> float | None:
+            if getter is not None:
+                st = by_id.get(record.id)
+                return None if st is None else getter(st)
+            assert analysis_id is not None
+            got = metric_value(record, analysis_id, transform)
+            return None if got is None or got[1] <= 0 else got[0]
+
+        obs, blank = retrieval.pool_values(pool, value_of)
+        if len(obs) < retrieval.MIN_POOL:
+            return None
+        values = [v for v, _, _ in obs]
+        weights = [w for _, w, _ in obs]
+        q25, _, q75 = weighted_quantiles(values, weights)
+        (v,) = weighted_quantiles(values, weights, (q,))
+        stat = "median" if q == 0.5 else f"{_ordinal(q)} percentile"
+        note = (
+            f"{what}: evidence-weighted {stat} of "
+            f"{retrieval.describe(pool, len(obs), blank)}."
+        )
+        kind = "layer_stats" if getter is not None else "library"
+        level: Level = "local" if all(c.context >= retrieval.SAME_CITY for c in pool[:3]) else (
+            "region" if any(c.context >= retrieval.SAME_CLIMATE for c in pool[:3]) else "global"
+        )
+        return Estimate(
+            v,
+            v,
+            q25,
+            q75,
+            level,
+            "weighted_median" if q == 0.5 else "quantile",
+            len(obs),
+            (DatasetRef(kind, f"{kind}:comparable"),),  # type: ignore[arg-type]
+            note,
+            quantile=None if q == 0.5 else q,
+            weighting=evidence.weights_ref(
+                [(sid, w) for _, w, sid in obs], not_mapped=blank
+            ),
+        )
 
     # ---------------------------------------------------------------- typology
     def _profile(self, level_kind: str, value: str | None) -> Mapping[str, Any] | None:
@@ -869,6 +942,23 @@ class Estimator:
                 refs.append(DatasetRef("precedent", record.id, weight))
                 recs.append(record)
         pools.append((self._precedent_level(recs), "precedents", obs, refs, recs))
+        # the comparable places for this brief and site, before any city / region / global pool
+        cobs: list[tuple[float, float]] = []
+        for c in self.data.comparables:
+            s = self._stats_by_id.get(c.record.id)
+            vals = list(pick(s)) if s else []
+            if vals and c.weight > 0:
+                cobs += [(v, c.weight / len(vals)) for v in vals]
+        if cobs:
+            pools.append(
+                (
+                    self._precedent_level([c.record for c in self.data.comparables]),
+                    "comparables",
+                    cobs,
+                    [DatasetRef("layer_stats", "layer_stats:comparable")],
+                    [],
+                )  # type: ignore[arg-type]
+            )
         for level in ("local", "region", "global"):
             got = [
                 (v, 1.0)
@@ -902,7 +992,13 @@ class Estimator:
             if len(obs) < MIN_SEGMENTS:
                 continue
             q25, med, q75 = weighted_quantiles([v for v, _ in obs], [w for _, w in obs])
-            src = f"the precedents {self._names(recs)}" if where == "precedents" else where
+            src = (
+                f"the precedents {self._names(recs)}"
+                if where == "precedents"
+                else "comparable measured places"
+                if where == "comparables"
+                else where
+            )
             note = f"{what}: median of {len(obs):,} measured {level_cls} streets in {src}."
             return Estimate(
                 med,
@@ -923,23 +1019,32 @@ class Estimator:
         getter: Callable[[SampleLayerStats], float | None],
         what: str,
     ) -> Estimate | None:
-        """A per-place layer statistic: precedents (weighted) -> city -> region -> global."""
+        """A per-place layer statistic: precedents (weighted) -> comparable places -> city ->
+        region -> global. A place that did not measure the thing asked for is left out, never
+        counted as a zero (``layer_stats.py``, "measured zero vs not mapped")."""
 
         def pick(s: SampleLayerStats) -> Sequence[float]:
             v = getter(s)
             return () if v is None else (v,)
 
         for level, where, obs, refs, recs in self._pool_values(pick):
-            need = 1 if where == "precedents" else MIN_SAMPLES[level]
+            if where == "comparables":
+                from pingala_intent import retrieval
+
+                need = retrieval.MIN_POOL
+            else:
+                need = 1 if where == "precedents" else MIN_SAMPLES[level]
             if len(obs) < need or (where == "precedents" and sum(w for _, w in obs) < MIN_MASS):
                 continue
             q25, med, q75 = weighted_quantiles([v for v, _ in obs], [w for _, w in obs])
             src = (
                 self._names(recs)
                 if where == "precedents"
+                else f"{len(obs)} comparable measured places"
+                if where == "comparables"
                 else f"{len(obs)} library places in {where}"
             )
-            kind = "weighted median" if recs else "median"
+            kind = "weighted median" if recs or where == "comparables" else "median"
             note = f"{what}: {kind} of {src} (measured street and open-space layers)."
             return Estimate(
                 med,
@@ -947,7 +1052,7 @@ class Estimator:
                 q25,
                 q75,
                 level,
-                "weighted_median" if recs else "median",
+                "weighted_median" if recs or where == "comparables" else "median",
                 len(obs),
                 tuple(refs),
                 note,

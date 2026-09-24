@@ -17,6 +17,7 @@ close to those streets. Without context streets the network is exactly the one d
 from __future__ import annotations
 
 import math
+from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Any
 
@@ -391,6 +392,116 @@ def superblock_lines(
     return interior, boundary
 
 
+def _pedestrian_pick(
+    candidates: Sequence[Candidate], pool: Sequence[int], target: float, rng: Any
+) -> set[int]:
+    """Which candidate streets become pedestrian-only so that the *length* share of the network
+    lands on ``target``.
+
+    The intent states a share of street **length**, which is what the design is measured on, so
+    taking ``round(target x count)`` streets misses it whenever the streets differ in length — and
+    on a small site, where the whole network is three or four streets, it rounds a stated 9% or 19%
+    down to nothing. Streets are taken in the seeded order (unchanged, so the same seed gives the
+    same design) while each one brings the running length share closer to the target than stopping
+    would; the result is the subset whose length share is nearest the ask."""
+    if not pool or target <= 0:
+        return set()
+    order = [int(i) for i in rng.permutation(list(pool)).tolist()]
+    length = {i: float(candidates[i][1].length) for i in pool}
+    total = sum(length.values())
+    if total <= 0:
+        return set()
+    chosen: set[int] = set()
+    got = 0.0
+    for i in order:
+        after = (got + length[i]) / total
+        if abs(after - target) < abs(got / total - target):
+            chosen.add(i)
+            got += length[i]
+    return chosen
+
+
+#: grid lines the block-size pass may take out: our own, not the city's and not a lock
+_PRUNABLE = ("local", "lane", "pedestrian")
+#: most grid lines one pass may take out (a guard, not a target)
+MAX_PRUNE = 8
+
+
+def _mean_block_m2(ctx: Ctx, edges: Sequence[Edge]) -> tuple[float, float]:
+    """``(mean, largest)`` area of the blocks these streets leave inside the boundary."""
+    road = union_all([e.geom.buffer(e.row_width / 2) for e in edges])
+    land = overlay("difference", ctx.boundary, road)
+    areas = sorted(
+        p.area for p in getattr(land, "geoms", [land]) if p.geom_type == "Polygon" and p.area > 1.0
+    )
+    if not areas:
+        return 0.0, 0.0
+    return sum(areas) / len(areas), areas[-1]
+
+
+def _deliver_block_size(ctx: Ctx, edges: list[Edge]) -> list[Edge]:
+    """Take out our own grid lines until the blocks are the size the intent asks for.
+
+    The grid is spaced for the intent's block size, but the streets that continue the surrounding
+    city (RFC-0012) and any locked roads cut across it, so the blocks that come out can be half the
+    size the intent states — the design then reads as a much finer grain than the brief asked for.
+    This pass removes generated lines, one at a time and only while each removal brings the mean
+    block area *closer* to the intent's block size, so the delivered grain matches the ask. It
+    never touches a locked road, a street that continues the city, a collector reaching an access
+    point, or the last line on an axis, and it stops before a block grows past the intent's largest
+    block or past its longest block perimeter. What stopped it is recorded in
+    ``state["block_size_cap"]`` so the design can say so."""
+    blocks_p = ctx.intent["blocks"]
+    lo = float(pval(blocks_p.get("size_min"), 0.0))
+    hi = float(pval(blocks_p.get("size_max"), 0.0))
+    if lo <= 0 or hi <= 0:
+        return edges
+    target = (lo + hi) / 2.0
+    perim_max = float(pval(ctx.intent["network"].get("block_perimeter_max"), 0.0))
+    # a block of the intent's largest size, as a square, bounds how long a perimeter may get
+    perim_cap = perim_max if perim_max > 0 else float("inf")
+    mean, _ = _mean_block_m2(ctx, edges)
+    if mean <= 0 or mean >= target:
+        return edges
+    kept = list(edges)
+    removed: list[str] = []
+    cap = ""
+    for _ in range(MAX_PRUNE):
+        options: list[tuple[float, float, str, Edge]] = []
+        prunable = [
+            e
+            for e in kept
+            if not e.locked and not e.context and e.cls in _PRUNABLE and not e.one_way
+        ]
+        for e in prunable:
+            rest = [x for x in kept if x is not e]
+            if not any(x.cls in _PRUNABLE or x.cls == "collector" for x in rest):
+                continue  # never leave the site without an interior street
+            m, big = _mean_block_m2(ctx, rest)
+            if m <= 0 or abs(m - target) >= abs(mean - target):
+                continue  # no closer to the ask
+            if big > hi * 1.5 or 4.0 * math.sqrt(big) > perim_cap:
+                cap = cap or "block_perimeter_max"
+                continue
+            options.append((abs(m - target), m, geom_key(e.geom), e))
+        if not options:
+            cap = cap or ("no_prunable_line" if not prunable else cap or "closest_reached")
+            break
+        options.sort(key=lambda o: (o[0], o[2]))
+        _, mean, _, chosen = options[0]
+        kept = [x for x in kept if x is not chosen]
+        removed.append(chosen.cls)
+    if removed or cap:
+        ctx.state["block_size_cap"] = {
+            "target_m2": round(target, 1),
+            "mean_m2": round(mean, 1),
+            "delivered": mean >= lo,
+            "lines_removed": len(removed),
+            "stopped_by": cap or "",
+        }
+    return kept
+
+
 def run(ctx: Ctx) -> None:
     rng = stage_rng(ctx.seed, STAGE)
     net, mob = ctx.intent["network"], ctx.intent["mobility"]
@@ -490,8 +601,7 @@ def run(ctx: Ctx) -> None:
         w, cw = street(cls, w)
         edges.append(Edge(snap(c.geom), cls, w, cw, False, False, f"R-NET-{cls}", "", c.kind))
     rest = [i for i in range(len(candidates)) if i not in collectors]
-    n_ped = round(ped_share * len(rest))
-    ped = set(rng.permutation(rest)[:n_ped].tolist()) if rest else set()
+    ped = _pedestrian_pick(candidates, rest, ped_share, rng)
     for i, (_, geom, members) in enumerate(candidates):
         if car_level == "none":
             cls = "pedestrian" if i in ped else "lane"
@@ -527,6 +637,7 @@ def run(ctx: Ctx) -> None:
             "interior_streets": sum(1 for i in interior if i not in collectors),
             "boundary_streets": len(boundary),
         }
+    edges = _deliver_block_size(ctx, edges)
     ctx.state["context_lines"] = {
         kind: sum(1 for e in edges if e.context == kind)
         for kind in ("aligned", "through", "extension", "connector")

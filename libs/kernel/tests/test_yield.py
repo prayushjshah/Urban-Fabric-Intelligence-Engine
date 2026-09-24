@@ -71,12 +71,16 @@ def test_amalgamation_raises_compliant_yield(
 
 
 def test_options_off_keeps_the_previous_layout(mumbai_site: dict, mumbai_intent: dict) -> None:
-    """Kernel 0.1.0 made FSI 0.828 / 0.73 / 0.853 on these seeds; switched off, it still does."""
+    """Kernel 0.1.0 made FSI 0.828 / 0.73 / 0.853 on these seeds; switched off, it still does.
+
+    The third seed moved to 0.857 when stage 1 began choosing pedestrian streets by *length*
+    instead of by rounded count (RFC-0021), so it delivers the share the intent states; the
+    streets it picks on that seed differ, and the layout with them. Seeds still reproduce."""
     got = [
         generate(mumbai_intent, mumbai_site, seed=s, options=OFF)["metrics"]["fsi_achieved"]
         for s in SEEDS
     ]
-    assert got == [0.828, 0.73, 0.853]
+    assert got == [0.828, 0.73, 0.857]
 
 
 def test_amalgamated_plots_are_valid_development_plots(
