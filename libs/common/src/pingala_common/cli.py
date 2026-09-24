@@ -970,6 +970,26 @@ def _typology_app() -> typer.Typer:
 app.add_typer(_typology_app(), name="typology")
 
 
+# ---------------------------------------------------------------------------------------------
+# surrogate: the learned evaluation layer (optional package ``pingala_surrogate``)
+
+
+def _surrogate_app() -> typer.Typer:
+    try:
+        from pingala_surrogate.cli import app as surrogate
+    except ImportError:
+        surrogate = typer.Typer(help="Learned evaluation layer (package not installed).")
+
+        @surrogate.callback(invoke_without_command=True)
+        def _missing() -> None:
+            _fail("The surrogate package is not installed. Run `uv sync --all-packages` first.")
+
+    return surrogate
+
+
+app.add_typer(_surrogate_app(), name="surrogate")
+
+
 def main() -> None:
     app()
 

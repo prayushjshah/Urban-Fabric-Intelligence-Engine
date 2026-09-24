@@ -9,6 +9,7 @@
     pingala rnd compare --baseline <archived runs.db>   # before/after of the held-out rounds
     pingala rnd status
     pingala rnd conformance build|oracle|run|compare|iterate   # docs/rnd/conformance-spec.md
+    pingala rnd surrogate-corpus   # kernel runs -> the surrogate training corpus (resumable)
 
 Working mode: set ``PINGALA_RND_TREAT_PROVISIONAL_AS_VALIDATED=true`` to use provisional Data Hub
 areas as if validated (owner direction 2026-09-21). Review records are never changed.
@@ -210,3 +211,50 @@ def status(root: RootOpt = None) -> None:
 
 
 __all__ = ["app"]
+
+
+@app.command("surrogate-corpus")
+def surrogate_corpus(
+    root: Annotated[Path, typer.Option(help="Conformance directory (the scenario set)")] = Path(
+        "D:/pingala-data/rnd/conformance-2026-09-22"
+    ),
+    source: Annotated[Path, typer.Option(help="R&D inputs: areas/ and library/")] = Path(
+        "D:/pingala-data/rnd/data-era-2026-09-22"
+    ),
+    out: Annotated[Path, typer.Option(help="Corpus root (shards under <out>/<label>)")] = Path(
+        "D:/pingala-data/surrogates/corpus"
+    ),
+    label: Annotated[str, typer.Option(help="Corpus label; use the kernel version")] = "",
+    split: Annotated[str | None, typer.Option(help="train | heldout | all (default)")] = None,
+    limit: Annotated[int | None, typer.Option(help="At most N scenarios")] = None,
+    workers: Annotated[int, typer.Option(help="Worker processes (1-3)")] = 3,
+    batch: Annotated[int, typer.Option(help="Scenarios per worker process")] = 3,
+    passes: Annotated[int, typer.Option(help="Sweeps for the shards a crash cost")] = 8,
+    n_gene: Annotated[int, typer.Option(help="Hypercube samples over the genes")] = 12,
+    n_wide: Annotated[int, typer.Option(help="Sobol samples over the wider knob set")] = 16,
+    n_perturb: Annotated[int, typer.Option(help="+/-5% and +/-10% perturbations (-1 = all)")] = 24,
+) -> None:
+    """Build the surrogate training corpus with the kernel: one shard per scenario, resumable."""
+    from pingala_rnd.conformance import build as cb
+    from pingala_rnd.surrogate import CORPUS_LABEL, PlanOptions, _setup_env, run_corpus
+
+    _setup_env(source)
+    path = root / "scenarios" / "conformance-scenarios.json"
+    scenarios = cb.load(path)
+    chosen = [s for s in scenarios if split in (None, "all") or s.get("split") == split]
+    ids = [s["id"] for s in chosen][: limit or None]
+    counts = run_corpus(
+        path,
+        source,
+        out,
+        ids,
+        label=label or CORPUS_LABEL,
+        workers=workers,
+        batch=batch,
+        passes=passes,
+        options=PlanOptions(
+            n_gene=n_gene, n_wide=n_wide, n_perturb=None if n_perturb < 0 else n_perturb
+        ),
+        log=typer.echo,
+    )
+    typer.echo(json.dumps(counts, indent=1))

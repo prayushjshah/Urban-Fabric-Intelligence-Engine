@@ -12,6 +12,7 @@ dependencies = [
   "pingala-generator",
   "pingala-site",
   "pingala-knowledge",
+  "pingala-surrogate",
   "numpy>=1.26",
   "shapely>=2.0",
   "pyarrow>=17",
@@ -32,6 +33,7 @@ pingala-intent = { workspace = true }
 pingala-generator = { workspace = true }
 pingala-site = { workspace = true }
 pingala-knowledge = { workspace = true }
+pingala-surrogate = { workspace = true }
 pingala-datahub = { workspace = true }
 
 [build-system]
