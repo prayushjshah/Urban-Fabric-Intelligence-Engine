@@ -90,6 +90,11 @@ PERTURB_POINTERS: tuple[str, ...] = (
 )
 #: Default perturbation sizes (fractions), applied as +delta and -delta.
 DEFAULT_DELTAS: tuple[float, ...] = (0.05, 0.10)
+#: Consecutive space-filling items that share a scenario. Preparing a site and building its intent
+#: costs about as much as a kernel run, so a worker that reuses one site for a few points runs
+#: several times faster; 4 keeps 1,500 distinct sites in a 6,000-point sweep, which is more site
+#: variety than the whole 500-scenario conformance set has.
+SITE_REUSE = 4
 
 _FIXED_SOURCES = frozenset({"user", "code"})
 
@@ -206,7 +211,7 @@ def plan(
     order = rng.permutation(len(pool))
     items: list[dict[str, Any]] = []
     for i in range(n_space):
-        scenario = pool[int(order[i % len(pool)])]
+        scenario = pool[int(order[(i // SITE_REUSE) % len(pool)])]
         sid = f"W{i + 1:06d}"
         items.append({
             "id": sid,
@@ -362,6 +367,7 @@ def repair(intent: dict[str, Any], changed: dict[str, float]) -> None:
 __all__ = [
     "DEFAULT_DELTAS",
     "PERTURB_POINTERS",
+    "SITE_REUSE",
     "SWEEP_RANGES",
     "SWEEP_SEED",
     "SWEEP_VERSION",

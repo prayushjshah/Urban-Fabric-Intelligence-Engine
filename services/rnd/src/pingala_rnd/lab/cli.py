@@ -4,6 +4,10 @@
     pingala rnd lab compact            # JSONL shards -> Parquet parts + the SQLite index
     pingala rnd lab stats              # rows by source, status, kernel version, failure class
     pingala rnd lab schema             # where the Parquet lives and what its columns are
+    pingala rnd lab sweep-plan         # the deterministic parameter-sweep plan
+    pingala rnd lab sweep-run          # run it under the crash-proof supervisor
+    pingala rnd lab benchmark          # freeze 100 briefs + 50 sites from the held-out split
+    pingala rnd lab conformance-run    # the conformance set under the supervisor, 1-6 workers
 
 Default store: ``D:/pingala-data/experiments`` (outside the repository). The store is written by
 appending JSONL, so a native crash costs at most the record in flight; ``compact`` is idempotent.
@@ -206,6 +210,129 @@ def sweep_run(
                                    "by_status": st.counts_by("status", source="sweep"),
                                    "by_failure": st.counts_by("failure_class", source="sweep")},
                                   indent=1))
+
+
+@app.command()
+def benchmark(
+    conformance: Annotated[Path, typer.Option(help="Conformance workspace (the scenario set)")]
+    = DEFAULT_CONFORMANCE,
+    out: Annotated[Path | None, typer.Option(help="Where the frozen benchmark is written")] = None,
+    split: Annotated[str, typer.Option(help="The split to draw from (held out, always)")]
+    = "heldout",
+    verify_only: Annotated[bool, typer.Option(
+        "--verify", help="Only check that an existing benchmark still matches its hash")] = False,
+) -> None:
+    """Freeze 100 briefs (20 Mumbai, 20 other Indian, 20 European, 20 US, 20 edge) and 50 sites
+    from the held-out split, hashed and never trained on."""
+    from pingala_rnd.conformance import build as cb
+    from pingala_rnd.conformance.runner import Workspace
+    from pingala_rnd.lab import benchmark as bm
+
+    path = out or conformance / "benchmark" / "frozen-benchmark.json"
+    if verify_only:
+        payload = bm.load(path)  # raises if the hash no longer matches
+        typer.echo(json.dumps({"path": str(path.as_posix()), "verified": True,
+                               **bm.describe(payload)}, indent=1))
+        return
+    if path.is_file():
+        typer.echo(f"{path} already exists; the benchmark is frozen. Delete it deliberately to "
+                   f"re-freeze, and say so in the report.")
+        raise typer.Exit(1)
+    ws = Workspace(conformance, conformance)
+    scenarios = cb.load(ws.scenarios)
+    payload = bm.build(scenarios, split=split)
+    bm.save(payload, path)
+    (path.parent / "excluded-from-training.json").write_text(
+        json.dumps({"benchmark_hash": payload["hash"],
+                    "scenario_ids": bm.training_exclusions(payload)}, indent=1),
+        encoding="utf-8",
+    )
+    typer.echo(f"frozen benchmark -> {path}")
+    typer.echo(json.dumps(bm.describe(payload), indent=1))
+
+
+@app.command("conformance-run")
+def conformance_run(
+    conformance: Annotated[Path, typer.Option(help="Conformance workspace")] = DEFAULT_CONFORMANCE,
+    source: Annotated[Path, typer.Option(help="R&D inputs: areas/ and library/")] = DEFAULT_RND,
+    store: StoreOpt = DEFAULT_ROOT,
+    label: Annotated[str, typer.Option(help="Run label (results under runs/<label>)")] = "baseline",
+    workers: Annotated[int, typer.Option(help="Worker processes (1-6)")] = 3,
+    batch: Annotated[int, typer.Option(help="Scenarios per worker process")] = 25,
+    timeout: Annotated[float, typer.Option(
+        help="Seconds without a finished scenario before a shard is restarted")] = 900.0,
+    split: Annotated[str | None, typer.Option(help="heldout | train")] = None,
+    tier: Annotated[str | None, typer.Option(help="One brief tier")] = None,
+    ids: Annotated[str | None, typer.Option(help="Comma-separated scenario ids")] = None,
+    benchmark_only: Annotated[Path | None, typer.Option(
+        help="Run only the scenarios of this frozen benchmark")] = None,
+    limit: Annotated[int | None, typer.Option(help="At most N scenarios")] = None,
+    options: Annotated[int, typer.Option(help="Options per study")] = 8,
+    records: Annotated[bool, typer.Option(help="Write experiment records afterwards")] = True,
+) -> None:
+    """Run the conformance set under the crash-proof supervisor, then write experiment records."""
+    from pingala_rnd.conformance import build as cb
+    from pingala_rnd.conformance.runner import Workspace
+    from pingala_rnd.lab.supervisor import Supervisor, python_exe, shard_of
+
+    ws = Workspace(conformance, source)
+    scenarios = cb.load(ws.scenarios)
+    chosen = _select_scenarios(scenarios, split, tier, ids, benchmark_only, limit)
+    if not chosen:
+        raise typer.BadParameter("no scenarios selected")
+    out = ws.runs(label)
+    out.mkdir(parents=True, exist_ok=True)
+    ids_file = out / "_ids.json"
+    ids_file.write_text(json.dumps(chosen), encoding="utf-8")
+
+    def completed() -> set[str]:
+        return {p.stem for p in out.glob("*.json") if not p.stem.startswith("_")}
+
+    def running(shard: int, shards: int) -> list[str]:
+        return sorted(p.stem for p in out.glob("*.running")
+                      if shard_of(p.stem, shards) == shard)
+
+    def argv(shard: int, shards: int, size: int) -> list[str]:
+        return [python_exe(), "-m", "pingala_rnd.conformance.runner", "worker",
+                "--root", str(conformance), "--source", str(source), "--label", label,
+                "--ids-file", str(ids_file), "--shard", str(shard), "--shards", str(shards),
+                "--edit-reader", "rules", "--options", str(options), "--limit", str(size)]
+
+    supervisor = Supervisor(state_dir=out, label=f"conformance-{label}", ids=chosen, argv=argv,
+                            completed=completed, running_items=running, workers=workers,
+                            batch=batch, timeout_s=timeout, log=typer.echo)
+    result = supervisor.run()
+    typer.echo(json.dumps({k: v for k, v in result.items() if k != "crash_log"}, indent=1))
+    if records:
+        from pingala_rnd.lab.migrate import migrate_conformance
+        from pingala_rnd.lab.records import ExperimentStore
+
+        with ExperimentStore(store) as st:
+            written = migrate_conformance(st, conformance, labels=[label])
+            st.compact(f"conformance-{label}")
+            typer.echo(json.dumps({"records": written["records"],
+                                   "rows_in_store": st.count()}, indent=1))
+
+
+def _select_scenarios(
+    scenarios: list[dict[str, Any]], split: str | None, tier: str | None, ids: str | None,
+    benchmark_file: Path | None, limit: int | None,
+) -> list[str]:
+    chosen = scenarios
+    if benchmark_file is not None:
+        from pingala_rnd.lab import benchmark as bm
+
+        wanted = set(bm.training_exclusions(bm.load(benchmark_file)))
+        chosen = [s for s in chosen if s["id"] in wanted]
+    if ids:
+        keep = {x.strip() for x in ids.split(",") if x.strip()}
+        chosen = [s for s in chosen if s["id"] in keep]
+    if split:
+        chosen = [s for s in chosen if s["split"] == split]
+    if tier:
+        chosen = [s for s in chosen if s["tier"] == tier]
+    out = [s["id"] for s in chosen]
+    return out[:limit] if limit else out
 
 
 @app.command()

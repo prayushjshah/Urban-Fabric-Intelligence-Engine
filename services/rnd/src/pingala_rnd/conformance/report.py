@@ -163,7 +163,15 @@ def clusters(rows: Sequence[Mapping[str, Any]], scenarios: Mapping[str, Mapping[
 
 
 def build_report(ws: Any, label: str, *, ids: Sequence[str] | None = None,
-                 claude_label: str | None = None, write_rows: bool = True) -> dict[str, Any]:
+                 claude_label: str | None = None, write_rows: bool = True,
+                 distilled: Mapping[str, Any] | None = None) -> dict[str, Any]:
+    """Pass rates, clusters and root causes for one run label.
+
+    ``distilled`` are the deterministic expectation rules (:mod:`.distil`). A scenario with a
+    cached oracle answer is scored against it; one without is scored against the rules its shape
+    matches, and the report keeps the two pass rates apart because a distilled expectation is
+    weaker evidence than a cached answer. Found automatically under ``oracle/`` if not given."""
+    from pingala_rnd.conformance import distil as cd
     from pingala_rnd.conformance.build import load
     from pingala_rnd.conformance.oracle import ORACLE_VERSION, Oracle, prompt_digest
 
@@ -172,14 +180,21 @@ def build_report(ws: Any, label: str, *, ids: Sequence[str] | None = None,
     runs = load_runs(ws, label, scenarios)
     oracle = Oracle(ws.root, None)
     answers = oracle.answers()
+    if distilled is None:
+        found = sorted(ws.oracle.glob("distilled-*.json")) if ws.oracle.is_dir() else []
+        distilled = cd.load(found[-1]) if found else None
     rows: list[dict[str, Any]] = []
     rows_b: list[dict[str, Any]] = []
+    sources: Counter[str] = Counter()
     for sid, s in scenarios.items():
         run = runs.get(sid)
+        expectation, source = cd.expectation_for(s, answers, distilled)
+        sources[str(source["source"])] += 1
         for view, sink in (("top", rows), ("briefed", rows_b)):
-            for r in evaluate_scenario(s, run, answers.get(sid), view):
+            for r in evaluate_scenario(s, run, expectation, view):
                 sink.append({**r, "scenario": sid, "tier": s["tier"], "split": s["split"],
-                             "mode": s["mode"], "edit_type": s["edit"]["type"], "view": view})
+                             "mode": s["mode"], "edit_type": s["edit"]["type"], "view": view,
+                             "oracle_source": source["source"]})
     if write_rows:
         ws.reports.mkdir(parents=True, exist_ok=True)
         with (ws.reports / f"checks-{label}.jsonl").open("w", encoding="utf-8") as fh:
@@ -217,7 +232,13 @@ def build_report(ws: Any, label: str, *, ids: Sequence[str] | None = None,
         "checks_version": CHECKS_VERSION,
         "oracle": {"version": ORACLE_VERSION, "prompt": prompt_digest(),
                    "answers": sum(1 for sid in scenarios if sid in answers),
-                   "calls_used": oracle.ledger.used()},
+                   "calls_used": oracle.ledger.used(),
+                   "distil": (distilled or {}).get("version"),
+                   "expectation_sources": dict(sources),
+                   "by_source": {
+                       src: rates([r for r in rows if r.get("oracle_source") == src])
+                       for src in sorted(sources)
+                   }},
         "label": label,
         "summary": {
             "scenarios": len(scenarios),
@@ -239,6 +260,10 @@ def build_report(ws: Any, label: str, *, ids: Sequence[str] | None = None,
             else "met" for r in rows if r["op"] == "fsi_target" and r["status"] == "pass")),
         "clusters": clusters(rows, scenarios),
     }
+    crashes = ws.runs(label) / "_supervisor.json"
+    if crashes.is_file():
+        state = json.loads(crashes.read_text(encoding="utf-8"))
+        report["crashes"] = {k: v for k, v in state.items() if k != "crashes"}
     if claude_label:
         report["claude_edit_sample"] = claude_sample(ws, label, claude_label, scenarios, answers)
     return report

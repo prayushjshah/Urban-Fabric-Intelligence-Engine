@@ -214,8 +214,9 @@ def worker(
             if i["id"] not in done
             and (wanted is None or str(i["id"]) in wanted)
             and shard_of(shard_key(i), shards) == shard]
-    # a base design must run before its perturbations, so its record id can be the parent
-    todo.sort(key=lambda i: (0 if i["kind"] == "base" else 1, str(i["id"])))
+    # one scenario at a time (so its site and intent are built once), base designs before their
+    # perturbations (so the parent record exists first)
+    todo.sort(key=lambda i: (str(i["scenario_id"]), 0 if i["kind"] == "base" else 1, str(i["id"])))
     if limit:
         todo = todo[:limit]
     if not todo:
@@ -257,8 +258,9 @@ def worker(
 
 
 def shard_key(item: Mapping[str, Any]) -> str:
-    """A base design and its perturbations share a shard, so the parent record exists first."""
-    return str(item.get("base") or item["id"])
+    """Items of one scenario share a shard, so its site and intent are built once, and a base
+    design lands in the same process as its perturbations (the parent record exists first)."""
+    return str(item["scenario_id"])
 
 
 def _mark(path: Path, item_id: str) -> None:

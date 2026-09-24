@@ -172,6 +172,72 @@ def build_extended(
 
 
 @app.command()
+def distil(
+    root: RootOpt = DEFAULT_ROOT,
+    source: SourceOpt = DEFAULT_SOURCE,
+    answers_from: Annotated[Path | None, typer.Option(
+        help="An oracle directory whose cached answers are reused (copied in if missing)")] = None,
+    max_calls: Annotated[int, typer.Option(
+        help="Oracle calls the uncovered shapes may cost (10 scenarios a call)")] = 40,
+    summaries: Annotated[bool, typer.Option(
+        help="Build the site summaries the picked scenarios need before they can be asked")]
+    = True,
+) -> None:
+    """Distil the cached oracle answers into deterministic expectation rules, and pick the few
+    scenario shapes the cache cannot cover at all (at most ``max_calls`` calls' worth)."""
+    import shutil
+
+    from pingala_rnd.conformance import build as cb
+    from pingala_rnd.conformance import distil as cd
+    from pingala_rnd.conformance.runner import _setup_env
+
+    ws = _ws(root, source)
+    _setup_env(ws)
+    ws.oracle.mkdir(parents=True, exist_ok=True)
+    if answers_from is not None and answers_from.is_dir():
+        for path in sorted(answers_from.glob("answers-*.json")):
+            target = ws.oracle / path.name
+            if not target.is_file():
+                shutil.copy2(path, target)
+                typer.echo(f"  copied {path.name} from {answers_from}")
+    scenarios = cb.load(ws.scenarios)
+    answers = cd.load_answers(ws.oracle)
+    if not answers:
+        raise typer.BadParameter(f"no cached oracle answers under {ws.oracle}")
+    distilled = cd.distil(scenarios, answers)
+    digest = cd.save(distilled, ws.oracle / f"distilled-{cd.DISTIL_VERSION.split('/')[-1]}.json")
+    cover = cd.coverage(scenarios, answers, distilled)
+    gaps = cd.uncovered_shapes(scenarios, answers, distilled)
+    thin = cd.thin_shapes(scenarios, answers, distilled)
+    picked = cd.pick_for_oracle(scenarios, answers, distilled, max_calls=max_calls)
+    (ws.oracle / "oracle-todo.json").write_text(
+        json.dumps({"max_calls": max_calls, "scenarios": picked,
+                    "uncovered_shapes": gaps[:40], "thin_shapes": thin[:60]}, indent=1),
+        encoding="utf-8",
+    )
+    if summaries and picked:
+        wanted = set(picked)
+        subset = [s for s in scenarios if s["id"] in wanted and not s.get("site_summary")]
+        if subset:
+            typer.echo(f"  building {len(subset)} site summaries for the picked scenarios...")
+            cb.add_summaries(subset, ws.areas)
+            cb.save(scenarios, ws.scenarios)
+    typer.echo(json.dumps({
+        "distilled": str((ws.oracle / f"distilled-{cd.DISTIL_VERSION.split('/')[-1]}.json")
+                         .as_posix()),
+        "sha256": digest[:16],
+        "rules": len(distilled["rules"]),
+        "edit_rules": len(distilled["edit_rules"]),
+        "coverage": cover,
+        "uncovered_shapes": len(gaps),
+        "thin_shapes": len(thin),
+        "thin_scenarios": sum(int(g["scenarios"]) for g in thin),
+        "picked_for_oracle": len(picked),
+        "oracle_calls_needed": -(-len(picked) // 10),
+    }, indent=1))
+
+
+@app.command()
 def oracle(
     root: RootOpt = DEFAULT_ROOT,
     source: SourceOpt = DEFAULT_SOURCE,

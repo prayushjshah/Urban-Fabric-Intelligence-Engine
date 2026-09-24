@@ -205,6 +205,73 @@ def query(
 
 
 @app.command()
+def gate(
+    old: Annotated[str, typer.Option(help="The run group of the old engine")],
+    new: Annotated[str, typer.Option(help="The run group of the new engine")],
+    store: Annotated[Path, typer.Option(help="Experiment store root")]
+    = Path("D:/pingala-data/experiments"),
+    conformance: Annotated[Path, typer.Option(help="Conformance workspace")]
+    = Path("D:/pingala-data/rnd/conformance-10k"),
+    benchmark: Annotated[Path | None, typer.Option(
+        help="Frozen benchmark (default: <conformance>/benchmark/frozen-benchmark.json)")] = None,
+    report_old: Annotated[Path | None, typer.Option(
+        help="report.json of the old run, for the hard-check fidelity row")] = None,
+    report_new: Annotated[Path | None, typer.Option(help="report.json of the new run")] = None,
+    determinism_of: Annotated[str | None, typer.Option(
+        help="A second run group of the NEW engine, to measure determinism against")] = None,
+    fuzz_failures: Annotated[int | None, typer.Option(
+        help="Property failures from the fuzz harness (omitted = not measured, never a pass)")]
+    = None,
+    out: Annotated[Path | None, typer.Option(help="Write the gate result JSON here")] = None,
+    markdown: Annotated[Path | None, typer.Option(help="Also write the gate table as markdown")]
+    = None,
+) -> None:
+    """Old versus new on the frozen benchmark, with the consultants' gate table.
+
+    Exits non-zero when a row rejects the build. A wall-time rise is flagged, not rejected."""
+    from pingala_rnd.conformance import build as cb
+    from pingala_rnd.conformance.runner import Workspace
+    from pingala_rnd.lab import benchmark as bm
+    from pingala_rnd.lab import gate as gt
+    from pingala_rnd.lab.records import ExperimentStore
+
+    path = benchmark or conformance / "benchmark" / "frozen-benchmark.json"
+    frozen = bm.load(path)
+    ids = bm.brief_ids(frozen)
+    ws = Workspace(conformance, conformance)
+    scenarios = {s["id"]: s for s in cb.load(ws.scenarios) if s["id"] in set(ids)}
+    with ExperimentStore(store) as st:
+        before = gt.measure(st, old, scenario_ids=ids, scenarios=scenarios)
+        after = gt.measure(st, new, scenario_ids=ids, scenarios=scenarios)
+        determinism, differing = (gt.determinism_rate(st, new, determinism_of, ids)
+                                  if determinism_of else (None, []))
+    result = gt.evaluate(
+        before, after,
+        fidelity_old=gt.fidelity_from_report(_read_json(report_old)),
+        fidelity_new=gt.fidelity_from_report(_read_json(report_new)),
+        determinism=determinism, determinism_differing=differing, fuzz_failures=fuzz_failures,
+    )
+    result["benchmark"] = {"path": str(path.as_posix()), "hash": frozen["hash"],
+                           "briefs": len(ids)}
+    if out is not None:
+        gt.save(result, out)
+        typer.echo(f"gate -> {out}")
+    if markdown is not None:
+        markdown.parent.mkdir(parents=True, exist_ok=True)
+        markdown.write_text(gt.markdown(result), encoding="utf-8", newline="\n")
+        typer.echo(f"markdown -> {markdown}")
+    typer.echo(gt.markdown(result))
+    if result["decision"] == gt.REJECT:
+        raise typer.Exit(1)
+
+
+def _read_json(path: Path | None) -> dict[str, Any] | None:
+    if path is None or not path.is_file():
+        return None
+    return dict(json.loads(path.read_text(encoding="utf-8")))
+
+
+@app.command()
 def status(root: RootOpt = None) -> None:
     """Run counts per phase, round and status."""
     from collections import Counter
