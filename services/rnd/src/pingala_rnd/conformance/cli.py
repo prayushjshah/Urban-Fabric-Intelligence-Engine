@@ -315,6 +315,10 @@ def compare(
         help="Write the whole report document (coverage, crashes, tables, clusters)")] = None,
     title: Annotated[str, typer.Option(help="Title of the full report document")]
     = "Conformance baseline",
+    intro_file: Annotated[Path | None, typer.Option(
+        help="Markdown read in under the title, so the prose survives a regeneration")] = None,
+    notes_file: Annotated[Path | None, typer.Option(
+        help="Markdown appended as the document's Notes section")] = None,
 ) -> None:
     """Evaluate hard + oracle checks; write report.json (and the baseline markdown)."""
     from pingala_rnd.conformance.report import build_report, write_full_markdown, write_markdown
@@ -330,7 +334,11 @@ def compare(
         write_markdown(report, markdown)
         typer.echo(f"markdown -> {markdown}")
     if full_markdown is not None:
-        write_full_markdown(report, full_markdown, title=title)
+        def _lines(path: Path | None) -> list[str]:
+            return path.read_text(encoding="utf-8").splitlines() if path and path.is_file() else []
+
+        write_full_markdown(report, full_markdown, title=title, intro=_lines(intro_file),
+                            notes=_lines(notes_file))
         typer.echo(f"report document -> {full_markdown}")
 
 
