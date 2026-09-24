@@ -307,9 +307,9 @@ def test_a_wedged_shard_times_out_and_is_killed(tmp_path: Path) -> None:
 def test_the_supervisor_resumes_its_crash_log(tmp_path: Path) -> None:
     (tmp_path / "_supervisor.json").write_text(json.dumps({
         "started_utc": "2026-09-25T01:00:00Z", "rounds": 3,
-        "crashes": [{"utc": "2026-09-25T01:05:00Z", "shard": 1, "kind": "exit",
-                     "exit_code": -1073741819, "native": "access_violation",
-                     "items": ["W001"]}],
+        "crash_log": [{"utc": "2026-09-25T01:05:00Z", "shard": 1, "kind": "exit",
+                       "exit_code": -1073741819, "native": "access_violation",
+                       "items": ["W001"]}],
     }), encoding="utf-8")
     sup = Supervisor(state_dir=tmp_path, label="t", ids=["W001"], argv=lambda a, b, c: [],
                      completed=lambda: {"W001"})
@@ -340,3 +340,45 @@ def test_crash_stats_counts_repeat_offenders() -> None:
     assert stats["crash_kinds"] == {"exit": 2, "timeout": 1}
     assert stats["crash_natives"] == {"access_violation": 2, "unnamed": 1}
     assert stats["repeat_crashed_items"] == ["W1"]
+
+
+def test_a_crash_is_on_disk_before_the_round_ends(tmp_path: Path) -> None:
+    """A crash that takes the supervisor down with it must still be in the record, so the resume
+    file is written at the moment of the crash, not when the round finishes."""
+    out = tmp_path / "done"
+    out.mkdir()
+    script = _script(tmp_path, SHARD_WORKER)
+    ids = [f"W{i:03d}" for i in range(4)]
+    seen: list[int] = []
+
+    def argv(shard: int, shards: int, _batch: int) -> list[str]:
+        return [sys.executable, str(script), str(shard), str(shards), str(out), ",".join(ids),
+                "crash", str(tmp_path / "at.txt")]
+
+    def completed() -> set[str]:
+        # every time the supervisor reads progress, note whether the crash is already on disk
+        state = tmp_path / "_supervisor.json"
+        if state.is_file():
+            seen.append(len(json.loads(state.read_text(encoding="utf-8"))["crash_log"]))
+        return {p.name for p in out.iterdir()}
+
+    sup = Supervisor(state_dir=tmp_path, label="t", ids=ids, argv=argv, completed=completed,
+                     workers=1, batch=1, max_rounds=3)
+    result = sup.run()
+    assert result["crashes"] > 0
+    assert any(n > 0 for n in seen), "the crash was not on disk until the run ended"
+
+
+def test_a_resume_file_with_a_crash_count_where_the_log_was_does_not_break_the_run(
+    tmp_path: Path,
+) -> None:
+    """The first resume files wrote the count under "crashes", the same key crash_stats uses, so the
+    log was lost and resuming iterated an int. Both shapes must load."""
+    (tmp_path / "_supervisor.json").write_text(json.dumps({
+        "started_utc": "2026-09-25T01:00:00Z", "rounds": 2, "crashes": 3,
+    }), encoding="utf-8")
+    sup = Supervisor(state_dir=tmp_path, label="t", ids=["W001"], argv=lambda a, b, c: [],
+                     completed=lambda: {"W001"})
+    assert sup.rounds == 2
+    assert sup.crashes == []  # nothing to restore, and nothing raised
+    assert sup.run()["done"] == 1

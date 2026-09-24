@@ -146,7 +146,13 @@ class Supervisor:
             return
         self.started_utc = str(state.get("started_utc") or self.started_utc)
         self.rounds = int(state.get("rounds") or 0)
-        for item in state.get("crashes") or []:
+        log = state.get("crash_log")
+        if not isinstance(log, list):  # a resume file written before crash_log existed
+            legacy = state.get("crashes")
+            log = legacy if isinstance(legacy, list) else []
+        for item in log:
+            if not isinstance(item, dict):
+                continue
             self.crashes.append(Crash(
                 utc=str(item.get("utc") or ""), shard=int(item.get("shard") or 0),
                 kind=str(item.get("kind") or "exit"), exit_code=item.get("exit_code"),
@@ -164,7 +170,9 @@ class Supervisor:
             "workers": self.workers,
             "batch": self.batch,
             "timeout_s": self.timeout_s,
-            "crashes": [c.to_json() for c in self.crashes],
+            # the log is its own key: crash_stats owns "crashes" as the count, and writing the list
+            # under the same name would leave the resume file unable to restore the log
+            "crash_log": [c.to_json() for c in self.crashes],
             **crash_stats(self.crashes, done),
         }
         tmp = self.resume_path.with_suffix(".tmp")
@@ -255,6 +263,8 @@ class Supervisor:
                                                                        f"{self.timeout_s:.0f}s")
         self._say(f"{self.label}: shard {shard}/{shards} {kind} ({detail}); "
                   f"items {', '.join(items) or 'unknown'}; restarting from the checkpoint")
+        # persist at once: a crash that takes the supervisor with it must still be in the record
+        self.save_resume(self._done())
 
     def _progress(self, done: int, total: int, *, end: bool = False) -> None:
         elapsed = time.monotonic() - self.started

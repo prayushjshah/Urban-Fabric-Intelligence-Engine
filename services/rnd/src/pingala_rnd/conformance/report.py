@@ -268,7 +268,7 @@ def build_report(ws: Any, label: str, *, ids: Sequence[str] | None = None,
     crashes = ws.runs(label) / "_supervisor.json"
     if crashes.is_file():
         state = json.loads(crashes.read_text(encoding="utf-8"))
-        report["crashes"] = {k: v for k, v in state.items() if k != "crashes"}
+        report["crashes"] = {k: v for k, v in state.items() if k != "crash_log"}
     if claude_label:
         report["claude_edit_sample"] = claude_sample(ws, label, claude_label, scenarios, answers)
     return report
