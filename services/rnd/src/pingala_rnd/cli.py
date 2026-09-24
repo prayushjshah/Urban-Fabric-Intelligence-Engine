@@ -9,6 +9,7 @@
     pingala rnd compare --baseline <archived runs.db>   # before/after of the held-out rounds
     pingala rnd status
     pingala rnd conformance build|oracle|run|compare|iterate   # docs/rnd/conformance-spec.md
+    pingala rnd distil corpus|teach|train-reader|train-expect|fit|report   # distillation
 
 Working mode: set ``PINGALA_RND_TREAT_PROVISIONAL_AS_VALIDATED=true`` to use provisional Data Hub
 areas as if validated (owner direction 2026-09-21). Review records are never changed.
@@ -34,6 +35,16 @@ def _conformance() -> typer.Typer:
 
 app.add_typer(_conformance(), name="conformance",
               help="Conformance harness: 500 scenarios, checks, edits, Claude oracle, report.")
+
+
+def _distil() -> typer.Typer:
+    from pingala_rnd.distil.cli import app as distil_app
+
+    return distil_app
+
+
+app.add_typer(_distil(), name="distil",
+              help="Distillation: teacher labels at scale, student models, parameter fitting.")
 
 
 def _workspace(root: Path | None, source: Path | None = None) -> Any:
