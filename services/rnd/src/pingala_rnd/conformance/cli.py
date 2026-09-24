@@ -98,6 +98,79 @@ def build(
     typer.echo(json.dumps(cb.describe(items), indent=1))
 
 
+@app.command("build-extended")
+def build_extended(
+    root: RootOpt = DEFAULT_ROOT,
+    source: SourceOpt = DEFAULT_SOURCE,
+    base: Annotated[Path | None, typer.Option(help="R&D scenarios.jsonl (the first 500 sites)")]
+    = None,
+    n: Annotated[int, typer.Option(help="Total scenarios (the first 500 never move)")] = 10_000,
+    sites_cache: Annotated[Path | None, typer.Option(
+        help="Where the extra site cuts are kept (reused if present)")] = None,
+    summaries: Annotated[bool, typer.Option(
+        help="Build site summaries for the original 500 (the oracle's own subset is built by "
+             "`distil`)")] = True,
+    summaries_from: Annotated[Path | None, typer.Option(
+        help="An existing conformance-scenarios.json whose site summaries are copied for the "
+             "scenarios it shares (they are the same scenarios, so the summary still holds)")]
+    = None,
+) -> None:
+    """Scale the scenario set to ``n``, keeping the 500 as an exact subset (docs/rnd)."""
+    import json as _json
+
+    from pingala_rnd import scenarios as rnd_scenarios
+    from pingala_rnd.conformance import build as cb
+    from pingala_rnd.conformance import extend as ce
+    from pingala_rnd.conformance.runner import _setup_env
+
+    ws = _ws(root, source)
+    _setup_env(ws)
+    base_path = base or source / "scenarios" / "scenarios.jsonl"
+    base_sites = rnd_scenarios.load(base_path)
+    extra_count = max(0, n - ce.BASE_COUNT)
+    cache = sites_cache or root / "scenarios" / "extra-sites.json"
+    extras: list[dict[str, Any]] = []
+    if cache.is_file():
+        extras = list(_json.loads(cache.read_text(encoding="utf-8"))["sites"])
+        typer.echo(f"  reusing {len(extras)} cached site cuts from {cache}")
+    if len(extras) < extra_count:
+        typer.echo(f"  cutting {extra_count} extra sites from the area bundles...")
+        areas = ce.load_areas(ws.areas)
+        extras = ce.extra_sites(areas, extra_count,
+                                progress=lambda k: typer.echo(f"    sites: {k}/{extra_count}"))
+        cache.parent.mkdir(parents=True, exist_ok=True)
+        cache.write_text(_json.dumps({"count": len(extras), "sites": extras}, sort_keys=True),
+                         encoding="utf-8")
+    items = ce.generate_extended(base_sites, extras, n=n)
+    if summaries_from is not None and summaries_from.is_file():
+        # the same scenario (same site geometry and same brief) has the same summary
+        known = {(s["id"], _json.dumps(s["site"]["geometry"], sort_keys=True),
+                  s["brief"]["text"]): s["site_summary"]
+                 for s in cb.load(summaries_from) if s.get("site_summary")}
+        copied = 0
+        for s in items:
+            key = (s["id"], _json.dumps(s["site"]["geometry"], sort_keys=True),
+                   s["brief"]["text"])
+            if key in known:
+                s["site_summary"] = known[key]
+                copied += 1
+        typer.echo(f"  copied {copied} site summaries from {summaries_from}")
+    if summaries:
+        wanted = set(ce.summary_ids(items))
+        subset = [s for s in items if s["id"] in wanted]
+        done = [0]
+
+        def tick(_: str) -> None:
+            done[0] += 1
+            if done[0] % 50 == 0:
+                typer.echo(f"  site summaries: {done[0]}/{len(subset)}")
+
+        cb.add_summaries(subset, ws.areas, tick)
+    digest = cb.save(items, ws.scenarios)
+    typer.echo(f"{len(items)} scenarios -> {ws.scenarios} (sha256 {digest[:16]})")
+    typer.echo(json.dumps(ce.describe_extended(items), indent=1))
+
+
 @app.command()
 def oracle(
     root: RootOpt = DEFAULT_ROOT,
