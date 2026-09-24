@@ -276,3 +276,176 @@ The `--source` workspace holds the area bundles and the R&D library. Both were b
 | `reports/checks-<label>.jsonl` | every evaluated check (top and as-briefed views) |
 | `report.json` | pass rates overall, per tier, per check type, per edit type, per split and per mode; top failure reasons; the top 25 mismatch clusters with an example and root cause; the Claude edit-reader sample |
 | `logs/` | build, oracle and runner logs; `faults.log` (native crash stacks) |
+
+---
+
+# Version 2.0.0: 10,000 scenarios
+
+**Version:** `conformance/2.0.0` (scenarios), `conformance-distil/1.0.0` (expectation rules),
+`benchmark/1.0.0`, `gate/1.0.0`, `experiment-record/1.0.0`, `sweep/1.0.0`.
+**Code:** `services/rnd/src/pingala_rnd/conformance/{extend,distil}.py` and
+`services/rnd/src/pingala_rnd/lab/`.
+**Workspace:** `D:/pingala-data/rnd/conformance-10k/` (the 500-scenario workspace is untouched).
+**Records:** `D:/pingala-data/experiments/` — see `docs/ml/experiment-records.md`.
+
+Everything in 1.0.0 above still holds. This section says only what is new.
+
+## The 500 are still the 500
+
+`pingala rnd conformance build-extended` produces `C0001`-`C0500` by calling 1.0.0's own generator
+unchanged, and appends `C0501`... from a second seed stream. A test asserts the first 500 are
+**byte-identical** to the standalone 1.0.0 set, so every number measured before stays comparable.
+
+The set is **append-only**: tier, demo site, Comply and held-out are each drawn from a hash of the
+scenario's own id, so growing the set from 10,000 to 20,000 never moves a scenario already in it.
+
+| | 1.0.0 | 2.0.0 |
+|---|---|---|
+| Scenarios | 500 | 10,000 |
+| Site cuts | 500, from 135 areas | 10,000, from all 141 areas |
+| Cities | 55 | 57 |
+| Held out | 100 (20%) | 1,988 (19.9%), 20% of every tier |
+| Comply | 75 (15%) | 1,569 (15.7%), 0.73 of the DCPR sites as before |
+| Hard checks | 5,535 | 110,935 |
+
+No new **cities** are claimed beyond what the extra areas cover: collecting an area is a
+data-ingestion job (`docs/ml/flywheel-plan.md`, the real-data track), not a harness job.
+
+Site summaries (what the oracle is told) are built only for the scenarios that need one — the
+original 500 and whatever the oracle is about to be asked about — because 10,000 site builds would
+cost an hour for nothing.
+
+## Token cost: no model per scenario
+
+- Scenarios come from the grammar. **No LLM per scenario.**
+- Hard checks are arithmetic. **No LLM.**
+- Briefs and edits in the batch are read by the rule fallback. **No product LLM calls.**
+- The Claude oracle is **not** called for 10,000 scenarios. The 500 cached answers are reused, and
+  distilled into deterministic expectation rules; at most **40 new calls** (10 scenarios a call) buy
+  evidence for the shapes the cache genuinely lacks.
+
+### Distilled expectations (`conformance/distil.py`)
+
+A scenario's *shape keys*, most specific first: `place+feel:<place>+<word>`, `place:<key>`,
+`feel:<word>`, `fsi_band:<lo|mid|high|very_high>` for a brief that states an FSI, `city:<city>` for a
+brief with no design words at all, `tier:<tier>`, `all`.
+
+For each key and each oracle metric, the cached answers give a rule: the **median** of their `lo` and
+`hi` bounds (so one odd answer cannot open a band), the median expected value, and the spread. A
+label metric gives the commonest primary plus every label a tenth of the evidence offered. Every rule
+records `n` and the ids it came from. A rule below `MIN_EVIDENCE = 4` is **not written**.
+
+The hierarchy applies **per metric**: a place rule that has evidence for the block area but not for
+the pedestrian share lets a broader key supply that one. A metric no key covers is simply absent, and
+the check reports `no_expectation` rather than scoring against a guess.
+
+Two kinds of gap are reported apart:
+
+- a **hard gap** — a metric no rule covers at all;
+- a **thin shape** — a shape whose own key has no rule, so its numbers come from a broader one.
+
+`pick_for_oracle` spends the 40-call budget on hard gaps first, then the widest thin ones, spread so
+one shape cannot eat the budget.
+
+Measured on the 10,000: 37 rules, 20 edit rules, **500 cached + 9,500 distilled**, 0 hard gaps, 183
+thin shapes over 1,283 scenarios (33 cities with no city-specific evidence, 27 place+feel
+combinations). The report keeps the cached and distilled pass rates **apart**: a distilled
+expectation is weaker evidence than a cached answer, and the numbers must not be mixed.
+
+## The crash-proof runner (`lab/supervisor.py`)
+
+The machine throws native access violations at random. So:
+
+- the work is **sharded** by a stable hash, one worker process per shard, each process handling a
+  batch and then exiting, so leaked native memory is returned;
+- a shard that exits non-zero, exits with a Windows native status (`0xC0000005` access violation,
+  stack overflow, heap corruption, ...) or produces nothing for `--timeout` seconds is **killed and
+  restarted from its checkpoint**, which is the work already on disk;
+- every crash is logged with the **scenario it was on** (from the `.running` markers), the exit code
+  and whether it was an exit or a timeout, into `runs/<label>/_supervisor.json` and the log;
+- the resume file plus the finished scenarios are the whole state, so a run **survives a reboot**;
+- `--workers N` takes 1 to 6, default 3, and one progress line reports done, rate, ETA and crashes
+  per 1,000 runs;
+- `--order stratified` (the default) interleaves tiers, splits and modes, so a run read while it is
+  still going, or stopped at a deadline, is still a balanced sample.
+
+The report picks the crash statistics up from the resume file, so they appear in the document.
+
+## Experiment records
+
+Every run writes one immutable record per measured view (original top, as-briefed, edited top) into
+`D:/pingala-data/experiments/`. `docs/ml/experiment-records.md` is the spec.
+
+## The frozen benchmark and the gate
+
+`pingala rnd lab benchmark` freezes **100 briefs** (20 Mumbai, 20 other Indian, 20 European, 20 US,
+20 edge cases) and **50 sites** from the held-out split, with the sites drawn from scenarios the
+briefs did not use, so 150 distinct held-out scenarios are frozen. The payload is hashed on its
+content: a tampered benchmark is refused on load, and the command refuses to overwrite one that
+exists.
+
+`pingala rnd gate --old <run group> --new <run group>` applies the consultants' table:
+
+| Condition | Action |
+|---|---|
+| Comply hard compliance falls at all | reject the build |
+| Determinism below 100% | reject the build |
+| Any fuzz property fails | reject the build |
+| Fidelity, realism or the FSI hit rate drops more than 2 points | reject the change |
+| A spacing violation appears where there was none | reject the build |
+| Wall time rises more than 25% | flag for investigation |
+
+A row that cannot be measured reports `not_measured` and is **never counted as a pass**. Determinism
+needs a second run of the same engine (`--determinism-of <label>`); the fuzz harness is a separate
+deliverable, so `--fuzz-failures` is an input and its absence is reported, not assumed.
+
+"Fidelity" here is the **hard-check pass rate** — what the brief stated, measured on the geometry —
+not judge v2's fidelity score, because the plan's rule 3 says a machine metric never labels. Judge
+v2's realism is gated as the consultants ask, and labelled as a machine metric.
+
+## The parameter sweep
+
+`docs/ml/experiment-records.md` and `lab/sweep.py`: a Latin hypercube over 32 intent parameters plus
+the consultants' eight one-factor levers at +/-5% and +/-10% on base designs, 10,125 runs, one kernel
+run per item. It is not part of the conformance set — it exists so the surrogates see the kernel's
+response surface and not only briefs a person would write.
+
+## Commands (2.0.0)
+
+```sh
+# the set
+uv run pingala rnd conformance build-extended --root D:/pingala-data/rnd/conformance-10k \
+    --source D:/pingala-data/rnd/data-era-2026-09-22 --n 10000 \
+    --summaries-from D:/pingala-data/rnd/conformance-2026-09-22/scenarios/conformance-scenarios.json
+
+# the expectations (no model call; then at most 40 calls for the shapes the cache lacks)
+uv run pingala rnd conformance distil --root D:/pingala-data/rnd/conformance-10k --max-calls 40
+uv run pingala rnd conformance oracle --root D:/pingala-data/rnd/conformance-10k \
+    --ids-file D:/pingala-data/rnd/conformance-10k/oracle/oracle-todo.json --max-calls 40 --budget 40
+
+# the run (crash-proof, resumable, 1-6 workers)
+uv run pingala rnd lab conformance-run --conformance D:/pingala-data/rnd/conformance-10k \
+    --source D:/pingala-data/rnd/data-era-2026-09-22 --label baseline-10k --workers 5
+
+# the report
+uv run pingala rnd conformance compare --root D:/pingala-data/rnd/conformance-10k \
+    --label baseline-10k --claude-label "" \
+    --full-markdown docs/rnd/conformance-10k-baseline.md --title "..."
+
+# the benchmark and the gate
+uv run pingala rnd lab benchmark --conformance D:/pingala-data/rnd/conformance-10k
+uv run pingala rnd gate --old conformance-benchmark-old --new conformance-benchmark-new \
+    --determinism-of conformance-benchmark-new-again
+```
+
+## Outputs (2.0.0, in addition)
+
+| File | What |
+|---|---|
+| `scenarios/extra-sites.json` | the 9,500 extra site cuts (deterministic, reused on a rebuild) |
+| `oracle/distilled-1.0.0.json` | the expectation rules, each with the evidence it came from |
+| `oracle/oracle-todo.json` | the shapes the cache cannot cover and the scenarios picked for the 40 calls |
+| `benchmark/frozen-benchmark.json` | the 100 briefs and 50 sites, hashed |
+| `benchmark/excluded-from-training.json` | the 150 ids no training job may use |
+| `runs/<label>/_supervisor.json` | the resume file and the crash log |
+| `runs/<label>/_ids.json` | the run's scenario order (stratified) |

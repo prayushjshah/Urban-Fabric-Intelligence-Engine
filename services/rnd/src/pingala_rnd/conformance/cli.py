@@ -246,6 +246,8 @@ def oracle(
     env_file: Annotated[Path | None, typer.Option(help="The app's .env (located if empty)")] = None,
     split: str | None = None,
     ids: str | None = None,
+    ids_file: Annotated[Path | None, typer.Option(
+        help="A JSON list of scenario ids (e.g. oracle/oracle-todo.json)")] = None,
     limit: int | None = None,
 ) -> None:
     """Ask Claude (local Claude Code CLI) for its expectations, 10 scenarios per call, cached."""
@@ -254,6 +256,10 @@ def oracle(
 
     ws = _ws(root, source)
     scenarios = cb.load(ws.scenarios)
+    if ids_file is not None and ids_file.is_file():
+        document = json.loads(ids_file.read_text(encoding="utf-8"))
+        listed = document if isinstance(document, list) else document.get("scenarios") or []
+        ids = ",".join(str(x) for x in listed)
     wanted = set(_select(scenarios, split, ids, None, None, limit))
     transport, model_id = cli_transport(env_file, ws.oracle / "cli-cache")
     status = Oracle(root, transport, model_id, budget).run(
@@ -305,9 +311,13 @@ def compare(
         help="Run label of the Claude edit-reader sample")] = "claude-edit",
     out: Annotated[Path | None, typer.Option(help="report.json path")] = None,
     markdown: Annotated[Path | None, typer.Option(help="Also write the baseline markdown")] = None,
+    full_markdown: Annotated[Path | None, typer.Option(
+        help="Write the whole report document (coverage, crashes, tables, clusters)")] = None,
+    title: Annotated[str, typer.Option(help="Title of the full report document")]
+    = "Conformance baseline",
 ) -> None:
     """Evaluate hard + oracle checks; write report.json (and the baseline markdown)."""
-    from pingala_rnd.conformance.report import build_report, write_markdown
+    from pingala_rnd.conformance.report import build_report, write_full_markdown, write_markdown
 
     ws = _ws(root, source)
     report = build_report(ws, label, claude_label=claude_label)
@@ -319,6 +329,9 @@ def compare(
     if markdown is not None:
         write_markdown(report, markdown)
         typer.echo(f"markdown -> {markdown}")
+    if full_markdown is not None:
+        write_full_markdown(report, full_markdown, title=title)
+        typer.echo(f"report document -> {full_markdown}")
 
 
 @app.command()

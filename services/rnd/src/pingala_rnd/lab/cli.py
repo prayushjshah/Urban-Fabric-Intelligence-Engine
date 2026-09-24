@@ -269,6 +269,9 @@ def conformance_run(
     limit: Annotated[int | None, typer.Option(help="At most N scenarios")] = None,
     options: Annotated[int, typer.Option(help="Options per study")] = 8,
     records: Annotated[bool, typer.Option(help="Write experiment records afterwards")] = True,
+    order: Annotated[str, typer.Option(
+        help="stratified (default: interleave tiers, splits and modes, so a run stopped early is "
+             "still a balanced sample) | natural (scenario order)")] = "stratified",
 ) -> None:
     """Run the conformance set under the crash-proof supervisor, then write experiment records."""
     from pingala_rnd.conformance import build as cb
@@ -280,6 +283,8 @@ def conformance_run(
     chosen = _select_scenarios(scenarios, split, tier, ids, benchmark_only, limit)
     if not chosen:
         raise typer.BadParameter("no scenarios selected")
+    if order == "stratified":
+        chosen = _stratified(scenarios, chosen)
     out = ws.runs(label)
     out.mkdir(parents=True, exist_ok=True)
     ids_file = out / "_ids.json"
@@ -312,6 +317,33 @@ def conformance_run(
             st.compact(f"conformance-{label}")
             typer.echo(json.dumps({"records": written["records"],
                                    "rows_in_store": st.count()}, indent=1))
+
+
+def _stratified(scenarios: list[dict[str, Any]], chosen: list[str]) -> list[str]:
+    """Interleave the chosen ids round-robin over (tier, split, mode), so the scenarios finished
+    first are a balanced sample of the whole set. A run stopped by the deadline, or read while it
+    is still going, then reports numbers that mean something."""
+    from collections import defaultdict
+
+    by_id = {s["id"]: s for s in scenarios}
+    groups: dict[tuple[str, str, str], list[str]] = defaultdict(list)
+    for sid in chosen:
+        s = by_id[sid]
+        groups[(str(s["tier"]), str(s["split"]), str(s["mode"]))].append(sid)
+    keys = sorted(groups)
+    out: list[str] = []
+    index = 0
+    while len(out) < len(chosen):
+        moved = False
+        for key in keys:
+            bucket = groups[key]
+            if index < len(bucket):
+                out.append(bucket[index])
+                moved = True
+        if not moved:
+            break
+        index += 1
+    return out
 
 
 def _select_scenarios(
