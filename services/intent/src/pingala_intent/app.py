@@ -3,7 +3,9 @@
 Pipeline for ``POST /intents``:
 1. Read the brief with the configured reader (Gemini API, constitution 2.1.0 VIII: only the brief
    text is sent; on the owner's machine only, the local Claude Code CLI with
-   ``LLM_PROVIDER=claude_code``; the paused local Gemma path when ``LOCAL_LLM_URL`` is set). The
+   ``LLM_PROVIDER=claude_code``; the **distilled student** in process with no token cost with
+   ``LLM_PROVIDER=distilled``, whose chain is cache -> student -> hosted -> rules; the paused local
+   Gemma path when ``LOCAL_LLM_URL`` is set). The
    deterministic rule reader fills whatever the model left empty, and is used alone on any model
    failure; the reason (``quota`` | ``unavailable`` | ``not_configured``) is returned in the
    ``X-Pingala-Reading-Fallback`` response header so the designer can be told (UPS has no field for
@@ -23,6 +25,8 @@ edit text only, constitution 2.1.1), with the rule-based ``text_to_patch`` as th
 
 from __future__ import annotations
 
+import logging
+from collections.abc import Sequence
 from functools import cache
 from typing import Any, NamedTuple
 
@@ -42,17 +46,18 @@ from pingala_intent.conflicts import (
     apply_limits,
     collect_limits,
 )
+from pingala_intent.distilled_llm import DistilledIntentModel
 from pingala_intent.gemini_llm import FallbackReason, GeminiIntentModel, IntentModelSettings
 from pingala_intent.local_llm import LocalIntentModel, LocalModelConfig
 from pingala_intent.mock import CreateIntentRequest, Interpreted, build_app
 from pingala_intent.precedents import display_name, rank_precedents
 from pingala_intent.signals import BriefSignals, Confidentiality, merge_signals, read_brief_rules
 
+log = logging.getLogger(__name__)
+
 RULES_MODEL_ID = "rules:brief-reader-v1"
 TOP_K = 3
 
-#: a configured brief reader (``None`` = rule reader only)
-IntentModel = LocalIntentModel | GeminiIntentModel | ClaudeCodeIntentModel
 
 
 @cache
@@ -100,6 +105,69 @@ class BriefRead(NamedTuple):
     fallback_reason: FallbackReason | None = None
 
 
+#: readers whose cache must be skipped for a restricted brief (their own text cache)
+CACHING_READERS = (ClaudeCodeIntentModel, DistilledIntentModel)
+
+
+class ChainedReader:
+    """Readers tried in order; the first that answers wins, and it is recorded.
+
+    This is how the distilled student ships (``LLM_PROVIDER=distilled``): the order is the student's
+    own cache, then the student, then a hosted reader when one is configured as
+    ``distilled_fallback``, and finally the rule reader, which
+    :func:`read_brief` applies to whatever is still empty. A reader that does not answer is passed
+    over, and the reading says which one did — so a fallback is never silent.
+    """
+
+    def __init__(self, readers: Sequence[IntentModel]) -> None:
+        if not readers:
+            raise ValueError("a chained reader needs at least one reader")
+        self.readers = list(readers)
+        self.answered_by: IntentModel | None = None
+        self.last_fallback_reason: FallbackReason | None = None
+
+    @property
+    def model_id(self) -> str:
+        """The reader that answered, or the whole chain before anything has been read."""
+        if self.answered_by is not None:
+            return str(self.answered_by.model_id)
+        return "|".join(str(r.model_id) for r in self.readers)
+
+    async def read_brief(self, text: str, *, cache: bool = True) -> BriefSignals | None:
+        self.answered_by = None
+        self.last_fallback_reason = None
+        reasons: list[str] = []
+        for reader in self.readers:
+            kwargs = {"cache": cache} if isinstance(reader, CACHING_READERS) else {}
+            signals = await reader.read_brief(text, **kwargs)  # type: ignore[arg-type]
+            if signals is not None:
+                self.answered_by = reader
+                return signals
+            why = getattr(reader, "last_fallback_reason", None) or "unavailable"
+            reasons.append(f"{reader.model_id}:{why}")
+        # the last reader's reason is the one the designer is told; the chain is logged
+        log.info("every configured brief reader passed: %s", ", ".join(reasons))
+        self.last_fallback_reason = (
+            getattr(self.readers[-1], "last_fallback_reason", None) or "unavailable")
+        return None
+
+    async def read_edit(self, *args: Any, **kwargs: Any) -> Any:
+        """The first reader that can read the edit; ``None`` when none can."""
+        for reader in self.readers:
+            got = await reader.read_edit(*args, **kwargs)
+            if got is not None:
+                self.answered_by = reader
+                return got
+        return None
+
+
+#: a configured brief reader (``None`` = rule reader only)
+IntentModel = (
+    LocalIntentModel | GeminiIntentModel | ClaudeCodeIntentModel | DistilledIntentModel
+    | ChainedReader
+)
+
+
 async def read_brief(
     text: str, model: IntentModel | None, confidentiality: Confidentiality = "standard"
 ) -> BriefRead:
@@ -108,8 +176,8 @@ async def read_brief(
         return BriefRead(rules, RULES_MODEL_ID, [])
     if model is None:
         return BriefRead(rules, RULES_MODEL_ID, [], "not_configured")
-    if isinstance(model, ClaudeCodeIntentModel):
-        # restricted briefs are never written to (or read from) the reading cache
+    if isinstance(model, (*CACHING_READERS, ChainedReader)):
+        # restricted briefs are never written to (or read from) any reading cache
         signals = await model.read_brief(text, cache=confidentiality != "restricted")
     else:
         signals = await model.read_brief(text)
@@ -120,24 +188,52 @@ async def read_brief(
     return BriefRead(rules, RULES_MODEL_ID, [], reason)
 
 
+def _hosted(
+    name: str, provider: IntentModelSettings, local_url: str | None, local_model: str,
+    local_timeout_s: float,
+) -> IntentModel | None:
+    """One named hosted reader, or ``None`` when it is not set up on this machine."""
+    try:
+        if name == "claude_code":
+            return ClaudeCodeIntentModel(provider)
+        if name == "gemini":
+            return GeminiIntentModel(provider)
+    except ValueError:
+        return None
+    if name == "local" and local_url:
+        return LocalIntentModel(LocalModelConfig(local_url, local_model, local_timeout_s))
+    return None
+
+
 def select_model(
     local_url: str | None, local_model: str, local_timeout_s: float
 ) -> IntentModel | None:
     """Brief reader per ``LLM_PROVIDER``: gemini (default when a key is set) | claude_code (local
-    machine only: the Claude Code CLI) | local | rules."""
+    machine only: the Claude Code CLI) | distilled (the trained student, in process, no token cost)
+    | local | rules.
+
+    ``distilled`` returns a chain — the student, then ``distilled_fallback`` when one is set up — so
+    the order is cache -> student -> hosted -> rules, and the reading records which one answered.
+    """
     provider = IntentModelSettings()
-    if provider.llm_provider == "claude_code":
+    if provider.llm_provider == "distilled":
         try:
-            return ClaudeCodeIntentModel(provider)
-        except ValueError:
-            return None  # CLI not found: rule reader, "not_configured"
+            student: IntentModel = DistilledIntentModel(provider)
+        except ValueError as exc:
+            log.warning("the distilled reader is not available: %s", exc)
+            student = None  # type: ignore[assignment]
+        after = (_hosted(provider.distilled_fallback, provider, local_url, local_model,
+                         local_timeout_s) if provider.distilled_fallback else None)
+        chain = [r for r in (student, after) if r is not None]
+        if not chain:
+            return None  # rule reader, "not_configured"
+        return chain[0] if len(chain) == 1 else ChainedReader(chain)
+    if provider.llm_provider == "claude_code":
+        return _hosted("claude_code", provider, local_url, local_model, local_timeout_s)
     if provider.llm_provider == "gemini" or (
         provider.llm_provider == "rules" and provider.gemini_api_key is not None and not local_url
     ):
-        try:
-            return GeminiIntentModel(provider)
-        except ValueError:
-            return None
+        return _hosted("gemini", provider, local_url, local_model, local_timeout_s)
     if local_url and provider.llm_provider in ("local", "rules"):
         return LocalIntentModel(LocalModelConfig(local_url, local_model, local_timeout_s))
     return None

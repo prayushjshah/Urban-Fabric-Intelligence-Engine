@@ -35,6 +35,7 @@ from pingala_schema import UPS_VERSION, new_id
 from pingala_schema.factories import fid
 
 from pingala_intent.density import Density, resolve_density
+from pingala_intent.distilled import priors as distilled_priors
 from pingala_intent.estimate import (
     CUE_QUANTILE,
     UPPER_HEIGHT,
@@ -349,6 +350,19 @@ class Builder:
     def pe(self, value: str, prov: dict[str, Any]) -> dict[str, Any]:
         return {"value": value, "provenance": prov, "locked": False}
 
+    def fallback_enum(self, key: str, default: str,
+                      detail: str = "") -> tuple[str, dict[str, Any]]:
+        """The label to use when nothing was measured, and where it came from (see
+        :meth:`fallback`). Only a value in ``allowed`` for that parameter can come back, because a
+        distilled label outside the vocabulary would not validate."""
+        priors = distilled_priors.current()
+        got = priors.get(key)
+        if isinstance(got, str) and got:
+            prov = priors.provenance(key)
+            prov["note"] = f"{prov['note']} | {priors.why(key)}"
+            return got, prov
+        return default, no_data(detail)
+
     def value(
         self,
         key: str,
@@ -360,17 +374,40 @@ class Builder:
         *,
         draw: bool = True,
     ) -> tuple[dict[str, Any], float, Estimate | None]:
-        """A parameter from an estimate (seeded within its IQR, clamped to the schema range),
-        or its ``NO_DATA`` placeholder."""
+        """A parameter from an estimate (seeded within its IQR, clamped to the schema range), or —
+        when nothing was measured — a distilled prior if one is configured, else its ``NO_DATA``
+        placeholder.
+
+        The distilled prior is read **only** on this branch, where ``est is None`` means no
+        measurement at any level (RFC-0018). It therefore cannot displace a measured value, a
+        precedent or a stated one, and it carries provenance naming the teacher it came from
+        (``pingala_intent.distilled.priors``).
+        """
         if est is None:
-            fallback = (
-                NO_DATA[key] if "/" not in key else NO_DATA[key.split("/")[0]][key.split("/")[1]]
-            )
-            v = float(fallback)
-            return self.pn(v, unit, no_data(), digits), v, None
+            v, prov = self.fallback(key)
+            return self.pn(_clamp(v, lo, hi), unit, prov, digits), _clamp(v, lo, hi), None
         drawn = self.est.draw(est, key) if draw else est
         v = _clamp(drawn.value, lo, hi)
         return self.pn(v, unit, drawn.provenance(), digits), v, drawn
+
+    def fallback(self, key: str) -> tuple[float, dict[str, Any]]:
+        """The value to use when nothing was measured, and where it came from.
+
+        A distilled prior wins over the hand-picked ``NO_DATA`` entry, because it was fitted to what
+        a frontier model expects rather than chosen by hand; it is still only a prior, and it is
+        still marked as one.
+        """
+        priors = distilled_priors.current()
+        if priors.has(key):
+            got = priors.get(key)
+            if isinstance(got, int | float) and not isinstance(got, bool):
+                prov = priors.provenance(key)
+                prov["note"] = f"{prov['note']} | {priors.why(key)}"
+                return float(got), prov
+        fallback = (
+            NO_DATA[key] if "/" not in key else NO_DATA[key.split("/")[0]][key.split("/")[1]]
+        )
+        return float(fallback), no_data()
 
     # build --------------------------------------------------------------------------------
     def build(
@@ -547,7 +584,8 @@ class Builder:
                 ),
             )
         else:
-            car = self.pe("full", no_data("How cars use the district is not measured."))
+            car = self.pe(*self.fallback_enum(
+                "car_access_level", "full", "How cars use the district is not measured."))
         if "pedestrian_only_share" in feel:
             q = feel["pedestrian_only_share"]
             if q.value > ped["value"] or not (s.car_access == "none" or s.pedestrian_priority):

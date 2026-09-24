@@ -5,14 +5,14 @@ each column meant and a stale model is caught rather than silently mis-fed.
 
 Two rules make this honest:
 
-1. **Only what the engine knows at prediction time.** The features come from a brief *reading*
-   (a UPS ``BriefSignals``, which in the product is produced by the rule reader or the brief-reader
-   student) and from the numeric site summary. Nothing here reads the brief grammar's ground truth,
-   so a student trained on these features works on a real brief exactly as it does on a synthetic
-   one.
+1. **Only what the engine knows at prediction time.** The features come from a brief *reading* (a
+  UPS ``BriefSignals``, which in the product is produced by the rule reader or the brief-reader
+  student) and from the numeric site summary. Nothing here reads the brief grammar's ground truth,
+  so a student trained on these features works on a real brief exactly as it does on a synthetic
+  one.
 2. **A missing value stays missing.** An absent number is ``nan``, never zero and never a guessed
-   default; the trees bucket ``nan`` into its own bin, so "the brief did not say" is a value the
-   model can learn from instead of a fiction.
+  default; the trees bucket ``nan`` into its own bin, so "the brief did not say" is a value the
+  model can learn from instead of a fiction.
 
 Named places are one-hot over the vocabulary the training corpus actually contains
 (:data:`PLACE_SLUGS`, from the conformance grammar) plus an ``other`` bucket, so a place nobody has
@@ -27,6 +27,8 @@ from collections.abc import Mapping, Sequence
 from typing import Any
 
 import numpy as np
+from pingala_intent.distilled.reader import PLACE_SLUGS as PRODUCT_PLACE_SLUGS
+from pingala_intent.distilled.text import place_slug
 
 FEATURES_VERSION = "distil-features/1.0.0"
 
@@ -39,40 +41,9 @@ DIMENSIONS = ("height", "grain", "spacing", "open_space", "green", "pedestrian_s
 USES = ("residential", "commercial", "civic", "mixed", "industrial")
 PATTERNS = ("grid", "mixed", "organic", "unknown")
 #: the named places the corpus contains; anything else counts as ``place_other``
-PLACE_SLUGS = ("ahmedabad_pol", "amsterdam_canal_ring", "barcelona_eixample",
-               "barcelona_superblocks", "brooklyn", "copenhagen", "hong_kong", "jaipur",
-               "london_georgian", "manhattan", "mumbai_fort", "paris_haussmann", "siena",
-               "singapore", "tokyo", "venice")
-#: display name -> slug, so a reading that names a place in words lands on the same feature
-PLACE_ALIASES = {
-    "eixample": "barcelona_eixample", "cerda": "barcelona_eixample",
-    "superblock": "barcelona_superblocks", "superilles": "barcelona_superblocks",
-    "haussmann": "paris_haussmann", "paris": "paris_haussmann",
-    "manhattan": "manhattan", "midtown": "manhattan",
-    "amsterdam": "amsterdam_canal_ring", "grachtengordel": "amsterdam_canal_ring",
-    "siena": "siena", "copenhagen": "copenhagen", "tokyo": "tokyo",
-    "mumbai fort": "mumbai_fort", "fort": "mumbai_fort",
-    "pol": "ahmedabad_pol", "ahmedabad": "ahmedabad_pol",
-    "singapore": "singapore", "venice": "venice", "venetian": "venice",
-    "georgian": "london_georgian", "london": "london_georgian",
-    "hong kong": "hong_kong", "jaipur": "jaipur",
-    "brownstone": "brooklyn", "brooklyn": "brooklyn",
-    "barcelona": "barcelona_eixample",
-}
-
+PLACE_SLUGS = PRODUCT_PLACE_SLUGS
 _FSI_IN_CODE = re.compile(r"permissible FSI about ([\d.]+)")
 _HEIGHT_IN_CODE = re.compile(r"height limited to about ([\d.]+) m")
-
-
-def place_slug(name: str) -> str:
-    """The corpus slug a named place belongs to, or ``other``."""
-    low = " ".join(str(name).lower().replace("-", " ").replace("_", " ").split())
-    if low.replace(" ", "_") in PLACE_SLUGS:
-        return low.replace(" ", "_")
-    for needle, slug in PLACE_ALIASES.items():
-        if needle in low:
-            return slug
-    return "other"
 
 
 def feature_names() -> list[str]:

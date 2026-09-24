@@ -3,6 +3,8 @@
     pingala rnd distil corpus          # the deterministic label corpus (JSON, outside the repo)
     pingala rnd distil import-oracle   # the conformance oracle's 500 answers as free labels
     pingala rnd distil teach reading   # the teacher pass (batched, cached, budgeted, resumable)
+    pingala rnd distil train-reader    # student 1: the brief reader, then the held-out tables
+    pingala rnd distil train-expect    # student 2: the expectation model, then the held-out error
     pingala rnd distil status          # calls used, labels held, where a run stopped
 
 Defaults: ``--root D:/pingala-data/distil-2026-09-25`` (outside the repo) and
@@ -154,6 +156,100 @@ def train_expect(
     (root / "students" / "expectation-report.json").write_text(
         json.dumps(report, indent=1), encoding="utf-8")
     typer.echo(json.dumps(report, indent=1))
+
+
+@app.command("train-reader")
+def train_reader(
+    root: RootOpt = DEFAULT_ROOT,
+    rounds: Annotated[int, typer.Option(help="Boosting rounds per head")] = 80,
+    rate: Annotated[float, typer.Option(help="Learning rate")] = 0.2,
+    depth: Annotated[int, typer.Option(help="Tree depth")] = 3,
+    min_leaf: Annotated[int, typer.Option(help="Smallest leaf")] = 4,
+) -> None:
+    """Train student 1 (the brief reader) on the teacher's readings, training split only.
+
+    Then measure it on the held-out split against the rule reader (exact match per measurable
+    attribute), against the brief grammar's **ground truth** (which is what keeps the teacher
+    honest), and for self-consistency across the teacher's paraphrases.
+    """
+    from pingala_intent.distilled.reader import load as load_reader
+    from pingala_intent.distilled_llm import STATED_NUMBERS
+    from pingala_intent.signals import read_brief_rules
+
+    from pingala_rnd.distil import corpus as dc
+    from pingala_rnd.distil import reader as rd
+    from pingala_rnd.distil.teacher import Teacher, merge_labels, spec
+
+    teacher = Teacher(root, None)
+    labels = merge_labels(teacher.labels_path("reading"))
+    if not labels:
+        raise typer.BadParameter("no reading labels yet: run `teach reading`")
+    items = dc.load(_corpus_path(root))["items"]["reading"]
+    teachers = {str(r.get("teacher_model") or "") for r in labels.values()}
+    model, info = rd.train(items, labels, rounds=rounds, rate=rate, max_depth=depth,
+                           min_leaf=min_leaf,
+                           teacher_model="+".join(sorted(t for t in teachers if t)),
+                           teacher_prompt=spec("reading").prompt_digest())
+    out = root / "students" / "reader.json"
+    digest = rd.save(model, out)
+    student = load_reader(out)  # measured through the product's own loader, not the fitted object
+
+    def read_student(text: str) -> dict[str, Any]:
+        return student.read(text)[0].model_dump(mode="json", exclude_none=True)
+
+    def read_rules(text: str) -> dict[str, Any]:
+        return read_brief_rules(text).model_dump(mode="json", exclude_none=True)
+
+    def read_shipped(text: str) -> dict[str, Any]:
+        """What the product actually answers: the student, with the stated numbers taken from the
+        rule reader (``distilled_numbers_from_rules``, the guardrail applied to the reader)."""
+        signals, _ = student.read(text)
+        rules = read_brief_rules(text)
+        changed = {name: got for name in STATED_NUMBERS
+                   if (got := getattr(rules, name, None)) is not None}
+        body = signals.model_copy(update=changed) if changed else signals
+        return body.model_dump(mode="json", exclude_none=True)
+
+    readers = {"student": read_student, "shipped": read_shipped, "rules": read_rules}
+    report: dict[str, Any] = {
+        "labels": len(labels), "model": str(out), "sha256": digest,
+        "model_id": f"local:distilled-reader-{student.digest()}", "training": info,
+        "heldout": rd.compare(readers, items, labels, split="heldout"),
+        "train": rd.compare(readers, items, labels, split="train"),
+    }
+    held = [i for i in items if i["split"] == "heldout" and i["id"] in labels]
+    report["teacher_vs_ground_truth"] = rd.against_truth(
+        held, {i["id"]: labels[i["id"]]["signals"] for i in held})
+    report["student_vs_ground_truth"] = rd.against_truth(
+        held, {i["id"]: read_student(str(i["brief"]["text"])) for i in held})
+    report["rules_vs_ground_truth"] = rd.against_truth(
+        held, {i["id"]: read_rules(str(i["brief"]["text"])) for i in held})
+    report["shipped_vs_ground_truth"] = rd.against_truth(
+        held, {i["id"]: read_shipped(str(i["brief"]["text"])) for i in held})
+    paraphrases = _paraphrase_groups(root)
+    if paraphrases:
+        report["self_consistency"] = {
+            name: rd.self_consistency(read, paraphrases) for name, read in readers.items()}
+    (root / "students" / "reader-report.json").write_text(
+        json.dumps(report, indent=1), encoding="utf-8")
+    typer.echo(json.dumps({k: v for k, v in report.items() if k != "training"}, indent=1))
+
+
+def _paraphrase_groups(root: Path) -> dict[str, list[str]]:
+    """``{brief text: [paraphrase, ...]}`` from the teacher's paraphrase labels."""
+    from pingala_rnd.distil import corpus as dc
+    from pingala_rnd.distil.teacher import Teacher, merge_labels
+
+    labels = merge_labels(Teacher(root, None).labels_path("paraphrase"))
+    if not labels:
+        return {}
+    items = dc.load(_corpus_path(root))["items"]["paraphrase"]
+    out: dict[str, list[str]] = {}
+    for item in items:
+        got = labels.get(item["id"])
+        if got and got.get("paraphrases"):
+            out[str(item["brief"]["text"])] = [str(p) for p in got["paraphrases"]]
+    return out
 
 
 @app.command()
