@@ -5,6 +5,7 @@
     pingala rnd distil teach reading   # the teacher pass (batched, cached, budgeted, resumable)
     pingala rnd distil train-reader    # student 1: the brief reader, then the held-out tables
     pingala rnd distil train-expect    # student 2: the expectation model, then the held-out error
+    pingala rnd distil fit             # fit the engine's own free parameters (training split)
     pingala rnd distil status          # calls used, labels held, where a run stopped
 
 Defaults: ``--root D:/pingala-data/distil-2026-09-25`` (outside the repo) and
@@ -250,6 +251,40 @@ def _paraphrase_groups(root: Path) -> dict[str, list[str]]:
         if got and got.get("paraphrases"):
             out[str(item["brief"]["text"])] = [str(p) for p in got["paraphrases"]]
     return out
+
+
+@app.command("fit")
+def fit_parameters(
+    root: RootOpt = DEFAULT_ROOT,
+    out: Annotated[Path | None, typer.Option(help="Priors file (default <root>/priors.json)")]
+    = None,
+    min_rows: Annotated[int, typer.Option(help="Fewest labelled rows a prior needs")] = 40,
+) -> None:
+    """Fit the engine's own free parameters to the teacher's expectations, training split only.
+
+    Writes the distilled priors and a report of every fit: what the engine used, what the rule
+    produced, how many labelled rows were behind it, and what the rule was. Measure the effect with
+    `pingala rnd conformance iterate --label distil-<n> --baseline final --split heldout` and
+    `DISTILLED_PRIORS_PATH` pointing at the file.
+    """
+    from pingala_rnd.distil import corpus as dc
+    from pingala_rnd.distil import fit as ft
+
+    labels = _expectation_labels(root)
+    if not labels:
+        raise typer.BadParameter("no expectation labels yet: run import-oracle and/or teach")
+    items = dc.load(_corpus_path(root))["items"]["expectation"]
+    teachers = {str(r.get("teacher_model") or "") for r in labels.values()}
+    prompts = {str(r.get("teacher_prompt") or "") for r in labels.values()}
+    priors, report = ft.fit(items, labels, min_rows=min_rows,
+                            teacher_model="+".join(sorted(t for t in teachers if t)),
+                            teacher_prompt="+".join(sorted(p for p in prompts if p)))
+    path = out or root / "priors.json"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(priors.to_json(), indent=1), encoding="utf-8")
+    (root / "priors-report.json").write_text(json.dumps(report, indent=1), encoding="utf-8")
+    typer.echo(f"priors -> {path}")
+    typer.echo(json.dumps(report, indent=1))
 
 
 @app.command()

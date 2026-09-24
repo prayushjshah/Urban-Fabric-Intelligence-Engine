@@ -350,6 +350,20 @@ class Builder:
     def pe(self, value: str, prov: dict[str, Any]) -> dict[str, Any]:
         return {"value": value, "provenance": prov, "locked": False}
 
+    @staticmethod
+    def cue_quantile(cue: str) -> float:
+        """The quantile of the measured distribution a brief cue asks for.
+
+        Which point of the distribution a cue means is a free choice, so a fitted one may replace the
+        hand-picked ``CUE_QUANTILE`` entry. Only the *choice* is distilled — the number still comes
+        from the measured places, which is why a fitted cue cannot put a value the library never
+        measured into a design.
+        """
+        got = distilled_priors.current().get(f"cue_quantile.{cue}")
+        if isinstance(got, int | float) and not isinstance(got, bool) and 0.0 <= float(got) <= 1.0:
+            return float(got)
+        return CUE_QUANTILE[cue]
+
     def fallback_enum(self, key: str, default: str,
                       detail: str = "") -> tuple[str, dict[str, Any]]:
         """The label to use when nothing was measured, and where it came from (see
@@ -515,7 +529,7 @@ class Builder:
             grid_org = E.library_quantile(
                 "form.network.orientation_entropy",
                 "Street pattern",
-                CUE_QUANTILE["grid"],
+                self.cue_quantile("grid"),
                 transform=_organicness,
             )
             if grid_org is not None and grid_org.value < org_v:
@@ -525,7 +539,7 @@ class Builder:
             grid_irr = E.library_quantile(
                 "form.block.shape_compactness",
                 "Block shape irregularity",
-                CUE_QUANTILE["grid"],
+                self.cue_quantile("grid"),
                 transform=_irregularity,
             )
             if grid_irr is not None and grid_irr.value < irregularity["value"]:
@@ -570,7 +584,7 @@ class Builder:
                 )
         if s.car_access == "none" or s.pedestrian_priority:
             cue = "car-free" if s.car_access == "none" else "pedestrian"
-            q = ped_q(CUE_QUANTILE[cue])
+            q = ped_q(self.cue_quantile(cue))
             if q is not None and q.value > ped["value"]:
                 ped = self.pn(q.value, "share", self.user_prov("The brief puts people first.", q))
         if s.car_access:
@@ -842,10 +856,11 @@ class Builder:
         ):
             if not asked:
                 continue
-            q = E.library_quantile("form.open_space.ratio", "Open-space share", CUE_QUANTILE[cue])
+            q = E.library_quantile("form.open_space.ratio", "Open-space share",
+                                   self.cue_quantile(cue))
             if q is not None and q.value > os_p["value"]:
                 os_p = self.pn(min(0.9, q.value), "share", self.user_prov(note, q))
-            g = green_q(CUE_QUANTILE["green"])
+            g = green_q(self.cue_quantile("green"))
             if g is not None and g.value > tree_p["value"]:
                 tree_p = self.pn(g.value, "share", self.user_prov(note, g))
         for cue, note in (
@@ -853,7 +868,7 @@ class Builder:
             ("shaded", "The brief asks for shade."),
         ):
             if cue in keywords:
-                g = green_q(CUE_QUANTILE[cue])
+                g = green_q(self.cue_quantile(cue))
                 if g is not None and g.value > tree_p["value"]:
                     tree_p = self.pn(g.value, "share", self.user_prov(note, g))
                 break
