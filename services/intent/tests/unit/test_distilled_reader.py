@@ -118,7 +118,35 @@ def test_the_candidates_of_a_brief_carry_their_units() -> None:
 def test_a_place_folds_to_the_same_slug_however_it_was_said() -> None:
     assert place_slug("Barcelona Eixample") == "barcelona_eixample"
     assert place_slug("Eixample-style chamfered blocks") == "barcelona_eixample"
+    assert place_slug("Bloomsbury-style terraces and squares") == "london_georgian"
     assert place_slug("Chandigarh") == "other"
+
+
+def test_a_place_the_brief_never_named_is_refused() -> None:
+    """A named place drives the whole design toward that place's measured character, so a classifier
+    may not invent one: the brief's own words have to refer to it."""
+    assert rt.named_in("Make it like Barcelona's Eixample", "barcelona_eixample")
+    assert rt.named_in("a Cerda grid, please", "barcelona_eixample")
+    assert rt.named_in("Bloomsbury terraces", "london_georgian")
+    assert rt.named_in("Haussmannian boulevards", "paris_haussmann")
+    assert not rt.named_in("Something cosy and green, low-rise, with courtyards.", "singapore")
+    assert not rt.named_in("A dense neighbourhood.", "manhattan")
+
+
+def test_an_invented_place_is_dropped_and_said(monkeypatch: Any) -> None:
+    """The classifier says Singapore for a brief that names nowhere; the reading must not."""
+    doc = picky_model()
+    doc["places"] = {"singapore": {"binner": [[0.5]], "classifier": {
+        "classes": ["no", "yes"], "boosters": [
+            {"loss": "logistic", "base": 0.0, "rate": 1.0, "trees": []},
+            {"loss": "logistic", "base": 5.0, "rate": 1.0, "trees": []}]}}}
+    model = rt.ReaderModel.from_json(doc)
+    signals, how = model.read("Something cosy and green, low-rise, with courtyards.")
+    assert signals.precedent_places is None
+    assert how["places_not_in_the_brief"] == ["singapore"]
+    said, _ = model.read("Make it like Singapore.")
+    assert said.precedent_places is not None
+    assert [str(p.root) for p in said.precedent_places] == ["Singapore"]
 
 
 def test_the_density_tier_and_style_class_of_a_reading() -> None:

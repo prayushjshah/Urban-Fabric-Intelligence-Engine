@@ -35,6 +35,7 @@ import numpy as np
 
 from pingala_intent.distilled import DISTILLED_RUNTIME
 from pingala_intent.distilled.text import (
+    PLACE_ALIASES,
     Candidate,
     Vocabulary,
     as_field,
@@ -225,9 +226,12 @@ class ReaderModel:
             got = head.predict(row)[0]
             if got in ("true", "false"):
                 parts[name] = got == "true"
-        found = [slug for slug, head in self.places.items() if head.predict(row)[0] == "yes"]
+        claimed = [slug for slug, head in self.places.items() if head.predict(row)[0] == "yes"]
+        found = [slug for slug in claimed if named_in(text, slug)]
         if found:
             parts["precedent_places"] = [_place_name(slug) for slug in sorted(found)]
+        if len(found) < len(claimed):
+            how["places_not_in_the_brief"] = sorted(set(claimed) - set(found))
         feel = []
         for dim, head in self.feel.items():
             got = head.predict(row)[0]
@@ -328,6 +332,24 @@ def _place_name(slug: str) -> str:
     return PLACE_NAMES.get(slug, slug.replace("_", " "))
 
 
+def named_in(text: str, slug: str) -> bool:
+    """Whether the brief's own words refer to this place.
+
+    A named place is not a judgement: either the designer wrote the place down or they did not.
+    Without this check a classifier can answer "Singapore" to "something cosy and green, low-rise,
+    with courtyards" — and a place name drives the whole design toward that place's measured
+    character, so an invented one is not a small error.
+
+    It is deliberately generous: any of the place's aliases counts, which is wider than matching the
+    display name, so the student keeps the places it finds through an unusual phrasing ("a Cerda
+    grid", "the Grachtengordel", "brownstones") and loses only the ones the brief never mentioned.
+    """
+    low = " ".join(str(text).lower().replace("-", " ").replace("_", " ").split())
+    if slug.replace("_", " ") in low:
+        return True
+    return any(needle in low for needle, known in PLACE_ALIASES.items() if known == slug)
+
+
 
 
 # ------------------------------------------------------------------------------ saving
@@ -362,6 +384,7 @@ __all__ = [
     "exact_match",
     "load",
     "measurable",
+    "named_in",
     "save",
     "style_class",
 ]

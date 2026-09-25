@@ -54,6 +54,7 @@ PLACE_ALIASES = {
     "pol": "ahmedabad_pol", "ahmedabad": "ahmedabad_pol",
     "singapore": "singapore", "venice": "venice", "venetian": "venice",
     "georgian": "london_georgian", "london": "london_georgian",
+    "bloomsbury": "london_georgian",
     "hong kong": "hong_kong", "jaipur": "jaipur",
     "brownstone": "brooklyn", "brooklyn": "brooklyn",
     "barcelona": "barcelona_eixample",
