@@ -418,6 +418,10 @@ barely move. **There was almost no gap to fill.**
 
 `pingala rnd conformance iterate --label distil-1 --baseline final --split heldout`
 
+Run on this machine, the harness lost a worker to a native access violation (0xC0000005) part way
+through — the hardware fault this box throws now and then. The run is resumable per scenario, so it
+was restarted and picked up where it stopped; the table says how many scenarios it covers.
+
 <!-- distil:iterate -->
 72 held-out scenarios, label `distil-1` against baseline `final`. **Partial**: the run had not finished, so this is the subset that had.
 
