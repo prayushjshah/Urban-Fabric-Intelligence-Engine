@@ -1,0 +1,144 @@
+# Fitting the option ranking: showing the option an informed urbanist would pick
+
+**Date:** 2026-09-25. **Code:** `services/rnd/src/pingala_rnd/rank/` (the fit, in R&D),
+`services/generator/src/pingala_generator/scoring/weights.py` (the prediction, in the product).
+**Data:** outside the repo, in `D:/pingala-data/rnd/conformance-10k/` (`options/`, `rank/`).
+
+The engine generates **eight** options per study and shows one. All eight are legitimate designs
+made from measured data, so *which* one is shown first is a free choice, not a measurement. The
+distillation pass measured that fitting the last-resort priors could not move the design numbers —
+the FSI target came from measured data, the brief or the code in every single scenario — and named
+this as the one lever left that can move them **without overriding a single measurement**
+(`docs/research/distillation/README.md` §7).
+
+This is that lever, measured.
+
+---
+
+## 1. Why re-ranking a stored option set is exact
+
+The NSGA-II search never reads the weights. `dominates`, `environmental_selection` and `_better`
+work on the objective **vector** (non-dominated rank, then crowding); only `Optimiser.result` sorts
+the survivors by `rank_key`, which is the compliance gate and then the weighted `overall`. So:
+
+> For a given brief, site and seed, the **eight options are the same under any weighting**. Only
+> their order changes.
+
+That is what makes this affordable and honest. One dump of the option sets
+(`pingala rnd rank dump`) records every option's objective scores, its weight units, its compliance
+and the delivered numbers the conformance checks read; every weighting after that is re-ranked
+off-line, with **no kernel runs** and no chance of a different design sneaking in. It is also why
+the distillation pass could not do this: the conformance runs kept only the option they chose.
+
+## 2. What is fitted, and what can never be
+
+Only the **default** weight unit of each objective — the number the engine reaches for **where the
+brief is silent**. The engine's weight is `units / total`, with `units = default + one per ask of
+the brief`.
+
+| | |
+|---|---|
+| Fitted | the 7 default units, mean 1, each inside [0.25, 3.0] |
+| Not fitted | every ask of the brief (still one unit each, unchanged) |
+| Cannot be touched | a stated value, a measured value, a safety floor, a Comply code limit — they are hard checks and the **compliance gate**, which sits *before* the weighted score in `rank_key` |
+
+Three properties hold by construction, and are tested:
+
+1. **The brief stays in charge.** The fitted defaults are normalised to **mean 1**, the same total
+   default mass as today's one-unit-each, so an ask of the brief adds exactly the weight it adds
+   today. A brief that states a density, a height or a character therefore still dominates.
+   Where the brief asked, the weight keeps `source: "brief"` (or `"data"` for the density
+   hierarchy's own FSI target); only a silent objective reads a fitted default, and it then says
+   `source: "fitted"` with the fit behind it, so "Why?" can still explain the ranking.
+2. **No objective is switched off.** Each unit stays in [0.25, 3.0]. A ranking that ignores an
+   objective cannot explain itself, and it collapses the option set onto one shape (§6).
+3. **Determinism per seed.** No randomness anywhere in the fit (no subsampling, no random restarts;
+   a fixed ridge grid, a stable hash for the tuning slice), and the weights are a JSON file the
+   product reads, so the same inputs give the same ranking.
+
+**Off by default.** `RANKING_WEIGHTS_PATH` turns the fitted defaults on; unset, the ranking behaves
+exactly as before. A missing or malformed file, or a unit outside the band, is refused and logged.
+
+## 3. The preference pairs
+
+Pairs, not absolute scores (`docs/ml/flywheel-plan.md` rule 6). For each stored option set, which of
+two options the teacher's expectations prefer — the cached conformance oracle answers, which are a
+**machine metric**: they filter, they never label (rule 3).
+
+* **Metrics used:** the ones the teacher actually spoke to *and* a re-ranking can move — FSI,
+  tallest height, block area, open share, pedestrian share, dominant typology, street pattern.
+  `car_access` is excluded because the oracle reads it from the *intent*, so it is identical for
+  every option of a study.
+* **A metric the brief states is excluded entirely** (`covered`): a stated value is ground truth
+  and a hard check owns it, not the teacher.
+* **A pair the compliance gate decides is excluded**: the engine settles those before any weight is
+  read, so they say nothing about the weights.
+* **Closeness and confidence are written rules, never searched.** 1.0 inside the oracle's own
+  widened band; outside it a graded distance (log10 for the multiplicative metrics — a factor of 2
+  out scores 0; absolute for the shares — 0.25 out scores 0). Confidence is the room the teacher
+  left itself: the band width for a number, the number of acceptable alternatives for the typology.
+* An option's **agreement** is the confidence-weighted mean of its closenesses. A pair is
+  **decisive** beyond 0.02 of agreement and a **tie** otherwise; ties are counted and never trained
+  on.
+
+<!-- rank:pairs -->
+_Filled by `pingala rnd rank pairs`._
+<!-- /rank:pairs -->
+
+## 4. The fit
+
+Bradley-Terry — logistic on the pair difference — which is the right size for this data: seven
+numbers and one temperature, on the objective scores the engine already computes. No deep model.
+
+```
+logit P(A > B) = beta * sum_k (d_k + a_k) * (s_A[k] - s_B[k])
+```
+
+`a_k` is the brief's ask units, given rather than fitted, so it enters as a per-pair offset. The
+fit is a deterministic projected gradient descent: after every step the units are projected back
+onto "mean 1, inside the band". Ridge toward today's equal defaults keeps them interpretable; its
+strength is chosen on a **tuning slice carved out of the training scenarios** by a stable hash —
+never on the held-out split. Each scenario's pairs are weighted `1 / (its pairs)`, so a scenario
+with more decisive pairs does not count for more than one with fewer.
+
+<!-- rank:weights -->
+_Filled by `pingala rnd rank report`._
+<!-- /rank:weights -->
+
+## 5. Results, training and held out side by side
+
+Every number below re-ranks the stored option sets (§1), so "before" and "after" are the same eight
+options in a different order. The held-out split is the judge; the 150 frozen benchmark ids are
+never trained on.
+
+<!-- rank:results -->
+_Filled by `pingala rnd rank report`._
+<!-- /rank:results -->
+
+## 6. Diversity: does the fitted ranking always show the same shape?
+
+A system that always shows the same morphology has failed even if its score rises. Two measures,
+both before and after:
+
+* **Within-set rank**: where the shown option sits among its own eight on each form feature (0 =
+  the lowest in its set, 1 = the highest). A ranking that always picks the lowest-FSI option has
+  mean 0 and spread 0. The **diversity index** is the mean of those spreads across the form
+  features.
+* **Across scenarios**: how many kinds of typology and street pattern are shown at all, their
+  entropy and the commonest one's share.
+
+<!-- rank:diversity -->
+_Filled by `pingala rnd rank report`._
+<!-- /rank:diversity -->
+
+## 7. Commands
+
+```
+pingala rnd rank dump   --label opts-1 --split all --workers 4   # every option of every study
+pingala rnd rank pairs  --label opts-1                           # preference pairs, ties counted
+pingala rnd rank fit                                             # training split only
+pingala rnd rank report --label opts-1 --markdown docs/research/ranking/README.md
+
+# turn it on
+RANKING_WEIGHTS_PATH=D:/pingala-data/rnd/conformance-10k/rank/weights.json
+```

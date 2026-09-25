@@ -269,3 +269,126 @@ def test_option_study_ranks_on_data_deterministically(
     assert runs[0] == runs[1]
     overall = [o for _, o in runs[0]]
     assert overall == sorted(overall, reverse=True)
+
+
+# ------------------------------------------------------------------------------ fitted defaults
+
+
+@pytest.fixture
+def fitted() -> Any:
+    """Fitted default units in force for one test (never read from the environment)."""
+    from pingala_generator.scoring import weights as W
+
+    W.use(
+        W.Weights(
+            units={
+                "yield": 2.0,
+                "character_match": 1.5,
+                "walkability": 0.5,
+                "open_space": 0.5,
+                "realism": 1.0,
+                "light": 0.75,
+                "context_fit": 0.75,
+            },
+            pairs=1234,
+            scenarios=100,
+            fit_date="2026-09-25",
+            teacher_model="claude-code:default",
+            teacher_prompt="cc7738ba8b5b",
+        )
+    )
+    yield W
+    W.use(None)
+
+
+def test_a_fitted_default_weighs_only_where_the_brief_is_silent(gs01: Any, fitted: Any) -> None:
+    intent = with_signals(gs01[0], car_access="none", green=True)
+    asks = [Ask("cars", "car_free", "pedestrian_share", why="car-free")]
+    objs = ["yield", "character_match", "walkability", "open_space", "realism"]
+    w = brief_weights(intent, asks, objs)
+    # asked: the brief owns the weight, and its units are the fitted default plus the asks
+    assert w["walkability"]["source"] == "brief"
+    assert w["walkability"]["units"] == pytest.approx(0.5 + 1)
+    assert w["character_match"]["source"] == "brief"
+    assert w["open_space"]["source"] == "brief"
+    # silent: the fitted default, said so, with the fit behind it
+    assert w["realism"]["source"] == "fitted"
+    assert w["realism"]["units"] == pytest.approx(1.0)
+    assert w["realism"]["provenance"]["source"] == "fitted"
+    assert w["realism"]["provenance"]["pairs"] == 1234
+    assert "1234 compared pairs" in w["realism"]["because"][0]
+    assert sum(x["weight"] for x in w.values()) == pytest.approx(1.0, abs=1e-3)
+    # the same brief with no fitted weights: every silent objective is back to one unit
+    fitted.use(None)
+    plain = brief_weights(intent, asks, objs)
+    assert plain["realism"]["source"] == "default" and plain["realism"]["units"] == 1.0
+    assert plain["walkability"]["units"] == pytest.approx(2.0)
+
+
+def test_the_briefs_asks_keep_their_force_because_the_defaults_mean_one(fitted: Any) -> None:
+    units = fitted.current().units
+    assert sum(units.values()) == pytest.approx(len(units))  # mean 1: today's total default mass
+    assert all(fitted.UNIT_MIN <= u <= fitted.UNIT_MAX for u in units.values())
+
+
+def test_fitted_units_are_recorded_in_the_ranking_with_their_source(
+    places: tuple[R.Place, ...], gs01: Any, variant: Any, fitted: Any
+) -> None:
+    intent, site = gs01
+    ref = R.locate(places, site)
+    scored = score_option(copy.deepcopy(variant), intent, site, reference=ref)
+    defaults = scored["ranking"]["defaults"]
+    assert defaults["source"] == "fitted" and defaults["pairs"] == 1234
+    assert defaults["teacher_prompt"] == "cc7738ba8b5b"
+    assert defaults["units"]["yield"] == 2.0 and defaults["units"]["light"] == 0.75
+    assert scored["ranking"]["overall"] == pytest.approx(
+        sum(scored["ranking"]["weights"][k]["weight"] * scored["ranking"]["scores"][k]
+            for k in scored["ranking"]["objectives"]),
+        abs=1e-3,
+    )
+    fitted.use(None)
+    plain = score_option(copy.deepcopy(variant), intent, site, reference=ref)
+    assert plain["ranking"]["defaults"]["source"] == "default"
+    assert set(plain["ranking"]["defaults"]["units"].values()) == {1.0}
+
+
+def test_a_weights_file_outside_the_band_or_malformed_is_refused(tmp_path: Path) -> None:
+    from pingala_generator.scoring import weights as W
+
+    assert W.load(None) is W.EMPTY and not W.EMPTY.fitted
+    assert W.load(tmp_path / "missing.json") is W.EMPTY
+    bad = tmp_path / "bad.json"
+    bad.write_text(json.dumps({"units": {"yield": 9.0}}), "utf-8")
+    assert W.load(bad) is W.EMPTY  # 9 units would switch the other objectives off
+    bad.write_text(json.dumps({"units": {}}), "utf-8")
+    assert W.load(bad) is W.EMPTY
+    bad.write_text("not json", "utf-8")
+    assert W.load(bad) is W.EMPTY
+    good = tmp_path / "good.json"
+    good.write_text(
+        json.dumps({"units": {"yield": 1.5, "light": 0.5},
+                    "provenance": {"source": "fitted", "pairs": 7}}), "utf-8")
+    got = W.load(good)
+    assert got.fitted and got.unit("yield") == 1.5 and got.unit("open_space", 1.0) == 1.0
+    assert got.provenance()["note"].startswith("fitted:rank-weights;")
+
+
+def test_compliance_stays_a_gate_whatever_the_fitted_weights(fitted: Any) -> None:
+    from pingala_generator.scoring import rank_key
+
+    good = {"passed": True, "violations": 0, "scores": {"overall": 0.01}}
+    bad = {"passed": False, "violations": 1, "scores": {"overall": 0.99}}
+    assert rank_key(good, 1) < rank_key(bad, 1)
+
+
+def test_the_fitted_ranking_is_still_deterministic(
+    places: tuple[R.Place, ...], gs01: Any, fitted: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    intent, site = gs01
+    intent = with_signals(intent, style_keywords=["organic"])
+    monkeypatch.setattr(R, "default_places", lambda: places)
+    runs = []
+    for _ in range(2):
+        ranked, variants = opt.Optimiser(intent, site, 3, 11, generations=0).run()
+        runs.append([(c.variant_id, variants[c.variant_id]["scores"]["overall"]) for c in ranked])
+    assert runs[0] == runs[1]
