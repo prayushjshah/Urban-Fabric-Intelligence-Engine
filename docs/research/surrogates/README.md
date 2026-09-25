@@ -68,13 +68,22 @@ a different function, and mixing them would poison the model rather than enlarge
 
 | source | rows at kernel 0.9.0 | features it provides | what it contributes |
 | --- | --- | --- | --- |
-| this repository's sweep (`pingala rnd surrogate-corpus`) | 22,684 (427 of 500 conformance scenarios at the time of training) | all 91 | the space the optimiser actually walks, plus a wider Sobol sweep and ±5% / ±10% perturbations |
+| this repository's sweep (`pingala rnd surrogate-corpus`) | 22,684 (427 of 500 conformance scenarios at the moment of training) | all 91 | the space the optimiser actually walks, plus a wider Sobol sweep and ±5% / ±10% perturbations |
 | the R&D lab's experiment records (`D:/pingala-data/experiments`, columns digest `d4c28f32aa9b7de5`) | 13,615 of 29,350 | 55 of 91 | the full spread of provenance — user-set, code-set and locked parameters — which a free sweep cannot produce |
 
 **36,299 rows in total.** The lab's other 15,579 rows are kernel 0.8.0 and were dropped; 156 rows
 belonging to the frozen benchmark's 150 scenario ids were dropped before anything else; 0 rows were
 dropped as duplicates. No `j_*` (judge v2) or `x_realism` column is read at all, so a machine metric
 cannot leak in as an input.
+
+The sweep has since finished 474 of the 500 scenarios — **25,122 rows, 0 kernel errors, 25.7 CPU-hours
+of kernel time** at a mean of 3.7 s per run. The bundle every number below is measured on was trained
+at 427 scenarios; the remaining shards and a retrain are one resumable command each
+(`pingala rnd surrogate-corpus`, then `pingala surrogate train --lab`), and the numbers are not
+restated for a corpus the model has not seen.
+
+That 25.7 CPU-hours is the point of the whole layer: it is what the screen answers from, in 0.41 ms
+per candidate.
 
 Every number in this document is measured on the lab corpus at digest **`d4c28f32aa9b7de5`**, after
 three data faults in it were found and fixed (duplicated rows from a reclassification, 1,562
@@ -298,33 +307,43 @@ gate       failure predictor     a hard class above 0.95, and nothing else, disc
    ↓
 screen     surrogates            discard only where the whole interval says "fails"
    ↓
-shortlist  ~2,000                surrogate quality, spread across genome × predicted-form cells
+shortlist  the starting set      surrogate quality, spread across genome × predicted-form cells
    ↓
 kernel     the real thing        geometry + code check, deterministic per seed
    ↓
-full       ~200                  precedent library, context fit, ranking
+improve    NSGA-II               children bred from what the kernel MEASURED, kernel-evaluated
+   ↓
+full                             precedent library, context fit, ranking
    ↓
 select     20 finalists          non-dominated rank + crowding, then the morphology guard
    ↓
 geometry   finalists only        everything else is released once it has been measured
 ```
 
-### Timings, measured on a real held-out scenario at 100,000 candidates
+The `improve` stage is not decoration and it is not optional: see §7, where leaving it out cost
+30 points of FSI hit rate. A third of the kernel budget is reserved for it
+(`Budget.resolved_offspring`), so the screen chooses the *starting population* a real measured
+improvement round works from, rather than replacing that round.
 
-| stage | in | out | seconds |
-| --- | --- | --- | --- |
-| propose | — | 100,000 | 0.6 |
-| features | 100,000 | 100,000 | 2.4 |
-| screen (failure gate + rejection rule) | 100,000 | ~95,000 | 41 |
-| shortlist | ~95,000 | 24 | 8 |
-| kernel | 24 | 24 | 17–110 |
-| full (library, context, ranking) | 24 | 24 | 0.02 |
-| select | 24 | 8 | 0.00 |
+### Timings, measured on ten held-out scenarios at 100,000 candidates
 
-The screen costs about **0.41 ms per candidate** — seven outputs, four boosters each, plus the
-quantile heads where a rejection could follow, plus five failure classifiers. Against a kernel run
-at roughly 1 s that is a speed-up of about **2,400×**, which is what makes 100,000 candidates
-affordable at all: the same population through the kernel would take about 28 hours.
+Medians, with the range across the ten scenarios where it is wide:
+
+| stage | in | out | median seconds | range |
+| --- | --- | --- | --- | --- |
+| propose | — | 100,000 | 0.12 | 0.08–0.21 |
+| features | 100,000 | 100,000 | 1.73 | 1.15–2.20 |
+| screen (failure gate + rejection rule) | 100,000 | ~98,600 | **32.1** | 28.1–41.7 |
+| shortlist | ~98,600 | 24 | 0.24 | 0.21–0.39 |
+| kernel + improve | 24 | 24 | 27.1 | 7.6–96.6 |
+| full (library, context, ranking) | 24 | 24 | 0.06 | 0.02–0.11 |
+| select | 24 | 8 | 0.00 | — |
+
+The screen costs **0.32 ms per candidate** — the six outputs it reads, four boosters each, plus the
+quantile heads on the one output a rejection may rest on, plus five failure classifiers. Against a
+kernel run at a measured mean of 3.7 s that is a speed-up of about **11,000×**, which is what makes
+100,000 candidates affordable at all: the same population through the kernel would be about
+**103 hours**. The corpus behind the model is itself 25.7 CPU-hours of kernel time.
 
 Two notes on cost that matter more than the ratio:
 
@@ -335,6 +354,11 @@ Two notes on cost that matter more than the ratio:
   is applied in code (`threads.single_threaded`), not left to an environment variable.
 * Only the outputs the screen actually uses are computed, and only the ones a rejection could rest
   on pay for their quantile heads.
+
+**32 s of screen is not free.** For a research study against 103 hours of kernel it is nothing; for a
+designer waiting on a study it is the dominant cost after the kernel itself, which is why the
+product's budget proposes 20,000 candidates rather than 100,000 (about 6 s) and why trimming the
+predicted outputs mattered.
 
 ### Determinism per seed
 

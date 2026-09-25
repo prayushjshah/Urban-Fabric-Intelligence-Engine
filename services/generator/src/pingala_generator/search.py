@@ -726,12 +726,17 @@ class SearchStack:
             crowding_distance(front)
         finalists = environmental_selection(pool, self.budget.finalists)
         finalists, swaps = enforce_spread(list(finalists), pool, variants)
-        finalists.sort(key=lambda c: (c.rank, -c.crowding, c.seed))
         finalise(finalists, variants)
+        # Gallery order is the product's own, not NSGA-II's internal one: compliant first, then
+        # fewer violations, then the higher overall score, then the seed (``Candidate.key``, which
+        # is ``scoring.rank_key``). Ordering the finalists by Pareto rank and crowding instead put
+        # a different design first from the one the plain search would have shown, which made every
+        # "top option" comparison measure the ordering rather than the search.
+        finalists.sort(key=Candidate.key)
         notes["diversity_swaps"] = swaps
         stages.append(
             StageCount("select", len(pool), len(finalists), time.perf_counter() - t0,
-                       "non-dominated rank and crowding, then the morphology guard")
+                       "non-dominated rank and crowding, the morphology guard, gallery order")
         )
 
         if not keep_geometry:

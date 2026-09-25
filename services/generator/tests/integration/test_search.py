@@ -429,3 +429,19 @@ def test_breeding_is_deterministic_per_seed() -> None:
     bred_a = [c.genome for c in a.finalists if c.origin == "offspring"]
     bred_b = [c.genome for c in b.finalists if c.origin == "offspring"]
     assert bred_a == bred_b
+
+
+def test_the_finalists_come_back_in_the_products_gallery_order() -> None:
+    """Compliant first, then fewer violations, then the higher overall score — `scoring.rank_key`.
+
+    Ordering by Pareto rank and crowding instead put a different design first from the one the plain
+    search would have shown, so every "top option" comparison measured the ordering, not the search.
+    """
+    from pingala_generator.scoring import rank_key
+
+    result = _stack(bundle=StubBundle()).run(_variant_for, _score)
+    keys = [rank_key(c.scored, c.seed) for c in result.finalists]
+    assert keys == sorted(keys)
+    # and the first finalist really is the best-scoring compliant design of the set
+    best = max(result.finalists, key=lambda c: c.scored["scores"]["overall"])
+    assert result.finalists[0].scored["scores"]["overall"] == best.scored["scores"]["overall"]
