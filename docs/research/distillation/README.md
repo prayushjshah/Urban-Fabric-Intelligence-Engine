@@ -25,14 +25,16 @@ distillation may only
 * **never** override a measured value, a user-stated value, a safety floor, or a code limit in
   Comply.
 
-This is enforced in two places, not by convention:
+This is enforced in code, in three places, not by convention:
 
 | Where | How |
 |---|---|
-| `pingala_intent.builder.value` / `.fallback` | A distilled prior is read **only** on the branch where `est is None` — no measurement at any level (RFC-0018). With an estimate, the measurement is used and the prior is never consulted. Tested. |
+| `pingala_intent.builder.value` / `.fallback` | A distilled prior is read **only** on the branch where `est is None` — no measurement at any level (RFC-0018). With an estimate, the measurement is used and the prior is never consulted. Tested, including that the code cuts a distilled height in Comply and a user limit cuts it in either mode, always with a surfaced conflict. |
 | `pingala_rnd.distil.provenance.may_distil` | Refuses to write over a value whose provenance is `user`, `code`, `precedent` or `data`, over a locked parameter, over a safety floor, or over a code-bound value in Comply. Tested per source. |
+| `pingala_intent.distilled_llm` / `distilled.reader` | The reader defers to the deterministic extraction for anything that is **in the brief's own words**: the four stated numbers, and whether a place was named at all. The student supplies only the judgement. |
 
-And the guardrail turned out to bind in practice, not just in principle — see §5.
+And the guardrail turned out to bind in practice, not just in principle — three times, and each time
+it made the student *better* (§5).
 
 **Provenance.** Every distilled value carries
 `distilled:<student>;teacher=<teacher model id>;prompt=<prompt version>` in its note, plus a plain
