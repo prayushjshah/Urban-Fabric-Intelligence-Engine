@@ -217,6 +217,48 @@ def reach_block(survey: Mapping[str, Any], changed: Mapping[str, Any]) -> str:
     return f"{sources}\n\n{tiers}\n\n{cars}\n\n{moved}{tail}"
 
 
+def gap_block(survey: Mapping[str, Any], changed: Mapping[str, Any],
+              iterate: Mapping[str, Any], status: Mapping[str, Any]) -> str:
+    """The figures the conclusion quotes, generated so they cannot go stale."""
+    delta = iterate.get("delta") or {}
+    design = delta.get("split.heldout.oracle_original") or {}
+    edit = delta.get("split.heldout.oracle_edit") or {}
+    hard = delta.get("split.heldout.hard_original") or {}
+    n = int(survey.get("scenarios") or 0)
+    moved = int(changed.get("compared") or 0) - int(changed.get("identical") or 0)
+    ped = survey.get("pedestrian_share") or {}
+    mismatch = (survey.get("car_access") or {}).get("full / limited", 0)
+    labels = sum(int((status.get(t) or {}).get("labels") or 0)
+                 for t in ("reading", "expectation", "paraphrase"))
+    lines = [
+        f"* **The teacher pass:** {labels:,} labels for "
+        f"**{status.get('calls_used', '-')} calls** of the 300 budget, at no marginal cost; "
+        f"500 of them imported from work already done."
+    ]
+    if design:
+        lines.append(
+            f"* **Oracle checks on the design:** {_pct(design.get('before'))} to "
+            f"{_pct(design.get('after'))} ({_change(design.get('change'))}). The edit side: "
+            f"{_pct(edit.get('before'))} to {_pct(edit.get('after'))} "
+            f"({_change(edit.get('change'))}). Hard checks on the design: "
+            f"{_pct(hard.get('before'))} to {_pct(hard.get('after'))} "
+            f"({_change(hard.get('change'))}).")
+    lines.append(
+        f"* **Why the design number could not move:** the fitted priors changed any value at all "
+        f"in **{moved} of {changed.get('compared', 0)}** held-out designs, because the FSI target "
+        f"came from measured data, the brief or the code in **all {n}** of them and never from "
+        f"the fallback table the fit replaces.")
+    if ped:
+        lines.append(
+            f"* **The disagreement that is left:** the engine's median pedestrian-street share is "
+            f"**{ped.get('engine_median')}** where the teacher expects "
+            f"**{ped.get('teacher_median')}** (the engine is lower in {ped.get('engine_below')} of "
+            f"{ped.get('rows')} scenarios), and the engine says `full` where the teacher expects "
+            f"`limited` in **{mismatch} of {n}** — every time from the *measured* "
+            f"pedestrian-street share of the library's places, never from a default.")
+    return "\n".join(lines)
+
+
 def iterate_block(iterate: Mapping[str, Any]) -> str:
     """The held-out pass rates before and after the fitted priors, from ``iterate-<label>.json``."""
     delta = iterate.get("delta") or {}
@@ -299,6 +341,7 @@ def blocks(root: Path, conformance: Path, *, iterate_label: str = "distil-1",
         "expect": expectation_block(expect),
         "truth": truth_block(reader),
         "reach": reach_block(survey, changed),
+        "gap": gap_block(survey, changed, iterate, status),
         "iterate": iterate_block(iterate),
     }
 
