@@ -425,6 +425,7 @@ def write_full_markdown(
             "| Measure | Value |",
             "|---|---|",
             f"| Crashes | {crashes.get('crashes')} |",
+            f"| Scenarios this pass finished | {crashes.get('done_this_pass', '-')} |",
             f"| Crashes per 1,000 finished runs | {crashes.get('crashes_per_1000_runs')} |",
             f"| Kinds | {json.dumps(crashes.get('crash_kinds') or {})} |",
             f"| Native statuses | {json.dumps(crashes.get('crash_natives') or {})} |",

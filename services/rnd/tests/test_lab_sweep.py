@@ -411,3 +411,31 @@ def test_a_dead_shard_is_relaunched_at_once_not_at_the_end_of_a_round(tmp_path: 
     assert counts.count(0) > 1, counts
     assert result["crashes"] >= counts.count(0) - 1
     assert counts.count(1) == 1 and counts.count(2) == 1  # a healthy shard is launched once
+
+
+def test_a_resumed_run_reports_its_own_rate_not_the_work_it_inherited(tmp_path: Path) -> None:
+    """A resumed run starts with most of the set already done. If the rate came from the total, the
+    progress line reported an ETA of seconds for hours of work left, and the crash rate was divided
+    by work an earlier pass did."""
+    out = tmp_path / "done"
+    out.mkdir()
+    ids = [f"W{i:03d}" for i in range(10)]
+    for i in range(8):  # eight finished in an earlier pass
+        (out / f"W{i:03d}").write_text("x", encoding="utf-8")
+    script = _script(tmp_path, SHARD_WORKER)
+    lines: list[str] = []
+
+    def argv(shard: int, shards: int, _batch: int) -> list[str]:
+        return [sys.executable, str(script), str(shard), str(shards), str(out), ",".join(ids),
+                "never"]
+
+    sup = Supervisor(state_dir=tmp_path, label="t", ids=ids, argv=argv,
+                     completed=lambda: {p.name for p in out.iterdir()}, workers=2, batch=5,
+                     log=lines.append)
+    result = sup.run()
+    assert result["done"] == 10
+    assert result["done_this_pass"] == 2
+    assert any("(+" in line for line in lines), lines
+    state = json.loads((tmp_path / "_supervisor.json").read_text(encoding="utf-8"))
+    assert state["done_this_pass"] == 2
+    assert state["done"] == 10

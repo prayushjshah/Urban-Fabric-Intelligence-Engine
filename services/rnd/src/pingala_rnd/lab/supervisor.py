@@ -132,6 +132,7 @@ class Supervisor:
         self.crashes: list[Crash] = []
         self.rounds = 0
         self.started = time.monotonic()
+        self.started_done = 0
         self.started_utc = now_utc()
         self._load_resume()
 
@@ -176,8 +177,9 @@ class Supervisor:
             "timeout_s": self.timeout_s,
             # the log is its own key: crash_stats owns "crashes" as the count, and writing the list
             # under the same name would leave the resume file unable to restore the log
+            "done_this_pass": max(0, done - self.started_done),
             "crash_log": [c.to_json() for c in self.crashes],
-            **crash_stats(self.crashes, done),
+            **crash_stats(self.crashes, max(0, done - self.started_done) or done),
         }
         tmp = self.resume_path.with_suffix(".tmp")
         tmp.write_text(json.dumps(state, indent=1) + "\n", encoding="utf-8")
@@ -204,6 +206,9 @@ class Supervisor:
         wanted = list(self.ids)
         shards = self.workers
         self.started = time.monotonic()
+        # a resumed run starts with work already done; the rate and the ETA must come from what
+        # *this* supervisor finishes, or a resume reports an ETA of seconds
+        self.started_done = self._done()
         total = len(wanted)
         live: dict[int, subprocess.Popen[bytes]] = {}
         # a shard that exits without finishing anything, repeatedly, is failing on the work itself
@@ -252,9 +257,10 @@ class Supervisor:
         done = self._done()
         self._progress(done, total, end=True)
         self.save_resume(done)
-        return {"label": self.label, "total": total, "done": done, "rounds": self.rounds,
-                "crash_log": [c.to_json() for c in self.crashes],
-                **crash_stats(self.crashes, done)}
+        mine = max(0, done - self.started_done)
+        return {"label": self.label, "total": total, "done": done, "done_this_pass": mine,
+                "rounds": self.rounds, "crash_log": [c.to_json() for c in self.crashes],
+                **crash_stats(self.crashes, mine or done)}
 
     def _pending(self, wanted: Sequence[str], shards: int) -> set[int]:
         """The shards that still have work left."""
@@ -279,17 +285,21 @@ class Supervisor:
 
     def _progress(self, done: int, total: int, *, end: bool = False) -> None:
         elapsed = time.monotonic() - self.started
-        rate = done / elapsed if elapsed > 0 and done else 0.0
+        mine = max(0, done - self.started_done)  # what this supervisor finished
+        rate = mine / elapsed if elapsed > 0 and mine else 0.0
         left = (total - done) / rate if rate > 0 else 0.0
         per = 1 / rate if rate > 0 else 0.0
         crashes = len(self.crashes)
-        per_k = f"{1000 * crashes / done:.1f}/1k" if done else "-"
-        line = (f"[{self.label}] {done}/{total} ({100 * done / max(1, total):.1f}%) | "
+        # crashes per 1,000 of *this* supervisor's runs: the earlier passes had their own rate
+        per_k = f"{1000 * crashes / mine:.1f}/1k" if mine else "-"
+        resumed = f" (+{mine} here)" if self.started_done else ""
+        line = (f"[{self.label}] {done}/{total} ({100 * done / max(1, total):.1f}%){resumed} | "
                 f"{self.workers} workers | {per:.1f}s/run | ETA {human_time(left)} | "
                 f"crashes {crashes} ({per_k})")
         self._say(line)
         if end:
-            self._say(f"[{self.label}] finished {done}/{total} in {human_time(elapsed)}")
+            self._say(f"[{self.label}] finished {done}/{total} ({mine} in this pass) in "
+                      f"{human_time(elapsed)}")
 
 
 def _kill(proc: subprocess.Popen[bytes]) -> None:
@@ -301,7 +311,10 @@ def _kill(proc: subprocess.Popen[bytes]) -> None:
 
 
 def crash_stats(crashes: Sequence[Crash], done: int) -> dict[str, Any]:
-    """Crashes per 1,000 finished runs, and the breakdown the report prints."""
+    """Crashes per 1,000 finished runs, and the breakdown the report prints.
+
+    ``done`` is the work the crashes are attributable to — for a resumed run, what that pass
+    finished, not what was already on disk when it started."""
     from collections import Counter
 
     kinds = Counter(c.kind for c in crashes)
