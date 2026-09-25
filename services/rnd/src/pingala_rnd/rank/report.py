@@ -275,6 +275,50 @@ def expectation_lever(rows: Sequence[Mapping[str, Any]],
                        "rate": round(oracle_p / oracle_j, 4) if oracle_j else None}}
 
 
+def paired(rows: Sequence[Mapping[str, Any]], before: Mapping[str, float],
+           after: Mapping[str, float]) -> dict[str, Any]:
+    """Scenario by scenario: where the weighting changed what is shown, did it help or hurt?
+
+    A difference of a couple of points in a rate over a few hundred scenarios can be noise, and the
+    paired counts are the honest way to see it: only the scenarios whose shown option actually moved
+    can carry any effect at all. ``sign_test_p`` is the two-sided exact binomial p-value on the
+    better/worse counts under "a change is as likely to help as to hurt".
+    """
+    changed = better = worse = neutral = 0
+    oracle_delta = 0
+    for row in rows:
+        options = row.get("options") or []
+        if not options:
+            continue
+        was, now = shown(options, before), shown(options, after)
+        if was["variant_id"] == now["variant_id"]:
+            continue
+        changed += 1
+        oracle_delta += int(now["oracle_pass"]) - int(was["oracle_pass"])
+        if bool(now.get("teacher_best")) == bool(was.get("teacher_best")):
+            neutral += 1
+        elif now.get("teacher_best"):
+            better += 1
+        else:
+            worse += 1
+    return {"scenarios_whose_shown_option_changed": changed,
+            "now_teacher_best": better, "no_longer_teacher_best": worse,
+            "same_either_way": neutral, "oracle_checks_gained": oracle_delta,
+            "sign_test_p": _sign_test(better, worse)}
+
+
+def _sign_test(better: int, worse: int) -> float | None:
+    """Two-sided exact binomial p-value for ``better`` of ``better + worse``, at p = 0.5."""
+    n = better + worse
+    if n == 0:
+        return None
+    total = 2.0 ** n
+    tail = 0.0
+    for k in range(0, min(better, worse) + 1):
+        tail += math.comb(n, k)
+    return round(min(1.0, 2.0 * tail / total), 4)
+
+
 def build_report(ws: Any, label: str, built: Mapping[str, Any], weights: Mapping[str, Any],
                  predict: Any = None) -> dict[str, Any]:
     """Before (equal defaults) and after (fitted defaults), per split."""
@@ -300,6 +344,7 @@ def build_report(ws: Any, label: str, built: Mapping[str, Any], weights: Mapping
                                "change": _change(before, after),
                                "bounds": bounds(group),
                                "expectation_lever": expectation_lever(group, predict),
+                               "paired": paired(group, EQUAL_UNITS, units),
                                "per_metric": per_metric(group, units),
                                "tiers": _by_tier(group, units)}
     # the self-check the whole off-line measurement rests on: with today's equal default units, the
@@ -323,6 +368,8 @@ def build_report(ws: Any, label: str, built: Mapping[str, Any], weights: Mapping
         "heldout_diversity_index": {"before": heldout["before"]["diversity"]["index"],
                                     "after": heldout["after"]["diversity"]["index"]},
         "heldout_bounds": heldout["bounds"],
+        "heldout_paired": heldout["paired"],
+        "heldout_expectation_lever": heldout["expectation_lever"],
         "train_agreement": {"before": out["splits"]["train"]["before"]["agreement"],
                             "after": out["splits"]["train"]["after"]["agreement"]},
         "units": units,
@@ -430,6 +477,17 @@ def tables(report: Mapping[str, Any]) -> dict[str, str]:
         f"| _Oracle checks if its **worst** option were always shown (the floor)_ "
         f"| _{_pct(tr['bounds']['oracle_worst_of_the_set'])}_ "
         f"| _{_pct(ho['bounds']['oracle_worst_of_the_set'])}_ |")
+    trp, hop = tr.get("paired") or {}, ho.get("paired") or {}
+    lines.append(
+        f"| Scenarios whose shown option the fit changed "
+        f"| {trp.get('scenarios_whose_shown_option_changed')} of {tr['before']['scenarios']} "
+        f"| {hop.get('scenarios_whose_shown_option_changed')} of {ho['before']['scenarios']} |")
+    lines.append(
+        f"| — of those, now the teacher's best / no longer / same either way "
+        f"| {trp.get('now_teacher_best')} / {trp.get('no_longer_teacher_best')} / "
+        f"{trp.get('same_either_way')} (sign test p = {trp.get('sign_test_p')}) "
+        f"| {hop.get('now_teacher_best')} / {hop.get('no_longer_teacher_best')} / "
+        f"{hop.get('same_either_way')} (sign test p = {hop.get('sign_test_p')}) |")
     tr_lever, ho_lever = tr.get("expectation_lever"), ho.get("expectation_lever")
     if tr_lever or ho_lever:
         lines.append(
@@ -479,5 +537,6 @@ def write_markdown(report: Mapping[str, Any], path: Path) -> Path:
 
 
 __all__ = ["EQUAL_UNITS", "FORM_LABELS", "FORM_NUMBERS", "REPORT_VERSION", "bounds",
-           "build_report", "measure", "per_metric", "shown", "tables", "utility",
+           "build_report", "expectation_lever", "measure", "paired", "per_metric", "shown",
+           "tables", "utility",
            "write_markdown"]

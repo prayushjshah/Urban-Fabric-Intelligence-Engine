@@ -162,6 +162,8 @@ never trained on.
 | Hard checks, the design | 99.8% -> **99.8%** | 99.8% -> **99.8%** |
 | _Oracle checks if the set's **best** option were always shown (the ceiling)_ | _57.5%_ | _57.1%_ |
 | _Oracle checks if its **worst** option were always shown (the floor)_ | _39.6%_ | _40.8%_ |
+| Scenarios whose shown option the fit changed | 17 of 253 | 15 of 185 |
+| — of those, now the teacher's best / no longer / same either way | 3 / 3 / 11 (sign test p = 1.0) | 4 / 0 / 11 (sign test p = 0.125) |
 | **Diagnostic:** ranked by distance to the **expected form** instead — agreement | 59.7% | **63.8%** |
 | **Diagnostic:** the same, oracle checks on the design | 52.9% | **53.3%** |
 | Diversity index (spread of the shown shapes) | 0.373 -> **0.373** | 0.370 -> **0.369** |
