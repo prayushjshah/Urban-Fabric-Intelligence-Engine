@@ -371,3 +371,44 @@ def test_reclassify_leaves_a_correct_record_alone(tmp_path: Path) -> None:
         store.writer("g1", "s0").write(good)
         store.compact()
         assert reclassify(store, run_group="g1")["rewritten"] == 0
+
+
+def test_a_replaced_record_is_not_duplicated_in_the_parquet(tmp_path: Path) -> None:
+    """A rerun or a reclassification writes a new shard for records already in the store. If the
+    superseded rows stayed in their old Parquet part, a training job reading every part would see the
+    same experiment twice with different derived columns and double-count it."""
+    import pyarrow as pa
+    import pyarrow.parquet as pq
+
+    with ExperimentStore(tmp_path) as store:
+        store.writer("g1", "first").write_all(
+            [a_record(scenario_id=f"C{i:04d}", wall_time_s=1.0) for i in range(4)]
+        )
+        store.compact()
+        assert store.count() == 4
+        # the same four runs come back corrected
+        store.writer("g1", "second").write_all(
+            [a_record(scenario_id=f"C{i:04d}", wall_time_s=9.0, status="rejected")
+             for i in range(4)]
+        )
+        result = store.compact()
+        assert result["rebuilt"] == [{"run_group": "g1", "rows": 4}]
+        assert store.count() == 4
+        parts = store.parquet_paths("g1")
+        assert len(parts) == 1, parts
+        table = pa.concat_tables([pq.read_table(p) for p in parts], promote_options="default")
+        assert table.num_rows == 4
+        assert len(set(table.column("experiment_id").to_pylist())) == 4
+        assert set(table.column("wall_time_s").to_pylist()) == {9.0}
+        assert set(table.column("status").to_pylist()) == {"rejected"}
+        assert store.dataset("g1").num_rows == 4
+
+
+def test_a_fresh_shard_does_not_trigger_a_rebuild(tmp_path: Path) -> None:
+    with ExperimentStore(tmp_path) as store:
+        store.writer("g1", "a").write_all([a_record(scenario_id="C0001")])
+        assert store.compact()["rebuilt"] == []
+        store.writer("g1", "b").write_all([a_record(scenario_id="C0002")])
+        assert store.compact()["rebuilt"] == []
+        assert len(store.parquet_paths("g1")) == 2
+        assert store.dataset("g1").num_rows == 2

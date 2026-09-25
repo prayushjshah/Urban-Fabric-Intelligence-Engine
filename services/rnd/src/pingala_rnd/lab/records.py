@@ -750,10 +750,18 @@ class ExperimentStore:
 
     def compact(self, run_group: str | None = None, *, force: bool = False) -> dict[str, Any]:
         """Turn JSONL shards into Parquet parts and SQLite rows. Idempotent; a shard whose size
-        and line count have not changed is skipped unless ``force``."""
+        and line count have not changed is skipped unless ``force``.
+
+        A shard that *replaces* records already in the store (a rerun, or a reclassification) would
+        leave the superseded rows behind in their old Parquet part, so a consumer reading every part
+        would see the same ``experiment_id`` twice with different derived columns. When that happens
+        the run group's Parquet is rebuilt from the SQLite index, which holds exactly one row per
+        experiment, into a single part.
+        """
         import pyarrow.parquet as pq
 
         done: list[dict[str, Any]] = []
+        rebuild: set[str] = set()
         for path in self.jsonl_shards(run_group):
             group = path.parent.name
             key = f"{group}/{path.stem}"
@@ -766,6 +774,8 @@ class ExperimentStore:
                 continue
             if not records:
                 continue
+            if self._replaces_existing(records, key):
+                rebuild.add(group)
             out = self.root / "parquet" / group / f"part-{path.stem}.parquet"
             out.parent.mkdir(parents=True, exist_ok=True)
             pq.write_table(table(records), out, compression="zstd")
@@ -779,8 +789,48 @@ class ExperimentStore:
                      str(out.relative_to(self.root).as_posix()), now_utc()),
                 )
             done.append({"shard": key, "rows": len(records), "parquet": out.name})
+        rebuilt = [{"run_group": g, "rows": self.rebuild_parquet(g)} for g in sorted(rebuild)]
         self.write_manifest()
-        return {"shards": done, "rows": sum(int(d["rows"]) for d in done), "total": self.count()}
+        return {"shards": done, "rows": sum(int(d["rows"]) for d in done),
+                "rebuilt": rebuilt, "total": self.count()}
+
+    def _replaces_existing(self, records: Sequence[Mapping[str, Any]], shard_key: str) -> bool:
+        """True when a record's experiment already has a row from a *different* shard."""
+        ids = [str(r["experiment_id"]) for r in records]
+        for start in range(0, len(ids), 500):
+            chunk = ids[start:start + 500]
+            marks = ",".join("?" for _ in chunk)
+            row = self.conn.execute(
+                f"SELECT COUNT(*) FROM experiments WHERE experiment_id IN ({marks})", chunk
+            ).fetchone()
+            if int(row[0]):
+                return True
+        # a shard that was compacted before and has grown replaces nothing new, but a shard that
+        # was rewritten in place (same ids, new content) does
+        row = self.conn.execute(
+            "SELECT rows FROM shards WHERE shard_key=?", (shard_key,)
+        ).fetchone()
+        return bool(row) and int(row[0]) > len(ids)
+
+    def rebuild_parquet(self, run_group: str) -> int:
+        """Rewrite one run group's Parquet as a single part from the SQLite index (one row per
+        experiment). Returns the row count."""
+        import pyarrow.parquet as pq
+
+        records = self.records(run_group=run_group)
+        folder = self.root / "parquet" / run_group
+        folder.mkdir(parents=True, exist_ok=True)
+        target = folder / "part-000.parquet"
+        pq.write_table(table(records), target, compression="zstd")
+        for path in sorted(folder.glob("*.parquet")):
+            if path != target:
+                path.unlink(missing_ok=True)
+        with self.conn:
+            self.conn.execute(
+                "UPDATE shards SET parquet=? WHERE run_group=?",
+                (str(target.relative_to(self.root).as_posix()), run_group),
+            )
+        return len(records)
 
     def _index(self, records: Sequence[Mapping[str, Any]]) -> None:
         marks = ",".join("?" for _ in _SQL_FIELDS)
