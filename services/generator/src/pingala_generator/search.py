@@ -80,15 +80,22 @@ class Budget:
     to_kernel: int = TO_KERNEL
     to_full: int = TO_FULL
     finalists: int = FINALISTS
-    #: how many of ``to_kernel`` are spent on children bred from *measured* results rather than on
-    #: screened proposals. One round of real feedback beat the whole screen when it was left out;
-    #: see :meth:`SearchStack.run`.
-    offspring: int = 10
+    #: How many of ``to_kernel`` are spent on children bred from *measured* results rather than on
+    #: screened proposals. ``-1`` (the default) means a third of the budget, capped at 200, which
+    #: keeps the reserve sensible whether the caller passes 16 kernel runs or 2,000. One round of
+    #: real feedback beat the whole screen when it was left out; see :meth:`SearchStack.run`.
+    offspring: int = -1
     generations: int = 1
+
+    def resolved_offspring(self) -> int:
+        """The offspring reserve in candidates, with the default worked out from ``to_kernel``."""
+        if self.offspring >= 0:
+            return min(self.offspring, max(0, self.to_kernel - 1))
+        return min(200, max(0, self.to_kernel // 3))
 
     def initial(self) -> int:
         """Screened proposals the kernel builds before any breeding, given the offspring reserve."""
-        reserved = max(0, self.offspring) * max(0, self.generations)
+        reserved = self.resolved_offspring() * max(0, self.generations)
         return max(1, self.to_kernel - reserved)
 
     @staticmethod
@@ -760,7 +767,8 @@ class SearchStack:
         """
         from pingala_generator.optimiser import Optimiser
 
-        if self.budget.offspring <= 0 or self.budget.generations <= 0 or len(candidates) < 2:
+        reserve = self.budget.resolved_offspring()
+        if reserve <= 0 or self.budget.generations <= 0 or len(candidates) < 2:
             return []
         measured = [c for c in candidates if c.scored is not None]
         if len(measured) < 2:  # nothing scored: score what the kernel built, then breed
@@ -776,7 +784,7 @@ class SearchStack:
             max(3, min(50, len(measured))),
             self.base_seed,
             generations=self.budget.generations,
-            offspring=self.budget.offspring,
+            offspring=reserve,
         )
         optimiser.population = list(measured)
         optimiser._next_index = max(c.index for c in candidates) + 1

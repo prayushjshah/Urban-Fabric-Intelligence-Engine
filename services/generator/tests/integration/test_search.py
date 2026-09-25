@@ -405,7 +405,7 @@ def test_the_screen_feeds_the_improvement_round_rather_than_replacing_it() -> No
     result = _stack(bundle=StubBundle()).run(_variant_for, _score)
     counts = {s.name: (s.inputs, s.outputs) for s in result.stages}
     assert counts["shortlist"][1] == BUDGET.initial()  # the screen picks the starting population
-    assert counts["improve"][1] == BUDGET.offspring  # and the kernel measures the children
+    assert counts["improve"][1] == BUDGET.resolved_offspring()  # the kernel measures them
     assert counts["improve"][0] + counts["improve"][1] <= BUDGET.to_kernel
     bred = [c for c in result.finalists if c.origin == "offspring"]
     assert bred or len(result.finalists) < BUDGET.finalists
@@ -414,9 +414,13 @@ def test_the_screen_feeds_the_improvement_round_rather_than_replacing_it() -> No
 def test_the_offspring_reserve_comes_out_of_the_kernel_budget() -> None:
     budget = search.Budget(candidates=10, to_kernel=24, to_full=24, finalists=8, offspring=10)
     assert budget.initial() == 14
-    assert budget.initial() + budget.offspring == budget.to_kernel
+    assert budget.initial() + budget.resolved_offspring() == budget.to_kernel
     no_breeding = search.Budget(candidates=10, to_kernel=24, to_full=24, finalists=8, offspring=0)
     assert no_breeding.initial() == 24
+    # the default scales with the budget instead of being a fixed count
+    assert search.Budget(to_kernel=24).resolved_offspring() == 8
+    assert search.Budget(to_kernel=2_000).resolved_offspring() == 200
+    assert search.Budget(to_kernel=3).resolved_offspring() == 1
 
 
 def test_breeding_is_deterministic_per_seed() -> None:
