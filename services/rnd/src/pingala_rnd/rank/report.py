@@ -180,6 +180,8 @@ def build_report(ws: Any, label: str, built: Mapping[str, Any], weights: Mapping
         "pairs_version": built.get("version"), "weights_version": weights.get("version"),
         "units": {"before": EQUAL_UNITS, "after": units},
         "provenance": weights.get("provenance"),
+        "fit": weights.get("fit"),
+        "pairs": built.get("summary"),
         "margin": MARGIN,
         "splits": {},
     }
@@ -247,12 +249,47 @@ def _num(x: Any) -> str:
     return "—" if x is None else f"{float(x):.3f}"
 
 
+def _pairs_table(report: Mapping[str, Any]) -> str:
+    pairs = report.get("pairs") or {}
+    got = pairs.get("pairs") or {}
+    by_split = pairs.get("pairs_by_split") or {}
+    lines = [
+        "| Pairs | Count |", "|---|---|",
+        f"| Scenarios with an option set and a teacher answer | **{pairs.get('scenarios')}** |",
+        f"| Decisive pairs | **{got.get('decisive')}** |",
+        f"| — decided by the teacher's own checks "
+        f"| {got.get('decided_by_the_teachers_checks')} |",
+        f"| — decided by how close it is (the same checks) "
+        f"| {got.get('decided_by_closeness')} |",
+        f"| Ties (counted, never trained on) | {got.get('tie')} |",
+        f"| Dropped: the compliance gate decides them | {got.get('gated')} |",
+        f"| **Trainable** (decisive, training split, not a frozen benchmark id) "
+        f"| **{got.get('trainable')}** |",
+    ]
+    for split in ("train", "heldout"):
+        d = by_split.get(split) or {}
+        lines.append(f"| `{split}`: decisive / ties | {d.get('decisive')} / {d.get('tie')} |")
+    return "\n".join(lines)
+
+
 def tables(report: Mapping[str, Any]) -> dict[str, str]:
     """The evidence tables, keyed by the marker they fill in the markdown."""
     units = report["summary"]["units"]
+    fit = report.get("fit") or {}
     rows = [f"| `{k}` | 1.00 | **{units.get(k, 1.0):.2f}** |" for k in ORDER]
     weights_table = ("| Objective | Default unit before | Fitted |\n|---|---|---|\n"
                      + "\n".join(rows))
+    p = report.get("provenance") or {}
+    weights_table += (
+        f"\n\n`source: fitted`, {p.get('pairs')} preference pairs from {p.get('scenarios')} "
+        f"training briefs, fitted {p.get('fit_date')}, teacher `{p.get('teacher_model')}` prompt "
+        f"`{p.get('teacher_prompt')}`, ridge {fit.get('lambda')} chosen on the tuning slice, "
+        f"beta {fit.get('beta')}. Pair accuracy, training: "
+        f"{_pct(fit.get('equal_weight_accuracy_train'))} -> "
+        f"**{_pct(fit.get('pair_accuracy_train'))}**; held out: "
+        f"{_pct(fit.get('equal_weight_accuracy_heldout'))} -> "
+        f"**{_pct(fit.get('pair_accuracy_heldout'))}** ({fit.get('heldout_pairs')} pairs, never "
+        "fitted on).")
     lines = ["| Measure | Training | Held out |", "|---|---|---|"]
     for name, key in (("Top-ranked option is one the teacher ranks best", "agreement"),
                       ("Top-ranked option is the teacher's single best", "agreement_strict")):
@@ -291,7 +328,7 @@ def tables(report: Mapping[str, Any]) -> dict[str, str]:
                       f"| {div[k]['kinds']} / {_num(div[k]['entropy'])} / "
                       f"{_pct(div[k]['commonest_share'])} |")
     return {"rank:weights": weights_table, "rank:results": "\n".join(lines),
-            "rank:diversity": "\n".join(dlines)}
+            "rank:diversity": "\n".join(dlines), "rank:pairs": _pairs_table(report)}
 
 
 def write_markdown(report: Mapping[str, Any], path: Path) -> Path:

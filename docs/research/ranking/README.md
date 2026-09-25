@@ -77,12 +77,32 @@ two options the teacher's expectations prefer — the cached conformance oracle 
   widened band; outside it a graded distance (log10 for the multiplicative metrics — a factor of 2
   out scores 0; absolute for the shares — 0.25 out scores 0). Confidence is the room the teacher
   left itself: the band width for a number, the number of acceptable alternatives for the typology.
-* An option's **agreement** is the confidence-weighted mean of its closenesses. A pair is
-  **decisive** beyond 0.02 of agreement and a **tie** otherwise; ties are counted and never trained
-  on.
+**Two levels, in this order.** The first fit maximised the graded closeness alone, and it showed:
+held-out top-option agreement rose 14 points while the oracle *check* rate fell 0.7 — moving an
+option from far outside a band to nearer but still outside raises closeness and passes nothing. So
+the preference now asks, in order:
+
+1. **the teacher's own checks**: the confidence-weighted share of its accept/reject bands the option
+   passes. This is the thing the oracle rate counts, so it decides first;
+2. **how close it is**: the confidence-weighted mean of the closenesses, which separates the many
+   options that pass exactly the same checks — a pass/fail count cannot see that 10% outside a band
+   is better than twice outside it.
+
+A pair is **decisive** when the checks differ at all, or when the closenesses differ by more than
+0.02; otherwise it is a **tie**. Ties are counted and never trained on.
 
 <!-- rank:pairs -->
-_Filled by `pingala rnd rank pairs`._
+| Pairs | Count |
+|---|---|
+| Scenarios with an option set and a teacher answer | **123** |
+| Decisive pairs | **2507** |
+| — decided by the teacher's own checks | 1756 |
+| — decided by how close it is (the same checks) | 751 |
+| Ties (counted, never trained on) | 930 |
+| Dropped: the compliance gate decides them | 7 |
+| **Trainable** (decisive, training split, not a frozen benchmark id) | **2081** |
+| `train`: decisive / ties | 2081 / 768 |
+| `heldout`: decisive / ties | 426 / 162 |
 <!-- /rank:pairs -->
 
 ## 4. The fit
@@ -97,12 +117,24 @@ logit P(A > B) = beta * sum_k (d_k + a_k) * (s_A[k] - s_B[k])
 `a_k` is the brief's ask units, given rather than fitted, so it enters as a per-pair offset. The
 fit is a deterministic projected gradient descent: after every step the units are projected back
 onto "mean 1, inside the band". Ridge toward today's equal defaults keeps them interpretable; its
-strength is chosen on a **tuning slice carved out of the training scenarios** by a stable hash —
-never on the held-out split. Each scenario's pairs are weighted `1 / (its pairs)`, so a scenario
-with more decisive pairs does not count for more than one with fewer.
+strength is chosen on a **tuning slice carved out of the training scenarios** by a stable hash, by
+the top-option agreement on that slice — the thing this page reports, rather than raw pair accuracy,
+which counts pairs among the bottom options that can never change what is shown. The held-out split
+is never read. Each scenario's pairs are weighted `1 / (its pairs)`, so a scenario with more
+decisive pairs does not count for more than one with fewer.
 
 <!-- rank:weights -->
-_Filled by `pingala rnd rank report`._
+| Objective | Default unit before | Fitted |
+|---|---|---|
+| `yield` | 1.00 | **1.20** |
+| `character_match` | 1.00 | **1.03** |
+| `walkability` | 1.00 | **0.71** |
+| `open_space` | 1.00 | **1.11** |
+| `realism` | 1.00 | **1.13** |
+| `light` | 1.00 | **0.95** |
+| `context_fit` | 1.00 | **0.88** |
+
+`source: fitted`, 2081 preference pairs from 101 training briefs, fitted 2026-09-25, teacher `claude-code:default` prompt `cc7738ba8b5b`, ridge 0.03 chosen on the tuning slice, beta 1.370852. Pair accuracy, training: 59.2% -> **60.8%**; held out: 51.7% -> **57.6%** (426 pairs, never fitted on).
 <!-- /rank:weights -->
 
 ## 5. Results, training and held out side by side
@@ -112,7 +144,15 @@ options in a different order. The held-out split is the judge; the 150 frozen be
 never trained on.
 
 <!-- rank:results -->
-_Filled by `pingala rnd rank report`._
+| Measure | Training | Held out |
+|---|---|---|
+| Top-ranked option is one the teacher ranks best | 42.2% -> **45.1%** | 23.8% -> **28.6%** |
+| Top-ranked option is the teacher's single best | 31.4% -> **31.4%** | 19.1% -> **23.8%** |
+| Oracle checks, the design | 50.8% -> **50.8%** | 51.3% -> **51.3%** |
+| Hard checks, the design | 100.0% -> **100.0%** | 100.0% -> **100.0%** |
+| _Oracle checks if the set's **best** option were always shown (the ceiling)_ | _57.3%_ | _58.6%_ |
+| _Oracle checks if its **worst** option were always shown (the floor)_ | _38.3%_ | _37.5%_ |
+| Diversity index (spread of the shown shapes) | 0.365 -> **0.364** | 0.373 -> **0.380** |
 <!-- /rank:results -->
 
 ## 6. Diversity: does the fitted ranking always show the same shape?
@@ -128,7 +168,10 @@ both before and after:
   entropy and the commonest one's share.
 
 <!-- rank:diversity -->
-_Filled by `pingala rnd rank report`._
+| Shown across the held-out scenarios | Before | After |
+|---|---|---|
+| `typology_dominant`: kinds / entropy / commonest share | 7 / 0.969 / 23.8% | 7 / 0.969 / 23.8% |
+| `street_pattern`: kinds / entropy / commonest share | 1 / 0.000 / 100.0% | 1 / 0.000 / 100.0% |
 <!-- /rank:diversity -->
 
 ## 7. Commands
