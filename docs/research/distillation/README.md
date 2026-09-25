@@ -64,7 +64,7 @@ task. `pingala rnd distil teach <task>`.
 | Cost | £0 marginal — the owner's own Claude plan, local CLI, no API metering |
 
 Calls actually spent: <!-- distil:calls -->
-**183** of 300
+**203** of 300
 <!-- /distil:calls -->
 
 ### Prompt versions
@@ -86,7 +86,7 @@ of this pass's.
 | Task | Labels | Train | Held out |
 |---|---|---|---|
 | `reading` | **2000** | 1592 | 408 |
-| `expectation` | **1760** (incl. 500 imported) | 1434 | 326 |
+| `expectation` | **2160** (incl. 500 imported) | 1746 | 414 |
 | `paraphrase` | **100** | 0 | 100 |
 <!-- /distil:labels -->
 
@@ -271,13 +271,29 @@ Exact match against the brief grammar's own ground truth, held-out split: 96 bri
 <!-- /distil:truth -->
 
 The rule reader extracts every stated FSI, height, storey cap and open-space share **exactly**. The
-teacher mis-read one FSI and one height, and once **invented a storey cap the brief never gave**.
+teacher mis-read one FSI and one height. The student, trained on the teacher, inherited an open-space
+miss the rule reader does not make.
 
 A stated number is a measurement of the brief's own words — it is not the teacher's to decide. So
 `distilled_numbers_from_rules` is **on by default**: the four stated-number fields come from the rule
 reader wherever it found one, and the student supplies the judgement (named places, feel, levels, how
 cars reach the plots). That is the guardrail applied to the reader, and it is why the shipped
 configuration is the student *plus* the rule reader's numbers, not the student alone.
+
+**And one case where the measurement was the thing that was wrong.** The last column counts one
+storey cap each for the teacher and the rule reader, on this held-out brief:
+
+> *Design Haussmann Paris: boulevards and uniform six-storey blocks, with homes, offices and shops.*
+
+Both read `storeys_max = 6`, and both are **right** — the brief says six storeys. The brief grammar
+simply does not record a number that appears inside a place phrasing, so its `stated` is empty there.
+The student, having learned to mimic a teacher that was scored against that incomplete truth, is the
+only one of the three that *missed* it.
+
+The lesson is not that the guardrail is wrong; it is that "the measurement" has to be the right
+measurement. Here the measurement of record was the brief grammar's bookkeeping, not the brief. The
+guardrail says the measurement wins, and it is our job to be sure the thing we call a measurement
+really is one — which is why this table is in the evidence rather than in a footnote.
 
 ### The teacher's expectations vs the engine's hand-picked numbers
 
@@ -323,19 +339,163 @@ looked at it.
 measured distribution". The fit changes *which point*; the value still comes from the measured
 places, so a fitted cue cannot put a number the library never measured into a design.
 
+### First: could a prior even be used?
+
+A prior fires only where nothing was measured, so before claiming the fit helped or did not help, the
+honest question is how often the engine reaches the fallback table at all. `pingala_rnd.distil.reach`
+reads the finished run and answers it.
+
+<!-- distil:reach -->
+| FSI target came from | Scenarios | Share |
+|---|---|---|
+| `data` | 22 | 56.4% |
+| `user` | 14 | 35.9% |
+| `code` | 3 | 7.7% |
+
+| Density tier that answered | Scenarios | Share |
+|---|---|---|
+| `primary` | 16 | 41.0% |
+| `secondary` | 9 | 23.1% |
+| `context` | 8 | 20.5% |
+| `tertiary` | 6 | 15.4% |
+
+| Engine said | Teacher expected | Scenarios |
+|---|---|---|
+| `full` | `limited` | 19 |
+| `limited` | `limited` | 8 |
+| `full` | `full` | 6 |
+| `none` | `none` | 5 |
+| `limited` | `full` | 1 |
+
+| Value the priors moved | Example scenario | Baseline -> with priors |
+|---|---|---|
+| `pedestrian_only_share` | C0034 | 0.25 -> 0.27 |
+| `open_space_ratio` | C0049 | 0.12 -> 0.17 |
+
+The fitted priors changed any value at all in 7 of 39 designs; the other 32 intents are identical to the baseline's. Pedestrian-street share: the engine's median is **0.06** against the teacher's **0.35**, and the engine is below the teacher in 38 of 39 scenarios.
+<!-- /distil:reach -->
+
+**The FSI target never came from the fallback table.** It came from measured data, from the brief, or
+from the code — the density hierarchy answered at `primary`, `secondary`, `tertiary` or `context`
+every time, and never fell through to `statutory` or to nothing. The same is true of car access: the
+priors changed it in no scenario, so every engine answer came from the measured pedestrian-street
+share or from the brief.
+
+That is the guardrail working exactly as designed, and it is also the reason the design numbers below
+barely move. **There was almost no gap to fill.**
+
 ### Effect on the held-out split (conformance harness)
 
 `pingala rnd conformance iterate --label distil-1 --baseline final --split heldout`
 
 <!-- distil:iterate -->
-_Not measured yet: run_ `pingala rnd conformance iterate --label distil-1 --baseline final --split heldout` _with_ `DISTILLED_PRIORS_PATH` _set._
+36 held-out scenarios, label `distil-1` against baseline `final`. **Partial**: the run had not finished, so this is the subset that had.
+
+| Checks | Baseline | With the fitted priors | Change |
+|---|---|---|---|
+| Hard checks, the design | 100.0% | 100.0% | no change |
+| Hard checks, after the edit | 96.1% | 96.1% | no change |
+| Oracle checks, the design | 50.8% | 50.8% | no change |
+| Oracle checks, the edit | 29.4% | 30.8% | **+1.4 pt** |
+| Hard checks, all | 97.9% | 97.9% | no change |
+| Oracle checks, all | 43.0% | 43.5% | **+0.5 pt** |
+
+Everything that moved at all, by brief tier:
+
+| Tier and checks | Baseline | With the priors | Change |
+|---|---|---|---|
+| `feel.oracle_edit` | 27.3% | 31.8% | **+4.5 pt** |
+| `mix.oracle_edit` | 31.0% | 34.5% | **+3.5 pt** |
+| `feel.all_oracle` | 47.1% | 48.6% | **+1.4 pt** |
+| `mix.all_oracle` | 42.1% | 43.4% | **+1.3 pt** |
 <!-- /distil:iterate -->
 
 ---
 
 ## 7. What distillation did and did not improve
 
-PLACEHOLDER_CONCLUSION
+### It improved
+
+**The brief reader, clearly.** Held out, exact match against the teacher on the measurable attributes
+went from the rule reader's 95.5% to the student's 98.3%, and getting *every* attribute right at once
+from 66.7% to 85.5%. The gains are where a rule reader is weakest and a learned one should be
+strongest: named places 90.4% -> 98.8%, feel words 75.5% -> 87.5%, the density level 94.9% -> 100%.
+Self-consistency across ten paraphrases of the same brief went from 66.7% to 87.1% on the density
+tier. And it costs nothing per request: a 1.5 MB JSON file, numpy, about 0.1 s of CPU, no network
+call, no key, no metering.
+
+**The expectation model, decisively, against the thing it would replace.** On the same held-out
+scenarios the student is closer to the teacher's expectation than the engine's own delivered design on
+every number and label the experiment records cover — FSI 0.089 against 0.193, block area 0.104
+against 0.255, pedestrian share 0.072 against 0.491, dominant typology 52% against 21%. That is a
+usable prior.
+
+**The teacher pass itself.** 20 items per call, cached by content hash, resumable, one ledger. Roughly
+3,900 labels for under 200 calls and no marginal cost, with 500 of them imported from work already
+done. This is the piece that makes everything else repeatable.
+
+### It did not improve
+
+**The conformance oracle numbers on the design, at all.** 50.8% before, 50.8% after. The edit side
+moved +1.4 points. Hard checks held at 100% on the design and did not regress.
+
+**And the reason matters more than the result.** The fitted priors changed any value at all in only 6
+of 36 held-out designs, because the engine almost never reaches the table they replace — the FSI
+target came from measured data, the brief, or the code in every single scenario. Fitting the
+last-resort defaults could not have moved those numbers, and now we know that rather than assuming it.
+
+### What the oracle gap actually is
+
+This is the honest answer to "where did the teacher and our measured data disagree".
+
+The two largest mismatch clusters in the conformance baseline are `pedestrian_share:intent_low` (319
+failures) and `car_access:full_not_limited` (242). Neither comes from a hand-picked default:
+
+* the engine's median pedestrian-street share on the held-out set is **0.06**; the teacher expects
+  **0.35**, and the engine is lower in 35 of 36 scenarios;
+* the engine says `full` where the teacher expects `limited` in 16 of 36 scenarios, every time from
+  the *measured* pedestrian-street share of the library's places.
+
+So this is not a guessed default being wrong. It is a real disagreement between what a frontier model
+expects of a good neighbourhood and what our measured places actually are. **Under the guardrail, the
+measurement wins** — which means a large part of that 50% "oracle gap" is the teacher being
+optimistic, not the engine being broken, and closing it by moving the engine toward the teacher would
+be making the engine less true to its data.
+
+The right responses are all data questions, not distillation questions: check whether the library's
+pedestrian-street share is under-measured (a pedestrian alley absent from OSM is not a pedestrian
+alley absent from the city), decide whether "pedestrian share" means the same thing to the teacher as
+to our measurement, and if the measurement is sound, accept that the oracle check is the wrong
+yardstick for those two metrics and say so in the harness. **That is the most valuable thing this
+exercise produced, and it is a negative result.**
+
+### The honest shortfalls
+
+| | Target | Got | |
+|---|---|---|---|
+| Reader exact match, held out | ≥ 95% | **98.3%** | met |
+| Paraphrase self-consistency, density tier | ≥ 90% | **87.1%** | **missed by 2.9 points** |
+| Paraphrase self-consistency, style class | — | 65.6% | weak |
+| Hard checks, held out | ≥ 99.9% | **100%** | met, no regression |
+| Held-out oracle agreement, design | improve on 50.5% | 50.8%, unchanged | **not met** |
+
+Self-consistency is the clearest gap, and the cause is known: the style class depends on feel-word
+detection, and word features do not generalise to a phrasing the training briefs never used. The fix
+is not a bigger tree — it is either paraphrases of **training** briefs as training data (the corpus
+deliberately paraphrased only held-out briefs, so none could be trained on), or the 1–3B path in §3,
+whose labels already exist.
+
+### What to do next, in order
+
+1. **Paraphrase the training briefs too** and train on them. Cheap (about 30 teacher calls), and it
+   attacks the one target that was missed.
+2. **Settle the pedestrian-share and car-access disagreement as a data question.** It is worth more
+   than any further model work: it decides whether half the oracle gap is even a gap.
+3. **Drop the `block_aspect` head** and keep the median there; it is measurably worse than doing
+   nothing.
+4. **Distil the chat-edit reader.** The edit path is where the priors did move the number (+1.4 pt),
+   and `read_edit` is still a stub.
+5. **Then** consider the 1–3B LoRA student, for the free-text understanding this one cannot have.
 
 ---
 

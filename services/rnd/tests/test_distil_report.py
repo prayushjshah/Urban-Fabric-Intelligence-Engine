@@ -100,17 +100,29 @@ def test_a_block_with_no_marker_is_reported_not_appended(tmp_path: Path) -> None
     assert "Y" not in doc.read_text(encoding="utf-8")
 
 
-def test_the_iterate_table_shows_the_delta(tmp_path: Path) -> None:
+def test_the_iterate_table_shows_the_delta() -> None:
     got = dr.iterate_block({
         "label": "distil-1", "baseline": "final", "ids": ["C0001", "C0002"],
-        "delta": {"oracle_original": {"baseline": {"rate": 0.505, "pass": 101, "total": 200},
-                                      "new": {"rate": 0.60, "pass": 120, "total": 200}},
-                  "hard_original": {"baseline": {"rate": 0.999, "pass": 999, "total": 1000},
-                                    "new": {"rate": 0.999, "pass": 999, "total": 1000}}},
+        "delta": {
+            "split.heldout.oracle_original": {"before": 0.505, "after": 0.60, "change": 0.095},
+            "split.heldout.hard_original": {"before": 0.999, "after": 0.999, "change": 0.0},
+            "tier.feel.oracle_edit": {"before": 0.2727, "after": 0.3182, "change": 0.0455},
+            "split.train.hard_edit": {"before": None, "after": None, "change": None},
+        },
     })
     assert "distil-1" in got and "final" in got
-    assert "+9.5 pt" in got
-    assert "no change" in got
+    assert "**+9.5 pt**" in got, "the headline change is shown in points"
+    assert "no change" in got, "a metric that did not move says so"
+    assert "`feel.oracle_edit`" in got, "the tiers that moved are listed"
+    assert "split.train" not in got, "a split with no data is left out"
+
+
+def test_the_iterate_table_says_when_a_run_was_partial() -> None:
+    got = dr.iterate_block({
+        "label": "distil-1", "baseline": "final", "ids": ["C0001"], "partial": True,
+        "delta": {"split.heldout.oracle_original": {"before": 0.5, "after": 0.5, "change": 0.0}},
+    })
+    assert "Partial" in got
 
 
 def test_blocks_survive_an_empty_workspace(tmp_path: Path) -> None:

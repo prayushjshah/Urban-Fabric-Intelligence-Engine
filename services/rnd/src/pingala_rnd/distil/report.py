@@ -188,41 +188,84 @@ def truth_block(reader_report: Mapping[str, Any]) -> str:
     return _table(header, rows) + tail
 
 
+def reach_block(survey: Mapping[str, Any], changed: Mapping[str, Any]) -> str:
+    """Could a prior even have been used? Where the engine's values actually came from."""
+    if not survey.get("scenarios"):
+        return ("_Not measured yet: needs a finished conformance run. Run_ "
+                "`pingala rnd conformance iterate --label distil-1 --baseline final "
+                "--split heldout`.")
+    n = int(survey["scenarios"])
+    rows = [[f"`{k}`", str(v), _pct(v / n)] for k, v in (survey.get("fsi_source") or {}).items()]
+    sources = _table(["FSI target came from", "Scenarios", "Share"], rows)
+    rows = [[f"`{k}`", str(v), _pct(v / n)] for k, v in (survey.get("fsi_tier") or {}).items()]
+    tiers = _table(["Density tier that answered", "Scenarios", "Share"], rows)
+    rows = [[f"`{k.split(' / ')[0]}`", f"`{k.split(' / ')[-1]}`", str(v)]
+            for k, v in (survey.get("car_access") or {}).items()]
+    cars = _table(["Engine said", "Teacher expected", "Scenarios"], rows)
+    ped = survey.get("pedestrian_share") or {}
+    rows = [[f"`{k}`", str(v[0]), f"{v[1]!r} -> {v[2]!r}"]
+            for k, v in (changed.get("examples") or {}).items()]
+    moved = _table(["Value the priors moved", "Example scenario", "Baseline -> with priors"], rows)
+    tail = (f"\n\nThe fitted priors changed any value at all in "
+            f"{int(changed.get('compared') or 0) - int(changed.get('identical') or 0)} of "
+            f"{changed.get('compared', 0)} designs; the other "
+            f"{changed.get('identical', 0)} intents are identical to the baseline's.")
+    if ped:
+        tail += (f" Pedestrian-street share: the engine's median is **{ped.get('engine_median')}** "
+                 f"against the teacher's **{ped.get('teacher_median')}**, and the engine is below "
+                 f"the teacher in {ped.get('engine_below')} of {ped.get('rows')} scenarios.")
+    return f"{sources}\n\n{tiers}\n\n{cars}\n\n{moved}{tail}"
+
+
 def iterate_block(iterate: Mapping[str, Any]) -> str:
+    """The held-out pass rates before and after the fitted priors, from ``iterate-<label>.json``."""
     delta = iterate.get("delta") or {}
     if not delta:
         return ("_Not measured yet: run_ `pingala rnd conformance iterate --label distil-1 "
                 "--baseline final --split heldout` _with_ `DISTILLED_PRIORS_PATH` _set._")
+    headline = [
+        ("split.heldout.hard_original", "Hard checks, the design"),
+        ("split.heldout.hard_edit", "Hard checks, after the edit"),
+        ("split.heldout.oracle_original", "Oracle checks, the design"),
+        ("split.heldout.oracle_edit", "Oracle checks, the edit"),
+        ("split.heldout.all_hard", "Hard checks, all"),
+        ("split.heldout.all_oracle", "Oracle checks, all"),
+    ]
     rows = []
-    for name, got in sorted(delta.items()):
-        if not isinstance(got, Mapping):
+    for key, name in headline:
+        got = delta.get(key)
+        if not isinstance(got, Mapping) or got.get("before") is None:
             continue
-        before, after = got.get("baseline"), got.get("new")
-        if not isinstance(before, Mapping) or not isinstance(after, Mapping):
-            continue
-        rows.append([f"`{name}`", _rate(before), _rate(after), _arrow(before, after)])
-    if not rows:
-        return "```json\n" + json.dumps(delta, indent=1)[:4000] + "\n```"
+        rows.append([name, _pct(got.get("before")), _pct(got.get("after")),
+                     _change(got.get("change"))])
+    movers = sorted(
+        ((k, v) for k, v in delta.items()
+         if isinstance(v, Mapping) and isinstance(v.get("change"), int | float)
+         and abs(v["change"]) > 0.0001 and k.startswith("tier.")),
+        key=lambda kv: -abs(kv[1]["change"]))[:6]
+    partial = (" **Partial**: the run had not finished, so this is the subset that had."
+               if iterate.get("partial") else "")
     head = (f"{len(iterate.get('ids') or [])} held-out scenarios, label "
-            f"`{iterate.get('label', '')}` against baseline `{iterate.get('baseline', '')}`.\n\n")
-    return head + _table(["Checks", "Baseline", "With the fitted priors", "Change"], rows)
+            f"`{iterate.get('label', '')}` against baseline `{iterate.get('baseline', '')}`."
+            f"{partial}\n\n")
+    out = head + _table(["Checks", "Baseline", "With the fitted priors", "Change"], rows)
+    if movers:
+        rows = [[f"`{k.removeprefix('tier.')}`", _pct(v.get("before")), _pct(v.get("after")),
+                 _change(v.get("change"))] for k, v in movers]
+        out += ("\n\nEverything that moved at all, by brief tier:\n\n"
+                + _table(["Tier and checks", "Baseline", "With the priors", "Change"], rows))
+    else:
+        out += "\n\nNothing moved in any tier."
+    return out
 
 
-def _rate(got: Mapping[str, Any]) -> str:
-    rate, passed, total = got.get("rate"), got.get("pass"), got.get("total")
-    if isinstance(rate, int | float):
-        return f"{_pct(rate)} ({passed}/{total})" if total else _pct(rate)
-    return "—"
-
-
-def _arrow(before: Mapping[str, Any], after: Mapping[str, Any]) -> str:
-    a, b = before.get("rate"), after.get("rate")
-    if not isinstance(a, int | float) or not isinstance(b, int | float):
+def _change(value: Any) -> str:
+    if not isinstance(value, int | float):
         return "—"
-    diff = (b - a) * 100
-    if abs(diff) < 0.05:
+    points = float(value) * 100
+    if abs(points) < 0.05:
         return "no change"
-    return f"**{diff:+.1f} pt**"
+    return f"**{points:+.1f} pt**"
 
 
 # ------------------------------------------------------------------------------ rendering
@@ -232,7 +275,8 @@ BLOCK = "<!-- distil:{name} -->"
 END = "<!-- /distil:{name} -->"
 
 
-def blocks(root: Path, conformance: Path, *, iterate_label: str = "distil-1") -> dict[str, str]:
+def blocks(root: Path, conformance: Path, *, iterate_label: str = "distil-1",
+           baseline: str = "final") -> dict[str, str]:
     """Every generated block, from the reports on disk."""
     status = _read(root / "status.json")
     if not status:
@@ -240,7 +284,13 @@ def blocks(root: Path, conformance: Path, *, iterate_label: str = "distil-1") ->
     reader = _read(root / "students" / "reader-report.json")
     expect = _read(root / "students" / "expectation-report.json")
     iterate = _read(conformance / "reports" / f"iterate-{iterate_label}.json")
+    if not iterate:
+        iterate = _read(conformance / "reports" / f"iterate-{iterate_label}-partial.json")
     counts = _split_counts(root)
+    from pingala_rnd.distil import reach as rh
+
+    survey = rh.survey(conformance, iterate_label)
+    changed = rh.changed_intents(conformance, iterate_label, baseline)
     return {
         "calls": teacher_block(status),
         "labels": labels_block(status, counts),
@@ -248,6 +298,7 @@ def blocks(root: Path, conformance: Path, *, iterate_label: str = "distil-1") ->
         "selfconsistency": self_consistency_block(reader),
         "expect": expectation_block(expect),
         "truth": truth_block(reader),
+        "reach": reach_block(survey, changed),
         "iterate": iterate_block(iterate),
     }
 
