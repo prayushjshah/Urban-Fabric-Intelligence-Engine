@@ -15,8 +15,10 @@ This is that lever, measured.
 
 ## The verdict, in four lines
 
-* **The fit works and is honest** — held out, it orders the teacher's preference pairs better than
-  today's equal weights, it never breaks a hard check, and it does not collapse the option set.
+* **The fit works and is honest** — on the 3,540 held-out preference pairs it never trained on it
+  orders 59.8% the teacher's way against 57.9% for today's equal weights, it breaks no hard check
+  (the harness's own end-to-end run agrees: 100% on the design, 96.1% after the edit, both
+  unchanged), and it does not collapse the option set.
 * **Its effect on what we show is small**: it changes the option shown in 15 of 185 held-out
   scenarios; of those, 4 become an option the teacher ranks best and **none** stop being one
   (sign test p = 0.13). On the training split the same count is 3 better, 3 worse. So: no harm, and a
@@ -146,12 +148,18 @@ logit P(A > B) = beta * sum_k (d_k + a_k) * (s_A[k] - s_B[k])
 
 `a_k` is the brief's ask units, given rather than fitted, so it enters as a per-pair offset. The
 fit is a deterministic projected gradient descent: after every step the units are projected back
-onto "mean 1, inside the band". Ridge toward today's equal defaults keeps them interpretable; its
-strength is chosen on a **tuning slice carved out of the training scenarios** by a stable hash, by
-the top-option agreement on that slice — the thing this page reports, rather than raw pair accuracy,
-which counts pairs among the bottom options that can never change what is shown. The held-out split
-is never read. Each scenario's pairs are weighted `1 / (its pairs)`, so a scenario with more
-decisive pairs does not count for more than one with fewer.
+onto "mean 1, inside the band". Ridge toward today's equal defaults keeps them interpretable. Each
+scenario's pairs are weighted `1 / (its pairs)`, so a scenario with more decisive pairs does not
+count for more than one with fewer.
+
+Two choices are made on a **tuning slice carved out of the training scenarios** by a stable hash —
+the ridge strength, and whether to fit every decisive pair or only the pairs where one side is an
+option the teacher ranks best (the ones that decide what is *shown* rather than the order of the
+also-rans). Both are scored by the **top-option agreement** on that slice, which is what this page
+reports, with the pair accuracy as the tie-break: agreement over a few dozen scenarios moves in
+steps of a few points, so several settings tie on it, and "ties go to the most conservative" would
+hand the fit straight back to today's weights. The held-out split is never read. On this data the
+tuning slice picks ridge 0.03 and *all* pairs; the record keeps what every other setting scored.
 
 <!-- rank:weights -->
 | Objective | Default unit before | Fitted |
