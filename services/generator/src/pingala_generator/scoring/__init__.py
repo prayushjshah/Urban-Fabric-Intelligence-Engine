@@ -121,6 +121,8 @@ def _score_with_data(
         "open_space_target": r3(open_space_target(intent, site)),
         "fsi_permissible": r3(permissible) if permissible is not None else None,
         "passed": bool(report["passed"]),
+        # RFC-0021: an option that placed no building is not a design (see ``rank_key``)
+        "has_buildings": bool(variant.get("buildings")),
         "violations": len(report["violations"]),
         "character_method": ranked["character_method"],
         "context_fit": r3(fit) if fit is not None else None,
@@ -166,6 +168,8 @@ def _score_legacy(
         "open_space_target": r3(open_space_target(intent, site)),
         "fsi_permissible": r3(permissible) if permissible is not None else None,
         "passed": bool(report["passed"]),
+        # RFC-0021: an option that placed no building is not a design (see ``rank_key``)
+        "has_buildings": bool(variant.get("buildings")),
         "violations": len(report["violations"]),
         "character_method": CHARACTER_METHOD,
         "context_fit": r3(fit) if fit is not None else None,
@@ -193,8 +197,20 @@ def objectives(scored: dict[str, Any]) -> tuple[float, ...]:
 
 
 def rank_key(scored: dict[str, Any], seed: int) -> tuple[Any, ...]:
-    """Gallery order: compliant first, then fewer violations, higher overall, then seed."""
-    return (not scored["passed"], scored["violations"], -scored["scores"]["overall"], seed)
+    """Gallery order: a design with buildings first, then compliant, then fewer violations, higher
+    overall, then seed.
+
+    An option that placed **no building at all** is not a design and is never shown first, however
+    it scores: it breaks no rule precisely because it built nothing, so compliance alone would rank
+    it above every real option (RFC-0021; a 3.2 ha site with a stated FAR 3.2 and a 125 m cap
+    produced one on the held-out split and it was the headline)."""
+    return (
+        not scored.get("has_buildings", True),
+        not scored["passed"],
+        scored["violations"],
+        -scored["scores"]["overall"],
+        seed,
+    )
 
 
 __all__ = [

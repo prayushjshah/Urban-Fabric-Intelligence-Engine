@@ -14,7 +14,7 @@ from typing import Any
 
 import pytest
 from pingala_generator import optimiser as opt
-from pingala_generator.scoring import NO_DATA_METHOD, objectives, score_option
+from pingala_generator.scoring import NO_DATA_METHOD, objectives, rank_key, score_option
 from pingala_generator.scoring import reference as R
 from pingala_generator.scoring.fidelity import Ask, asks_from_intent, score_ask
 from pingala_generator.scoring.form import measure_form
@@ -310,3 +310,19 @@ def test_a_place_with_no_walking_network_is_left_out_of_the_pedestrian_reference
     (root / "layer_stats.json").write_text(json.dumps(layers), "utf-8")
     again = R.places_from_library(root)
     assert len([p for p in again if R.PEDESTRIAN in p.values]) == 12
+
+
+def test_an_option_with_no_building_is_never_the_headline() -> None:
+    """RFC-0021: a design that placed nothing breaks no rule precisely because it built nothing,
+    so compliance alone would rank it first. It is ordered last instead."""
+    empty = {
+        "scores": {"overall": 0.99},
+        "passed": True,
+        "violations": 0,
+        "has_buildings": False,
+    }
+    real = {"scores": {"overall": 0.41}, "passed": True, "violations": 0, "has_buildings": True}
+    assert rank_key(real, 1) < rank_key(empty, 1)
+    # an option that does not say (an older variant) is taken at face value, as before
+    legacy = {"scores": {"overall": 0.41}, "passed": True, "violations": 0}
+    assert rank_key(legacy, 1) == rank_key(real, 1)
