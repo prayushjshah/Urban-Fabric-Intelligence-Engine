@@ -199,8 +199,73 @@ def per_metric(rows: Sequence[Mapping[str, Any]], units: Mapping[str, float]) ->
     return out
 
 
-def build_report(ws: Any, label: str, built: Mapping[str, Any], weights: Mapping[str, Any]
-                 ) -> dict[str, Any]:
+#: the metrics a predicted form can be compared on (the teacher's own numeric ones)
+PREDICTED_NUMBERS: tuple[str, ...] = ("fsi", "height_max_m", "block_area_m2", "open_share",
+                                     "pedestrian_share")
+
+
+def pseudo_answer(predicted: Mapping[str, Any]) -> dict[str, Any]:
+    """A predicted form written in the shape of a teacher answer, so the same closeness applies.
+
+    The band is a point (``lo == hi == expected``), which the oracle's own widening turns into a
+    narrow band: a prediction is a point estimate, not a range the way the teacher's answers are."""
+    out: dict[str, Any] = {}
+    for key in PREDICTED_NUMBERS:
+        value = predicted.get(key)
+        if isinstance(value, int | float) and not isinstance(value, bool) and float(value) > 0:
+            out[key] = {"expected": float(value), "lo": float(value), "hi": float(value)}
+    if predicted.get("typology"):
+        out["typology"] = {"primary": predicted["typology"], "acceptable": []}
+    if predicted.get("street_pattern"):
+        out["street_pattern"] = {"value": predicted["street_pattern"]}
+    return out
+
+
+def expectation_lever(rows: Sequence[Mapping[str, Any]],
+                      predict: Any) -> dict[str, Any] | None:
+    """What an objective that measured *distance to the expected form* could be worth.
+
+    A diagnostic, not a shipped ranking: instead of a weighting of the seven objective scores, the
+    option is chosen by how close its delivered form is to the form the **distilled expectation
+    student** predicts for that brief on that site (the student from
+    ``docs/research/distillation/README.md`` §4 — in process, no token cost, and it never saw the
+    held-out scenarios). The compliance gate still decides first. If this beats the fitted weighting
+    it says the ranking's limit is the *features*, not the weights.
+    """
+    from pingala_rnd.rank.pairs import option_agreement
+
+    if predict is None:
+        return None
+    agree = oracle_p = oracle_j = 0
+    used = 0
+    for row in rows:
+        options = row.get("options") or []
+        predicted = predict(row)
+        if not options or not predicted:
+            continue
+        answer = pseudo_answer(predicted)
+        if not answer:
+            continue
+        used += 1
+
+        def closeness(option: Mapping[str, Any], answer: Mapping[str, Any] = answer,
+                      row: Mapping[str, Any] = row) -> float:
+            got = option_agreement(answer, row.get("covered") or [], option["form"])["agreement"]
+            return float(got) if got is not None else 0.0
+
+        top = min(options, key=lambda o: (tuple(o["gate"]), -closeness(o), int(o["seed"])))
+        agree += 1 if top.get("teacher_best") else 0
+        oracle_p += int(top["oracle_pass"])
+        oracle_j += int(top["oracle_judged"])
+    if not used:
+        return None
+    return {"scenarios": used, "agreement": round(agree / used, 4),
+            "oracle": {"pass": oracle_p, "judged": oracle_j,
+                       "rate": round(oracle_p / oracle_j, 4) if oracle_j else None}}
+
+
+def build_report(ws: Any, label: str, built: Mapping[str, Any], weights: Mapping[str, Any],
+                 predict: Any = None) -> dict[str, Any]:
     """Before (equal defaults) and after (fitted defaults), per split."""
     units = {k: float(v) for k, v in (weights.get("units") or {}).items()}
     rows = list(built["scenarios"].values())
@@ -223,6 +288,7 @@ def build_report(ws: Any, label: str, built: Mapping[str, Any], weights: Mapping
         out["splits"][name] = {"before": before, "after": after,
                                "change": _change(before, after),
                                "bounds": bounds(group),
+                               "expectation_lever": expectation_lever(group, predict),
                                "per_metric": per_metric(group, units),
                                "tiers": _by_tier(group, units)}
     heldout = out["splits"]["heldout"]
@@ -346,6 +412,16 @@ def tables(report: Mapping[str, Any]) -> dict[str, str]:
         f"| _Oracle checks if its **worst** option were always shown (the floor)_ "
         f"| _{_pct(tr['bounds']['oracle_worst_of_the_set'])}_ "
         f"| _{_pct(ho['bounds']['oracle_worst_of_the_set'])}_ |")
+    tr_lever, ho_lever = tr.get("expectation_lever"), ho.get("expectation_lever")
+    if tr_lever or ho_lever:
+        lines.append(
+            f"| **Diagnostic:** ranked by distance to the **expected form** instead — agreement "
+            f"| {_pct((tr_lever or {}).get('agreement'))} "
+            f"| **{_pct((ho_lever or {}).get('agreement'))}** |")
+        lines.append(
+            f"| **Diagnostic:** the same, oracle checks on the design "
+            f"| {_pct(((tr_lever or {}).get('oracle') or {}).get('rate'))} "
+            f"| **{_pct(((ho_lever or {}).get('oracle') or {}).get('rate'))}** |")
     lines.append(f"| Diversity index (spread of the shown shapes) "
                  f"| {_num(tr['before']['diversity']['index'])} -> "
                  f"**{_num(tr['after']['diversity']['index'])}** "

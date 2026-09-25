@@ -107,6 +107,29 @@ def fit(
     typer.echo(f"weights -> {path}")
 
 
+def _predictor(root: Path, path: Path | None) -> Any:
+    """A ``row -> predicted form`` function from the distilled expectation student, or ``None``.
+
+    The student takes the rule reader's signals (kept in the pairs file) and the scenario's numeric
+    site summary (kept in the scenario set) — exactly what the engine has at ranking time."""
+    if path is None:
+        return None
+    from pingala_rnd.distil.expectation import ExpectationModel
+    from pingala_rnd.rank.pairs import load_scenarios
+
+    model = ExpectationModel.from_json(json.loads(path.read_text("utf-8")))
+    sites = {sid: s.get("site") for sid, s in load_scenarios(root).items()}
+    cache: dict[str, dict[str, Any]] = {}
+
+    def predict(row: Any) -> dict[str, Any]:
+        sid = str(row["id"])
+        if sid not in cache:
+            cache[sid] = model.predict_one(row.get("signals") or {}, sites.get(sid))
+        return cache[sid]
+
+    return predict
+
+
 @app.command()
 def report(
     root: RootOpt = DEFAULT_ROOT,
@@ -116,6 +139,9 @@ def report(
     weights_file: Annotated[Path | None, typer.Option(help="weights.json")] = None,
     out: Annotated[Path | None, typer.Option(help="rank-report.json")] = None,
     markdown: Annotated[Path | None, typer.Option(help="Also fill the evidence tables")] = None,
+    expectation: Annotated[Path | None, typer.Option(
+        help="The distilled expectation student, to measure the 'distance to the expected form' "
+             "lever as well (a diagnostic, not a shipped ranking)")] = None,
 ) -> None:
     """Top-option agreement, the design-side checks and the diversity measure, train vs held out."""
     from pingala_rnd.rank.report import build_report, write_markdown
@@ -123,7 +149,7 @@ def report(
     ws = _ws(root, source)
     built = json.loads((pairs_file or root / "rank" / "pairs.json").read_text("utf-8"))
     weights = json.loads((weights_file or root / "rank" / "weights.json").read_text("utf-8"))
-    rep = build_report(ws, label, built, weights)
+    rep = build_report(ws, label, built, weights, _predictor(root, expectation))
     path = out or root / "rank" / "rank-report.json"
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(rep, indent=1, default=str), encoding="utf-8")

@@ -276,8 +276,12 @@ def scenario_rows(scenario: Mapping[str, Any], answer: Mapping[str, Any],
             and best[0] - preference(r)[0] <= CHECK_TOL
             and best[1] - preference(r)[1] <= MARGIN
         )
+    facts = (dump["studies"].get(study) or {}).get("intent") or {}
     return {"id": scenario["id"], "split": scenario.get("split"), "tier": scenario.get("tier"),
             "mode": scenario.get("mode"), "covered": covered, "study": study,
+            # the rule reader's signals, so a report can featurise the scenario again (the
+            # distilled expectation student takes exactly these plus the numeric site summary)
+            "signals": facts.get("signals") or {},
             "best_checks": None if best is None else round(best[0], 5),
             "best_agreement": None if best is None else round(best[1], 5), "options": rows}
 
