@@ -178,14 +178,33 @@ The app is a single guided journey. Only the current step's surface exists.
   (Region, Form type); "Show as list" (the keyboard path to every place). No primary action until a
   place is picked. Measured: 4 surface + 2 chrome controls.
 - One click (pick a dot or a list row): side card with name, city, up to 4 headline facts, a small
-  plan preview (streets and buildings), the data-status note ("Provisional data — not yet checked
-  by a validator") and the one primary action "Use in a brief" (adds the place to the current
+  plan preview (streets and buildings), the data-status note ("Validated for use, not through our
+  two-person review — source and date on request"; owner attestation 2026-09-25,
+  `docs/data/validation-attestation.md`) and the one primary action "Use in a brief" (adds the place to the current
   project's brief references, or starts a new project with it).
 - One more click: "All measurements" inside the card.
 - Advanced: compare fabrics, raw metric table.
 - Owner decision (2026-09): no data-source or licence badges in the UI — only the validated /
   provisional status. Sources and licences stay recorded with every dataset (Principle
   "Responsible data").
+
+### Evidence (reached from avatar menu → "Evidence")
+- Route `/evidence`. A reading page: what we have measured on the real engine, what changed, what
+  we do not know, and where the data stands. Not part of the journey, and reached by one quiet
+  menu item, so no journey step gains a control.
+- Default (budget 6): one checkbox, "Show where each number comes from", and one quiet "What holds
+  it back" per before/after case (five today). No primary action: there is nothing to do here but
+  read. Everything else is text and tables.
+- One click ("Show where each number comes from"): every figure shows the repository path and the
+  exact line of the report it was read from.
+- Justification (Constitution III, "Traceable, not magic"): the page's whole purpose is showing the
+  measured evidence with its provenance, so provenance is one control away rather than per-row
+  clutter. Every number is read from a committed report at build time
+  (`apps/web/src/evidence/read.ts`); a figure whose row has left the report disappears from the
+  page rather than being remembered, and the unit tests fail when that happens.
+- Honesty rules: no figure that is not in a committed report; the gaps ("what we do not know") are
+  read from the reports in the reports' own words and are given the same weight as the results; no
+  marketing language and no colour used to persuade.
 
 ### Analyse an existing area
 - Entry: in Step 1, "Or analyse an existing area" quiet link → same site input → fingerprint view →

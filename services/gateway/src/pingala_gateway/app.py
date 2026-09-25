@@ -8,6 +8,8 @@ mocks; others are called at ``<MODULE>_URL``.
 from __future__ import annotations
 
 import logging
+import os
+import time
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from typing import Any
@@ -52,6 +54,21 @@ def build_state(settings: Settings, database: Database | None = None) -> Gateway
         storage=storage_from_settings(settings),
         verifier=verifier_from_settings(settings),
     )
+
+
+async def generation_health(state: GatewayState) -> dict[str, Any]:
+    """The generator's isolation status, asked of whichever generator is configured.
+
+    A mocked generator, or one that is too old to answer, gives ``{"isolation": "unknown"}``: the
+    health endpoint never invents a number it could not read.
+    """
+    if state.settings.uses_mock("generator"):
+        return {"isolation": "mock"}
+    try:
+        body: Any = await state.modules["generator"].get("/generation-health")
+    except Exception:
+        return {"isolation": "unknown"}
+    return body if isinstance(body, dict) else {"isolation": "unknown"}
 
 
 def _dev_router() -> APIRouter:
@@ -132,13 +149,23 @@ def create_app(settings: Settings | None = None, database: Database | None = Non
         ],
     )
 
+    started_at = time.monotonic()
+
     @app.get("/healthz", include_in_schema=False)
     async def healthz() -> dict[str, Any]:
+        """What the watchdog (``pingala watchdog``) and a hosting platform read.
+
+        ``generation`` says where design generation runs and how many kernel workers have crashed
+        and been replaced since this server started, so a fault is visible rather than silent.
+        """
         return {
             "status": "ok",
             "ups_version": UPS_VERSION,
             "mocked_modules": sorted(settings.mocked_modules),
             "dev_auth": settings.dev_auth_enabled,
+            "pid": os.getpid(),
+            "uptime_s": round(time.monotonic() - started_at, 1),
+            "generation": await generation_health(state),
         }
 
     for router in (

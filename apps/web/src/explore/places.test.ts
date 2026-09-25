@@ -38,11 +38,16 @@ describe('Explore cities helpers', () => {
     expect(filterPlaces(places, '', '')).toHaveLength(places.length);
   });
 
-  it('says plainly whether data was checked (no sources or licences)', () => {
+  it('says where the data stands without claiming a review that did not happen', () => {
     expect(statusNote({ data_status: 'provisional', measured: true })).toBe(
-      'Provisional data — not yet checked by a validator.',
+      'Validated for use, not through our two-person review — source and date on request.',
     );
-    expect(statusNote({ data_status: 'validated', measured: true })).toMatch(/^Validated data/);
+    expect(statusNote({ data_status: 'validated', measured: true })).toBe(
+      'Validated data — its source and date are on request.',
+    );
+    for (const status of ['validated', 'provisional'] as const) {
+      expect(statusNote({ data_status: status, measured: true })).not.toMatch(/professional/);
+    }
     expect(statusNote({ data_status: 'provisional', measured: false })).toMatch(/Not measured/);
   });
 

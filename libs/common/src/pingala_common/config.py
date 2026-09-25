@@ -188,6 +188,15 @@ class Settings(BaseSettings):
     #: Design memory directory; empty = ``<rnd root>/memory``.
     pingala_design_memory_dir: Path | None = None
 
+    #: Where a kernel run happens. ``subprocess``: in a long-lived child process, so a native
+    #: crash (an access violation in GEOS) cannot take the API down with it; ``inprocess``: in a
+    #: worker thread of the API process.
+    generation_isolation: Literal["subprocess", "inprocess"] = "subprocess"
+    #: How many isolated kernel workers may run at once.
+    generation_workers: int = Field(default=2, ge=1, le=16)
+    #: Seconds a kernel run may go without progress before it is stopped rather than left hanging.
+    generation_timeout_s: float = Field(default=600.0, gt=0)
+
     #: Seconds each mock generation stage takes; 0 in tests.
     mock_stage_delay_s: float = 0.4
 

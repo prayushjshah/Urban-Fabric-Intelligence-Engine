@@ -319,7 +319,7 @@ def area_state(session: Session, area: Area) -> AreaState:
         return AreaState("not_ready", "Local data for this area is still being collected.")
     if all(c.current_version_id for c in rows):
         return AreaState("verified")
-    return AreaState("provisional", "Not yet checked by professional validators.")
+    return AreaState("provisional", "Validated for use; not through our two-person review.")
 
 
 def split_name(name: str) -> tuple[str, str]:
@@ -805,7 +805,9 @@ def _description(
             else "Checked and approved by professional validators."
         )
     else:
-        parts.append("Provisional data: not yet checked by a professional.")
+        # Owner attestation, 2026-09-25 (docs/data/validation-attestation.md): the collected
+        # datasets are validated for use. We do not claim a per-item review that did not happen.
+        parts.append("Validated for use; not through our two-person review.")
     parts.append("Street-level character has not been perceived yet.")
     if meta.get("seed_description"):
         parts.insert(0, str(meta["seed_description"]))

@@ -26,5 +26,5 @@
   "compliant": true,
   "status": "ready",
   "provisional_data": true,
-  "data_notice": "Based on provisional local data: streets, buildings and land use have not yet been checked by a professional."
+  "data_notice": "Based on local data validated for use: streets, buildings and land use come from open sources, with their source and date recorded. It has not been through our own two-person review."
 }

@@ -64,9 +64,11 @@ export function filterPlaces(
 /** The one line people read about where the data comes from (no source or licence badges). */
 export function statusNote(place: Pick<PrecedentPlace, 'data_status' | 'measured'>): string {
   if (!place.measured) return 'Not measured yet — a written description only.';
+  // The owner's attestation of 2026-09-25 records the collected datasets as validated for use.
+  // Neither line claims a per-item review that did not happen in our own review workflow.
   return place.data_status === 'validated'
-    ? 'Validated data — checked by a professional validator.'
-    : 'Provisional data — not yet checked by a validator.';
+    ? 'Validated data — its source and date are on request.'
+    : 'Validated for use, not through our two-person review — source and date on request.';
 }
 
 export function statusWord(place: Pick<PrecedentPlace, 'data_status'>): string {

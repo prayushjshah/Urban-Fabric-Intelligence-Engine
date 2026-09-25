@@ -5,7 +5,7 @@ import '@/features/notices/notices.css';
 
 const CHIP_LABELS: Record<Exclude<LocalDataStatusKind, 'none'>, string> = {
   collecting: 'Getting local data…',
-  provisional: 'Provisional local data',
+  provisional: 'Local data validated for use',
   verified: 'Verified local data',
   returned_to_review: 'Local data returned to review',
 };
@@ -13,16 +13,19 @@ const CHIP_LABELS: Record<Exclude<LocalDataStatusKind, 'none'>, string> = {
 const EXPLANATIONS: Record<Exclude<LocalDataStatusKind, 'none'>, string> = {
   collecting:
     "We're fetching streets, buildings and land use around your site. You can keep working.",
+  // Owner attestation, 2026-09-25 (docs/data/validation-attestation.md): the collected datasets
+  // are validated for use. That is a recorded decision, not a per-item review in our own workflow,
+  // and the wording says both. Source and date stay one click away.
   provisional:
-    'Not yet checked by a professional. You can design with it; every result will say so.',
+    'Validated for use, not through our two-person review. You can design with it; every result says where its data came from.',
   verified: 'Checked by a professional.',
   returned_to_review:
-    'A professional found a problem and it is being fixed. Until then it is provisional, and results will say so.',
+    'A reviewer found a problem and it is being fixed. Until then results say so.',
 };
 
 const LAYER_WORDS: Record<LocalDataLayer['status'], string> = {
   verified: 'Checked by a professional',
-  provisional: 'Not yet checked; designs will say so',
+  provisional: 'Validated for use; designs say where it came from',
   collecting: 'Still arriving',
   missing: 'Not available here yet; add your own if you know it',
 };

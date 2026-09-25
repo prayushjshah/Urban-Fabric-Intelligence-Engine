@@ -4,7 +4,7 @@
     {
       "name": "pingala-api",
       "runtimeExecutable": "uv",
-      "runtimeArgs": ["run", "pingala", "preview"],
+      "runtimeArgs": ["run", "pingala", "watchdog"],
       "port": 8000
     },
     {

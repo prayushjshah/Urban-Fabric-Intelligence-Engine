@@ -109,6 +109,9 @@ export function AvatarMenu() {
               ))}
             </Menu.RadioGroup>
             <Menu.Separator className="menu__separator" />
+            <Menu.Item className="menu__item" onSelect={() => navigate('/evidence')}>
+              Evidence
+            </Menu.Item>
             <Menu.Item className="menu__item" disabled>
               Help
             </Menu.Item>

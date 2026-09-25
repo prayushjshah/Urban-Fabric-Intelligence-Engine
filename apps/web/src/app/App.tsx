@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { useEffect } from 'react';
+import { lazy, Suspense, useEffect } from 'react';
 import { createBrowserRouter, Navigate, RouterProvider, useParams } from 'react-router';
 import { AppShell } from './AppShell';
 import { JourneyPage, OpeningProject } from './JourneyPage';
@@ -11,6 +11,10 @@ import { ExplorePage } from '@/explore/ExplorePage';
 import { AreaReview } from '@/validate/AreaReview';
 import { QueuePage } from '@/validate/QueuePage';
 import { ValidateGate } from '@/validate/ValidateGate';
+
+// Evidence (a secondary area, one quiet link in the avatar menu). Loaded on demand: it bundles the
+// committed reports it reads its numbers from, and the journey must not carry them.
+const EvidencePage = lazy(() => import('@/evidence/EvidencePage'));
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -36,6 +40,15 @@ const router = createBrowserRouter([
       { index: true, element: <ProjectsHome /> },
       // Precedent explorer (US5): a secondary area, never part of the journey.
       { path: 'explore', element: <ExplorePage /> },
+      // What we have measured: read from the committed reports, not typed in.
+      {
+        path: 'evidence',
+        element: (
+          <Suspense fallback={<main className="surface" data-surface="" />}>
+            <EvidencePage />
+          </Suspense>
+        ),
+      },
       { path: 'project/:projectId', element: <ProjectIndex /> },
       { path: 'project/:projectId/:step', element: <JourneyPage /> },
       // Validation window (feature 002): role-gated; others see the not-found page.

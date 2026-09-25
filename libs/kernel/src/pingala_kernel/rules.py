@@ -14,9 +14,15 @@ from pingala_kernel.stages import context_net
 from pingala_kernel.stages.s1_network import CONTEXT_RULE, DEFAULT_ROW
 
 DEFAULT_PROV = {"source": "default", "note": "Pingala default"}
-#: Appended to every rule's provenance note when the site's local data isn't professionally
-#: checked yet (feature 002, RFC-0002, FR-022).
-PROVISIONAL_DATA_NOTE = "Based on provisional local data (not yet checked by a professional)."
+#: Appended to every rule's provenance note when the site's local data has not been through
+#: Pingala's own two-person review (feature 002, RFC-0002, FR-022). The owner's attestation of
+#: 2026-09-25 (``docs/data/validation-attestation.md``) records the collected datasets as
+#: validated for use, so the note says that and says what it is not: it is a recorded decision,
+#: not a per-item review in this workflow.
+LOCAL_DATA_NOTE = (
+    "Based on local data validated for use, not through our two-person review; "
+    "its source and date are on request."
+)
 PROVISIONAL_STATUSES = frozenset({"collecting", "provisional", "returned_to_review"})
 
 
@@ -38,8 +44,8 @@ def _mark_provisional(rules: list[dict[str, Any]]) -> None:
     for rule in rules:
         prov = rule["provenance"]
         note = prov.get("note", "")
-        if PROVISIONAL_DATA_NOTE not in note:
-            prov["note"] = f"{note} {PROVISIONAL_DATA_NOTE}".strip()
+        if LOCAL_DATA_NOTE not in note:
+            prov["note"] = f"{note} {LOCAL_DATA_NOTE}".strip()
 
 
 def _prov(node: dict[str, Any] | None) -> dict[str, Any]:

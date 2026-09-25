@@ -101,7 +101,8 @@ async def test_provisional_preview_then_merge_builds_verified_sample(
     load_seed(store, analysed_dir=Path(settings.library_dir))
     rec = store.get(str(preview.sample_id))
     assert rec is not None and rec.name.endswith("(provisional data)")
-    assert "Provisional data: not yet checked" in rec.description
+    assert "Validated for use; not through our two-person review." in rec.description
+    assert "not yet checked" not in rec.description
 
     # idempotent: nothing changed -> nothing rebuilt, same id, files untouched
     knowledge = Path(settings.library_dir) / "samples" / KEY / "knowledge.json"

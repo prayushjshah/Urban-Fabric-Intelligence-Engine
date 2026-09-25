@@ -31,7 +31,7 @@ test('a new site collects local data, then says it is provisional; details are o
   await expect(site.getByRole('button', { name: 'Getting local data…' })).toBeVisible();
   await expect(site.getByRole('progressbar', { name: 'Getting local data' })).toBeVisible();
 
-  const provisional = site.getByRole('button', { name: 'Provisional local data' });
+  const provisional = site.getByRole('button', { name: 'Local data validated for use' });
   await expect(provisional).toBeVisible({ timeout: 15_000 });
   await expect(site.getByRole('progressbar')).toHaveCount(0);
 
@@ -45,9 +45,9 @@ test('a new site collects local data, then says it is provisional; details are o
   );
 
   await provisional.click();
-  await expect(site).toContainText('Not yet checked by a professional');
+  await expect(site).toContainText('not through our two-person review');
   await expect(site).toContainText('Streets');
-  await expect(site).toContainText('Not yet checked; designs will say so');
+  await expect(site).toContainText('Validated for use; designs say where it came from');
   await expect(site).toContainText('Building heights');
   await expect(site).toContainText('Not available here yet');
   expect(await seriousViolations(page)).toEqual([]);

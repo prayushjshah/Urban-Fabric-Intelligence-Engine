@@ -86,6 +86,19 @@ export const ROUTES: RouteCase[] = [
     },
   },
   {
+    // ui-disclosure.md "Evidence": a reading page. Budget 6 — one "Show where each number comes
+    // from" and one "What holds it back" per before/after case. No primary action: nothing to do
+    // here but read.
+    name: 'evidence',
+    path: '/evidence',
+    budget: 6,
+    primaries: 0,
+    ready: async (page) => {
+      await expect(page.getByRole('heading', { name: 'What we have measured' })).toBeVisible();
+      await expect(page.getByRole('table').first()).toBeVisible();
+    },
+  },
+  {
     // contracts/ui-validation.md §B: queue budget 5 + chrome.
     name: 'validation queue',
     path: '/validate?as=validator-a',

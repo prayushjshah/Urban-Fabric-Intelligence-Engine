@@ -1,0 +1,277 @@
+/* Evidence: one long, quiet reading column. Semantic tokens only, so light and dark follow
+   BRAND.md with no extra rules. Nothing here is coloured to persuade: a before/after pair is
+   distinguished by weight and by the muted token, not by green and red. */
+
+.surface--evidence {
+  overflow-y: auto;
+}
+
+.evidence {
+  width: 100%;
+  max-width: 64rem;
+  margin: 0 auto;
+  padding: var(--space-7) var(--space-5) var(--space-8);
+}
+
+.evidence__head h1 {
+  margin: 0;
+  font-size: var(--text-xxl);
+  font-weight: var(--weight-semibold);
+  letter-spacing: -0.01em;
+}
+
+.evidence__lede {
+  max-width: 48rem;
+  margin: var(--space-3) 0 0;
+  color: var(--color-text-muted);
+  line-height: 1.6;
+}
+
+.evidence__section {
+  margin-top: var(--space-7);
+  padding-top: var(--space-5);
+  border-top: 1px solid var(--color-border);
+}
+
+.evidence__section h2 {
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: var(--weight-semibold);
+}
+
+.evidence__subtitle {
+  margin: var(--space-5) 0 var(--space-2);
+  font-size: var(--text-md);
+  font-weight: var(--weight-medium);
+}
+
+.evidence__note {
+  max-width: 48rem;
+  margin: var(--space-2) 0 var(--space-4);
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  line-height: 1.6;
+}
+
+/* ---- figures ---- */
+
+.figures {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-sm);
+}
+
+.figures th,
+.figures td {
+  padding: var(--space-3) var(--space-3);
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.figures thead th {
+  color: var(--color-text-muted);
+  font-weight: var(--weight-medium);
+  font-size: var(--text-xs);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  border-bottom-color: var(--color-border-strong);
+}
+
+.figures tbody th {
+  font-weight: var(--weight-regular);
+  padding-left: 0;
+}
+
+.figures__before {
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.figures__value {
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- provenance: one control turns it on for the whole page ---- */
+
+.evidence__toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+
+.evidence__toggle input {
+  accent-color: var(--color-accent);
+  width: 1rem;
+  height: 1rem;
+}
+
+.evidence__toggle input:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.source {
+  display: block;
+  margin-top: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  background: var(--color-surface-sunken);
+  border-radius: var(--radius-sm);
+}
+
+.source__line,
+.path {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+  overflow-wrap: anywhere;
+}
+
+.source__line {
+  display: block;
+  margin-top: var(--space-1);
+  color: var(--color-text);
+}
+
+/* ---- before / after cases ---- */
+
+.cases {
+  display: grid;
+  gap: var(--space-4);
+  margin: var(--space-5) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.case {
+  padding: var(--space-4);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.case__title {
+  margin: 0 0 var(--space-3);
+  font-size: var(--text-md);
+  font-weight: var(--weight-medium);
+}
+
+.case__rows {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: var(--space-2) var(--space-4);
+  margin: 0;
+  font-size: var(--text-sm);
+}
+
+.case__rows dt {
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding-top: 0.15em;
+}
+
+.case__rows dd {
+  margin: 0;
+}
+
+.case__before {
+  color: var(--color-text-muted);
+}
+
+.case__after {
+  font-weight: var(--weight-semibold);
+}
+
+.case__note {
+  margin: 0;
+  font-size: var(--text-sm);
+  line-height: 1.6;
+  color: var(--color-text-muted);
+}
+
+.case__source {
+  margin: var(--space-3) 0 0;
+  font-size: var(--text-xs);
+}
+
+/* ---- read statements ---- */
+
+.statements {
+  margin: 0;
+  padding-left: var(--space-5);
+  font-size: var(--text-sm);
+  line-height: 1.6;
+}
+
+.statements li {
+  margin-bottom: var(--space-3);
+}
+
+.statements__headline {
+  font-weight: var(--weight-medium);
+}
+
+.statements__source {
+  margin: var(--space-2) 0 0;
+  font-size: var(--text-xs);
+}
+
+.sources {
+  margin: var(--space-4) 0 0;
+  padding-left: var(--space-5);
+  font-size: var(--text-sm);
+  line-height: 1.7;
+}
+
+@media (max-width: 40rem) {
+  .evidence {
+    padding: var(--space-5) var(--space-4) var(--space-7);
+  }
+
+  .figures thead {
+    display: none;
+  }
+
+  .figures,
+  .figures tbody,
+  .figures tr,
+  .figures th,
+  .figures td {
+    display: block;
+    border: 0;
+  }
+
+  .figures tr {
+    padding: var(--space-3) 0;
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  .figures th,
+  .figures td {
+    padding: 0;
+  }
+
+  .figures__before::before {
+    content: 'Before: ';
+  }
+
+  .figures__value {
+    margin-top: var(--space-1);
+  }
+
+  .case__rows {
+    grid-template-columns: 1fr;
+    gap: var(--space-1);
+  }
+
+  .case__rows dd {
+    margin-bottom: var(--space-2);
+  }
+}
