@@ -469,6 +469,10 @@ class DataContext:
     #: the places comparable with this brief and site (``retrieval.comparables``), best first.
     #: Statistics are taken from these before any global quantile.
     comparables: list[Any] = field(default_factory=list)
+    #: the brief names a place we hold (``places.resolve``). Then the precedents *are* the ask and
+    #: a share is read off them however few they are; otherwise they are only the three closest
+    #: matches, which is thin evidence for a share, and the comparable pool is asked first.
+    named_place: bool = False
     typology: str | None = None
     typology_why: str = ""
     seed: int = 0
@@ -1027,13 +1031,19 @@ class Estimator:
             v = getter(s)
             return () if v is None else (v,)
 
-        for level, where, obs, refs, recs in self._pool_values(pick):
-            if where == "comparables":
-                from pingala_intent import retrieval
+        from pingala_intent import retrieval
 
-                need = retrieval.MIN_POOL
-            else:
-                need = 1 if where == "precedents" else MIN_SAMPLES[level]
+        pools = self._pool_values(pick)
+        thin_precedents = not self.data.named_place and any(
+            where == "comparables" and len(obs) >= retrieval.MIN_POOL
+            for _, where, obs, _, _ in pools
+        )
+        for level, where, obs, refs, recs in pools:
+            if where == "precedents" and thin_precedents:
+                continue  # three close matches are thinner evidence for a share than the pool
+            need = retrieval.MIN_POOL if where == "comparables" else (
+                1 if where == "precedents" else MIN_SAMPLES[level]
+            )
             if len(obs) < need or (where == "precedents" and sum(w for _, w in obs) < MIN_MASS):
                 continue
             q25, med, q75 = weighted_quantiles([v for v, _ in obs], [w for _, w in obs])

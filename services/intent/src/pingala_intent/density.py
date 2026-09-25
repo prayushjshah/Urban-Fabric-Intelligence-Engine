@@ -835,10 +835,21 @@ class DensityResolver:
         got = self._surroundings(chain)
         if got is not None:
             return got
-        for level in ("local", "region", "global"):
-            est = self.est.library_metric("form.fsi", "Floor space index (FSI)", level)
+        # the site's own city first, then the places comparable with this brief and site
+        # (RFC-0021: retrieval before a region-wide or global quantile), then the wider data
+        for level in ("local", "comparable", "region", "global"):
+            est = (
+                self.est.comparable_stat("Floor space index (FSI)", 0.5, analysis_id="form.fsi")
+                if level == "comparable"
+                else self.est.library_metric("form.fsi", "Floor space index (FSI)", level)
+            )
             if est is not None:
-                note = f"No stated amount, place or feel: the {level} library data. {est.note}"
+                where = (
+                    "comparable measured places"
+                    if level == "comparable"
+                    else f"{level} library"
+                )
+                note = f"No stated amount, place or feel: the {where} data. {est.note}"
                 chain.append(
                     Step("context", f"library_{level}", "used", note, est.median, "ratio", data=est)
                 )

@@ -269,3 +269,44 @@ def test_option_study_ranks_on_data_deterministically(
     assert runs[0] == runs[1]
     overall = [o for _, o in runs[0]]
     assert overall == sorted(overall, reverse=True)
+
+
+def test_a_place_with_no_walking_network_is_left_out_of_the_pedestrian_reference(
+    tmp_path: Path,
+) -> None:
+    """RFC-0021: a blank is not a zero. A place with no pedestrian street *and* no walking network
+    mapped carries no pedestrian measurement, so designs are not ranked against its 0%."""
+    root = tmp_path / "library"
+    (root / "samples").mkdir(parents=True)
+    index: dict[str, Any] = {"samples": {}}
+    layers: dict[str, Any] = {"samples": {}}
+    # ten well-surveyed places with a pedestrian share, two whose footways were never mapped
+    walk = [1300.0, 1200.0, 1100.0, 1000.0, 900.0, 800.0, 700.0, 600.0, 500.0, 400.0, 2.0, 1.0]
+    ped = [300.0, 260.0, 220.0, 200.0, 170.0, 150.0, 120.0, 90.0, 60.0, 30.0, 0.0, 0.0]
+    surveyed = [f"p{i}" for i in range(10)]
+    for i, (w, p) in enumerate(zip(walk, ped, strict=True)):
+        key = f"p{i}"
+        sid = fid(f"sample:{key}")
+        d = root / "samples" / key
+        d.mkdir()
+        (d / "metrics.json").write_text(
+            json.dumps(_metrics(sid, {"fsi": 1.0 + 0.1 * i})), "utf-8"
+        )
+        (d / "knowledge.json").write_text(
+            json.dumps({"city": f"C{i}", "region": "europe", "climate_zone": "Cfb"}), "utf-8"
+        )
+        index["samples"][key] = {"sample_id": sid, "dir": f"samples/{key}"}
+        layers["samples"][key] = {
+            "length_m": {"local": 1000.0, "pedestrian": p},
+            "walk_m": w,
+        }
+    (root / "index.json").write_text(json.dumps(index), "utf-8")
+    (root / "layer_stats.json").write_text(json.dumps(layers), "utf-8")
+    got = R.places_from_library(root)
+    assert [p.key for p in got if R.PEDESTRIAN in p.values] == surveyed
+    # without walk_m the statistics cannot say, so nothing is dropped (old files keep working)
+    for stats in layers["samples"].values():
+        stats.pop("walk_m")
+    (root / "layer_stats.json").write_text(json.dumps(layers), "utf-8")
+    again = R.places_from_library(root)
+    assert len([p for p in again if R.PEDESTRIAN in p.values]) == 12

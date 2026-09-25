@@ -1057,6 +1057,29 @@ def choose_low_height(ctx: Ctx, plans: list[PlotPlan], p: Params) -> float:
     return b
 
 
+def _enforce_fsi_cap(ctx: Ctx, buildings: list[Building]) -> int:
+    """A hard FSI cap (a code's in Comply, or a user limit) is never exceeded, not even by the
+    part of a floor that whole-floor placement rounds over.
+
+    The volume solver aims at ``min(fsi_target, fsi_max)`` and places whole floors, so the total
+    could land a fraction of a floor above the cap (a 12 ha site at a cap of 0.8 came out at
+    0.801). Floors come off the tallest buildings first, deterministically by id, and only floor
+    area that counts in FSI is counted. Returns the floors removed."""
+    cap = ctx.limits.fsi_max
+    if cap is None or cap == float("inf") or ctx.site_area <= 0:
+        return 0
+    limit = cap * ctx.site_area
+    counted = [b for b in buildings if b.counts_in_fsi]
+    total = sum(b.gross_area for b in counted)
+    removed = 0
+    while total > limit and any(b.floors > 1 for b in counted):
+        tallest = min((b for b in counted if b.floors > 1), key=lambda b: (-b.floors, b.id))
+        tallest.floors -= 1
+        total -= tallest.footprint.area
+        removed += 1
+    return removed
+
+
 def _cap_fsi(
     ctx: Ctx, buildings: list[Building], p: Params, least: dict[str, int] | None = None
 ) -> None:
@@ -2122,6 +2145,7 @@ def conserving_massing(
     _apply(res, buildings, plan_of, plan_by)
     if _trim_close(buildings, res):  # a top-up plate may land within centimetres again
         _sync(res, buildings)
+    _enforce_fsi_cap(ctx, buildings)
     gross_after = sum(b.gross_area for b in buildings if b.counts_in_fsi)
     ctx.state["buildings"] = buildings
     ctx.state["volume"] = _volume_report(

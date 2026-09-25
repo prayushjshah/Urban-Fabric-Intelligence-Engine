@@ -287,6 +287,13 @@ def data_context(
         except (AttributeError, KeyError, ValueError):  # a store without text vectors
             texts = {}
     pool = retrieval.comparables(library, signals, brief_text, site, texts=texts)
+    named = False
+    if library:
+        from pingala_intent import places
+
+        view = SignalView(signals)
+        found = places.names_in(brief_text, library, view.precedent_places or [])
+        named = bool(found) and places.resolve(found, library, signals, brief_text) is not None
     # the typology is chosen in ``Builder.build`` once the data-derived massing is known
     return DataContext(
         precedents=records,
@@ -295,6 +302,7 @@ def data_context(
         profiles=profiles,
         site=site,
         comparables=pool,
+        named_place=named,
     )
 
 

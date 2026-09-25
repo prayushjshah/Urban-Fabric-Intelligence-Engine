@@ -73,14 +73,21 @@ def test_amalgamation_raises_compliant_yield(
 def test_options_off_keeps_the_previous_layout(mumbai_site: dict, mumbai_intent: dict) -> None:
     """Kernel 0.1.0 made FSI 0.828 / 0.73 / 0.853 on these seeds; switched off, it still does.
 
-    The third seed moved to 0.857 when stage 1 began choosing pedestrian streets by *length*
-    instead of by rounded count (RFC-0021), so it delivers the share the intent states; the
-    streets it picks on that seed differ, and the layout with them. Seeds still reproduce."""
+    RFC-0021 moved them to 0.791 / 0.802 / 0.879: stage 1 now picks pedestrian streets by *length*
+    rather than by rounded count, and a four-level hierarchy takes its lanes from the streets that
+    were **not** picked instead of turning every other pedestrian street into a lane. The network
+    the intent asks for is delivered, so the street classes on these seeds differ and the layout
+    with them. What this test guards is unchanged: the same seed reproduces the same design."""
     got = [
         generate(mumbai_intent, mumbai_site, seed=s, options=OFF)["metrics"]["fsi_achieved"]
         for s in SEEDS
     ]
-    assert got == [0.828, 0.73, 0.857]
+    assert got == [0.791, 0.802, 0.879]
+    again = [
+        generate(mumbai_intent, mumbai_site, seed=s, options=OFF)["metrics"]["fsi_achieved"]
+        for s in SEEDS
+    ]
+    assert again == got
 
 
 def test_amalgamated_plots_are_valid_development_plots(

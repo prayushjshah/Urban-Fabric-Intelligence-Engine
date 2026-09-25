@@ -602,13 +602,22 @@ def run(ctx: Ctx) -> None:
         edges.append(Edge(snap(c.geom), cls, w, cw, False, False, f"R-NET-{cls}", "", c.kind))
     rest = [i for i in range(len(candidates)) if i not in collectors]
     ped = _pedestrian_pick(candidates, rest, ped_share, rng)
+    # a four-level hierarchy needs lanes as well as local streets; they come out of the streets
+    # that were *not* chosen as pedestrian, so the share the intent states is delivered whole
+    # (it used to turn every other pedestrian street into a lane, halving the stated share)
+    lanes: set[int] = set()
+    if levels >= 4 and car_level != "none":
+        spare = [i for i in rest if i not in ped]
+        lanes = {i for n, i in enumerate(sorted(spare)) if n % 2 == 0}
     for i, (_, geom, members) in enumerate(candidates):
         if car_level == "none":
             cls = "pedestrian" if i in ped else "lane"
         elif i in collectors:
             cls = "collector"
         elif i in ped:
-            cls = "pedestrian" if (levels < 4 or i % 2 == 0) else "lane"
+            cls = "pedestrian"
+        elif i in lanes:
+            cls = "lane"
         else:
             cls = "local"
         w = width(cls)

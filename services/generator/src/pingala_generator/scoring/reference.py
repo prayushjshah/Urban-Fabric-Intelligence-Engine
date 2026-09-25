@@ -48,6 +48,11 @@ METRICS: dict[str, str] = {
 }
 #: derived from the library's street layer statistics (length of pedestrian streets / all)
 PEDESTRIAN = "pedestrian_share"
+#: street classes that carry cars (``pingala_intent.layer_stats.CAR_LEVELS``)
+CAR_LEVELS: tuple[str, ...] = ("arterial", "collector", "local", "lane")
+#: quantile of the library's walk-to-car length ratios below which a zero pedestrian share is a
+#: blank, not a measurement (``pingala_intent.layer_stats.WALK_COVERAGE_Q``)
+WALK_COVERAGE_Q = 0.25
 #: a site within this distance of a library place is in that place's city (intent builder's
 #: ``estimate.NEAR_CITY_KM``)
 NEAR_CITY_KM = 50.0
@@ -258,11 +263,30 @@ def _read(path: Path) -> Any:
     return json.loads(path.read_text(encoding="utf-8"))
 
 
+def _walk_coverage_floor(layers: Mapping[str, Any]) -> float:
+    """The walking-network coverage a place needs before *no* pedestrian street counts as a
+    measured zero rather than a blank: the 25th percentile of the library's own walk-to-car length
+    ratios (``pingala_intent.layer_stats``, format 0.3). 0.0 when the statistics do not carry it,
+    which keeps the old behaviour."""
+    ratios = []
+    for stats in layers.values():
+        lengths = stats.get("length_m") or {}
+        car = sum(float(lengths.get(lv, 0.0)) for lv in CAR_LEVELS)
+        walk = stats.get("walk_m")
+        if car > 0 and isinstance(walk, int | float):
+            ratios.append(float(walk) / car)
+    if len(ratios) < 4:
+        return 0.0
+    ratios.sort()
+    return ratios[int(WALK_COVERAGE_Q * (len(ratios) - 1))]
+
+
 def places_from_library(library_dir: Path) -> tuple[Place, ...]:
     """Every analysed library place with its measured form metrics (sorted by key)."""
     index = _read(library_dir / "index.json")
     layer_path = library_dir / "layer_stats.json"
     layers = _read(layer_path).get("samples", {}) if layer_path.is_file() else {}
+    walk_floor = _walk_coverage_floor(layers)
     out: list[Place] = []
     for key, entry in sorted((index.get("samples") or {}).items()):
         sample_dir = library_dir / str(entry.get("dir") or f"samples/{key}")
@@ -283,8 +307,17 @@ def places_from_library(library_dir: Path) -> tuple[Place, ...]:
         stats = layers.get(key) or {}
         lengths = stats.get("length_m") or {}
         total = sum(float(v) for v in lengths.values())
-        if total > 0:
-            values[PEDESTRIAN] = (float(lengths.get("pedestrian", 0.0)) / total, 1.0)
+        ped_m = float(lengths.get("pedestrian", 0.0))
+        car_m = sum(float(lengths.get(lv, 0.0)) for lv in CAR_LEVELS)
+        walk_m = stats.get("walk_m")
+        # a place whose walking network was never surveyed has no measurement here: leaving it
+        # out keeps a blank from being ranked as a zero, which rewarded designs with no
+        # pedestrian street at all (``docs/research/data-weighting/README.md``)
+        measured = ped_m > 0 or walk_floor <= 0 or (
+            car_m > 0 and isinstance(walk_m, int | float) and float(walk_m) / car_m >= walk_floor
+        )
+        if total > 0 and measured:
+            values[PEDESTRIAN] = (ped_m / total, 1.0)
         bbox = entry.get("bbox_wgs84")
         centre = (
             ((bbox[0] + bbox[2]) / 2, (bbox[1] + bbox[3]) / 2)
