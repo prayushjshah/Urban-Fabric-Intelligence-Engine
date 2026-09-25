@@ -378,23 +378,23 @@ reads the finished run and answers it.
 <!-- distil:reach -->
 | FSI target came from | Scenarios | Share |
 |---|---|---|
-| `data` | 40 | 55.6% |
-| `user` | 26 | 36.1% |
-| `code` | 6 | 8.3% |
+| `data` | 42 | 55.3% |
+| `user` | 27 | 35.5% |
+| `code` | 7 | 9.2% |
 
 | Density tier that answered | Scenarios | Share |
 |---|---|---|
-| `primary` | 29 | 40.3% |
-| `secondary` | 19 | 26.4% |
-| `context` | 14 | 19.4% |
-| `tertiary` | 10 | 13.9% |
+| `primary` | 31 | 40.8% |
+| `secondary` | 20 | 26.3% |
+| `context` | 14 | 18.4% |
+| `tertiary` | 11 | 14.5% |
 
 | Engine said | Teacher expected | Scenarios |
 |---|---|---|
-| `full` | `limited` | 34 |
+| `full` | `limited` | 36 |
 | `full` | `full` | 13 |
+| `limited` | `limited` | 13 |
 | `none` | `none` | 12 |
-| `limited` | `limited` | 11 |
 | `limited` | `full` | 2 |
 
 | Value the priors moved | Example scenario | Baseline -> with priors |
@@ -402,7 +402,7 @@ reads the finished run and answers it.
 | `pedestrian_only_share` | C0034 | 0.25 -> 0.27 |
 | `open_space_ratio` | C0049 | 0.12 -> 0.17 |
 
-The fitted priors changed any value at all in 14 of 72 designs; the other 58 intents are identical to the baseline's. Pedestrian-street share: the engine's median is **0.06** against the teacher's **0.3**, and the engine is below the teacher in 71 of 72 scenarios.
+The fitted priors changed any value at all in 15 of 76 designs; the other 61 intents are identical to the baseline's. Pedestrian-street share: the engine's median is **0.06** against the teacher's **0.3**, and the engine is below the teacher in 75 of 76 scenarios.
 <!-- /distil:reach -->
 
 **The FSI target never came from the fallback table.** It came from measured data, from the brief, or
@@ -418,31 +418,36 @@ barely move. **There was almost no gap to fill.**
 
 `pingala rnd conformance iterate --label distil-1 --baseline final --split heldout`
 
-Run on this machine, the harness lost a worker to a native access violation (0xC0000005) part way
-through — the hardware fault this box throws now and then. The run is resumable per scenario, so it
-was restarted and picked up where it stopped; the table says how many scenarios it covers.
+Run on this machine, the harness lost a worker to a native access violation (0xC0000005) twice part
+way through — the hardware fault this box throws now and then. The run is resumable per scenario, so
+it was restarted and picked up where it stopped; the table says how many scenarios it covers, and
+`pingala rnd distil report` regenerates it from the run directory whenever more land.
+
+The conclusion does not depend on the last few: the same picture held at 36, 63, 72 and 76 held-out
+scenarios — design unchanged to within a fifth of a point, the edit side up about a point, hard checks
+at 100% throughout.
 
 <!-- distil:iterate -->
-72 held-out scenarios, label `distil-1` against baseline `final`. **Partial**: the run had not finished, so this is the subset that had.
+76 held-out scenarios, label `distil-1` against baseline `final`. **Partial**: the run had not finished, so this is the subset that had.
 
 | Checks | Baseline | With the fitted priors | Change |
 |---|---|---|---|
 | Hard checks, the design | 100.0% | 100.0% | no change |
-| Hard checks, after the edit | 96.6% | 96.6% | no change |
-| Oracle checks, the design | 49.4% | 49.2% | **-0.2 pt** |
-| Oracle checks, the edit | 32.8% | 33.8% | **+1.1 pt** |
-| Hard checks, all | 98.1% | 98.1% | no change |
-| Oracle checks, all | 43.5% | 43.8% | **+0.2 pt** |
+| Hard checks, after the edit | 96.8% | 96.8% | no change |
+| Oracle checks, the design | 49.3% | 49.1% | **-0.2 pt** |
+| Oracle checks, the edit | 33.8% | 34.8% | **+1.0 pt** |
+| Hard checks, all | 98.2% | 98.2% | no change |
+| Oracle checks, all | 43.8% | 44.0% | **+0.2 pt** |
 
 Everything that moved at all, by brief tier:
 
 | Tier and checks | Baseline | With the priors | Change |
 |---|---|---|---|
-| `feel.oracle_edit` | 35.3% | 39.2% | **+3.9 pt** |
-| `mix.oracle_edit` | 27.9% | 30.2% | **+2.3 pt** |
-| `feel.oracle_original` | 51.9% | 51.0% | **-1.0 pt** |
-| `mix.all_oracle` | 39.6% | 40.5% | **+0.9 pt** |
-| `feel.all_oracle` | 46.5% | 47.1% | **+0.7 pt** |
+| `feel.oracle_edit` | 34.5% | 38.2% | **+3.6 pt** |
+| `mix.oracle_edit` | 29.2% | 31.2% | **+2.1 pt** |
+| `feel.oracle_original` | 51.8% | 50.9% | **-0.9 pt** |
+| `mix.all_oracle` | 38.2% | 39.0% | **+0.8 pt** |
+| `feel.all_oracle` | 46.1% | 46.7% | **+0.6 pt** |
 <!-- /distil:iterate -->
 
 ---
@@ -482,9 +487,9 @@ is within the noise of a subset this size. The reason matters more than the resu
 
 <!-- distil:gap -->
 * **The teacher pass:** 4,600 labels for **220 calls** of the 300 budget, at no marginal cost; 500 of them imported from work already done.
-* **Oracle checks on the design:** 49.4% to 49.2% (**-0.2 pt**). The edit side: 32.8% to 33.8% (**+1.1 pt**). Hard checks on the design: 100.0% to 100.0% (no change).
-* **Why the design number could not move:** the fitted priors changed any value at all in **14 of 72** held-out designs, because the FSI target came from measured data, the brief or the code in **all 72** of them and never from the fallback table the fit replaces.
-* **The disagreement that is left:** the engine's median pedestrian-street share is **0.06** where the teacher expects **0.3** (the engine is lower in 71 of 72 scenarios), and the engine says `full` where the teacher expects `limited` in **34 of 72** — every time from the *measured* pedestrian-street share of the library's places, never from a default.
+* **Oracle checks on the design:** 49.3% to 49.1% (**-0.2 pt**). The edit side: 33.8% to 34.8% (**+1.0 pt**). Hard checks on the design: 100.0% to 100.0% (no change).
+* **Why the design number could not move:** the fitted priors changed any value at all in **15 of 76** held-out designs, because the FSI target came from measured data, the brief or the code in **all 76** of them and never from the fallback table the fit replaces.
+* **The disagreement that is left:** the engine's median pedestrian-street share is **0.06** where the teacher expects **0.3** (the engine is lower in 75 of 76 scenarios), and the engine says `full` where the teacher expects `limited` in **36 of 76** — every time from the *measured* pedestrian-street share of the library's places, never from a default.
 <!-- /distil:gap -->
 
 Fitting the last-resort defaults **could not** have moved the design numbers, and now that is measured
