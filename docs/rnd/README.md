@@ -39,6 +39,34 @@ uv run pingala rnd query S0042 --k 5     # best past designs for a brief + site
 uv run pingala rnd conformance build | oracle | run | compare | iterate
 ```
 
+Since 2026-09-25 the set also exists at **10,000 scenarios** (`conformance/2.0.0`), with the 500
+inside it byte-identical so earlier numbers stay comparable. Spec: the "Version 2.0.0" section of
+[conformance-spec.md](conformance-spec.md). Baseline:
+[conformance-10k-baseline.md](conformance-10k-baseline.md).
+
+```sh
+uv run pingala rnd conformance build-extended --root D:/pingala-data/rnd/conformance-10k --n 10000
+uv run pingala rnd conformance distil --root D:/pingala-data/rnd/conformance-10k   # no model call
+uv run pingala rnd lab conformance-run --label baseline-10k --set core-1500 --workers 8
+```
+
+## The experiment laboratory (`pingala rnd lab`, `pingala rnd gate`)
+
+The consultants' Day-1 backbone: every kernel run becomes one immutable experiment record, a
+parameter sweep gives the surrogates coverage of the response surface, a frozen benchmark and a gate
+decide what ships, and a crash-proof supervisor makes a long run survive this machine. Spec:
+[../ml/experiment-records.md](../ml/experiment-records.md); the plan it serves is
+[../ml/flywheel-plan.md](../ml/flywheel-plan.md).
+
+```sh
+uv run pingala rnd lab migrate            # the 900 scored runs, 7,200 memory rows, conformance runs
+uv run pingala rnd lab stats | schema     # what is in the store, and the Parquet column contract
+uv run pingala rnd lab sweep-plan | sweep-run     # the parameter-sweep population
+uv run pingala rnd lab runset --name core-1500    # an id list you can run twice and compare
+uv run pingala rnd lab benchmark          # freeze 100 briefs + 50 sites from the held-out split
+uv run pingala rnd gate --old <run group> --new <run group>
+```
+
 ## Pieces
 
 | Module | Role |
@@ -49,6 +77,12 @@ uv run pingala rnd conformance build | oracle | run | compare | iterate
 | `judge.py` | Rubric in [judge.md](judge.md) |
 | `reinforce.py`, `memory.py` | kNN design memory over brief + context vectors; priors shift precedent-set parameters and seed the optimiser |
 | `store.py`, `runner.py` | SQLite checkpoints, crash-tolerant worker processes |
+| `lab/records.py`, `lab/features.py`, `lab/failures.py` | The experiment record (the consultants' schema), the 141-column training table, and the closed failure taxonomy |
+| `lab/sweep.py`, `lab/sweeprun.py` | Latin-hypercube and one-factor-perturbation population over the intent parameters, one kernel run per item |
+| `lab/supervisor.py` | Shards, restarts a dead shard from its checkpoint, logs every crash with the scenario it was on, resumes after a reboot |
+| `lab/runsets.py`, `lab/benchmark.py`, `lab/gate.py` | Named frozen id lists, the frozen benchmark, and the regression gate table |
+| `lab/migrate.py` | The existing corpora into the record store, read-only on their sources |
+| `conformance/extend.py`, `conformance/distil.py` | The set at 10,000 scenarios, and the cached oracle answers turned into deterministic expectation rules |
 | `dataset.py`, `report.py`, `render.py` | Parquet dataset + cosine index, results report, PNG plans |
 
 ## Product hook
