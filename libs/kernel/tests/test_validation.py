@@ -84,7 +84,11 @@ def test_typologies_off_flag_what_they_do_not_repair(intent: dict, site: dict) -
     spacing = [x for x in v["constraint_report"]["violations"] if x["source"] == "default"]
     assert spacing and v["constraint_report"]["passed"] is False
     assert spacing[0]["kind"] == "setback_side" and "spacing floor" in spacing[0]["message"]
-    assert v["metrics"]["buildable"]["spacing_violations"] == len(close)
+    # the kernel must never report fewer close pairs than an independent measurement finds. It may
+    # report more: it counts pairs of *buildings* while ``_pairs_too_close`` collapses a parcel's
+    # buildings into one ground, so two buildings on one parcel facing one neighbour are two
+    # findings there and one here (RFC-0021 layouts put more than one building on some parcels).
+    assert v["metrics"]["buildable"]["spacing_violations"] >= len(close)
 
 
 def test_streets_are_workable(intent: dict, site: dict) -> None:

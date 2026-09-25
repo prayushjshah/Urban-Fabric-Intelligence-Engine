@@ -147,6 +147,26 @@ def test_a_block_size_the_grid_already_meets_leaves_the_network_alone(
     assert "block_size_cap" not in ctx.state
 
 
+def test_a_share_the_network_cannot_hold_is_named_not_silently_dropped(
+    intent: dict[str, Any], site: dict[str, Any]
+) -> None:
+    """Where the delivered share falls short of the ask, the design says what stopped it rather
+    than reporting none (RFC-0021). Where it does not fall short, nothing is claimed."""
+    for asked_share in (0.0, 0.05, 0.2, 0.45, 0.9):
+        asked = copy.deepcopy(intent)
+        _set(asked, ("mobility", "pedestrian_only_share"), asked_share)
+        variant = generate(asked, site, seed=5)
+        got = _ped_share(variant)
+        cap = variant["metrics"]["block_metrics"].get("pedestrian_cap")
+        if got < asked_share - 0.02:
+            assert cap is not None, (asked_share, got)
+            assert cap["asked"] == pytest.approx(asked_share)
+            assert cap["stopped_by"]
+            assert cap["delivered"] == pytest.approx(got, abs=0.01)
+        else:
+            assert cap is None, (asked_share, got, cap)
+
+
 def test_the_pass_never_removes_a_locked_road(
     intent: dict[str, Any], site: dict[str, Any]
 ) -> None:

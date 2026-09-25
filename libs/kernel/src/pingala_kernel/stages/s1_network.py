@@ -393,22 +393,30 @@ def superblock_lines(
 
 
 def _pedestrian_pick(
-    candidates: Sequence[Candidate], pool: Sequence[int], target: float, rng: Any
+    candidates: Sequence[Candidate], pool: Sequence[int], target: float, rng: Any,
+    network_m: float | None = None,
 ) -> set[int]:
-    """Which candidate streets become pedestrian-only so that the *length* share of the network
-    lands on ``target``.
+    """Which candidate streets become pedestrian-only so that the *length* share of the **whole
+    network** lands on ``target``.
 
-    The intent states a share of street **length**, which is what the design is measured on, so
-    taking ``round(target x count)`` streets misses it whenever the streets differ in length — and
-    on a small site, where the whole network is three or four streets, it rounds a stated 9% or 19%
-    down to nothing. Streets are taken in the seeded order (unchanged, so the same seed gives the
-    same design) while each one brings the running length share closer to the target than stopping
-    would; the result is the subset whose length share is nearest the ask."""
+    Three things this gets right that a rounded count did not:
+
+    - the intent states a share of street **length**, which is what the design is measured on, so
+      taking ``round(target x count)`` streets misses it whenever the streets differ in length, and
+      on a small site, where the whole network is three or four streets, it rounds a stated 9% or
+      19% down to nothing;
+    - the share is of *all* the streets, not of the ones we are free to convert: measuring the pick
+      against the pool alone delivers less than the ask wherever collectors and the streets that
+      continue the city take part of the length (``network_m`` is that whole length);
+    - streets are taken in the seeded order, so the same seed gives the same design.
+
+    A street is taken while doing so brings the running share closer to the target than stopping
+    would, which leaves the subset whose share of the network is nearest the ask."""
     if not pool or target <= 0:
         return set()
     order = [int(i) for i in rng.permutation(list(pool)).tolist()]
     length = {i: float(candidates[i][1].length) for i in pool}
-    total = sum(length.values())
+    total = network_m if network_m and network_m > 0 else sum(length.values())
     if total <= 0:
         return set()
     chosen: set[int] = set()
@@ -608,14 +616,45 @@ def run(ctx: Ctx) -> None:
             cls, w = inherited(c.cls, c.width)
         w, cw = street(cls, w)
         edges.append(Edge(snap(c.geom), cls, w, cw, False, False, f"R-NET-{cls}", "", c.kind))
+    # what the pedestrian share is measured against: every street the design will have
+    network_m = sum(c[1].length for c in candidates) + sum(
+        e.geom.length for e in edges
+    )
+    # a street that continues one of the city's *carrying* streets keeps that class (below), so
+    # choosing it as pedestrian would be undone; it is left out of the choice rather than wasted.
+    # A local street or lane continued into the site can be calmed, so it stays in.
+    def calmable(i: int) -> bool:
+        members = candidates[i][2]
+        if not members:
+            return True
+        top = min((stubs[k] for k in members), key=lambda s: (context_net.RANK[s.cls], -s.width))
+        return inherited(top.cls, top.width)[0] not in ("arterial", "collector")
+
     rest = [i for i in range(len(candidates)) if i not in collectors]
-    ped = _pedestrian_pick(candidates, rest, ped_share, rng)
+    free = [i for i in rest if calmable(i)]
+    ped = _pedestrian_pick(candidates, free, ped_share, rng, network_m)
+    if ped_share > 0 and not free and rest:
+        # every interior street continues one of the city's: the share cannot be delivered here,
+        # and the design says so rather than quietly reporting none
+        ctx.state["pedestrian_cap"] = {
+            "asked": round(ped_share, 4),
+            "delivered": 0.0,
+            "stopped_by": "streets_continue_the_city",
+        }
+    elif ped_share > 0:
+        got = sum(candidates[i][1].length for i in ped) / network_m if network_m > 0 else 0.0
+        if got < ped_share - 0.02:
+            ctx.state["pedestrian_cap"] = {
+                "asked": round(ped_share, 4),
+                "delivered": round(got, 4),
+                "stopped_by": "collectors_and_city_streets_take_the_rest",
+            }
     # a four-level hierarchy needs lanes as well as local streets; they come out of the streets
     # that were *not* chosen as pedestrian, so the share the intent states is delivered whole
     # (it used to turn every other pedestrian street into a lane, halving the stated share)
     lanes: set[int] = set()
     if levels >= 4 and car_level != "none":
-        spare = [i for i in rest if i not in ped]
+        spare = [i for i in rest if i not in ped and calmable(i)]
         lanes = {i for n, i in enumerate(sorted(spare)) if n % 2 == 0}
     for i, (_, geom, members) in enumerate(candidates):
         if car_level == "none":
@@ -641,9 +680,17 @@ def run(ctx: Ctx) -> None:
                 (stubs[k] for k in members), key=lambda s: (context_net.RANK[s.cls], -s.width)
             )
             ctx_cls, ctx_w = inherited(top.cls, top.width)
-            if CLASS_RANK[ctx_cls] < CLASS_RANK[cls]:
+            # a street the city uses to carry traffic is continued as it is; a local street or lane
+            # continued into the site may be calmed where the design asks for pedestrian streets
+            # (this is what calming an existing residential street means, as Barcelona's superilles
+            # do), and it keeps the space it has rather than narrowing to a walkway's width
+            calmable = ctx_cls not in ("arterial", "collector")
+            if CLASS_RANK[ctx_cls] < CLASS_RANK[cls] and not (cls == "pedestrian" and calmable):
                 cls, one_way = ctx_cls, False
-            w = max(width(cls), ctx_w) if cls == ctx_cls else width(cls)
+            if cls == "pedestrian" and ctx_cls != "pedestrian":
+                w, one_way = max(width("pedestrian"), ctx_w), False
+            else:
+                w = max(width(cls), ctx_w) if cls == ctx_cls else width(cls)
             kind = "aligned"
         w, cw = street(cls, w, one_way)
         edges.append(Edge(geom, cls, w, cw, one_way, False, f"R-NET-{cls}", "", kind))
