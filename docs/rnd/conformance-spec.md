@@ -263,6 +263,13 @@ uv run pingala rnd conformance iterate --label fix-1 --cluster "hard:original:fs
 
 `iterate` runs the chosen subset under a new label and prints the pass-rate deltas against the baseline on the same scenarios: overall, per tier and per split. It writes `reports/iterate-<label>.json`. It defaults to 60 held-out scenarios.
 
+**The run keeps only the option it showed.** `variants/<label>/` holds the top option and the run
+record measures the top and the as-briefed one, so a finished run cannot say what the *other six*
+options were. To ask what the ranking is costing us — the gap between the option we show and the best
+of the eight we made — use `pingala rnd rank dump`, which stores every option's objective scores,
+compliance and delivered numbers in `options/<label>/`. The search never reads the weights, so one
+dump measures any weighting off-line (`docs/research/ranking/README.md`).
+
 The `--source` workspace holds the area bundles and the R&D library. Both were built from the read-only Data Hub copy (`D:/pingala-data/rnd/datahub-ro-copy.db`); the live `datahub.db` is never opened. Each worker sets `LIBRARY_DIR` to that library copy and turns the design-memory hook off.
 
 ## Outputs
@@ -273,6 +280,8 @@ The `--source` workspace holds the area bundles and the R&D library. Both were b
 | `oracle/answers-<digest>.json`, `oracle/batches/`, `oracle/calls.jsonl`, `oracle/status.json` | Claude's answers, the raw cached answers, the call ledger, the last oracle status |
 | `runs/<label>/<id>.json` | per scenario: the site's code caps, and for the original and the edit: intent facts plus measured top and as-briefed options, edit status, reader and summary, seconds, versions |
 | `variants/<label>/<id>-{original,edit}.json.gz` | the top variant JSON, for inspection |
+| `options/<label>/<id>.json.gz` | `pingala rnd rank dump`: every option of the study — objective scores, weight units, compliance and delivered numbers — so any weighting can be re-ranked off-line |
+| `rank/{pairs,weights,rank-report}.json` | the teacher's preference pairs, the fitted default weight units with their provenance, and the held-out tables |
 | `reports/checks-<label>.jsonl` | every evaluated check (top and as-briefed views) |
 | `report.json` | pass rates overall, per tier, per check type, per edit type, per split and per mode; top failure reasons; the top 25 mismatch clusters with an example and root cause; the Claude edit-reader sample |
 | `logs/` | build, oracle and runner logs; `faults.log` (native crash stacks) |
