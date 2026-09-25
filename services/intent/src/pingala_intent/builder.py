@@ -71,8 +71,8 @@ MIN_HEIGHT_M = 3.0
 #: Plan 2013-2018, Agencia d'Ecologia Urbana de Barcelona; about 400 m square), a design rule the
 #: brief names, not a measured value
 SUPERBLOCK_BLOCKS = 3
-#: RFC-0021: share of a named place's built block area one building type must hold before the
-#: design reproduces it. Below it the place is mixed and no single type is taken from it.
+#: RFC-0021: share of a named place's built block area one building type must hold before it is
+#: reported as that place's building type (see ``Builder._named_place_form``).
 NAMED_TYPOLOGY_SHARE = 0.35
 SUPERBLOCK_NOTE = (
     "The brief asks for superblocks: groups of 3 x 3 blocks whose interior streets are calmed "
@@ -1055,16 +1055,21 @@ class Builder:
 
     # ---------------------------------------------------------------- named places carry form
     def _named_place_form(self, intent: dict[str, Any]) -> None:
-        """A place the brief names hands the design its own measured blocks (RFC-0021).
+        """Say what the blocks of the place the brief names actually are (RFC-0021).
 
-        "Like the Eixample" asks for Cerdà's blocks: their **type** (closed perimeter blocks, read
-        off that place's labelled blocks in the typology dataset) and their **size** (the same
-        blocks' interquartile range). Until now only the FSI and the heights came from the named
-        place; the block type was re-derived from climate and coverage, and the block size from a
-        global median, so the design could come out as towers on a podium at half the grain. The
-        type is written as ``blocks.typology`` and the kernel treats it the way it treats a type the
-        brief names. A place with too few labelled blocks, or no clear leading type, sets nothing and
-        says so."""
+        The typology dataset labels every block of every analysed area, so "like the Eixample" can
+        be told what the Eixample's blocks are: their leading type and their measured size. It is
+        **reported**, not applied. Measured on the held-out split, writing it into the design lowered
+        agreement with an informed urbanist rather than raising it, for a reason the data itself
+        shows: the dataset's per-block areas are not the same objects the library measures as blocks.
+        Across the 97 places both cover, the dataset's median block is 0.76x the library's measured
+        mean block (interquartile 0.57-0.96, as low as 0.17 at King's Cross), because the extraction
+        splits blocks along service lanes and courtyards. Setting the grain from it shrank the design
+        (block area agreement 0.608 -> 0.529 on 51 held-out scenarios) and forcing the type made the
+        engine's own measured evidence yield to a geometric label that disagreed with it
+        (0.569 -> 0.529). The measurement stands in the design's assumptions, where a reader can see
+        it, and the numbers keep coming from the library's own measured form.
+        """
         from pingala_kernel import typology as kt
 
         from pingala_intent import place_form, places
@@ -1072,86 +1077,29 @@ class Builder:
         lead = self._lead_place()
         if lead is None:
             return
-        forms = place_form.load()
-        form = forms.for_record(lead)
+        form = place_form.load().for_record(lead)
+        label = places.short_name(lead)
         if form is None:
             intent["assumptions"].append(
-                f"Not considered: no data. The blocks of {places.short_name(lead)} are not "
-                "labelled in the typology dataset, so its block type and grain come from the "
-                "wider measured data."
+                f"The blocks of {label} are not labelled in the typology dataset, so nothing is "
+                "said about their type or size beyond the library's measured form."
             )
             return
-        label = places.short_name(lead)
         dominant = form.dominant
-        tallest = float((intent["massing"].get("height_max") or {}).get("value") or 0.0)
+        parts = []
         if dominant is not None and dominant[1] >= NAMED_TYPOLOGY_SHARE:
-            typ, share = dominant
-            spec = kt.SPECS.get(typ)
-            least_m = (spec.min_floors * FLOOR_M) if spec is not None else 0.0
-            if tallest > 0 and least_m > tallest + 1e-6:
-                # the place's type needs more height than this design allows (a stated cap, a
-                # user limit): the height binds and the kernel chooses per block instead
-                intent["assumptions"].append(
-                    f"{label}'s blocks are {kt.LABELS.get(typ, typ)}, which need at least "
-                    f"{least_m:.0f} m; buildings here stop at {tallest:.0f} m, so the building "
-                    "type is chosen from the measured form instead."
-                )
-            else:
-                intent["blocks"]["typology"] = self.pe(
-                    typ,
-                    {
-                        "source": "data",
-                        "data_ref": {
-                            "level": "local",
-                            "statistic": "share",
-                            "n": form.n_blocks,
-                            "datasets": [
-                                {"kind": "typology_profile", "id": f"place:{form.area_key}"[:128]}
-                            ],
-                            "median": round(share, 4),
-                        },
-                        "note": (
-                            f"The brief names {label}: {round(share * 100)}% of its built block "
-                            f"area is {kt.LABELS.get(typ, typ)} ({form.n_blocks} measured "
-                            "blocks), so the design reproduces that type."
-                        ),
-                    },
-                )
-        elif dominant is not None:
-            intent["assumptions"].append(
-                f"{label}'s blocks are mixed ({round(dominant[1] * 100)}% "
-                f"{kt.LABELS.get(dominant[0], dominant[0])} at most, {form.n_blocks} measured "
-                "blocks), so no single building type is taken from it."
+            parts.append(
+                f"{round(dominant[1] * 100)}% of its built block area is "
+                f"{kt.LABELS.get(dominant[0], dominant[0])}"
             )
-        lo, mid, hi = form.block_area_q25, form.block_area_m2, form.block_area_q75
-        if mid and lo and hi and lo > 0:
-            # the kernel spaces its grid on the middle of size_min..size_max, so the range is put
-            # *around* the place's measured median: the design's typical block is then the place's
-            # typical block, and the range is as wide as the narrower side of its measured spread
-            half = max(100.0, min(mid - lo, hi - mid))
-            lo, hi = mid - half, mid + half
-            prov = {
-                "source": "data",
-                "data_ref": {
-                    "level": "local",
-                    "statistic": "median",
-                    "n": form.n_blocks,
-                    "datasets": [
-                        {"kind": "typology_profile", "id": f"place:{form.area_key}"[:128]}
-                    ],
-                    "median": round(mid, 1),
-                    "q25": round(lo, 1),
-                    "q75": round(hi, 1),
-                },
-                "note": (
-                    f"Block size: the measured blocks of {label} "
-                    f"({form.n_blocks} blocks, median {mid:,.0f} m²; the design's blocks run "
-                    f"{lo:,.0f}-{hi:,.0f} m² around it)."
-                ),
-            }
-            intent["blocks"]["size_min"] = self.pn(_clamp(lo, 200.0, 40000.0), "m2", prov, 0)
-            intent["blocks"]["size_max"] = self.pn(
-                _clamp(max(hi, lo + 100.0), 200.0, 40000.0), "m2", dict(prov), 0
+        if form.block_area_m2:
+            parts.append(f"its blocks measure about {form.block_area_m2:,.0f} m2 each")
+        if parts:
+            intent["assumptions"].append(
+                f"{label}, measured block by block ({form.n_blocks} blocks): "
+                + ", ".join(parts)
+                + ". The design's own block size and type come from the library's measured form, "
+                "which counts a block the way the intent does."
             )
 
     def _lead_place(self) -> Any:

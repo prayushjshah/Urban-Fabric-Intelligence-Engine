@@ -67,18 +67,12 @@ def _typology_named(text: str) -> tuple[str, str] | None:
 
 
 def _place_typology(record: SampleRecord) -> str | None:
-    """The building type of this place's own **measured** blocks (RFC-0021,
-    ``place_form.py``: the typology dataset's per-block labels), when one type leads clearly.
+    """The typology the kernel reads for a place's name (``pingala_kernel.typology.PLACES``).
 
-    The kernel's name list (``pingala_kernel.typology.PLACES``) is the fallback for a place whose
-    blocks are not labelled; it is a vocabulary, not a measurement, so the data comes first."""
-    from pingala_intent import place_form
-    from pingala_intent.builder import NAMED_TYPOLOGY_SHARE
-
-    form = place_form.load().for_record(record)
-    dominant = form.dominant if form is not None else None
-    if dominant is not None and dominant[1] >= NAMED_TYPOLOGY_SHARE:
-        return dominant[0]
+    The typology dataset's per-block labels were measured against this (RFC-0021,
+    ``place_form.py``) and did not agree with the library's measured form or with an informed
+    urbanist's expectation often enough to replace it; the finding and its numbers are in
+    ``builder._named_place_form`` and ``docs/research/data-weighting``."""
     from pingala_kernel import typology as kt
 
     where = f"{record.name} {record.city}".lower()
