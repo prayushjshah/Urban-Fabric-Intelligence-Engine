@@ -94,15 +94,15 @@ A pair is **decisive** when the checks differ at all, or when the closenesses di
 <!-- rank:pairs -->
 | Pairs | Count |
 |---|---|
-| Scenarios with an option set and a teacher answer | **123** |
-| Decisive pairs | **2507** |
-| — decided by the teacher's own checks | 1756 |
-| — decided by how close it is (the same checks) | 751 |
-| Ties (counted, never trained on) | 930 |
-| Dropped: the compliance gate decides them | 7 |
-| **Trainable** (decisive, training split, not a frozen benchmark id) | **2081** |
-| `train`: decisive / ties | 2081 / 768 |
-| `heldout`: decisive / ties | 426 / 162 |
+| Scenarios with an option set and a teacher answer | **438** |
+| Decisive pairs | **8589** |
+| — decided by the teacher's own checks | 5799 |
+| — decided by how close it is (the same checks) | 2790 |
+| Ties (counted, never trained on) | 3661 |
+| Dropped: the compliance gate decides them | 14 |
+| **Trainable** (decisive, training split, not a frozen benchmark id) | **5049** |
+| `train`: decisive / ties | 5049 / 2021 |
+| `heldout`: decisive / ties | 3540 / 1640 |
 <!-- /rank:pairs -->
 
 ## 4. The fit
@@ -126,15 +126,15 @@ decisive pairs does not count for more than one with fewer.
 <!-- rank:weights -->
 | Objective | Default unit before | Fitted |
 |---|---|---|
-| `yield` | 1.00 | **1.20** |
-| `character_match` | 1.00 | **1.03** |
-| `walkability` | 1.00 | **0.71** |
+| `yield` | 1.00 | **1.13** |
+| `character_match` | 1.00 | **1.01** |
+| `walkability` | 1.00 | **0.80** |
 | `open_space` | 1.00 | **1.11** |
-| `realism` | 1.00 | **1.13** |
-| `light` | 1.00 | **0.95** |
-| `context_fit` | 1.00 | **0.88** |
+| `realism` | 1.00 | **1.04** |
+| `light` | 1.00 | **0.97** |
+| `context_fit` | 1.00 | **0.94** |
 
-`source: fitted`, 2081 preference pairs from 101 training briefs, fitted 2026-09-25, teacher `claude-code:default` prompt `cc7738ba8b5b`, ridge 0.03 chosen on the tuning slice, beta 1.370852. Pair accuracy, training: 59.2% -> **60.8%**; held out: 51.7% -> **57.6%** (426 pairs, never fitted on).
+`source: fitted`, 5049 preference pairs from 244 training briefs, fitted 2026-09-25, teacher `claude-code:default` prompt `cc7738ba8b5b`, ridge 0.03 chosen on the tuning slice, beta 0.724025. Pair accuracy, training: 57.7% -> **58.5%**; held out: 57.9% -> **59.8%** (3540 pairs, never fitted on).
 <!-- /rank:weights -->
 
 **Two honest limits of this model.** The teacher's expectations say nothing about *light* or
@@ -156,13 +156,15 @@ never trained on.
 <!-- rank:results -->
 | Measure | Training | Held out |
 |---|---|---|
-| Top-ranked option is one the teacher ranks best | 42.2% -> **45.1%** | 23.8% -> **28.6%** |
-| Top-ranked option is the teacher's single best | 31.4% -> **31.4%** | 19.1% -> **23.8%** |
-| Oracle checks, the design | 50.8% -> **50.8%** | 51.3% -> **51.3%** |
-| Hard checks, the design | 100.0% -> **100.0%** | 100.0% -> **100.0%** |
-| _Oracle checks if the set's **best** option were always shown (the ceiling)_ | _57.3%_ | _58.6%_ |
-| _Oracle checks if its **worst** option were always shown (the floor)_ | _38.3%_ | _37.5%_ |
-| Diversity index (spread of the shown shapes) | 0.365 -> **0.364** | 0.373 -> **0.380** |
+| Top-ranked option is one the teacher ranks best | 40.3% -> **40.3%** | 40.5% -> **42.7%** |
+| Top-ranked option is the teacher's single best | 28.8% -> **28.8%** | 31.9% -> **34.1%** |
+| Oracle checks, the design | 50.3% -> **50.3%** | 51.5% -> **52.1%** |
+| Hard checks, the design | 99.8% -> **99.8%** | 99.8% -> **99.8%** |
+| _Oracle checks if the set's **best** option were always shown (the ceiling)_ | _57.5%_ | _57.1%_ |
+| _Oracle checks if its **worst** option were always shown (the floor)_ | _39.6%_ | _40.8%_ |
+| **Diagnostic:** ranked by distance to the **expected form** instead — agreement | 59.7% | **63.8%** |
+| **Diagnostic:** the same, oracle checks on the design | 52.9% | **53.3%** |
+| Diversity index (spread of the shown shapes) | 0.373 -> **0.373** | 0.370 -> **0.369** |
 <!-- /rank:results -->
 
 ### Where a re-ranking can help at all
@@ -172,7 +174,16 @@ passes the teacher's check, against how often the option we *show* passes it. Wh
 is low, no weighting can fix that metric and only the generator can.
 
 <!-- rank:reach -->
-_Filled by `pingala rnd rank report`._
+| The teacher's check | Some option of the set passes | Shown, before -> after |
+|---|---|---|
+| `block_area_m2` (185 scenarios) | 70.3% | 53.5% -> **55.7%** |
+| `car_access` (168 scenarios) | 41.7% | 41.7% -> **41.7%** |
+| `fsi` (133 scenarios) | 39.1% | 36.1% -> **37.6%** |
+| `height_max_m` (152 scenarios) | 61.2% | 52.0% -> **52.6%** |
+| `open_share` (164 scenarios) | 84.8% | 73.8% -> **73.8%** |
+| `pedestrian_share` (185 scenarios) | 40.0% | 34.1% -> **34.1%** |
+| `street_pattern` (185 scenarios) | 68.1% | 64.3% -> **64.3%** |
+| `typology` (185 scenarios) | 61.6% | 54.0% -> **54.6%** |
 <!-- /rank:reach -->
 
 ## 6. Diversity: does the fitted ranking always show the same shape?
@@ -190,8 +201,8 @@ both before and after:
 <!-- rank:diversity -->
 | Shown across the held-out scenarios | Before | After |
 |---|---|---|
-| `typology_dominant`: kinds / entropy / commonest share | 7 / 0.969 / 23.8% | 7 / 0.969 / 23.8% |
-| `street_pattern`: kinds / entropy / commonest share | 1 / 0.000 / 100.0% | 1 / 0.000 / 100.0% |
+| `typology_dominant`: kinds / entropy / commonest share | 9 / 0.900 / 23.4% | 10 / 0.870 / 22.8% |
+| `street_pattern`: kinds / entropy / commonest share | 2 / 0.150 / 97.8% | 2 / 0.150 / 97.8% |
 <!-- /rank:diversity -->
 
 ## 7. The judge's weighting: why it was not fitted here

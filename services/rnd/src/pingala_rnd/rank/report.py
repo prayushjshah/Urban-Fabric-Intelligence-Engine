@@ -85,6 +85,7 @@ def _label_spread(counts: Counter[str]) -> dict[str, Any]:
 def measure(rows: Sequence[Mapping[str, Any]], units: Mapping[str, float]) -> dict[str, Any]:
     """Agreement, checks and diversity of one weighting over a set of scenarios."""
     agree, strict, oracle_p, oracle_j, hard_p, hard_j = 0, 0, 0, 0, 0, 0
+    avoidable = unavoidable = 0
     ranks: dict[str, list[float]] = {k: [] for k in FORM_NUMBERS}
     values: dict[str, list[float]] = {k: [] for k in FORM_NUMBERS}
     labels: dict[str, Counter[str]] = {k: Counter() for k in FORM_LABELS}
@@ -105,6 +106,12 @@ def measure(rows: Sequence[Mapping[str, Any]], units: Mapping[str, float]) -> di
         oracle_j += int(top["oracle_judged"])
         hard_p += int(top["hard_pass"])
         hard_j += int(top["hard_judged"])
+        if top.get("hard_fail"):
+            # a hard check the shown option fails while another option of the same set passes it:
+            # the compliance gate only covers code and user *constraints*, so a design that misses
+            # a stated amount can still be shown first
+            avoidable += 1 if any(not o.get("hard_fail") for o in options) else 0
+            unavoidable += 1 if all(o.get("hard_fail") for o in options) else 0
         moved += 1 if int(top["place"]) != 0 else 0
         places[str(top["place"])] += 1
         for k in FORM_NUMBERS:
@@ -126,7 +133,11 @@ def measure(rows: Sequence[Mapping[str, Any]], units: Mapping[str, float]) -> di
         "oracle": {"pass": oracle_p, "judged": oracle_j,
                    "rate": round(oracle_p / oracle_j, 4) if oracle_j else None},
         "hard": {"pass": hard_p, "judged": hard_j,
-                 "rate": round(hard_p / hard_j, 4) if hard_j else None},
+                 "rate": round(hard_p / hard_j, 4) if hard_j else None,
+                 # scenarios whose shown option fails a hard check: could another option of the
+                 # same set have passed it, or does every option fail?
+                 "scenarios_failing_avoidably": avoidable,
+                 "scenarios_failing_unavoidably": unavoidable},
         "shown_not_the_engines": round(moved / n, 4) if n else None,
         "shown_place": dict(sorted(places.items())),
         "diversity": {
@@ -291,8 +302,15 @@ def build_report(ws: Any, label: str, built: Mapping[str, Any], weights: Mapping
                                "expectation_lever": expectation_lever(group, predict),
                                "per_metric": per_metric(group, units),
                                "tiers": _by_tier(group, units)}
+    # the self-check the whole off-line measurement rests on: with today's equal default units, the
+    # re-ranking must reproduce the option the engine actually showed (place 0) in every scenario
+    mismatch = [str(r["id"]) for r in rows
+                if r["options"] and int(shown(r["options"], EQUAL_UNITS)["place"]) != 0]
+    out["self_check"] = {"scenarios": len(rows), "equal_units_reproduce_the_engine":
+                         len(rows) - len(mismatch), "mismatches": mismatch[:20]}
     heldout = out["splits"]["heldout"]
     out["summary"] = {
+        "equal_units_reproduce_the_engine": f"{len(rows) - len(mismatch)}/{len(rows)}",
         "scenarios": {k: v["before"]["scenarios"] for k, v in out["splits"].items()},
         "heldout_agreement": {"before": heldout["before"]["agreement"],
                               "after": heldout["after"]["agreement"]},

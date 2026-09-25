@@ -208,15 +208,22 @@ EQUAL_UNITS: dict[str, float] = dict.fromkeys(ORDER, 1.0)
 
 
 def utility(option: Mapping[str, Any], units: Mapping[str, float]) -> float:
-    """The weighted overall of one option under ``units`` as the default weight units."""
-    total, got = 0.0, 0.0
-    for k in option["objectives"]:
-        if k not in option["scores"]:
-            continue
-        u = float(units.get(k, 1.0)) + float((option.get("ask_units") or {}).get(k, 0.0))
-        total += u
-        got += u * float(option["scores"][k])
-    return got / total if total else 0.0
+    """The weighted overall of one option under ``units`` as the default weight units.
+
+    Rounded exactly the way the engine rounds it: each **weight** to 4 places
+    (``ranking.brief_weights``), then ``ranking.overall`` to 4 and ``scores.overall`` to 3
+    (``objectives.r3``). ``rank_key`` compares that last number and falls back to the seed when two
+    options tie on it, so an off-line order computed from unrounded weights disagrees with the
+    engine's in about one scenario in a hundred — exactly the kind of small lie this measurement
+    cannot afford."""
+    applicable = [k for k in option["objectives"] if k in option["scores"]]
+    ask = option.get("ask_units") or {}
+    u = {k: float(units.get(k, 1.0)) + float(ask.get(k, 0.0)) for k in applicable}
+    total = sum(u.values())
+    if not total:
+        return 0.0
+    got = sum(round(u[k] / total, 4) * float(option["scores"][k]) for k in applicable)
+    return round(round(got, 4), 3)
 
 
 def shown(options: Sequence[Mapping[str, Any]], units: Mapping[str, float]) -> Mapping[str, Any]:
