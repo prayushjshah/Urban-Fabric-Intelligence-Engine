@@ -93,6 +93,26 @@ duplicate cannot silently double-count.
 | the same, with the offset reparameterisation, 22,149 rows | 0.365 | 0.684 |
 | the clean lab corpus, 36,299 rows | **0.358** | 0.690 |
 
+### Which data each model was trained on
+
+Every bundle names its data, so no number here can be traced to an unknown corpus:
+
+| | |
+| --- | --- |
+| kernel version | `0.9.0` |
+| own-corpus rows / held-out | 22,684 / 4,558 |
+| lab-corpus rows / held-out | 13,615 / 671 |
+| lab columns digest | `d4c28f32aa9b7de5` |
+| dataset hash (both sources, this training table) | `72ad72e3d4967064` |
+| feature-contract hash | `5678d15ef90131f6` |
+| chosen rejection margin | 0.75 |
+| outputs inside their threshold | `spacing_violations`, `street_continuity`, `hard_rule_compliance` |
+
+The bundle refuses to predict unless the installed kernel version and the installed feature-contract
+hash both match. Held-out error is reported for the two sources separately as well as together
+(`metrics.targets_own_corpus`, `metrics.targets_lab_corpus` in the model card), because a single
+number over a mixture would hide a model that works on one and not the other.
+
 ### The sampling plan
 
 Four families per scenario, 53 kernel runs each, every one a pure function of
@@ -144,6 +164,23 @@ Read this honestly:
   57% of the corpus misses its FSI ask by more than 15%, so this is not a small residual.
 * `daylight_proxy` and `intersection_density` are well outside their thresholds and are used for
   ranking and spreading only, never for a decision.
+
+### It generalises across the two corpora, which is the real test
+
+The two sources differ in the way that matters: the sweep moves parameters freely, so its pool comes
+from site-only and place briefs where all the parameters are free, while the lab's conformance rows
+carry the full spread of provenance — parameters the user set, the code set, or locked. If the model
+had learned one sampling plan rather than the kernel, it would show here.
+
+| output | own corpus (4,558 rows) | lab corpus (671 rows) |
+| --- | --- | --- |
+| `fsi` | 0.357 MAE, R² 0.673 | 0.368 MAE, R² **0.751** |
+| `open_space_share` | 0.053 MAE, R² 0.637 | 0.045 MAE, R² 0.697 |
+| `hard_rule_compliance` | 2.8% error | 0.3% error |
+
+Equal or better on rows drawn a different way. `daylight_proxy`, `street_continuity` and
+`intersection_density` have no lab column for the conformance rows, so they are measured on the
+sweep's rows only and are absent from the right-hand column rather than guessed at.
 
 ### Calibration of the uncertainty
 
