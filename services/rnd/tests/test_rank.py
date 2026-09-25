@@ -237,7 +237,8 @@ def test_the_fit_is_deterministic() -> None:
 def test_the_ridge_strength_is_chosen_on_a_tuning_slice_of_the_training_split() -> None:
     fitted = ft.fit_weights(built())
     assert fitted["fit"]["lambda"] in ft.LAMBDAS
-    assert len(fitted["fit"]["tuning"]["tried"]) == len(ft.LAMBDAS)
+    assert fitted["fit"]["pairs"] in ft.PAIR_SETS
+    assert len(fitted["fit"]["tuning"]["tried"]) == len(ft.LAMBDAS) * len(ft.PAIR_SETS)
     train = [sid for sid, r in built()["scenarios"].items() if r["split"] == "train"]
     tune = ft.tuning_ids(train)
     assert 0 < len(tune) < len(train)

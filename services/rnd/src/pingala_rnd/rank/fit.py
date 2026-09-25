@@ -60,6 +60,10 @@ UNIT_MIN, UNIT_MAX = 0.25, 3.0
 LAMBDAS: tuple[float, ...] = (0.003, 0.01, 0.03, 0.1, 0.3, 1.0)
 #: share of the training scenarios held back to choose the ridge strength
 TUNING_SHARE = 0.2
+#: which pairs to fit on, also chosen on the tuning slice: every decisive pair, or only the pairs
+#: that involve an option the teacher ranks best in its set — the ones that decide what is *shown*
+#: rather than the order of the also-rans
+PAIR_SETS: tuple[str, ...] = ("all", "best_vs_rest")
 MAX_ITERS = 4000
 TOL = 1e-10
 
@@ -239,34 +243,40 @@ def fit_weights(built: Mapping[str, Any], order: Sequence[str] = ORDER,
     inner = [p for p in trainable if str(p["id"]) not in tune]
     outer = [p for p in trainable if str(p["id"]) in tune]
     tuning_rows = [r for sid, r in (built.get("scenarios") or {}).items() if sid in tune]
-    chosen: dict[str, Any] = {"lambda": None, "tuning_agreement": None,
+    chosen: dict[str, Any] = {"lambda": None, "pairs": None, "tuning_agreement": None,
                               "tuning_accuracy": None, "tried": []}
     if inner and outer:
-        xi, oi, wi, _ = design(inner, order)
-        xo, oo, wo, _ = design(outer, order)
-        for lam in lambdas:
-            theta, _ = _descend(xi, oi, wi, lam, len(order))
-            got = accuracy(theta, xo, oo, wo)
-            units, _detail = _units(theta, order)
-            # the ridge strength is chosen on what we actually report — the share of the tuning
-            # scenarios whose shown option is one the teacher ranks best — falling back to the
-            # pair accuracy when the tuning slice carries no scenario rows
-            agree = top_agreement(tuning_rows, units)
-            chosen["tried"].append({"lambda": lam, "tuning_agreement": agree,
-                                    "tuning_accuracy": got, "units": units})
-            # Two criteria, both from the tuning slice: the top-option agreement (what the report
-            # shows) and then the pair accuracy, which is far finer grained — an agreement over a
-            # few dozen scenarios moves in steps of a few points, so several ridge strengths tie on
-            # it and the tie would otherwise always go to the most conservative one, which is the
-            # same as not fitting at all. A remaining exact tie goes to the larger lambda.
-            score = (agree if agree is not None else -1.0, got if got is not None else -1.0)
-            best = (chosen["tuning_agreement"] if chosen["tuning_agreement"] is not None else -1.0,
-                    chosen["tuning_accuracy"] if chosen["tuning_accuracy"] is not None else -1.0)
-            if chosen["lambda"] is None or score >= best:
-                chosen["lambda"] = lam
-                chosen["tuning_agreement"], chosen["tuning_accuracy"] = agree, got
+        for which in PAIR_SETS:
+            fit_on = [p for p in inner if which == "all" or p.get("touches_best")]
+            xo, oo, wo, _ = design(outer, order)
+            if not fit_on:
+                continue
+            xi, oi, wi, _ = design(fit_on, order)
+            for lam in lambdas:
+                theta, _ = _descend(xi, oi, wi, lam, len(order))
+                got = accuracy(theta, xo, oo, wo)
+                units, _detail = _units(theta, order)
+                agree = top_agreement(tuning_rows, units)
+                chosen["tried"].append({"lambda": lam, "pairs": which, "tuning_agreement": agree,
+                                        "tuning_accuracy": got, "units": units})
+                # Two criteria, both from the tuning slice: the top-option agreement (what the
+                # report shows) and then the pair accuracy, which is far finer grained — an
+                # agreement over a few dozen scenarios moves in steps of a few points, so several
+                # settings tie on it and the tie would otherwise always go to the most conservative
+                # one, which is the same as not fitting at all. A remaining exact tie goes to the
+                # later setting (the larger lambda, then the narrower pair set).
+                score = (agree if agree is not None else -1.0, got if got is not None else -1.0)
+                best = (chosen["tuning_agreement"]
+                        if chosen["tuning_agreement"] is not None else -1.0,
+                        chosen["tuning_accuracy"]
+                        if chosen["tuning_accuracy"] is not None else -1.0)
+                if chosen["lambda"] is None or score >= best:
+                    chosen["lambda"], chosen["pairs"] = lam, which
+                    chosen["tuning_agreement"], chosen["tuning_accuracy"] = agree, got
     lam = chosen["lambda"] if chosen["lambda"] is not None else LAMBDAS[len(LAMBDAS) // 2]
-    x, off, w, _ = design(trainable, order)
+    which = chosen["pairs"] or "all"
+    fit_pairs = [p for p in trainable if which == "all" or p.get("touches_best")]
+    x, off, w, _ = design(fit_pairs, order)
     theta, run = _descend(x, off, w, lam, len(order)) if len(x) else (
         np.append(np.ones(len(order)), 0.0), {"iterations": 0, "loss": None, "step": None})
     units, detail = _units(theta, order)
@@ -293,8 +303,10 @@ def fit_weights(built: Mapping[str, Any], order: Sequence[str] = ORDER,
         },
         "fit": {
             "lambda": lam,
-            "chosen_on": "top-option agreement on a tuning slice of the training scenarios "
-                         "(stable hash; the held-out split is never read)",
+            "pairs": which,
+            "fitted_on_pairs": len(fit_pairs),
+            "chosen_on": "top-option agreement then pair accuracy on a tuning slice of the "
+                         "training scenarios (stable hash; the held-out split is never read)",
             "tuning": chosen, "descent": run, "beta": detail.get("beta"),
             "raw_units": detail.get("raw"), "clamped": detail.get("clamped"),
             "ok": detail.get("ok", True), "reason": detail.get("reason"),
@@ -317,6 +329,6 @@ def save_weights(fitted: Mapping[str, Any], path: Path) -> Path:
     return path
 
 
-__all__ = ["EQUAL_UNITS", "LAMBDAS", "ORDER", "TUNING_SHARE", "UNIT_MAX", "UNIT_MIN",
+__all__ = ["EQUAL_UNITS", "LAMBDAS", "ORDER", "PAIR_SETS", "TUNING_SHARE", "UNIT_MAX", "UNIT_MIN",
            "WEIGHTS_VERSION", "accuracy", "design", "fit_weights", "project", "save_weights",
            "shown", "top_agreement", "tuning_ids", "utility"]

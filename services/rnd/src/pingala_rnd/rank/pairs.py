@@ -310,6 +310,9 @@ def scenario_pairs(rows: Mapping[str, Any]) -> list[dict[str, Any]]:
             "delta": round(sign, 5), "delta_checks": round(checks, 5),
             "delta_agreement": round(delta, 5),
             "winner": ("a" if sign > 0 else "b") if kind == "decisive" else None,
+            # one of the two is an option the teacher ranks best in its set: these are the pairs
+            # that decide what is *shown*, as opposed to the order of the also-rans
+            "touches_best": bool(oa["teacher_best"] or ob["teacher_best"]),
             "objectives": objectives,
             "ds": {k: round(float(oa["scores"][k]) - float(ob["scores"][k]), 6)
                    for k in objectives},
