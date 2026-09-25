@@ -217,7 +217,33 @@ time:
 So the judge stays exactly as it is: a filter, with hand-set weights, unfitted. If it is ever fitted
 on these pairs, the page that reports it has to say that the ranking was fitted on the same pairs.
 
-## 8. What this does not fix
+## 8. What this does not fix, and what the numbers point at instead
+
+The reach table (§5) is the most useful thing this exercise produced, and most of it is not about
+the ranking at all.
+
+* **FSI is out of reach.** In most scenarios *no* option of the eight lands inside the teacher's FSI
+  band, so no weighting can pass that check. The engine's FSI comes from the density hierarchy —
+  measured data, the brief or the code — and the fit is forbidden to move it. Where the teacher wants
+  a different density from our measurement, the measurement wins (the distillation guardrail) and the
+  oracle check is simply the wrong yardstick there.
+* **The generator never makes an organic street pattern.** Of the options dumped, the street pattern
+  is `grid` or at best `mixed` — not one `organic`. The teacher expects organic in about one
+  scenario in ten, so those checks cannot be passed by choosing differently; they need the
+  generator's `organicness` to reach further. This is a *generator* finding that only the option dump
+  could have produced.
+* **Car access cannot move at all.** The oracle reads it from the *intent*, so every option of a
+  study has the same answer. The `car_access:full_not_limited` cluster the conformance baseline
+  reported 242 times is untouchable by a ranking, exactly as the distillation pass said.
+* **The objectives are not the teacher's metrics.** The seven objective scores are positions among
+  comparable real places; the oracle checks are bands on delivered numbers. Block area sits inside
+  *walkability* and *realism*, the tallest height sits inside almost nothing, typology sits inside
+  *character match* along with everything else the brief asked. A weighting of seven mixed scores has
+  limited leverage on eight specific bands, and that shows in the results.
+
+**Where the remaining headroom actually is:** the metrics whose reach column is well above the shown
+column — block size, tallest height, typology and open share. Closing that gap wants either an
+objective that speaks to those quantities directly, or an option study that varies them further.
 
 ## 9. Commands
 
