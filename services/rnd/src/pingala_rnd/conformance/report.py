@@ -390,8 +390,12 @@ def write_full_markdown(
     done = int(runs.get("done") or 0)
     total = int(summary.get("scenarios") or 0)
     oracle = report.get("oracle") or {}
+    run_set = report.get("run_set") or {}
     lines = [f"# {title}", ""]
     lines += [*intro, ""] if intro else []
+    if run_set:
+        lines += [f"**Run set:** `{run_set.get('name')}` — the {run_set.get('scenarios')} "
+                  f"scenarios this document reports on, out of the 10,000 in the set.", ""]
     lines += [
         f"**Label:** `{report.get('label')}` · **scenarios:** {total} · "
         f"**run:** {done} done"

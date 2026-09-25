@@ -308,6 +308,9 @@ def compare(
     root: RootOpt = DEFAULT_ROOT,
     source: SourceOpt = DEFAULT_SOURCE,
     label: str = "baseline",
+    run_set: Annotated[str | None, typer.Option(
+        "--set", help="Report against a frozen run set, e.g. core-1500, so the coverage is a share "
+                      "of the scenarios actually being run")] = None,
     claude_label: Annotated[str | None, typer.Option(
         help="Run label of the Claude edit-reader sample")] = "claude-edit",
     out: Annotated[Path | None, typer.Option(help="report.json path")] = None,
@@ -325,7 +328,16 @@ def compare(
     from pingala_rnd.conformance.report import build_report, write_full_markdown, write_markdown
 
     ws = _ws(root, source)
-    report = build_report(ws, label, claude_label=claude_label)
+    ids = None
+    if run_set:
+        from pingala_rnd.lab import runsets as rs
+
+        frozen = rs.load(rs.path_for(root, run_set))
+        ids = [str(i) for i in frozen["scenario_ids"]]
+        typer.echo(f"run set {run_set}: {len(ids)} scenarios, hash {frozen['hash'][:16]}")
+    report = build_report(ws, label, ids=ids, claude_label=claude_label)
+    if run_set:
+        report["run_set"] = {"name": run_set, "scenarios": len(ids or [])}
     path = out or root / "report.json"
     path.write_text(json.dumps(report, indent=1, ensure_ascii=False, default=str),
                     encoding="utf-8")
