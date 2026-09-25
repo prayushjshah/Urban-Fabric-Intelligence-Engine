@@ -556,6 +556,23 @@ class Obs:
     ref: DatasetRef
 
 
+#: one layer-statistic observation: value, weight, the place it came from
+Obs3 = list[tuple[float, float, str]]
+
+
+@dataclass(frozen=True)
+class Pool:
+    """One candidate pool of layer-statistic observations (``Estimator._pool_values``)."""
+
+    level: Level
+    where: str
+    obs: Obs3
+    refs: list[DatasetRef]
+    records: list[SampleRecord]
+    #: places in the pool that measured nothing (reported as ``weighting.not_mapped``)
+    blank: int = 0
+
+
 class Estimator:
     def __init__(self, data: DataContext) -> None:
         self.data = data
@@ -933,39 +950,45 @@ class Estimator:
     # ---------------------------------------------------------------- layer statistics
     def _pool_values(
         self, pick: Callable[[SampleLayerStats], Sequence[float]]
-    ) -> list[tuple[Level, str, list[tuple[float, float]], list[DatasetRef], list[SampleRecord]]]:
-        """Candidate pools, most specific first: precedents, city, region, global."""
-        pools = []
-        obs: list[tuple[float, float]] = []
+    ) -> list[Pool]:
+        """Candidate pools, most specific first: precedents, comparable places, city, region,
+        global. Each observation carries the place it came from, so the weighting reaches
+        provenance; ``blank`` counts the places in the pool that measured nothing."""
+        pools: list[Pool] = []
+        obs: Obs3 = []
         refs, recs = [], []
         for record, weight in self.data.precedents:
             s = self._stats_by_id.get(record.id)
             vals = list(pick(s)) if s else []
             if vals and weight > 0:
-                obs += [(v, weight / len(vals)) for v in vals]
+                obs += [(v, weight / len(vals), record.id) for v in vals]
                 refs.append(DatasetRef("precedent", record.id, weight))
                 recs.append(record)
-        pools.append((self._precedent_level(recs), "precedents", obs, refs, recs))
+        pools.append(Pool(self._precedent_level(recs), "precedents", obs, refs, recs, 0))
         # the comparable places for this brief and site, before any city / region / global pool
-        cobs: list[tuple[float, float]] = []
+        cobs: Obs3 = []
+        blank = 0
         for c in self.data.comparables:
             s = self._stats_by_id.get(c.record.id)
             vals = list(pick(s)) if s else []
-            if vals and c.weight > 0:
-                cobs += [(v, c.weight / len(vals)) for v in vals]
+            if not vals:
+                blank += 1
+            elif c.weight > 0:
+                cobs += [(v, c.weight / len(vals), c.record.id) for v in vals]
         if cobs:
             pools.append(
-                (
+                Pool(
                     self._precedent_level([c.record for c in self.data.comparables]),
                     "comparables",
                     cobs,
                     [DatasetRef("layer_stats", "layer_stats:comparable")],
                     [],
-                )  # type: ignore[arg-type]
+                    blank,
+                )
             )
         for level in ("local", "region", "global"):
-            got = [
-                (v, 1.0)
+            got: Obs3 = [
+                (v, 1.0, s.sample_id or s.key)
                 for s in self.data.layers.samples.values()
                 if self._in_group(s.city, s.region, s.climate_zone, level)  # type: ignore[arg-type]
                 for v in pick(s)
@@ -973,8 +996,8 @@ class Estimator:
             where = self.data.site.describe(level) if self.data.site else "all our places"
             scope = "global" if level == "global" else f"{level}:{_slug(where)}"
             pools.append(
-                (level, where, got, [DatasetRef("layer_stats", f"layer_stats:{scope}")], [])
-            )  # type: ignore[arg-type]
+                Pool(level, where, got, [DatasetRef("layer_stats", f"layer_stats:{scope}")], [], 0)
+            )
         return pools
 
     def streets(
@@ -990,12 +1013,14 @@ class Estimator:
             if kind == "widths"
             else (lambda s: s.splits.get(level_cls, ()))
         )
-        for level, where, obs, refs, recs in self._pool_values(pick):
+        for pool in self._pool_values(pick):
+            level, where, recs = pool.level, pool.where, pool.records
+            obs, refs = pool.obs, pool.refs
             if skip_precedents and where == "precedents":
                 continue
             if len(obs) < MIN_SEGMENTS:
                 continue
-            q25, med, q75 = weighted_quantiles([v for v, _ in obs], [w for _, w in obs])
+            q25, med, q75 = weighted_quantiles([v for v, _, _ in obs], [w for _, w, _ in obs])
             src = (
                 f"the precedents {self._names(recs)}"
                 if where == "precedents"
@@ -1015,6 +1040,9 @@ class Estimator:
                 tuple(refs),
                 note,
                 precedent_refs=_prefs(recs, refs),
+                weighting=evidence.weights_ref(
+                    [(sid, w) for _, w, sid in obs], not_mapped=pool.blank
+                ),
             )
         return None
 
@@ -1035,22 +1063,24 @@ class Estimator:
 
         pools = self._pool_values(pick)
         thin_precedents = not self.data.named_place and any(
-            where == "comparables" and len(obs) >= retrieval.MIN_POOL
-            for _, where, obs, _, _ in pools
+            p.where == "comparables" and len(p.obs) >= retrieval.MIN_POOL for p in pools
         )
-        for level, where, obs, refs, recs in pools:
+        for pool in pools:
+            level, where, recs = pool.level, pool.where, pool.records
+            obs, refs = pool.obs, pool.refs
             if where == "precedents" and thin_precedents:
                 continue  # three close matches are thinner evidence for a share than the pool
             need = retrieval.MIN_POOL if where == "comparables" else (
                 1 if where == "precedents" else MIN_SAMPLES[level]
             )
-            if len(obs) < need or (where == "precedents" and sum(w for _, w in obs) < MIN_MASS):
+            if len(obs) < need or (where == "precedents" and sum(w for _, w, _ in obs) < MIN_MASS):
                 continue
-            q25, med, q75 = weighted_quantiles([v for v, _ in obs], [w for _, w in obs])
+            q25, med, q75 = weighted_quantiles([v for v, _, _ in obs], [w for _, w, _ in obs])
+            gap = f", {pool.blank} did not measure it" if pool.blank else ""
             src = (
                 self._names(recs)
                 if where == "precedents"
-                else f"{len(obs)} comparable measured places"
+                else f"{len(obs)} comparable measured places{gap}"
                 if where == "comparables"
                 else f"{len(obs)} library places in {where}"
             )
@@ -1067,6 +1097,9 @@ class Estimator:
                 tuple(refs),
                 note,
                 precedent_refs=_prefs(recs, refs),
+                weighting=evidence.weights_ref(
+                    [(sid, w) for _, w, sid in obs], not_mapped=pool.blank
+                ),
             )
         return None
 
