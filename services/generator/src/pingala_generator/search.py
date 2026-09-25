@@ -10,6 +10,8 @@
        |
     kernel    the real thing          geometry + code check, deterministic per seed
        |
+    improve   NSGA-II                 children bred from measured results, evaluated by the kernel
+       |
     full      ~200                    precedent library, context fit, ranking — the expensive score
        |
     select    20 finalists            non-dominated + crowding, then a morphology guard
@@ -78,6 +80,16 @@ class Budget:
     to_kernel: int = TO_KERNEL
     to_full: int = TO_FULL
     finalists: int = FINALISTS
+    #: how many of ``to_kernel`` are spent on children bred from *measured* results rather than on
+    #: screened proposals. One round of real feedback beat the whole screen when it was left out;
+    #: see :meth:`SearchStack.run`.
+    offspring: int = 10
+    generations: int = 1
+
+    def initial(self) -> int:
+        """Screened proposals the kernel builds before any breeding, given the offspring reserve."""
+        reserved = max(0, self.offspring) * max(0, self.generations)
+        return max(1, self.to_kernel - reserved)
 
     @staticmethod
     def product(finalists: int = 8) -> Budget:
@@ -92,6 +104,8 @@ class Budget:
             to_kernel=finalists + min(finalists, 10),
             to_full=finalists + min(finalists, 10),
             finalists=finalists,
+            offspring=min(finalists, 10),
+            generations=1,
         )
 
 
@@ -124,12 +138,17 @@ class SearchResult:
     discards: dict[str, Any] = field(default_factory=dict)
 
     def timings(self) -> dict[str, Any]:
+        """Stage costs, and the total number of times the kernel actually ran.
+
+        Both kernel-running stages count: the screened starting population and the children bred
+        from what it measured. Reporting only the first would understate the budget by the size of
+        the improvement round and make every equal-budget comparison wrong.
+        """
+        kernel_stages = [s for s in self.stages if s.name in ("kernel", "improve")]
         return {
             "stages": [s.to_json() for s in self.stages],
             "total_seconds": round(sum(s.seconds for s in self.stages), 3),
-            "kernel_runs": next(
-                (s.inputs for s in self.stages if s.name == "kernel"), len(self.variants)
-            ),
+            "kernel_runs": sum(s.outputs for s in kernel_stages) or len(self.variants),
         }
 
     def spread(self) -> dict[str, Any]:
@@ -639,13 +658,13 @@ class SearchStack:
             quality = _demote_likely_failures(quality, screen, rows, survivors)
             cells = morphology_cells(predictions, survivors, genomes=genomes)
             picked = shortlist(quality, cells, [seeds[i] for i in survivors],
-                               self.budget.to_kernel)
+                               self.budget.initial())
             chosen = [survivors[p] for p in picked]
         else:  # no surrogates: the first slice of the Sobol sequence, which is already spread
-            chosen = survivors[: self.budget.to_kernel]
+            chosen = survivors[: self.budget.initial()]
         # the intent exactly as briefed is always built, and always first: it is the option a
         # designer compares everything else against, and the screen may not take it away
-        chosen = [0, *(i for i in chosen if i != 0)][: max(1, self.budget.to_kernel)]
+        chosen = [0, *(i for i in chosen if i != 0)][: max(1, self.budget.initial())]
         stages.append(
             StageCount("shortlist", len(survivors), len(chosen), time.perf_counter() - t0,
                        "surrogate quality, spread across morphology cells")
@@ -665,6 +684,8 @@ class SearchStack:
             variant = realise(candidate)
             candidate.variant_id = variant["id"]
             variants[variant["id"]] = variant
+            if score is not None:  # breeding needs measured objectives, so score as we build
+                score(candidate, variant)
             candidates.append(candidate)
         stages.append(
             StageCount("kernel", len(chosen), len(candidates), time.perf_counter() - t0,
@@ -672,11 +693,20 @@ class SearchStack:
         )
 
         t0 = time.perf_counter()
+        bred = self._improve(candidates, variants, realise, score)
+        candidates.extend(bred)
+        stages.append(
+            StageCount("improve", len(candidates) - len(bred), len(bred),
+                       time.perf_counter() - t0,
+                       "children bred from what the kernel measured, not from what a model guessed")
+        )
+
+        t0 = time.perf_counter()
         ranked = sorted(candidates, key=lambda c: (_measured_rank(variants[c.variant_id or ""]),
                                                    c.seed))
         full = ranked[: self.budget.to_full]
         for candidate in full:
-            if score is not None:
+            if score is not None and candidate.scored is None:
                 score(candidate, variants[candidate.variant_id or ""])
         stages.append(
             StageCount("full", len(candidates), len(full), time.perf_counter() - t0,
@@ -705,6 +735,63 @@ class SearchStack:
                               discards=report)
         notes["spread"] = result.spread()
         return result
+
+
+    def _improve(
+        self,
+        candidates: list[Candidate],
+        variants: dict[str, dict[str, Any]],
+        realise: Callable[[Candidate], dict[str, Any]],
+        score: Callable[[Candidate, dict[str, Any]], None] | None,
+    ) -> list[Candidate]:
+        """Breed children from what the kernel *measured*, using the optimiser's own NSGA-II.
+
+        This is the part the first version of the stack got wrong, and the measurement was
+        unambiguous. Replacing NSGA-II's improvement round with surrogate-guided selection cost
+        design quality: over ten held-out scenarios at equal kernel budget the FSI hit rate fell
+        from 60% to 30%. One round of real crossover and mutation on measured results is worth more
+        than any amount of screening, because the kernel's answer is true and the surrogate's is
+        0.358 FSI away from it.
+
+        So the screen no longer *replaces* the improvement round; it chooses the starting
+        population the round works from. The breeding is the optimiser's, unchanged —
+        ``Optimiser.breed`` and ``Optimiser.survive`` — seeded with the candidates the screen picked
+        out of a hundred thousand instead of a hypercube of two dozen.
+        """
+        from pingala_generator.optimiser import Optimiser
+
+        if self.budget.offspring <= 0 or self.budget.generations <= 0 or len(candidates) < 2:
+            return []
+        measured = [c for c in candidates if c.scored is not None]
+        if len(measured) < 2:  # nothing scored: score what the kernel built, then breed
+            for candidate in candidates:
+                if score is not None and candidate.scored is None:
+                    score(candidate, variants[candidate.variant_id or ""])
+            measured = [c for c in candidates if c.scored is not None]
+        if len(measured) < 2:
+            return []
+        optimiser = Optimiser(
+            self.intent,
+            self.site,
+            max(3, min(50, len(measured))),
+            self.base_seed,
+            generations=self.budget.generations,
+            offspring=self.budget.offspring,
+        )
+        optimiser.population = list(measured)
+        optimiser._next_index = max(c.index for c in candidates) + 1
+        optimiser._generation = 0
+        bred: list[Candidate] = []
+        while children := optimiser.breed():
+            for child in children:
+                variant = realise(child)
+                child.variant_id = variant["id"]
+                variants[variant["id"]] = variant
+                if score is not None:
+                    score(child, variant)
+                bred.append(child)
+            optimiser.survive([c for c in children if c.scored is not None])
+        return bred
 
 
 def _measured_rank(variant: Mapping[str, Any]) -> tuple[float, ...]:

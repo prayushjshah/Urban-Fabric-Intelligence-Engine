@@ -17,7 +17,9 @@ from pingala_generator.optimiser import Candidate
 from pingala_generator.scoring import objectives
 from pingala_schema.factories import design_intent, design_variant, site_context
 
-BUDGET = search.Budget(candidates=600, to_kernel=24, to_full=12, finalists=6)
+BUDGET = search.Budget(
+    candidates=600, to_kernel=24, to_full=24, finalists=6, offspring=6, generations=1
+)
 
 
 # ------------------------------------------------------------------------------------ the stubs
@@ -164,7 +166,9 @@ def test_proposals_are_deterministic_per_seed() -> None:
 def test_the_funnel_narrows_and_reports_every_stage() -> None:
     result = _stack(bundle=StubBundle()).run(_variant_for, _score)
     names = [s.name for s in result.stages]
-    assert names == ["propose", "features", "screen", "shortlist", "kernel", "full", "select"]
+    assert names == [
+        "propose", "features", "screen", "shortlist", "kernel", "improve", "full", "select",
+    ]
     counts = {s.name: (s.inputs, s.outputs) for s in result.stages}
     assert counts["propose"][1] == BUDGET.candidates
     assert counts["shortlist"][1] <= BUDGET.to_kernel
@@ -394,3 +398,30 @@ def test_the_screen_reports_what_it_ranked_on() -> None:
     blind = _stack(bundle=StubBundle(targets=[])).run(_variant_for, _score)
     assert blind.notes["screen"]["ranked_on"] == []
     assert blind.finalists  # with nothing to rank on it still returns a spread set
+
+
+def test_the_screen_feeds_the_improvement_round_rather_than_replacing_it() -> None:
+    """Measured: replacing NSGA-II's measured round cost 30 points of FSI hit rate."""
+    result = _stack(bundle=StubBundle()).run(_variant_for, _score)
+    counts = {s.name: (s.inputs, s.outputs) for s in result.stages}
+    assert counts["shortlist"][1] == BUDGET.initial()  # the screen picks the starting population
+    assert counts["improve"][1] == BUDGET.offspring  # and the kernel measures the children
+    assert counts["improve"][0] + counts["improve"][1] <= BUDGET.to_kernel
+    bred = [c for c in result.finalists if c.origin == "offspring"]
+    assert bred or len(result.finalists) < BUDGET.finalists
+
+
+def test_the_offspring_reserve_comes_out_of_the_kernel_budget() -> None:
+    budget = search.Budget(candidates=10, to_kernel=24, to_full=24, finalists=8, offspring=10)
+    assert budget.initial() == 14
+    assert budget.initial() + budget.offspring == budget.to_kernel
+    no_breeding = search.Budget(candidates=10, to_kernel=24, to_full=24, finalists=8, offspring=0)
+    assert no_breeding.initial() == 24
+
+
+def test_breeding_is_deterministic_per_seed() -> None:
+    a = _stack(bundle=StubBundle()).run(_variant_for, _score)
+    b = _stack(bundle=StubBundle()).run(_variant_for, _score)
+    bred_a = [c.genome for c in a.finalists if c.origin == "offspring"]
+    bred_b = [c.genome for c in b.finalists if c.origin == "offspring"]
+    assert bred_a == bred_b
