@@ -247,6 +247,8 @@ def scenario_rows(scenario: Mapping[str, Any], answer: Mapping[str, Any],
             "seed": option["seed"],
             "gate": list(_gate(option)),
             "checks": checks_score(oracle, agree),
+            "passes": {str(r.get("op")): r["status"] == "pass" for r in oracle
+                       if not r.get("covered") and r["status"] in ("pass", "fail")},
             "agreement": agree["agreement"],
             "agreement_weight": agree["weight"],
             "metrics": agree["metrics"],

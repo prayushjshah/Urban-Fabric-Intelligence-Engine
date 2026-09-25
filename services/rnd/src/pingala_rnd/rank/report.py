@@ -167,6 +167,38 @@ def bounds(rows: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
             "mean_best_checks": _mean(best_checks), "mean_best_agreement": _mean(best_agree)}
 
 
+def per_metric(rows: Sequence[Mapping[str, Any]], units: Mapping[str, float]) -> dict[str, Any]:
+    """Where a re-ranking can help at all, metric by metric.
+
+    ``any_option`` is the share of scenarios in which **some** option of the set passes the
+    teacher's check for that metric. Where it is low, no weighting can fix the metric: the option
+    set does not contain a design that would pass, and only the generator can change that.
+    """
+    out: dict[str, Any] = {}
+    seen: list[str] = []
+    for row in rows:
+        for o in row["options"]:
+            for metric in (o.get("passes") or {}):
+                if metric not in seen:
+                    seen.append(metric)
+    for metric in sorted(seen):
+        judged = [r for r in rows
+                  if r["options"] and metric in (r["options"][0].get("passes") or {})]
+        if not judged:
+            continue
+        any_option = sum(1 for r in judged
+                         if any((o.get("passes") or {}).get(metric) for o in r["options"]))
+        before = sum(1 for r in judged
+                     if (shown(r["options"], EQUAL_UNITS).get("passes") or {}).get(metric))
+        after = sum(1 for r in judged
+                    if (shown(r["options"], units).get("passes") or {}).get(metric))
+        out[metric] = {"scenarios": len(judged),
+                       "any_option": round(any_option / len(judged), 4),
+                       "shown_before": round(before / len(judged), 4),
+                       "shown_after": round(after / len(judged), 4)}
+    return out
+
+
 def build_report(ws: Any, label: str, built: Mapping[str, Any], weights: Mapping[str, Any]
                  ) -> dict[str, Any]:
     """Before (equal defaults) and after (fitted defaults), per split."""
@@ -191,6 +223,7 @@ def build_report(ws: Any, label: str, built: Mapping[str, Any], weights: Mapping
         out["splits"][name] = {"before": before, "after": after,
                                "change": _change(before, after),
                                "bounds": bounds(group),
+                               "per_metric": per_metric(group, units),
                                "tiers": _by_tier(group, units)}
     heldout = out["splits"]["heldout"]
     out["summary"] = {
@@ -327,8 +360,14 @@ def tables(report: Mapping[str, Any]) -> dict[str, str]:
                       f"{_pct(dbefore[k]['commonest_share'])} "
                       f"| {div[k]['kinds']} / {_num(div[k]['entropy'])} / "
                       f"{_pct(div[k]['commonest_share'])} |")
+    mlines = ["| The teacher's check | Some option of the set passes | Shown, before -> after |",
+              "|---|---|---|"]
+    for metric, d in (ho.get("per_metric") or {}).items():
+        mlines.append(f"| `{metric}` ({d['scenarios']} scenarios) | {_pct(d['any_option'])} "
+                      f"| {_pct(d['shown_before'])} -> **{_pct(d['shown_after'])}** |")
     return {"rank:weights": weights_table, "rank:results": "\n".join(lines),
-            "rank:diversity": "\n".join(dlines), "rank:pairs": _pairs_table(report)}
+            "rank:diversity": "\n".join(dlines), "rank:pairs": _pairs_table(report),
+            "rank:reach": "\n".join(mlines)}
 
 
 def write_markdown(report: Mapping[str, Any], path: Path) -> Path:
@@ -345,5 +384,6 @@ def write_markdown(report: Mapping[str, Any], path: Path) -> Path:
     return path
 
 
-__all__ = ["EQUAL_UNITS", "FORM_LABELS", "FORM_NUMBERS", "REPORT_VERSION", "build_report",
-           "measure", "shown", "tables", "utility", "write_markdown"]
+__all__ = ["EQUAL_UNITS", "FORM_LABELS", "FORM_NUMBERS", "REPORT_VERSION", "bounds",
+           "build_report", "measure", "per_metric", "shown", "tables", "utility",
+           "write_markdown"]

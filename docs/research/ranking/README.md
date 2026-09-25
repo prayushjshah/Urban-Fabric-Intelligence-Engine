@@ -155,6 +155,16 @@ never trained on.
 | Diversity index (spread of the shown shapes) | 0.365 -> **0.364** | 0.373 -> **0.380** |
 <!-- /rank:results -->
 
+### Where a re-ranking can help at all
+
+The ranking can only show what the generator made. Per metric: how often **some** option of the set
+passes the teacher's check, against how often the option we *show* passes it. Where the first column
+is low, no weighting can fix that metric and only the generator can.
+
+<!-- rank:reach -->
+_Filled by `pingala rnd rank report`._
+<!-- /rank:reach -->
+
 ## 6. Diversity: does the fitted ranking always show the same shape?
 
 A system that always shows the same morphology has failed even if its score rises. Two measures,
