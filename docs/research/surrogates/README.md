@@ -82,7 +82,7 @@ at 427 scenarios; the remaining shards and a retrain are one resumable command e
 (`pingala rnd surrogate-corpus`, then `pingala surrogate train --lab`), and the numbers are not
 restated for a corpus the model has not seen.
 
-That 25.7 CPU-hours is the point of the whole layer: it is what the screen answers from, in 0.41 ms
+That 25.7 CPU-hours is the point of the whole layer: it is what the screen answers from, in 0.32 ms
 per candidate.
 
 Every number in this document is measured on the lab corpus at digest **`d4c28f32aa9b7de5`**, after
@@ -444,32 +444,84 @@ worse.
 A test now asserts both halves of this: ordering is applied when a surrogate is inside its threshold
 and refused when it is not.
 
-### After the fix
+### Two more faults the same measurement exposed
+
+The negative result did not have one cause. Fixing the ranking removed a third of it; two more came
+out of reading the scenarios that were still worse, one by one.
+
+**The stack was replacing NSGA-II's measured improvement round, not feeding it.** The product's
+search spends `n + min(n, 10)` kernel runs: `n` sampled candidates, then a round of crossover and
+mutation bred from what the kernel *measured* about them. The first funnel spent the whole budget on
+screened candidates and bred nothing — it traded a round of real feedback for a round of surrogate
+opinion, and the surrogate is 0.358 FSI from the truth while the kernel is on it. Screening a
+hundred thousand candidates cannot buy back one round of measurement. The funnel now reserves a
+third of its kernel budget for an `improve` stage that is the optimiser's own `breed`/`survive`,
+unchanged, working from the starting population the screen chose.
+
+**The finalists came back in the wrong order.** The stack sorted them by Pareto rank and crowding
+distance — NSGA-II's internal order — while the product returns them by `scoring.rank_key`:
+compliant first, then fewer violations, then the higher overall score. So the two searches put a
+different design in front of the designer, and every "top option" comparison was measuring the sort.
+C0033 showed it exactly: both arms produced a design at FSI 0.95 against an ask of 0.95, and the
+stack's gallery still opened on a different one, at 0.642.
+
+### After all three fixes
+
+Ten paired held-out scenarios, same site, same intent, same base seed, **24 kernel runs each**, 8
+finalists each:
 
 | | plain search | the stack | delta |
 | --- | --- | --- | --- |
-| brief fidelity | (see `search-v2/summary.json`) | | |
-| FSI within 15% | | | |
-| morphologies | | | |
+| **FSI within 15% of the ask** | 60.0% (6/10) | **70.0% (7/10)** | **+10 points** |
+| distinct morphologies among the finalists | 2.50 | **3.10** | **+0.60** |
+| brief fidelity (judge v2, top design) | 0.813 | 0.787 | −0.026 |
+| spacing violations | 0 | 0 | 0 |
+| compliant | 100% | 100% | 0 |
+| candidates examined | 24 | 100,000 | ×4,167 |
+| wall time per study | 26.1 s | 50.2 s | +24 s |
 
-*(The re-measured table is written by `pingala rnd surrogate-search --out .../search-v2`; the
-numbers above are from the pre-fix run and are kept because the fix was derived from them.)*
+Individual scenarios, before and after the fixes, show where the gain comes from:
+
+| scenario | FSI ask | plain | stack, first version | stack, fixed |
+| --- | --- | --- | --- | --- |
+| C0046 | 4.32 | 3.393 | 1.852 | **4.320** (exact) |
+| C0034 | 2.20 | 1.983 | 1.723 (miss) | 1.947 (hit) |
+| C0033 | 0.95 | 0.950 | 0.642 (miss) | 0.950 (hit) |
+| C0035 | 1.13 | 0.165 | 0.165 | 0.637 |
 
 ### What the layer buys, stated plainly
 
-**Throughput, and diversity. Not, at this corpus size, a better choice of design.**
+**A better FSI hit rate and more morphological variety, at twice the wall time and a small loss on
+judge v2's fidelity composite.**
 
-The stack can only pick a better candidate if the surrogate can *tell* the candidates apart on the
-axis that matters. On FSI — the axis the product misses most often — it cannot. So the screen is
-reliably right about which candidates are hopeless (0.112% false rejection, 4.6% of candidates
-discarded) and blind to which of the plausible ones is best. It removes waste; it does not yet
-exercise judgement. Anyone who reads §3 and §4 and expects otherwise has read them correctly.
+The FSI hit rate is the metric the handover called the product's largest measured miss — 9–18% on
+the data-driven engine against the preset era's 37% — and gate 3 is written in terms of it. Ten
+paired scenarios is a small sample and +10 points on it is not a claim about the population; it is a
+direction, consistent with the per-scenario record above, where the stack lands FSI 4.32 against an
+ask of 4.32 on the scenario the plain search missed by 21%.
+
+The loss on brief fidelity is real and should not be waved away. Judge v2's `character_match`
+averages adherence on FSI, open space, height and coverage; the stack trades a little of that
+composite for the FSI component specifically, and judge v2 has never been checked against human
+judgement, so the two numbers disagreeing is not evidence that either is right. What is not in doubt
+is the hard truth: zero spacing violations, 100% compliant, in both arms.
+
+**The honest limits.**
+
+* The screen still cannot tell the good candidates apart on FSI — its error is 0.358 and the
+  differences between plausible candidates on a site are smaller. It is reliably right about which
+  candidates are *hopeless* (0.000% false rejection, 1.4% discarded) and its contribution is
+  therefore a better starting population, not a better choice among finalists.
+* 24 s of extra wall time per study at 100,000 candidates. The product budget proposes 20,000 and
+  costs about +7%, measured on the conformance harness.
+* Ten scenarios. The frozen benchmark is the place for a number to stand on, and the benchmark run
+  belongs to the release process.
 
 Two consequences, both cheap:
 
-1. **The gain to chase is the budget, not the ranking.** At equal *wall time* rather than equal
-   kernel budget the stack can spend its kernel runs on candidates drawn from a hundred thousand
-   instead of two dozen. That is the next experiment.
+1. **The next gain is the budget, not the ranking.** At equal *wall time* rather than equal kernel
+   budget the stack could spend more kernel runs on candidates drawn from a hundred thousand. That
+   is the next experiment.
 2. **The next real quality lever is a surrogate that can see geometry.** The FSI residual is
    dominated by design-dependent caps, which are geometric. That is exactly the condition
    `raster.should_train` encodes (§8) — and its second test says to grow the corpus first.
@@ -543,20 +595,27 @@ thresholds and the false-rejection measurement.
 
 * Seven surrogates, one per measurable output, bound to kernel 0.9.0, refusing to run against
   another. Three are inside the threshold their decision needs.
-* A rejection rule whose false-rejection rate against the kernel is **0.112%**, published, with the
-  margin that produced it chosen on validation rows and measured on held-out ones.
+* A rejection rule whose false-rejection rate against the kernel is **0.000%** — 74 of 5,229
+  held-out candidates discarded, none of them good — with the margin that produced it chosen on
+  validation rows and measured on held-out ones.
 * A failure predictor with strong soft-class signal (AUC 0.88–0.90) that by rule may only re-order,
   and a hard gate that currently discards nothing because the hard classes are too rare to
   calibrate.
-* A search stack that screens 100,000 candidates in ~44 s, is deterministic per seed with or without
-  the models, and reports the morphological spread of its finalists.
+* A search stack that screens 100,000 candidates in 32 s, is deterministic per seed with or without
+  the models (checked on the kernel, not only on a stub), and reports the morphological spread of
+  its finalists.
+* On ten paired held-out scenarios at equal kernel budget: **FSI hit rate 60% → 70%**, distinct
+  morphologies 2.50 → 3.10, zero spacing violations and 100% compliance in both arms.
 
 **Not true, and not claimed**
 
-* Design quality has not improved at equal kernel budget. It is unchanged.
+* Brief fidelity on judge v2's composite fell 0.813 → 0.787. Judge v2 has never been checked against
+  human judgement, so that number and the FSI gain disagreeing settles nothing either way.
+* Ten scenarios is a direction, not a population estimate.
 * `fsi`, `open_space_share`, `daylight_proxy` and `intersection_density` are outside their
-  thresholds and are used for ranking only.
-* The hard failure gate is inert. `code` scores below chance and is not usable for anything.
+  thresholds. They may spread candidates and reject the hopeless; they may not order the plausible.
+* The hard failure gate is inert. `code` at AUC 0.560 is barely above chance.
+* The stack costs 24 s more per study at 100,000 candidates, about +7% at the product's 20,000.
 * Nothing here has been measured on the frozen benchmark, because the benchmark is not to be trained
   on and the gate run belongs to the release process, not to this document.
 
