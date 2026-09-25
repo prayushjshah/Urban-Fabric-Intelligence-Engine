@@ -260,6 +260,11 @@ export interface OptionsListing {
   label?: string;
   requested: number;
   ready: number;
+  /**
+   * Options that hit an error twice on their own seed and produced nothing. The study's `label`
+   * says so too, so a short gallery is never passed off as the whole study.
+   */
+  stopped?: number;
   /** Best first: compliant options always before any that break a rule. */
   options: OptionSummary[];
 }
