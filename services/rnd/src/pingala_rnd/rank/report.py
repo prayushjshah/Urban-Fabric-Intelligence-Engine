@@ -319,8 +319,34 @@ def _sign_test(better: int, worse: int) -> float | None:
     return round(min(1.0, 2.0 * tail / total), 4)
 
 
+#: the conformance harness's own rates, as ``iterate`` names them
+ITERATE_ROWS: tuple[tuple[str, str], ...] = (
+    ("Hard checks, the design", "overall.hard_original"),
+    ("Hard checks, after the edit", "overall.hard_edit"),
+    ("Hard checks, all", "overall.all_hard"),
+    ("Oracle checks, the design", "overall.oracle_original"),
+    ("Oracle checks, the edit", "overall.oracle_edit"),
+    ("Oracle checks, all", "overall.all_oracle"),
+)
+
+
+def iterate_table(got: Mapping[str, Any]) -> str:
+    """The harness's own before/after table from ``reports/iterate-<label>.json``."""
+    delta = got.get("delta") or {}
+    lines = [f"{got.get('scenarios')} held-out scenarios, label `{got.get('label')}` against "
+             f"baseline `{got.get('baseline')}`, the scenarios both runs completed.", "",
+             "| Checks | Baseline | With the fitted weights | Change |", "|---|---|---|---|"]
+    for name, key in ITERATE_ROWS:
+        row = delta.get(key) or {}
+        change = row.get("change")
+        moved = ("no change" if change in (0, 0.0, None)
+                 else f"**{change * 100:+.1f} pt**")
+        lines.append(f"| {name} | {_pct(row.get('before'))} | {_pct(row.get('after'))} | {moved} |")
+    return "\n".join(lines)
+
+
 def build_report(ws: Any, label: str, built: Mapping[str, Any], weights: Mapping[str, Any],
-                 predict: Any = None) -> dict[str, Any]:
+                 predict: Any = None, iterate: Mapping[str, Any] | None = None) -> dict[str, Any]:
     """Before (equal defaults) and after (fitted defaults), per split."""
     units = {k: float(v) for k, v in (weights.get("units") or {}).items()}
     rows = list(built["scenarios"].values())
@@ -334,6 +360,7 @@ def build_report(ws: Any, label: str, built: Mapping[str, Any], weights: Mapping
         "provenance": weights.get("provenance"),
         "fit": weights.get("fit"),
         "pairs": built.get("summary"),
+        "iterate": dict(iterate) if iterate else None,
         "margin": MARGIN,
         "splits": {},
     }
@@ -517,9 +544,12 @@ def tables(report: Mapping[str, Any]) -> dict[str, str]:
     for metric, d in (ho.get("per_metric") or {}).items():
         mlines.append(f"| `{metric}` ({d['scenarios']} scenarios) | {_pct(d['any_option'])} "
                       f"| {_pct(d['shown_before'])} -> **{_pct(d['shown_after'])}** |")
-    return {"rank:weights": weights_table, "rank:results": "\n".join(lines),
-            "rank:diversity": "\n".join(dlines), "rank:pairs": _pairs_table(report),
-            "rank:reach": "\n".join(mlines)}
+    out = {"rank:weights": weights_table, "rank:results": "\n".join(lines),
+           "rank:diversity": "\n".join(dlines), "rank:pairs": _pairs_table(report),
+           "rank:reach": "\n".join(mlines)}
+    if report.get("iterate"):
+        out["rank:iterate"] = iterate_table(report["iterate"])
+    return out
 
 
 def write_markdown(report: Mapping[str, Any], path: Path) -> Path:
@@ -536,7 +566,21 @@ def write_markdown(report: Mapping[str, Any], path: Path) -> Path:
     return path
 
 
-__all__ = ["EQUAL_UNITS", "FORM_LABELS", "FORM_NUMBERS", "REPORT_VERSION", "bounds",
-           "build_report", "expectation_lever", "measure", "paired", "per_metric", "shown",
-           "tables", "utility",
-           "write_markdown"]
+__all__ = [
+    "EQUAL_UNITS",
+    "FORM_LABELS",
+    "FORM_NUMBERS",
+    "ITERATE_ROWS",
+    "REPORT_VERSION",
+    "bounds",
+    "build_report",
+    "expectation_lever",
+    "iterate_table",
+    "measure",
+    "paired",
+    "per_metric",
+    "shown",
+    "tables",
+    "utility",
+    "write_markdown",
+]

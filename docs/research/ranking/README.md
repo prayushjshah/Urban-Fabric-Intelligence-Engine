@@ -13,6 +13,22 @@ this as the one lever left that can move them **without overriding a single meas
 
 This is that lever, measured.
 
+## The verdict, in four lines
+
+* **The fit works and is honest** — held out, it orders the teacher's preference pairs better than
+  today's equal weights, it never breaks a hard check, and it does not collapse the option set.
+* **Its effect on what we show is small**: it changes the option shown in 15 of 185 held-out
+  scenarios; of those, 4 become an option the teacher ranks best and **none** stop being one
+  (sign test p = 0.13). On the training split the same count is 3 better, 3 worse. So: no harm, and a
+  benefit this sample cannot resolve.
+* **The measured reason is the features, not the weights.** Ranking the same option sets by *distance
+  to the form the distilled expectation student predicts* lifts held-out agreement from 40.5% to
+  **63.8%** and the oracle checks from 51.5% to **53.3%**, against a ceiling of 57.1%. No weighting
+  of the seven existing objectives can construct that quantity (§8).
+* **And a third of the gap is not the ranking's at all**: in most scenarios *no* option of the eight
+  is inside the teacher's FSI band, the generator never produces an organic street pattern, and car
+  access is identical across a study's options (§5, §8).
+
 ---
 
 ## 1. Why re-ranking a stored option set is exact
@@ -29,6 +45,19 @@ That is what makes this affordable and honest. One dump of the option sets
 and the delivered numbers the conformance checks read; every weighting after that is re-ranked
 off-line, with **no kernel runs** and no chance of a different design sneaking in. It is also why
 the distillation pass could not do this: the conformance runs kept only the option they chose.
+
+**It is checked, not asserted**, in three ways:
+
+| Check | Result |
+|---|---|
+| With today's equal default units, does the off-line re-ranking pick the option the engine actually showed? | **438 of 438** dumped scenarios (`self_check` in the report) |
+| Does the dump reproduce the independent baseline run's top option? | 40 of 40 overlapping scenarios, byte-identical `content_hash` |
+| With the fitted weights **on** in the engine, does it show the option the off-line re-ranking predicted? | 60 of 60 scenarios of the `rank-1` run (§5), same option sets |
+
+The rounding matters for this and took a correction: the engine multiplies weights already rounded to
+four places, rounds the overall to four and then to three, and `rank_key` falls back to the **seed**
+when two options tie on that. Computed unrounded, the off-line order disagreed with the engine's in 4
+of 438 scenarios.
 
 ## 2. What is fitted, and what can never be
 
@@ -168,6 +197,31 @@ never trained on.
 | **Diagnostic:** the same, oracle checks on the design | 52.9% | **53.3%** |
 | Diversity index (spread of the shown shapes) | 0.373 -> **0.373** | 0.370 -> **0.369** |
 <!-- /rank:results -->
+
+### The same thing measured end to end, by the harness itself
+
+The table above re-ranks stored options. This one is the conformance harness running the product
+again with `RANKING_WEIGHTS_PATH` set, against the in-progress 1,500-scenario baseline on the same
+scenarios — so it also covers the **edit** side, which the off-line measurement cannot reach (a chat
+edit re-runs the option study, and the fitted weights re-rank that too).
+
+```
+RANKING_WEIGHTS_PATH=…/rank/weights.json \
+  pingala rnd conformance iterate --label rank-1 --baseline baseline-10k --split heldout --limit 60
+```
+
+<!-- rank:iterate -->
+59 held-out scenarios, label `rank-1` against baseline `baseline-10k`, the scenarios both runs completed.
+
+| Checks | Baseline | With the fitted weights | Change |
+|---|---|---|---|
+| Hard checks, the design | 100.0% | 100.0% | no change |
+| Hard checks, after the edit | 96.1% | 96.1% | no change |
+| Hard checks, all | 97.8% | 97.8% | no change |
+| Oracle checks, the design | 50.6% | 51.0% | **+0.5 pt** |
+| Oracle checks, the edit | 29.4% | 29.8% | **+0.4 pt** |
+| Oracle checks, all | 43.2% | 43.7% | **+0.4 pt** |
+<!-- /rank:iterate -->
 
 ### Where a re-ranking can help at all
 

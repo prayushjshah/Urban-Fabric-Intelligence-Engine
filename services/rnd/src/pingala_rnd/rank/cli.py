@@ -142,6 +142,9 @@ def report(
     expectation: Annotated[Path | None, typer.Option(
         help="The distilled expectation student, to measure the 'distance to the expected form' "
              "lever as well (a diagnostic, not a shipped ranking)")] = None,
+    iterate: Annotated[Path | None, typer.Option(
+        help="reports/iterate-<label>.json, to carry the harness's own before/after table too")]
+    = None,
 ) -> None:
     """Top-option agreement, the design-side checks and the diversity measure, train vs held out."""
     from pingala_rnd.rank.report import build_report, write_markdown
@@ -149,7 +152,8 @@ def report(
     ws = _ws(root, source)
     built = json.loads((pairs_file or root / "rank" / "pairs.json").read_text("utf-8"))
     weights = json.loads((weights_file or root / "rank" / "weights.json").read_text("utf-8"))
-    rep = build_report(ws, label, built, weights, _predictor(root, expectation))
+    rep = build_report(ws, label, built, weights, _predictor(root, expectation),
+                       json.loads(iterate.read_text("utf-8")) if iterate else None)
     path = out or root / "rank" / "rank-report.json"
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(rep, indent=1, default=str), encoding="utf-8")
