@@ -489,10 +489,55 @@ Individual scenarios, before and after the fixes, show where the gain comes from
 | C0033 | 0.95 | 0.950 | 0.642 (miss) | 0.950 (hit) |
 | C0035 | 1.13 | 0.165 | 0.165 | 0.637 |
 
+### On the conformance harness, at the product's own budget
+
+`pingala rnd conformance iterate --label surrogate-3 --baseline final --split heldout`, with
+`PINGALA_SURROGATES` pointing at the bundle, runs the harness's own checks over the stack. The
+harness's budget is the product's: 8 finalists, 16 kernel runs, 20,000 candidates proposed — a
+quarter of the candidates and two thirds of the kernel runs of the comparison above. 14 held-out
+scenarios finished before the machine ran out of time (the label is resumable; the same command
+completes it).
+
+| harness measure | baseline `final` | `surrogate-3` | change |
+| --- | --- | --- | --- |
+| **hard checks, the design as briefed** | **1.000** | **1.000** | **0.000** |
+| hard checks, after a chat edit | 0.948 | 0.922 | −0.026 |
+| all hard checks | 0.972 | 0.958 | −0.014 |
+| Claude oracle, the design as briefed | 0.510 | 0.510 | 0.000 |
+| Claude oracle, after a chat edit | 0.352 | 0.389 | +0.037 |
+| all oracle | 0.454 | 0.467 | +0.013 |
+| spacing violations | 0 | 0 | 0 |
+| compliant | 14/14 | 14/14 | 0 |
+| seconds per study | 36.5 | 37.9 | +4% |
+
+And how the FSI check passed, which is the more interesting line:
+
+| how the FSI check was satisfied | baseline | `surrogate-3` |
+| --- | --- | --- |
+| the design delivered what was asked (`met`) | 7 | 4 |
+| a named cap bound it (`plot_size`) | 1 | 4 |
+| a named cap bound it (`brief_height`) | 3 | 3 |
+| **total passing** | **11 / 14** | **11 / 14** |
+
+Read plainly: **at the product's budget the layer is a wash, and slightly negative on one measure.**
+The hard checks on the design as briefed stay at 100%, spacing stays at zero, compliance stays at
+100%; the hard checks *after a chat edit* lose 2.6 points, about two failing checks out of 77 on 14
+scenarios; the Claude oracle — a machine metric that filters and never labels — likes the edited
+designs 3.7 points more. The FSI check passes equally often, but fewer designs deliver the asked
+number outright and more of them pass by naming the cap that bound them.
+
+**The benefit scales with the candidate budget, and the product's budget is not yet large enough.**
+At 100,000 candidates and 24 kernel runs the FSI hit rate is 10 points better; at 20,000 candidates
+and 16 kernel runs it is level or a point worse. That is the finding, and the practical consequence
+is that **the stack should not be turned on in the product yet** (`PINGALA_SURROGATES` unset is the
+default, and the harness measures the current engine unless it is set). It earns its place in
+research mode now, and in the product when either the budget grows or the FSI surrogate reaches its
+threshold.
+
 ### What the layer buys, stated plainly
 
-**A better FSI hit rate and more morphological variety, at twice the wall time and a small loss on
-judge v2's fidelity composite.**
+**At the research budget: a better FSI hit rate and more morphological variety, at twice the wall
+time and a small loss on judge v2's fidelity composite. At the product's budget: a wash.**
 
 The FSI hit rate is the metric the handover called the product's largest measured miss — 9–18% on
 the data-driven engine against the preset era's 37% — and gate 3 is written in terms of it. Ten
@@ -576,6 +621,9 @@ uv run pingala surrogate reject-rate
 # the search stack against the plain search, equal kernel budget
 uv run pingala rnd surrogate-search --limit 12 --candidates 100000 --kernel-budget 24
 
+# the same through the conformance harness, on the product's own budget and its own checks
+PINGALA_SURROGATES=D:/pingala-data/surrogates/bundles/current   uv run pingala rnd conformance iterate --label surrogate-3 --baseline final --split heldout
+
 # what a search threw away, auditable afterwards
 uv run pingala surrogate audit D:/pingala-data/surrogates/search/discards.jsonl
 
@@ -604,8 +652,12 @@ thresholds and the false-rejection measurement.
 * A search stack that screens 100,000 candidates in 32 s, is deterministic per seed with or without
   the models (checked on the kernel, not only on a stub), and reports the morphological spread of
   its finalists.
-* On ten paired held-out scenarios at equal kernel budget: **FSI hit rate 60% → 70%**, distinct
-  morphologies 2.50 → 3.10, zero spacing violations and 100% compliance in both arms.
+* On ten paired held-out scenarios at the research budget (100,000 candidates, 24 kernel runs):
+  **FSI hit rate 60% → 70%**, distinct morphologies 2.50 → 3.10, zero spacing violations and 100%
+  compliance in both arms.
+* On the conformance harness at the product's budget (20,000 candidates, 16 kernel runs), 14 held-out
+  scenarios: hard checks on the design as briefed **1.000 → 1.000**, spacing 0 → 0, compliance
+  14/14 → 14/14.
 
 **Not true, and not claimed**
 
@@ -615,7 +667,11 @@ thresholds and the false-rejection measurement.
 * `fsi`, `open_space_share`, `daylight_proxy` and `intersection_density` are outside their
   thresholds. They may spread candidates and reject the hopeless; they may not order the plausible.
 * The hard failure gate is inert. `code` at AUC 0.560 is barely above chance.
-* The stack costs 24 s more per study at 100,000 candidates, about +7% at the product's 20,000.
+* The stack costs 24 s more per study at 100,000 candidates, +4% at the product's 20,000.
+* At the product's budget it is a wash: the hard checks after a chat edit lose 2.6 points (about two
+  failing checks of 77 on 14 scenarios), and the FSI check passes as often but with fewer designs
+  delivering the asked number outright. **It should not be enabled in the product yet**, and it is
+  off unless `PINGALA_SURROGATES` is set.
 * Nothing here has been measured on the frozen benchmark, because the benchmark is not to be trained
   on and the gate run belongs to the release process, not to this document.
 
