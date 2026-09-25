@@ -467,18 +467,19 @@ stack's gallery still opened on a different one, at 0.642.
 
 ### After all three fixes
 
-Ten paired held-out scenarios, same site, same intent, same base seed, **24 kernel runs each**, 8
-finalists each:
+Twelve paired held-out scenarios, same site, same intent, same base seed, **24 kernel runs each**,
+8 finalists each (`D:/pingala-data/surrogates/search-ordered/summary.json`):
 
 | | plain search | the stack | delta |
 | --- | --- | --- | --- |
-| **FSI within 15% of the ask** | 60.0% (6/10) | **70.0% (7/10)** | **+10 points** |
-| distinct morphologies among the finalists | 2.50 | **3.10** | **+0.60** |
-| brief fidelity (judge v2, top design) | 0.813 | 0.787 | −0.026 |
+| **FSI within 15% of the ask** | 58.3% (7/12) | **66.7% (8/12)** | **+8.3 points** |
+| distinct morphologies among the finalists | 3.00 | **3.58** | **+0.58** |
+| overall score (top design) | 0.7531 | 0.7566 | +0.0035 |
+| brief fidelity (judge v2, top design) | 0.8405 | 0.8182 | −0.022 |
 | spacing violations | 0 | 0 | 0 |
 | compliant | 100% | 100% | 0 |
 | candidates examined | 24 | 100,000 | ×4,167 |
-| wall time per study | 26.1 s | 50.2 s | +24 s |
+| wall time per study | 42.0 s | 64.2 s | +22 s |
 
 Individual scenarios, before and after the fixes, show where the gain comes from:
 
@@ -540,10 +541,11 @@ threshold.
 time and a small loss on judge v2's fidelity composite. At the product's budget: a wash.**
 
 The FSI hit rate is the metric the handover called the product's largest measured miss — 9–18% on
-the data-driven engine against the preset era's 37% — and gate 3 is written in terms of it. Ten
-paired scenarios is a small sample and +10 points on it is not a claim about the population; it is a
+the data-driven engine against the preset era's 37% — and gate 3 is written in terms of it. Twelve
+paired scenarios is a small sample and +8.3 points on it is not a claim about the population; it is a
 direction, consistent with the per-scenario record above, where the stack lands FSI 4.32 against an
-ask of 4.32 on the scenario the plain search missed by 21%.
+ask of 4.32 on the scenario the plain search missed by 21%. The optimiser's own overall score moves
++0.0035, which is to say: not at all.
 
 The loss on brief fidelity is real and should not be waved away. Judge v2's `character_match`
 averages adherence on FSI, open space, height and coverage; the stack trades a little of that
@@ -559,8 +561,8 @@ is the hard truth: zero spacing violations, 100% compliant, in both arms.
   therefore a better starting population, not a better choice among finalists.
 * 24 s of extra wall time per study at 100,000 candidates. The product budget proposes 20,000 and
   costs about +7%, measured on the conformance harness.
-* Ten scenarios. The frozen benchmark is the place for a number to stand on, and the benchmark run
-  belongs to the release process.
+* Twelve scenarios. The frozen benchmark is the place for a number to stand on, and the benchmark
+  run belongs to the release process.
 
 Two consequences, both cheap:
 
@@ -652,18 +654,18 @@ thresholds and the false-rejection measurement.
 * A search stack that screens 100,000 candidates in 32 s, is deterministic per seed with or without
   the models (checked on the kernel, not only on a stub), and reports the morphological spread of
   its finalists.
-* On ten paired held-out scenarios at the research budget (100,000 candidates, 24 kernel runs):
-  **FSI hit rate 60% → 70%**, distinct morphologies 2.50 → 3.10, zero spacing violations and 100%
-  compliance in both arms.
+* On twelve paired held-out scenarios at the research budget (100,000 candidates, 24 kernel runs):
+  **FSI hit rate 58.3% → 66.7%**, distinct morphologies 3.00 → 3.58, zero spacing violations and
+  100% compliance in both arms.
 * On the conformance harness at the product's budget (20,000 candidates, 16 kernel runs), 14 held-out
   scenarios: hard checks on the design as briefed **1.000 → 1.000**, spacing 0 → 0, compliance
   14/14 → 14/14.
 
 **Not true, and not claimed**
 
-* Brief fidelity on judge v2's composite fell 0.813 → 0.787. Judge v2 has never been checked against
-  human judgement, so that number and the FSI gain disagreeing settles nothing either way.
-* Ten scenarios is a direction, not a population estimate.
+* Brief fidelity on judge v2's composite fell 0.8405 → 0.8182. Judge v2 has never been checked
+  against human judgement, so that number and the FSI gain disagreeing settles nothing either way.
+* Twelve scenarios is a direction, not a population estimate.
 * `fsi`, `open_space_share`, `daylight_proxy` and `intersection_density` are outside their
   thresholds. They may spread candidates and reject the hopeless; they may not order the plausible.
 * The hard failure gate is inert. `code` at AUC 0.560 is barely above chance.
