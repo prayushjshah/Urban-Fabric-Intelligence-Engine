@@ -231,39 +231,53 @@ def _log(ws: Workspace, text: str) -> None:
 
 
 def run_label(ws: Workspace, label: str, ids: Sequence[str], *, workers: int = 3,
-              n_options: int = N_OPTIONS, with_edit: bool = False, batch: int = 10,
-              python: str | None = None, deadline_s: float | None = None) -> dict[str, int]:
-    """Dump ``ids`` under ``label`` with ``workers`` shard processes; restart dead workers.
+              n_options: int = N_OPTIONS, with_edit: bool = False, batch: int = 25,
+              python: str | None = None, deadline_s: float | None = None,
+              poll_s: float = 2.0) -> dict[str, int]:
+    """Dump ``ids`` under ``label`` with one worker process per shard; restart dead workers.
 
-    ``deadline_s`` stops launching new batches after that many seconds (the dump is resumable, so
-    a run that stops early simply covers fewer scenarios and says so)."""
+    **No worker waits for another.** A conformance site can take 7 minutes where the median takes
+    30 seconds, so a round that waits for every shard before starting the next one leaves most of
+    the workers idle most of the time (measured while dumping this set: the first orchestrator did
+    exactly that and lost about a third of its throughput). Each shard is restarted as soon as its
+    own process ends, and the shards are disjoint, so there is nothing to synchronise.
+
+    ``deadline_s`` stops launching new workers after that many seconds (the dump is resumable, so a
+    run that stops early simply covers fewer scenarios and says so)."""
     options_dir(ws, label).mkdir(parents=True, exist_ok=True)
     ids_file = options_dir(ws, label) / "_ids.json"
     ids_file.write_text(json.dumps(list(ids)), encoding="utf-8")
     shards = max(1, min(8, workers))
     started = time.monotonic()
     launches, max_launches = 0, 3 * len(ids) + 5
+    running: dict[int, subprocess.Popen[bytes]] = {}
     while launches < max_launches:
-        if deadline_s is not None and time.monotonic() - started > deadline_s:
+        over = deadline_s is not None and time.monotonic() - started > deadline_s
+        left = pending(ws, label, ids)
+        for shard, proc in list(running.items()):
+            if proc.poll() is None:
+                continue
+            if proc.returncode != 0:
+                _log(ws, f"worker exited {proc.returncode} ({label}, shard {shard}/{shards}); "
+                         "restarting")
+            del running[shard]
+        if over and not running:
             _log(ws, f"{label}: deadline reached, stopping (resumable)")
             break
-        left = pending(ws, label, ids)
-        if not left:
-            break
-        launches += 1
-        procs = []
         for shard in sorted({shard_of(sid, shards) for sid in left}):
+            if shard in running or over or launches >= max_launches:
+                continue
             cmd = [python or sys.executable, "-m", "pingala_rnd.rank.dump", "worker",
                    "--root", str(ws.root), "--source", str(ws.source), "--label", label,
                    "--ids-file", str(ids_file), "--shard", str(shard), "--shards", str(shards),
                    "--options", str(n_options), "--limit", str(batch)]
             if with_edit:
                 cmd.append("--with-edit")
-            procs.append((shard, subprocess.Popen(cmd, env=dict(os.environ))))
-        for shard, proc in procs:
-            code = proc.wait()
-            if code != 0:
-                _log(ws, f"worker exited {code} ({label}, shard {shard}/{shards}); restarting")
+            launches += 1
+            running[shard] = subprocess.Popen(cmd, env=dict(os.environ))
+        if not left and not running:
+            break
+        time.sleep(poll_s)  # also stops a worker that dies at once from spinning the loop
     counts: dict[str, int] = {}
     for path in dumps(ws, label, ids).values():
         status = str(read_dump(path).get("status"))

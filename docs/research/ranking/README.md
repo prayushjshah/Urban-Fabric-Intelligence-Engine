@@ -137,6 +137,16 @@ decisive pairs does not count for more than one with fewer.
 `source: fitted`, 2081 preference pairs from 101 training briefs, fitted 2026-09-25, teacher `claude-code:default` prompt `cc7738ba8b5b`, ridge 0.03 chosen on the tuning slice, beta 1.370852. Pair accuracy, training: 59.2% -> **60.8%**; held out: 51.7% -> **57.6%** (426 pairs, never fitted on).
 <!-- /rank:weights -->
 
+**Two honest limits of this model.** The teacher's expectations say nothing about *light* or
+*context fit*, so those two fitted defaults are driven only by whatever they correlate with in this
+data; the unit band is what stops a spurious correlation switching them off. And a linear weighting
+can only help where the teacher's preference is **monotone** in an objective score. `yield` is the
+clearest counter-example: it is closeness to the FSI target the density hierarchy set, so if the
+teacher wants a different FSI from that target, a higher `yield` is *worse* for the teacher and the
+fit can only answer by lowering the weight of the whole objective — it cannot say "closer to the
+teacher's FSI instead". Moving the target itself would override a measurement, which is exactly what
+the guardrail forbids.
+
 ## 5. Results, training and held out side by side
 
 Every number below re-ranks the stored option sets (§1), so "before" and "after" are the same eight
@@ -184,7 +194,32 @@ both before and after:
 | `street_pattern`: kinds / entropy / commonest share | 1 / 0.000 / 100.0% | 1 / 0.000 / 100.0% |
 <!-- /rank:diversity -->
 
-## 7. Commands
+## 7. The judge's weighting: why it was not fitted here
+
+Judge v2 (`services/rnd/src/pingala_rnd/judge.py`, rubric `docs/rnd/judge.md`) has its own criterion
+weights, and fitting them was on the table. It was not done, and the reason is the evidence, not the
+time:
+
+* **The only preference data that exists is the teacher's expectations, and the ranking has just been
+  fitted to them.** Fitting the judge on the same pairs would make the judge agree with the ranking
+  by construction rather than by evidence — and the judge's job in the flywheel is to *filter* what
+  the ranking proposes (`docs/ml/flywheel-plan.md` rule 3: machine metrics filter, they never
+  label). A filter fitted to agree with the thing it filters has stopped being a filter.
+* The pairs also do not reach the judge's own criteria. The judge scores compliance, continuity,
+  liveability, breathability and diversity, and the teacher's expectations speak to none of those
+  directly; there would be nothing in the labels to fit those weights *to*.
+* **What would support it:** human preference pairs. The A/B pair screen in the flywheel plan
+  (cycle 1, item 5) produces exactly the right data, kept per rater role, and a reward model fitted
+  on those is the plan's own step 10 — with the stated gate that it ranks finalists only once it
+  beats judge v2's agreement with the owner. That gate is the right one, and it cannot be measured
+  against a teacher that is itself a machine metric.
+
+So the judge stays exactly as it is: a filter, with hand-set weights, unfitted. If it is ever fitted
+on these pairs, the page that reports it has to say that the ranking was fitted on the same pairs.
+
+## 8. What this does not fix
+
+## 9. Commands
 
 ```
 pingala rnd rank dump   --label opts-1 --split all --workers 4   # every option of every study

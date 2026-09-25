@@ -312,6 +312,57 @@ def test_a_ranking_that_collapses_onto_one_shape_is_reported_as_such() -> None:
     assert got["diversity"]["index"] == 0.0  # every scenario shows the same extreme
 
 
+def test_the_orchestrator_keeps_every_shard_busy_and_restarts_a_dead_one(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """One worker per shard, restarted as soon as *it* ends — never waiting for another shard.
+
+    A conformance site can take 7 minutes where the median takes 30 seconds, so a round that waits
+    for every shard leaves most workers idle. No kernel runs here: the worker is a fake that writes
+    one dump per launch."""
+    import types
+
+    from pingala_rnd.rank import dump as D
+
+    ws = types.SimpleNamespace(root=tmp_path, source=tmp_path, logs=tmp_path / "logs")
+    ids = [f"C{i:04d}" for i in range(6)]
+    launched: list[int] = []
+
+    class FakePopen:
+        def __init__(self, cmd: list[str], env: Any = None) -> None:
+            shard = int(cmd[cmd.index("--shard") + 1])
+            shards = int(cmd[cmd.index("--shards") + 1])
+            launched.append(shard)
+            todo = [s for s in D.pending(ws, "t", ids) if D.shard_of(s, shards) == shard]
+            if todo:  # one scenario per launch, so the loop has to relaunch this shard
+                D._write(D.options_dir(ws, "t") / f"{todo[0]}.json.gz",
+                         {"id": todo[0], "status": "done"})
+            self.returncode = 1 if len(launched) == 1 else 0  # the first one dies
+
+        def poll(self) -> int:
+            return self.returncode
+
+    monkeypatch.setattr(D.subprocess, "Popen", FakePopen)
+    counts = D.run_label(ws, "t", ids, workers=2, batch=1, poll_s=0.0)
+    assert counts == {"done": 6, "pending": 0}
+    assert len(launched) >= 6 and set(launched) == {0, 1}
+    assert "restarting" in (tmp_path / "logs" / "rank-dump.log").read_text("utf-8")
+
+
+def test_the_deadline_stops_launching_and_says_so(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import types
+
+    from pingala_rnd.rank import dump as D
+
+    ws = types.SimpleNamespace(root=tmp_path, source=tmp_path, logs=tmp_path / "logs")
+    monkeypatch.setattr(D.subprocess, "Popen", lambda *a, **k: pytest.fail("past the deadline"))
+    counts = D.run_label(ws, "t", ["C0001"], workers=1, deadline_s=-1.0, poll_s=0.0)
+    assert counts["pending"] == 1  # resumable: it simply covers fewer scenarios
+    assert "deadline reached" in (tmp_path / "logs" / "rank-dump.log").read_text("utf-8")
+
+
 def test_the_pairs_file_round_trips(tmp_path: Path) -> None:
     path = P.save_pairs(built(10), tmp_path / "pairs.json")
     again = json.loads(path.read_text("utf-8"))
