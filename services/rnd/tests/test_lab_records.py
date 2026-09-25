@@ -375,8 +375,8 @@ def test_reclassify_leaves_a_correct_record_alone(tmp_path: Path) -> None:
 
 def test_a_replaced_record_is_not_duplicated_in_the_parquet(tmp_path: Path) -> None:
     """A rerun or a reclassification writes a new shard for records already in the store. If the
-    superseded rows stayed in their old Parquet part, a training job reading every part would see the
-    same experiment twice with different derived columns and double-count it."""
+    superseded rows stayed in their old Parquet part, a training job reading every part would see
+    the same experiment twice with different derived columns and double-count it."""
     import pyarrow as pa
     import pyarrow.parquet as pq
 
