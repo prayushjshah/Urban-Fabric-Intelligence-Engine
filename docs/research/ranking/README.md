@@ -52,7 +52,7 @@ the distillation pass could not do this: the conformance runs kept only the opti
 |---|---|
 | With today's equal default units, does the off-line re-ranking pick the option the engine actually showed? | **438 of 438** dumped scenarios (`self_check` in the report) |
 | Does the dump reproduce the independent baseline run's top option? | 40 of 40 overlapping scenarios, byte-identical `content_hash` |
-| With the fitted weights **on** in the engine, does it show the option the off-line re-ranking predicted? | **59 of 59** finished scenarios of the `rank-1` run (§5), same option sets |
+| With the fitted weights **on** in the engine, does it show the option the off-line re-ranking predicted? | **60 of 60** scenarios of the `rank-1` run (§5), same option sets |
 
 The rounding matters for this and took a correction: the engine multiplies weights already rounded to
 four places, rounds the overall to four and then to three, and `rank_key` falls back to the **seed**
@@ -106,6 +106,7 @@ two options the teacher's expectations prefer — the cached conformance oracle 
   widened band; outside it a graded distance (log10 for the multiplicative metrics — a factor of 2
   out scores 0; absolute for the shares — 0.25 out scores 0). Confidence is the room the teacher
   left itself: the band width for a number, the number of acceptable alternatives for the typology.
+
 **Two levels, in this order.** The first fit maximised the graded closeness alone, and it showed:
 held-out top-option agreement rose 14 points while the oracle *check* rate fell 0.7 — moving an
 option from far outside a band to nearer but still outside raises closeness and passes nothing. So
@@ -219,16 +220,16 @@ RANKING_WEIGHTS_PATH=…/rank/weights.json \
 ```
 
 <!-- rank:iterate -->
-59 held-out scenarios, label `rank-1` against baseline `baseline-10k`, the scenarios both runs completed.
+60 held-out scenarios, label `rank-1` against baseline `baseline-10k`, the scenarios both runs completed.
 
 | Checks | Baseline | With the fitted weights | Change |
 |---|---|---|---|
 | Hard checks, the design | 100.0% | 100.0% | no change |
 | Hard checks, after the edit | 96.1% | 96.1% | no change |
 | Hard checks, all | 97.8% | 97.8% | no change |
-| Oracle checks, the design | 50.6% | 51.0% | **+0.5 pt** |
-| Oracle checks, the edit | 29.4% | 29.8% | **+0.4 pt** |
-| Oracle checks, all | 43.2% | 43.7% | **+0.4 pt** |
+| Oracle checks, the design | 50.5% | 50.9% | **+0.5 pt** |
+| Oracle checks, the edit | 30.2% | 30.6% | **+0.4 pt** |
+| Oracle checks, all | 43.4% | 43.8% | **+0.4 pt** |
 <!-- /rank:iterate -->
 
 ### Where a re-ranking can help at all
