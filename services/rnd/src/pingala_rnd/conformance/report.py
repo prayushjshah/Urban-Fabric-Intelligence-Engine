@@ -163,7 +163,15 @@ def clusters(rows: Sequence[Mapping[str, Any]], scenarios: Mapping[str, Mapping[
 
 
 def build_report(ws: Any, label: str, *, ids: Sequence[str] | None = None,
-                 claude_label: str | None = None, write_rows: bool = True) -> dict[str, Any]:
+                 claude_label: str | None = None, write_rows: bool = True,
+                 distilled: Mapping[str, Any] | None = None) -> dict[str, Any]:
+    """Pass rates, clusters and root causes for one run label.
+
+    ``distilled`` are the deterministic expectation rules (:mod:`.distil`). A scenario with a
+    cached oracle answer is scored against it; one without is scored against the rules its shape
+    matches, and the report keeps the two pass rates apart because a distilled expectation is
+    weaker evidence than a cached answer. Found automatically under ``oracle/`` if not given."""
+    from pingala_rnd.conformance import distil as cd
     from pingala_rnd.conformance.build import load
     from pingala_rnd.conformance.oracle import ORACLE_VERSION, Oracle, prompt_digest
 
@@ -172,14 +180,21 @@ def build_report(ws: Any, label: str, *, ids: Sequence[str] | None = None,
     runs = load_runs(ws, label, scenarios)
     oracle = Oracle(ws.root, None)
     answers = oracle.answers()
+    if distilled is None:
+        found = sorted(ws.oracle.glob("distilled-*.json")) if ws.oracle.is_dir() else []
+        distilled = cd.load(found[-1]) if found else None
     rows: list[dict[str, Any]] = []
     rows_b: list[dict[str, Any]] = []
+    sources: Counter[str] = Counter()
     for sid, s in scenarios.items():
         run = runs.get(sid)
+        expectation, source = cd.expectation_for(s, answers, distilled)
+        sources[str(source["source"])] += 1
         for view, sink in (("top", rows), ("briefed", rows_b)):
-            for r in evaluate_scenario(s, run, answers.get(sid), view):
+            for r in evaluate_scenario(s, run, expectation, view):
                 sink.append({**r, "scenario": sid, "tier": s["tier"], "split": s["split"],
-                             "mode": s["mode"], "edit_type": s["edit"]["type"], "view": view})
+                             "mode": s["mode"], "edit_type": s["edit"]["type"], "view": view,
+                             "oracle_source": source["source"]})
     if write_rows:
         ws.reports.mkdir(parents=True, exist_ok=True)
         with (ws.reports / f"checks-{label}.jsonl").open("w", encoding="utf-8") as fh:
@@ -193,13 +208,15 @@ def build_report(ws: Any, label: str, *, ids: Sequence[str] | None = None,
     per_edit: dict[str, Any] = {}
     for e in sorted({s["edit"]["type"] for s in scenarios.values()}):
         sub = [r for r in rows if r["edit_type"] == e and r["subject"] == "edit"]
-        applied = sum(1 for s in scenarios.values() if s["edit"]["type"] == e and
-                      ((runs.get(s["id"]) or {}).get("edit") or {}).get("status")
+        of_type = [s for s in scenarios.values() if s["edit"]["type"] == e]
+        ran = [s for s in of_type if (runs.get(s["id"]) or {}).get("status") == "done"]
+        applied = sum(1 for s in ran
+                      if ((runs.get(s["id"]) or {}).get("edit") or {}).get("status")
                       in ("applied", "options_chosen"))
-        n = sum(1 for s in scenarios.values() if s["edit"]["type"] == e)
         r = rates(sub)
-        per_edit[e] = {"scenarios": n, "applied": applied,
-                       "applied_rate": round(applied / n, 4) if n else None,
+        # the applied rate is over the scenarios that ran, so a partial run is not misread
+        per_edit[e] = {"scenarios": len(of_type), "run": len(ran), "applied": applied,
+                       "applied_rate": round(applied / len(ran), 4) if ran else None,
                        "hard": r["hard_edit"], "oracle": r["oracle_edit"]}
     per_check: dict[str, Any] = {}
     for r in rows:
@@ -213,11 +230,20 @@ def build_report(ws: Any, label: str, *, ids: Sequence[str] | None = None,
     fail_reasons = Counter(
         f"{r['id']}:{r.get('reason')}" for r in rows if r["status"] == "fail")
     report: dict[str, Any] = {
-        "version": CONFORMANCE_VERSION,
+        # the scenario set's own version (2.0.0 for the extended set), plus the harness constant
+        "version": max({str(s.get("version") or CONFORMANCE_VERSION)
+                        for s in scenarios.values()} or {CONFORMANCE_VERSION}),
+        "harness_version": CONFORMANCE_VERSION,
         "checks_version": CHECKS_VERSION,
         "oracle": {"version": ORACLE_VERSION, "prompt": prompt_digest(),
                    "answers": sum(1 for sid in scenarios if sid in answers),
-                   "calls_used": oracle.ledger.used()},
+                   "calls_used": oracle.ledger.used(),
+                   "distil": (distilled or {}).get("version"),
+                   "expectation_sources": dict(sources),
+                   "by_source": {
+                       src: rates([r for r in rows if r.get("oracle_source") == src])
+                       for src in sorted(sources)
+                   }},
         "label": label,
         "summary": {
             "scenarios": len(scenarios),
@@ -239,6 +265,10 @@ def build_report(ws: Any, label: str, *, ids: Sequence[str] | None = None,
             else "met" for r in rows if r["op"] == "fsi_target" and r["status"] == "pass")),
         "clusters": clusters(rows, scenarios),
     }
+    crashes = ws.runs(label) / "_supervisor.json"
+    if crashes.is_file():
+        state = json.loads(crashes.read_text(encoding="utf-8"))
+        report["crashes"] = {k: v for k, v in state.items() if k != "crash_log"}
     if claude_label:
         report["claude_edit_sample"] = claude_sample(ws, label, claude_label, scenarios, answers)
     return report
@@ -343,6 +373,137 @@ def write_markdown(report: Mapping[str, Any], path: Path) -> None:
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
+def write_full_markdown(
+    report: Mapping[str, Any],
+    path: Path,
+    *,
+    title: str,
+    intro: Sequence[str] = (),
+    notes: Sequence[str] = (),
+) -> None:
+    """The whole report as one document: coverage, crashes, the tables, the clusters, the commands.
+
+    Everything here is read out of ``report.json``; nothing is written by hand, so re-running the
+    comparison after more scenarios finish rewrites the document with the new numbers."""
+    summary = report["summary"]
+    runs = summary.get("runs") or {}
+    done = int(runs.get("done") or 0)
+    total = int(summary.get("scenarios") or 0)
+    oracle = report.get("oracle") or {}
+    run_set = report.get("run_set") or {}
+    lines = [f"# {title}", ""]
+    lines += [*intro, ""] if intro else []
+    if run_set:
+        lines += [f"**Run set:** `{run_set.get('name')}` — the {run_set.get('scenarios')} "
+                  f"scenarios this document reports on, out of the 10,000 in the set.", ""]
+    lines += [
+        f"**Label:** `{report.get('label')}` · **scenarios:** {total} · "
+        f"**run:** {done} done"
+        + (f", {total - done} not yet run" if total > done else "")
+        + f" ({done / total:.1%} coverage)" if total else "",
+        "",
+        f"**Versions:** scenarios `{report.get('version')}`, checks "
+        f"`{report.get('checks_version')}`, oracle `{oracle.get('version')}` "
+        f"(prompt `{str(oracle.get('prompt'))[:12]}`), distilled expectations "
+        f"`{oracle.get('distil')}`.",
+        "",
+        "## Run outcome",
+        "",
+        "| Status | Scenarios |",
+        "|---|---|",
+    ]
+    for status, count in sorted(runs.items(), key=lambda kv: -int(kv[1])):
+        lines.append(f"| `{status}` | {count} |")
+    lines += ["", "| Edit status | Scenarios |", "|---|---|"]
+    for status, count in sorted((summary.get("edit_status") or {}).items(),
+                                key=lambda kv: -int(kv[1])):
+        lines.append(f"| `{status}` | {count} |")
+    crashes = report.get("crashes")
+    lines += ["", "## Crash statistics", ""]
+    if crashes:
+        lines += [
+            "The machine throws native access violations, so the runner shards the work and "
+            "restarts a dead shard from its checkpoint. Every crash is logged with the scenario "
+            "it was on.",
+            "",
+            "| Measure | Value |",
+            "|---|---|",
+            f"| Crashes | {crashes.get('crashes')} |",
+            f"| Scenarios this pass finished | {crashes.get('done_this_pass', '-')} |",
+            f"| Crashes per 1,000 finished runs | {crashes.get('crashes_per_1000_runs')} |",
+            f"| Kinds | {json.dumps(crashes.get('crash_kinds') or {})} |",
+            f"| Native statuses | {json.dumps(crashes.get('crash_natives') or {})} |",
+            f"| Worker restarts (rounds) | {crashes.get('rounds')} |",
+            f"| Workers | {crashes.get('workers')} |",
+        ]
+        items = list(crashes.get("crashed_items") or [])
+        repeats = list(crashes.get("repeat_crashed_items") or [])
+        lines += [
+            "",
+            f"Scenarios a crash was attributed to ({len(items)}): "
+            + (", ".join(f"`{i}`" for i in items[:40]) + ("..." if len(items) > 40 else "")
+               if items else "none"),
+            "",
+            f"Scenarios that crashed more than once ({len(repeats)}): "
+            + (", ".join(f"`{i}`" for i in repeats) if repeats else "none"),
+        ]
+    else:
+        lines.append("No supervisor record for this label, so no crash statistics.")
+    lines += ["", "## Where the oracle's expectations came from", "",
+              "A scenario with a cached Claude answer is scored against it; one without is scored "
+              "against the deterministic rules distilled from those answers, which carry the "
+              "evidence they came from. The two are reported apart, because a distilled "
+              "expectation is weaker evidence than a cached answer.", "",
+              "| Source | Scenarios | Hard (original) | Oracle (original) |", "|---|---|---|---|"]
+    for src, count in sorted((oracle.get("expectation_sources") or {}).items()):
+        rates_for = (oracle.get("by_source") or {}).get(src) or {}
+        lines.append(
+            f"| `{src}` | {count} | {_pct((rates_for.get('hard_original') or {}).get('rate'))} "
+            f"| {_pct((rates_for.get('oracle_original') or {}).get('rate'))} |"
+        )
+    lines += ["", f"Claude oracle calls charged to this workspace: "
+                   f"{oracle.get('calls_used')}; cached answers reused: {oracle.get('answers')}."]
+    lines += ["", "## Pass rates", "",
+              "| Group | Hard, original | Hard, edit | Oracle, original | Oracle, edit |",
+              "|---|---|---|---|---|",
+              _row("**All (top option)**", summary["top"]),
+              _row("All (as-briefed option)", summary["briefed"])]
+    lines += [_row(f"Tier: {t}", r) for t, r in report["per_tier"].items()]
+    lines += [_row(f"Split: {sp}", r) for sp, r in report["split"].items()]
+    lines += [_row(f"Mode: {m}", r) for m, r in report["modes"].items()]
+    lines += ["", "## Per edit type", "",
+              "| Edit type | Scenarios | Run | Applied | Hard (edit) | Oracle (edit) |",
+              "|---|---|---|---|---|---|"]
+    for e, r in report["per_edit_type"].items():
+        lines.append(f"| {e} | {r['scenarios']} | {r.get('run', '-')} | "
+                     f"{_pct(r['applied_rate'])} | "
+                     f"{_pct(r['hard'].get('rate'))} | {_pct(r['oracle'].get('rate'))} |")
+    lines += ["", "## Per check", "",
+              "| Check | Pass | Fail | n/a | Rate |", "|---|---|---|---|---|"]
+    for k, r in report["per_check_type"].items():
+        lines.append(f"| `{k}` | {r['pass']} | {r['fail']} | {r['na']} | {_pct(r['rate'])} |")
+    lines += ["", "## Stated-FSI outcomes", "", "| Outcome | Checks |", "|---|---|"]
+    for kind, count in sorted((report.get("fsi_passes") or {}).items(), key=lambda kv: -kv[1]):
+        lines.append(f"| {kind} | {count} |")
+    lines += ["", "## Top mismatch clusters", "",
+              "| # | Cluster | Scenarios (held out) | Example | Likely root cause |",
+              "|---|---|---|---|---|"]
+    for i, c in enumerate(report["clusters"], 1):
+        ex = c["example"]
+        rc = c["root_cause"]
+        where = "; ".join(f"`{w}`" for w in rc.get("where", []))
+        lines.append(f"| {i} | `{c['key']}` | {c['count']} ({c['heldout']}) | {ex['scenario']} "
+                     f"({ex['city']}, {ex['tier']}): expected {ex['expected']}, got "
+                     f"{json.dumps(ex['got'], default=str)[:80]} | {rc.get('cause', '')} {where} |")
+    lines += ["", "## Top failure reasons", "", "| Check : reason | Failures |", "|---|---|"]
+    for key, count in list((report.get("top_fail_reasons") or {}).items())[:30]:
+        lines.append(f"| `{key}` | {count} |")
+    if notes:
+        lines += ["", "## Notes", "", *notes]
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
+
+
 __all__ = [
     "build_report",
     "claude_sample",
@@ -352,5 +513,6 @@ __all__ = [
     "evaluate_scenario",
     "load_runs",
     "rates",
+    "write_full_markdown",
     "write_markdown",
 ]
