@@ -87,6 +87,36 @@ This file is what we actually do. Where it departs from the consultants' plan, t
 14. **Fabric v1** only when the benchmark, surrogates, failure memory and preference data exist,
     and then as a *hypothesis generator* the kernel must prove.
 
+## Status, 2026-09-25
+
+Where cycle 1 actually stands. Nothing below changes the plan; it records what exists.
+
+| Cycle-1 item | State | Where |
+|---|---|---|
+| 1. Conformance run, 500 scenarios | Done (2026-09-23), and the set is now **10,000** with the 500 byte-identical inside it | `docs/rnd/conformance-spec.md` §2.0.0, `docs/rnd/conformance-10k-baseline.md` |
+| 2. Experiment records, their schema unchanged, in SQLite + Parquet; the 900 runs, 7,200 memory rows and conformance runs migrated | **Done** | `docs/ml/experiment-records.md`, `D:/pingala-data/experiments/` |
+| 3. Fuzz harness (property tests over brief x site x seed) | **Not built.** The gate reports its row as `not_measured` and never counts it as a pass | — |
+| 4. Benchmark, re-baselined and frozen; the gate table in a script | **Done**: 100 briefs + 50 sites from the held-out split, hashed; `pingala rnd gate` | `lab/benchmark.py`, `lab/gate.py` |
+| 5. Expert rating tools (A/B pairs, feel-word tagging) | Not built (human-gated; unchanged) | — |
+| 6. 10,000-run population (Sobol/LHS + ±5% / ±10% perturbations) — a **cycle-2** item | **Done early**, because the surrogates needed it: 10,125 runs over 32 intent parameters | `lab/sweep.py`, run group `sweep-10k` |
+
+Two numbers the plan should carry forward:
+
+- **Throughput.** A full conformance scenario (8-option study, the chat edit, the study again) costs
+  **95 s on average** — median 40 s, p90 225 s, worst 1,276 s. So 10,000 scenarios is 264 CPU-hours:
+  about 44 h at 6 workers, 33 h at 8. The `core-1500` re-measurement set exists for this reason
+  (owner direction 2026-09-25): 1,500 scenarios, all 500 history scenarios pinned in, representative
+  of the whole set to within a point on every stratum, about 5 h a pass at 8 workers.
+- **Crash rate.** The machine's random access violations are now measured rather than assumed. The
+  supervisor detects a dead shard, names the scenario it was on, and restarts from the checkpoint;
+  the rate is reported as crashes per 1,000 finished runs in every report.
+
+One departure worth naming, beyond the table at the top of this file: the consultants' "fidelity"
+gate row is judge v2's fidelity score, a machine metric. The gate uses the **hard-check pass rate**
+instead — what the brief stated, measured on the geometry — because rule 3 of this plan says a
+machine metric filters and never labels. Judge v2's realism is still gated as they ask, and is
+labelled a machine metric where it appears.
+
 ## Rules that do not move
 
 The consultants' seven rules match our constitution: our own geometry, provenance on every number,
