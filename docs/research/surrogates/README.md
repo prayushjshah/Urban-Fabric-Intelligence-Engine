@@ -495,20 +495,21 @@ Individual scenarios, before and after the fixes, show where the gain comes from
 `pingala rnd conformance iterate --label surrogate-3 --baseline final --split heldout`, with
 `PINGALA_SURROGATES` pointing at the bundle, runs the harness's own checks over the stack. The
 harness's budget is the product's: 8 finalists, 16 kernel runs, 20,000 candidates proposed — a
-quarter of the candidates and two thirds of the kernel runs of the comparison above. 14 held-out
-scenarios finished before the machine ran out of time (the label is resumable; the same command
-completes it).
+quarter of the candidates and two thirds of the kernel runs of the comparison above. **15 of 20
+held-out scenarios** finished before the machine ran out of time (four other agents were saturating
+it); the label is resumable and the same command completes it. The 15 are C0013, C0016, C0018,
+C0019, C0033, C0034, C0035, C0046, C0049, C0056, C0062, C0076, C0079, C0081, C0090.
 
 | harness measure | baseline `final` | `surrogate-3` | change |
 | --- | --- | --- | --- |
 | **hard checks, the design as briefed** | **1.000** | **1.000** | **0.000** |
-| hard checks, after a chat edit | 0.948 | 0.922 | −0.026 |
-| all hard checks | 0.972 | 0.958 | −0.014 |
-| Claude oracle, the design as briefed | 0.510 | 0.510 | 0.000 |
-| Claude oracle, after a chat edit | 0.352 | 0.389 | +0.037 |
-| all oracle | 0.454 | 0.467 | +0.013 |
+| hard checks, after a chat edit | 0.951 | 0.927 | −0.024 |
+| all hard checks | 0.974 | 0.960 | −0.013 |
+| Claude oracle, the design as briefed | 0.500 | 0.500 | 0.000 |
+| Claude oracle, after a chat edit | 0.328 | 0.379 | +0.052 |
+| all oracle | 0.439 | 0.457 | +0.018 |
 | spacing violations | 0 | 0 | 0 |
-| compliant | 14/14 | 14/14 | 0 |
+| compliant | 15/15 | 15/15 | 0 |
 | seconds per study | 36.5 | 37.9 | +4% |
 
 And how the FSI check passed, which is the more interesting line:
@@ -518,13 +519,13 @@ And how the FSI check passed, which is the more interesting line:
 | the design delivered what was asked (`met`) | 7 | 4 |
 | a named cap bound it (`plot_size`) | 1 | 4 |
 | a named cap bound it (`brief_height`) | 3 | 3 |
-| **total passing** | **11 / 14** | **11 / 14** |
+| **total passing** | **11 / 15** | **11 / 15** |
 
 Read plainly: **at the product's budget the layer is a wash, and slightly negative on one measure.**
 The hard checks on the design as briefed stay at 100%, spacing stays at zero, compliance stays at
-100%; the hard checks *after a chat edit* lose 2.6 points, about two failing checks out of 77 on 14
+100%; the hard checks *after a chat edit* lose 2.4 points, about two failing checks out of 82 on 15
 scenarios; the Claude oracle — a machine metric that filters and never labels — likes the edited
-designs 3.7 points more. The FSI check passes equally often, but fewer designs deliver the asked
+designs 5.2 points more. The FSI check passes equally often, but fewer designs deliver the asked
 number outright and more of them pass by naming the cap that bound them.
 
 **The benefit scales with the candidate budget, and the product's budget is not yet large enough.**
@@ -657,9 +658,9 @@ thresholds and the false-rejection measurement.
 * On twelve paired held-out scenarios at the research budget (100,000 candidates, 24 kernel runs):
   **FSI hit rate 58.3% → 66.7%**, distinct morphologies 3.00 → 3.58, zero spacing violations and
   100% compliance in both arms.
-* On the conformance harness at the product's budget (20,000 candidates, 16 kernel runs), 14 held-out
+* On the conformance harness at the product's budget (20,000 candidates, 16 kernel runs), 15 held-out
   scenarios: hard checks on the design as briefed **1.000 → 1.000**, spacing 0 → 0, compliance
-  14/14 → 14/14.
+  15/15 → 15/15.
 
 **Not true, and not claimed**
 
@@ -670,8 +671,8 @@ thresholds and the false-rejection measurement.
   thresholds. They may spread candidates and reject the hopeless; they may not order the plausible.
 * The hard failure gate is inert. `code` at AUC 0.560 is barely above chance.
 * The stack costs 24 s more per study at 100,000 candidates, +4% at the product's 20,000.
-* At the product's budget it is a wash: the hard checks after a chat edit lose 2.6 points (about two
-  failing checks of 77 on 14 scenarios), and the FSI check passes as often but with fewer designs
+* At the product's budget it is a wash: the hard checks after a chat edit lose 2.4 points (about two
+  failing checks of 82 on 15 scenarios), and the FSI check passes as often but with fewer designs
   delivering the asked number outright. **It should not be enabled in the product yet**, and it is
   off unless `PINGALA_SURROGATES` is set.
 * Nothing here has been measured on the frozen benchmark, because the benchmark is not to be trained
