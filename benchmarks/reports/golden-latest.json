@@ -1,19 +1,17 @@
 {
   "suite": "golden-sites",
-  "generated_at": "2026-09-17T07:07:55Z",
+  "generated_at": "2026-09-17T13:46:03Z",
   "analysis_catalogue": "0.1.0",
   "provider": "mock",
   "sites": [
     {
       "site_id": "GS-01",
       "variant_id": "39X4FKCRBHHAXFQ48QWA5AMP46",
-      "variant_content_hash": "sha256:0d6a99565092b44dff07b5cac92d868221c02de05d99bbe1586a1009be71af2d",
-      "score": 0.571429,
-      "passed": 4,
+      "variant_content_hash": "sha256:6281dc873077aa6540035f568ba3ef4d50697e54c700edb94b0bb3e43d4befe0",
+      "score": 0.714286,
+      "passed": 5,
       "total": 7,
-      "hard_failures": [
-        "form.fsi"
-      ],
+      "hard_failures": [],
       "checks": [
         {
           "analysis_id": "form.block.mean_area",
@@ -35,16 +33,16 @@
         },
         {
           "analysis_id": "form.fsi",
-          "value": 2.844375,
+          "value": 2.288142,
           "min": 1.6,
           "max": 2.5,
           "hard": true,
-          "passed": false,
+          "passed": true,
           "estimated": false
         },
         {
           "analysis_id": "form.height.max",
-          "value": 22.4,
+          "value": 19.2,
           "min": 9.0,
           "max": 24.0,
           "hard": true,
@@ -62,7 +60,7 @@
         },
         {
           "analysis_id": "form.street.hw_ratio",
-          "value": 1.777778,
+          "value": 1.422222,
           "min": 1.0,
           "max": 2.5,
           "hard": false,
@@ -83,7 +81,7 @@
     {
       "site_id": "GS-02",
       "variant_id": "3KPG7HJJEBF2QVGRMG6CT2J4AJ",
-      "variant_content_hash": "sha256:1776f9124b38e61f2c37505c0c71ad2df086d3138e2e76718d833dd9ebae21a3",
+      "variant_content_hash": "sha256:8cf48aec52563de85af68ef4156818a5ec3760278ff08c957f61445adf2c4562",
       "score": 0.571429,
       "passed": 4,
       "total": 7,
@@ -112,7 +110,7 @@
         },
         {
           "analysis_id": "form.fsi",
-          "value": 2.969267,
+          "value": 2.395892,
           "min": 1.2,
           "max": 1.8,
           "hard": true,
@@ -121,7 +119,7 @@
         },
         {
           "analysis_id": "form.height.max",
-          "value": 22.4,
+          "value": 19.2,
           "min": 6.0,
           "max": 16.0,
           "hard": true,
@@ -139,7 +137,7 @@
         },
         {
           "analysis_id": "form.street.hw_ratio",
-          "value": 1.777778,
+          "value": 1.422222,
           "min": 1.2,
           "max": 3.0,
           "hard": false,
@@ -160,11 +158,12 @@
     {
       "site_id": "GS-03",
       "variant_id": "017B50RRD3WH95R07778YFZF67",
-      "variant_content_hash": "sha256:7d930c615999f11b5bebd1a51008f736c384a00351ba914955491ee82744d1cb",
-      "score": 0.333333,
-      "passed": 2,
+      "variant_content_hash": "sha256:0a55f0dd48827082e1554a95e4de0bbccca748d654d1b1e37b555557ec793bc4",
+      "score": 0.166667,
+      "passed": 1,
       "total": 6,
       "hard_failures": [
+        "form.fsi",
         "form.height.max"
       ],
       "checks": [
@@ -179,16 +178,16 @@
         },
         {
           "analysis_id": "form.fsi",
-          "value": 2.844373,
+          "value": 2.28814,
           "min": 2.5,
           "max": 4.0,
           "hard": true,
-          "passed": true,
+          "passed": false,
           "estimated": false
         },
         {
           "analysis_id": "form.height.max",
-          "value": 22.4,
+          "value": 19.2,
           "min": 24.0,
           "max": 70.0,
           "hard": true,
@@ -227,7 +226,7 @@
     {
       "site_id": "GS-04",
       "variant_id": "4NTY38C79MV1HCY4B30Q13QSG7",
-      "variant_content_hash": "sha256:498ec5a1caa5c1443ae86832889acae18c96ac7931e2b45cc4d5775e0678ab36",
+      "variant_content_hash": "sha256:cb7cef2fcbb7e6e18773a9e6798d1051c6f74392f9ee4a091b3778251f13ea1b",
       "score": 0.4,
       "passed": 2,
       "total": 5,
@@ -246,7 +245,7 @@
         },
         {
           "analysis_id": "form.fsi",
-          "value": 3.084034,
+          "value": 2.477826,
           "min": 1.2,
           "max": 2.25,
           "hard": true,
@@ -255,7 +254,7 @@
         },
         {
           "analysis_id": "form.height.max",
-          "value": 22.4,
+          "value": 19.2,
           "min": 12.0,
           "max": 40.0,
           "hard": true,
@@ -285,13 +284,11 @@
     {
       "site_id": "GS-05",
       "variant_id": "09ZSBWCTD0VAB3RQKH5W9766N7",
-      "variant_content_hash": "sha256:bd21cf0b0287302b1a9601d8dd5767721dd9c7b9102f18f38e9f9071f9cf739d",
-      "score": 0.166667,
-      "passed": 1,
+      "variant_content_hash": "sha256:e76e44aa43eb1ac7060ebe02b05be36db9a395eeb920cd886e430051d1ef559e",
+      "score": 0.333333,
+      "passed": 2,
       "total": 6,
-      "hard_failures": [
-        "form.fsi"
-      ],
+      "hard_failures": [],
       "checks": [
         {
           "analysis_id": "form.block.mean_area",
@@ -313,16 +310,16 @@
         },
         {
           "analysis_id": "form.fsi",
-          "value": 2.844374,
+          "value": 2.288141,
           "min": 1.5,
           "max": 2.5,
           "hard": true,
-          "passed": false,
+          "passed": true,
           "estimated": false
         },
         {
           "analysis_id": "form.height.max",
-          "value": 22.4,
+          "value": 19.2,
           "min": 15.0,
           "max": 45.0,
           "hard": true,
@@ -352,7 +349,7 @@
     {
       "site_id": "GS-06",
       "variant_id": "6PTKBKM00BE1QC8BGPH9TNTYC5",
-      "variant_content_hash": "sha256:4022c426f58c4bb29721859f00a46d43e747d4d0fbc8c4274adf6495753abf7d",
+      "variant_content_hash": "sha256:06506bf72414871e5a162dc2e6c705d2a3173cf8a82d4380453cf703aeaa0ca9",
       "score": 0.166667,
       "passed": 1,
       "total": 6,
@@ -373,7 +370,7 @@
         },
         {
           "analysis_id": "form.fsi",
-          "value": 3.044772,
+          "value": 2.467584,
           "min": 0.4,
           "max": 0.8,
           "hard": true,
@@ -382,7 +379,7 @@
         },
         {
           "analysis_id": "form.height.max",
-          "value": 22.4,
+          "value": 19.2,
           "min": 4.0,
           "max": 9.5,
           "hard": true,
@@ -421,7 +418,7 @@
     {
       "site_id": "GS-07",
       "variant_id": "5BCJ601XK8XEDQ8RSGMYRYYYV8",
-      "variant_content_hash": "sha256:90beffaac9f3dfad4b8611de9f714812ec3c5038c2254294c3d09619c2881c7e",
+      "variant_content_hash": "sha256:6898a1f6c08d07a57b3b12712373dfe96adaaff07ced9cfdcc971af6f7c9ac00",
       "score": 0.4,
       "passed": 2,
       "total": 5,
@@ -441,7 +438,7 @@
         },
         {
           "analysis_id": "form.fsi",
-          "value": 2.837234,
+          "value": 2.280214,
           "min": 0.5,
           "max": 1.2,
           "hard": true,
@@ -450,7 +447,7 @@
         },
         {
           "analysis_id": "form.height.max",
-          "value": 22.4,
+          "value": 19.2,
           "min": 8.0,
           "max": 25.0,
           "hard": true,
@@ -480,13 +477,12 @@
     {
       "site_id": "GS-08",
       "variant_id": "2DEEWVV5V2AKX5BD7TYF2ZXDSC",
-      "variant_content_hash": "sha256:d70aa7aa2e0a347ccdd522cd2f0f38fd65c3523b7a9633561fcfe0f3a197d7b1",
-      "score": 0.666667,
-      "passed": 4,
+      "variant_content_hash": "sha256:323b0d66e694bbfa15a065878991b31a1af8df82f4e5b9145ce5f299d513553e",
+      "score": 0.833333,
+      "passed": 5,
       "total": 6,
       "hard_failures": [
-        "form.fsi",
-        "form.height.max"
+        "form.fsi"
       ],
       "checks": [
         {
@@ -500,7 +496,7 @@
         },
         {
           "analysis_id": "form.fsi",
-          "value": 2.844373,
+          "value": 2.28814,
           "min": 1.4,
           "max": 2.0,
           "hard": true,
@@ -509,11 +505,11 @@
         },
         {
           "analysis_id": "form.height.max",
-          "value": 22.4,
+          "value": 19.2,
           "min": 9.0,
           "max": 21.0,
           "hard": true,
-          "passed": false,
+          "passed": true,
           "estimated": false
         },
         {
@@ -527,7 +523,7 @@
         },
         {
           "analysis_id": "form.street.hw_ratio",
-          "value": 1.777778,
+          "value": 1.422222,
           "min": 1.2,
           "max": 3.0,
           "hard": false,
@@ -548,7 +544,7 @@
     {
       "site_id": "GS-09",
       "variant_id": "65Z0WXK4BA9Y737H3EZPNXR41A",
-      "variant_content_hash": "sha256:a8513992df9a7bbc5e15222d1b10cb1d36a67f3ef46faf1db19c7326a9935614",
+      "variant_content_hash": "sha256:9fe978acc7972e6585cd0195af5365113413b0c61d82f2666b4c737dba477850",
       "score": 0.5,
       "passed": 3,
       "total": 6,
@@ -577,7 +573,7 @@
         },
         {
           "analysis_id": "form.fsi",
-          "value": 2.844375,
+          "value": 2.288142,
           "min": 1.3,
           "max": 1.8,
           "hard": true,
@@ -586,7 +582,7 @@
         },
         {
           "analysis_id": "form.height.max",
-          "value": 22.4,
+          "value": 19.2,
           "min": 7.0,
           "max": 13.0,
           "hard": true,
@@ -616,7 +612,7 @@
     {
       "site_id": "GS-10",
       "variant_id": "4DJZ2YYZSNDAST425J315M5EGY",
-      "variant_content_hash": "sha256:788976bfa05858972ea01b5357d1a904e6904385cca6b15bebec431c4beac739",
+      "variant_content_hash": "sha256:9721062854097eaa0aaee164d1c3bbcf51cf3a6ee4c01400bf40a4858a158e1b",
       "score": 0.166667,
       "passed": 1,
       "total": 6,
@@ -646,7 +642,7 @@
         },
         {
           "analysis_id": "form.fsi",
-          "value": 2.844376,
+          "value": 2.288142,
           "min": 0.8,
           "max": 1.5,
           "hard": true,
@@ -655,7 +651,7 @@
         },
         {
           "analysis_id": "form.height.max",
-          "value": 22.4,
+          "value": 19.2,
           "min": 6.0,
           "max": 15.0,
           "hard": true,
@@ -685,10 +681,10 @@
   ],
   "summary": {
     "sites": 10,
-    "mean_score": 0.394286,
-    "checks_passed": 24,
+    "mean_score": 0.425238,
+    "checks_passed": 26,
     "checks_total": 60,
-    "hard_failures": 18
+    "hard_failures": 16
   },
   "regressions": []
 }

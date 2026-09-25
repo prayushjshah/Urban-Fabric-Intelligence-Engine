@@ -12,6 +12,12 @@
       "runtimeExecutable": "C:/Users/Prayush/.local/bin/npm.exe",
       "runtimeArgs": ["run", "-w", "apps/web", "dev:live"],
       "port": 5391
+    },
+    {
+      "name": "mangalapuram",
+      "runtimeExecutable": "C:/Users/Prayush/.local/bin/npm.exe",
+      "runtimeArgs": ["--prefix", "D:/New folder/mangalapuram-planner/app", "run", "dev"],
+      "port": 5173
     }
   ]
 }
