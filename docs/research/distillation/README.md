@@ -298,6 +298,31 @@ measurement. Here the measurement of record was the brief grammar's bookkeeping,
 guardrail says the measurement wins, and it is our job to be sure the thing we call a measurement
 really is one — which is why this table is in the evidence rather than in a footnote.
 
+### The same rule caught something the held-out split could not
+
+The shipped provider was run on a few briefs written by hand, and one of them read like this:
+
+> *Something cosy and green, low-rise, with courtyards.* -> `precedent_places: ["Singapore"]`
+
+The brief names nowhere. A named place drives the *whole* design toward that place's measured
+character — its FSI, its heights, its block sizes, its street pattern — so an invented one is not a
+small error. And the held-out split could never have caught it: every synthetic brief that means a
+place also contains its name, so the student is never *asked* to invent one there.
+
+The rule is the same as for the numbers. Whether the designer named a place is not a judgement: it is
+in the words or it is not. The reading now keeps a predicted place only when the brief refers to it
+(any alias counts, so an unusual phrasing like "a Cerda grid" or "Bloomsbury terraces" still lands),
+and records what it dropped rather than discarding it silently. On the 408 held-out briefs the check
+costs **nothing** — no real place lost, exact place-set match unchanged at 98.77%.
+
+Two lessons, both cheap and both general:
+
+* **A held-out split drawn from the same generator as the training data cannot show you an
+  out-of-distribution failure.** Running the thing by hand for five minutes did.
+* **The guardrail is not a tax on the model.** Three times now — the stated numbers, this, and the
+  self-consistency gain that came with them — insisting that a measurement wins made the student
+  *better*, not more limited.
+
 ### The teacher's expectations vs the engine's hand-picked numbers
 
 Here the teacher won, because there was nothing to lose to: the values it replaced were guesses, not
@@ -351,23 +376,23 @@ reads the finished run and answers it.
 <!-- distil:reach -->
 | FSI target came from | Scenarios | Share |
 |---|---|---|
-| `data` | 34 | 54.0% |
-| `user` | 24 | 38.1% |
-| `code` | 5 | 7.9% |
+| `data` | 40 | 55.6% |
+| `user` | 26 | 36.1% |
+| `code` | 6 | 8.3% |
 
 | Density tier that answered | Scenarios | Share |
 |---|---|---|
-| `primary` | 27 | 42.9% |
-| `secondary` | 15 | 23.8% |
-| `context` | 12 | 19.0% |
-| `tertiary` | 9 | 14.3% |
+| `primary` | 29 | 40.3% |
+| `secondary` | 19 | 26.4% |
+| `context` | 14 | 19.4% |
+| `tertiary` | 10 | 13.9% |
 
 | Engine said | Teacher expected | Scenarios |
 |---|---|---|
-| `full` | `limited` | 29 |
-| `full` | `full` | 11 |
-| `none` | `none` | 11 |
-| `limited` | `limited` | 10 |
+| `full` | `limited` | 34 |
+| `full` | `full` | 13 |
+| `none` | `none` | 12 |
+| `limited` | `limited` | 11 |
 | `limited` | `full` | 2 |
 
 | Value the priors moved | Example scenario | Baseline -> with priors |
@@ -375,7 +400,7 @@ reads the finished run and answers it.
 | `pedestrian_only_share` | C0034 | 0.25 -> 0.27 |
 | `open_space_ratio` | C0049 | 0.12 -> 0.17 |
 
-The fitted priors changed any value at all in 13 of 63 designs; the other 50 intents are identical to the baseline's. Pedestrian-street share: the engine's median is **0.06** against the teacher's **0.3**, and the engine is below the teacher in 62 of 63 scenarios.
+The fitted priors changed any value at all in 14 of 72 designs; the other 58 intents are identical to the baseline's. Pedestrian-street share: the engine's median is **0.06** against the teacher's **0.3**, and the engine is below the teacher in 71 of 72 scenarios.
 <!-- /distil:reach -->
 
 **The FSI target never came from the fallback table.** It came from measured data, from the brief, or
@@ -392,26 +417,26 @@ barely move. **There was almost no gap to fill.**
 `pingala rnd conformance iterate --label distil-1 --baseline final --split heldout`
 
 <!-- distil:iterate -->
-63 held-out scenarios, label `distil-1` against baseline `final`. **Partial**: the run had not finished, so this is the subset that had.
+72 held-out scenarios, label `distil-1` against baseline `final`. **Partial**: the run had not finished, so this is the subset that had.
 
 | Checks | Baseline | With the fitted priors | Change |
 |---|---|---|---|
 | Hard checks, the design | 100.0% | 100.0% | no change |
-| Hard checks, after the edit | 96.5% | 96.5% | no change |
-| Oracle checks, the design | 49.7% | 49.5% | **-0.2 pt** |
-| Oracle checks, the edit | 32.6% | 33.7% | **+1.2 pt** |
-| Hard checks, all | 98.0% | 98.0% | no change |
-| Oracle checks, all | 43.4% | 43.7% | **+0.3 pt** |
+| Hard checks, after the edit | 96.6% | 96.6% | no change |
+| Oracle checks, the design | 49.4% | 49.2% | **-0.2 pt** |
+| Oracle checks, the edit | 32.8% | 33.8% | **+1.1 pt** |
+| Hard checks, all | 98.1% | 98.1% | no change |
+| Oracle checks, all | 43.5% | 43.8% | **+0.2 pt** |
 
 Everything that moved at all, by brief tier:
 
 | Tier and checks | Baseline | With the priors | Change |
 |---|---|---|---|
-| `feel.oracle_edit` | 31.9% | 36.2% | **+4.3 pt** |
-| `mix.oracle_edit` | 28.2% | 30.8% | **+2.6 pt** |
-| `feel.oracle_original` | 53.1% | 52.1% | **-1.0 pt** |
-| `mix.all_oracle` | 40.0% | 41.0% | **+1.0 pt** |
-| `feel.all_oracle` | 46.2% | 46.9% | **+0.7 pt** |
+| `feel.oracle_edit` | 35.3% | 39.2% | **+3.9 pt** |
+| `mix.oracle_edit` | 27.9% | 30.2% | **+2.3 pt** |
+| `feel.oracle_original` | 51.9% | 51.0% | **-1.0 pt** |
+| `mix.all_oracle` | 39.6% | 40.5% | **+0.9 pt** |
+| `feel.all_oracle` | 46.5% | 47.1% | **+0.7 pt** |
 <!-- /distil:iterate -->
 
 ---
@@ -451,9 +476,9 @@ is within the noise of a subset this size. The reason matters more than the resu
 
 <!-- distil:gap -->
 * **The teacher pass:** 4,600 labels for **220 calls** of the 300 budget, at no marginal cost; 500 of them imported from work already done.
-* **Oracle checks on the design:** 49.7% to 49.5% (**-0.2 pt**). The edit side: 32.6% to 33.7% (**+1.2 pt**). Hard checks on the design: 100.0% to 100.0% (no change).
-* **Why the design number could not move:** the fitted priors changed any value at all in **13 of 63** held-out designs, because the FSI target came from measured data, the brief or the code in **all 63** of them and never from the fallback table the fit replaces.
-* **The disagreement that is left:** the engine's median pedestrian-street share is **0.06** where the teacher expects **0.3** (the engine is lower in 62 of 63 scenarios), and the engine says `full` where the teacher expects `limited` in **29 of 63** — every time from the *measured* pedestrian-street share of the library's places, never from a default.
+* **Oracle checks on the design:** 49.4% to 49.2% (**-0.2 pt**). The edit side: 32.8% to 33.8% (**+1.1 pt**). Hard checks on the design: 100.0% to 100.0% (no change).
+* **Why the design number could not move:** the fitted priors changed any value at all in **14 of 72** held-out designs, because the FSI target came from measured data, the brief or the code in **all 72** of them and never from the fallback table the fit replaces.
+* **The disagreement that is left:** the engine's median pedestrian-street share is **0.06** where the teacher expects **0.3** (the engine is lower in 71 of 72 scenarios), and the engine says `full` where the teacher expects `limited` in **34 of 72** — every time from the *measured* pedestrian-street share of the library's places, never from a default.
 <!-- /distil:gap -->
 
 Fitting the last-resort defaults **could not** have moved the design numbers, and now that is measured
