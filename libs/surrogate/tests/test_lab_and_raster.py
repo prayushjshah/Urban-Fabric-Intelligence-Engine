@@ -52,6 +52,10 @@ def _lab_row(**overrides: object) -> dict[str, object]:
         "x_realism": 0.4,
     }
     row.update(overrides)
+    # each fixture row is its own experiment unless a test repeats the id deliberately, because
+    # ``lab.load`` reads an experiment once
+    if "experiment_id" not in overrides:
+        row["experiment_id"] = f"exp-{row['scenario_id']}"
     return row
 
 
@@ -219,3 +223,44 @@ def test_the_model_keeps_the_raster_resolution() -> None:
     model = raster.build_model(config)
     x = torch.zeros(1, config.in_channels, 64, 64)
     assert model.trunk(x).shape[-2:] == (64, 64)
+
+
+def test_the_same_experiment_is_read_once(tmp_path: Path) -> None:
+    """A superseded row left in an old shard must not be counted twice, nor carry a second label."""
+    root = _write(
+        tmp_path,
+        [
+            _lab_row(experiment_id="dup", g_spacing_violations=0.0),
+            _lab_row(experiment_id="dup", g_spacing_violations=5.0),
+            _lab_row(experiment_id="other"),
+        ],
+    )
+    rows, note = lab.load(root, exclusion=tmp_path / "missing.json")
+    assert len(rows) == 2
+    assert note["dropped"]["duplicate"] == 1
+    # the first reading wins and the second label never reaches the failure predictor
+    assert [r["f_spacing"] for r in rows if r["run_id"].startswith("dup")] == [0.0]
+
+
+def test_the_schema_digest_is_read_from_the_file_not_pinned(tmp_path: Path) -> None:
+    root = _write(tmp_path, [_lab_row()])
+    (root / "schema").mkdir(parents=True)
+    (root / "schema" / "parquet-columns.json").write_text(
+        json.dumps({"columns_digest": "deadbeefdeadbeef", "columns": []}), encoding="utf-8"
+    )
+    assert lab.columns_digest(root) == "deadbeefdeadbeef"
+    _, note = lab.load(root, exclusion=tmp_path / "missing.json")
+    assert note["columns_digest"] == "deadbeefdeadbeef"
+
+
+def test_a_missing_schema_file_is_not_an_error(tmp_path: Path) -> None:
+    assert lab.columns_digest(tmp_path) is None
+
+
+def test_a_column_nobody_mapped_is_ignored(tmp_path: Path) -> None:
+    """The lab may add columns (it added ``g_heights_ok``); an unmapped one changes nothing here."""
+    root = _write(tmp_path, [_lab_row(g_heights_ok=1.0, some_future_column=7.0)])
+    rows, _ = lab.load(root, exclusion=tmp_path / "missing.json")
+    assert "g_heights_ok" not in rows[0]
+    assert "some_future_column" not in rows[0]
+    assert rows[0]["fsi"] == pytest.approx(1.45)

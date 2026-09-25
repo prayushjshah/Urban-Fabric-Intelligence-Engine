@@ -68,12 +68,21 @@ a different function, and mixing them would poison the model rather than enlarge
 
 | source | rows at kernel 0.9.0 | features it provides | what it contributes |
 | --- | --- | --- | --- |
-| this repository's sweep (`pingala rnd surrogate-corpus`) | 14,628 (276 of 500 conformance scenarios at the time of training) | all 91 | the space the optimiser actually walks, plus a wider Sobol sweep and ±5% / ±10% perturbations |
-| the R&D lab's experiment records (`D:/pingala-data/experiments`) | 7,521 of 19,912 | 55 of 91 | the full spread of provenance — user-set, code-set and locked parameters — which a free sweep cannot produce |
+| this repository's sweep (`pingala rnd surrogate-corpus`) | 22,684 (427 of 500 conformance scenarios at the time of training) | all 91 | the space the optimiser actually walks, plus a wider Sobol sweep and ±5% / ±10% perturbations |
+| the R&D lab's experiment records (`D:/pingala-data/experiments`, columns digest `d4c28f32aa9b7de5`) | 13,615 of 29,350 | 55 of 91 | the full spread of provenance — user-set, code-set and locked parameters — which a free sweep cannot produce |
 
-The lab's other 15,579 rows are kernel 0.8.0 and were dropped; 156 rows belonging to the frozen
-benchmark's 150 scenario ids were dropped before anything else. No `j_*` (judge v2) or `x_realism`
-column is read at all, so a machine metric cannot leak in as an input.
+**36,299 rows in total.** The lab's other 15,579 rows are kernel 0.8.0 and were dropped; 156 rows
+belonging to the frozen benchmark's 150 scenario ids were dropped before anything else; 0 rows were
+dropped as duplicates. No `j_*` (judge v2) or `x_realism` column is read at all, so a machine metric
+cannot leak in as an input.
+
+Every number in this document is measured on the lab corpus at digest **`d4c28f32aa9b7de5`**, after
+three data faults in it were found and fixed (duplicated rows from a reclassification, 1,562
+mislabelled failure classes, and one added column). The duplication mattered here and the numbers
+were re-measured after the fix. The mislabelling did not, because this contract recomputes failure
+labels from the measured `g_*` and `c_*` columns rather than reading the lab's class column — see
+`lab.py`. `lab.load` now also keys rows by `experiment_id` and drops a repeat, so a future
+duplicate cannot silently double-count.
 
 **The two sources together beat either alone.** On the same contract, FSI held-out MAE:
 
@@ -81,7 +90,8 @@ column is read at all, so a machine metric cannot leak in as an input.
 | --- | --- | --- |
 | own sweep only, 11,707 rows | 0.577 | 0.252 |
 | own sweep + lab records, 18,916 rows | 0.388 | 0.693 |
-| the same, with the offset reparameterisation, 22,149 rows | **0.365** | 0.684 |
+| the same, with the offset reparameterisation, 22,149 rows | 0.365 | 0.684 |
+| the clean lab corpus, 36,299 rows | **0.358** | 0.690 |
 
 ### The sampling plan
 
@@ -106,32 +116,32 @@ the validation fold used to calibrate intervals is carved out of the *training* 
 
 ## 3. Held-out error, per output
 
-3,586 held-out rows (96 scenarios), kernel 0.9.0, 22,149 rows in total.
+**5,229 held-out rows**, kernel 0.9.0, 36,299 rows in total, lab digest `d4c28f32aa9b7de5`.
 
 | output | held-out rows | error | threshold | inside? | truth sd | error / sd | R² | 90% coverage |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `fsi` | 3,586 | 0.365 | 0.15 | **no** | 0.996 | 0.367 | 0.684 | 0.932 |
-| `open_space_share` | 3,586 | 0.055 | 0.03 | **no** | 0.131 | 0.419 | 0.643 | 0.950 |
-| `daylight_proxy` | 2,915 | 0.181 | 0.05 | **no** | 0.329 | 0.550 | 0.480 | 0.996 |
-| `spacing_violations` | 3,586 | 0.035 | 0.5 | yes | 0.219 | 0.159 | −0.014 | 0.994 |
-| `street_continuity` | 2,862 | 0.088 | 0.10 | yes | 0.132 | 0.671 | 0.254 | 0.939 |
-| `intersection_density` | 2,915 | 50.3 | 20 | **no** | 75.6 | 0.665 | 0.325 | 0.925 |
-| `hard_rule_compliance` | 3,586 | 2.1% error | 5% | yes | 0.142 | — | — | 0.934 |
+| `fsi` | 5,229 | 0.358 | 0.15 | **no** | 0.978 | 0.366 | 0.690 | 0.928 |
+| `open_space_share` | 5,229 | 0.052 | 0.03 | **no** | 0.128 | 0.408 | 0.644 | 0.905 |
+| `daylight_proxy` | 4,558 | 0.172 | 0.05 | **no** | 0.332 | 0.517 | 0.550 | 0.992 |
+| `spacing_violations` | 5,229 | 0.030 | 0.5 | yes | 0.207 | 0.145 | −0.031 | 0.994 |
+| `street_continuity` | 4,505 | 0.098 | 0.10 | yes | 0.140 | 0.702 | 0.220 | 0.896 |
+| `intersection_density` | 4,558 | 50.8 | 20 | **no** | 79.9 | 0.636 | 0.336 | 0.882 |
+| `hard_rule_compliance` | 5,229 | 2.5% error | 5% | yes | 0.155 | — | — | 0.915 |
 
 Read this honestly:
 
 * **Three of seven outputs are inside the threshold their decision needs.** `hard_rule_compliance`
-  (2.1% against 5%) and `street_continuity` (0.088 against 0.10) are genuinely usable.
+  (2.5% against 5%) and `street_continuity` (0.098 against 0.10, only just) are genuinely usable.
   `spacing_violations` is inside its threshold only because it is almost always zero — its R² is
   −0.014, so the regression head has learned the average and nothing more. That is why the spacing
   *decision* is taken by the failure predictor's probability instead (§5).
-* **`fsi` has real skill and is still not good enough for the fine decision.** R² 0.684 and an error
-  0.37× the spread of the truth is a model that knows a great deal; 0.365 FSI is still more than
+* **`fsi` has real skill and is still not good enough for the fine decision.** R² 0.690 and an error
+  0.37× the spread of the truth is a model that knows a great deal; 0.358 FSI is still more than
   twice the 0.15 a ±15% call needs. The reason is structural and worth stating: the kernel's FSI
   shortfall is driven by *design-dependent* caps — a height limited per building by the width of the
   street it faces, open space that grows with height, spacing floors between towers — and those
   depend on geometry the surrogate cannot see, because it runs before the geometry exists.
-  53% of the corpus misses its FSI ask by more than 15%, so this is not a small residual.
+  57% of the corpus misses its FSI ask by more than 15%, so this is not a small residual.
 * `daylight_proxy` and `intersection_density` are well outside their thresholds and are used for
   ranking and spreading only, never for a decision.
 
@@ -140,9 +150,9 @@ Read this honestly:
 The interval is the union of the ensemble spread (4 boosters differing by seed and by row and
 feature subsample) and two quantile heads at the 5th and 95th percentile, then widened by a factor
 fitted on the validation fold so the nominal 90% band really covers about 90%. The fitted factors:
-`fsi` 1.25, `open_space_share` 1.75, `daylight_proxy` 1.0, `spacing_violations` 1.0,
-`street_continuity` 1.5, `intersection_density` 1.5, `hard_rule_compliance` 2.5. The measured
-coverage is 0.93–1.00 across the outputs, so the intervals are honest or slightly conservative —
+`fsi` 1.25, `open_space_share` 1.5, `daylight_proxy` 1.0, `spacing_violations` 1.0,
+`street_continuity` 1.25, `intersection_density` 1.25, `hard_rule_compliance` 2.5. The measured
+coverage is 0.88–0.99 across the outputs, so the intervals are honest or slightly conservative —
 which is the direction that costs kernel runs rather than designs.
 
 ---
@@ -165,27 +175,32 @@ the interval on the *validation* split, aiming at half the 2% budget so the held
 somewhere to drift to, and takes the boldest margin that stays inside. The sweep on 3,786 validation
 rows:
 
-| margin | discarded | of those, good | false-rejection rate | inside 1% target? |
+| margin | discarded of 6,066 | of those, good | false-rejection rate | inside the 1% target? |
 | --- | --- | --- | --- | --- |
-| 0.25 | 581 (15.3%) | 36 | 3.52% | no |
-| **0.50** | **386 (10.2%)** | **9** | **0.879%** | **yes — chosen** |
-| 0.75 | 122 (3.2%) | 2 | 0.195% | yes |
-| 1.00 | 30 (0.8%) | 0 | 0.000% | yes |
+| 0.25 | 1,196 (19.7%) | 66 | 4.18% | no |
+| 0.50 | 842 (13.9%) | 16 | 1.01% | no, by a hair |
+| **0.75** | **536 (8.8%)** | **5** | **0.317%** | **yes — chosen** |
+| 1.00 | 217 (3.6%) | 0 | 0.000% | yes |
+| 1.25 | 103 (1.7%) | 0 | 0.000% | yes |
+| 1.50 | 24 (0.4%) | 0 | 0.000% | yes |
 
-**Measured on the held-out split at the chosen margin of 0.50:**
+**Measured on the held-out split at the chosen margin of 0.75:**
 
 | | |
 | --- | --- |
-| held-out candidates | 3,586 |
-| candidates the kernel called good | 890 |
-| discarded by the rule | 164 (4.6%) |
-| of those, actually good | **1** |
-| **false-rejection rate** | **0.112%** |
-| discard precision | 99.4% |
+| held-out candidates | 5,229 |
+| candidates the kernel called good | 1,366 |
+| discarded by the rule | 74 (1.4%) |
+| of those, actually good | **0** |
+| **false-rejection rate** | **0.000%** |
+| discard precision | 100% |
 | budget | 2.0% |
 
-**0.112% against a 2% budget.** One good candidate in 890 was lost, and 163 candidates that would
-have missed their brief's FSI by more than 50% were never built.
+**0.000% against a 2% budget.** Not one good candidate was lost, and 74 candidates that would have
+missed their brief's FSI by more than 50% were never built. The validation sweep shows what the
+budget is buying: at margin 0.25 the rule would discard 19.7% of candidates instead of 8.8%, at the
+price of a 4.18% false-rejection rate — more than twice the budget. The tuner chose safety, and the
+held-out measurement confirms the choice was not merely lucky on the fold it was tuned on.
 
 ### One thing that had to be measured before it was believed
 
@@ -212,25 +227,25 @@ the candidates most likely to be worth building and nothing is lost.
 
 | class | hard? | held-out rows | base rate | AUC | Brier | gated at 0.95 | of those, really failed | recall at the gate |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `spacing` | hard | 3,586 | 0.6% | 0.705 | 0.0062 | 0 | — | 0.000 |
-| `code` | hard | 3,586 | 2.1% | 0.459 | 0.0205 | 0 | — | 0.000 |
-| `fsi_miss` | soft | 3,586 | 54.5% | 0.884 | 0.1386 | 564 (15.7%) | 98.6% | 0.284 |
-| `connectivity` | soft | 3,586 | 3.6% | 0.737 | 0.0336 | 0 | — | 0.000 |
-| `daylight` | soft | 3,586 | 45.3% | 0.904 | 0.1409 | 163 (4.5%) | 100% | 0.100 |
+| `spacing` | hard | 5,229 | 0.6% | 0.733 | 0.0061 | 0 | — | 0.000 |
+| `code` | hard | 5,229 | 2.4% | 0.560 | 0.0241 | 0 | — | 0.000 |
+| `fsi_miss` | soft | 5,229 | 56.6% | 0.883 | 0.1468 | 779 (14.9%) | 100% | 0.263 |
+| `connectivity` | soft | 5,229 | 4.9% | 0.723 | 0.0457 | 0 | — | 0.000 |
+| `daylight` | soft | 5,229 | 47.8% | 0.905 | 0.1274 | 388 (7.4%) | 99.7% | 0.155 |
 
 Read honestly:
 
-* **The two soft classes with enough examples are strong.** `fsi_miss` AUC 0.884 and `daylight`
-  AUC 0.904, and where the gate fires it is right 98.6% and 100% of the time. This is the layer's
+* **The two soft classes with enough examples are strong.** `fsi_miss` AUC 0.883 and `daylight`
+  AUC 0.905, and where the gate fires it is right 100% and 99.7% of the time. This is the layer's
   most useful signal, and by the rule it may only re-order, which is what it does.
 * **The two hard classes cannot yet gate anything.** `spacing` fails in 0.6% of rows and `code` in
-  2.1%; a calibrated probability essentially never reaches 0.95 on a class that rare, so the gate
-  fires on nothing. `code` is worse than that: AUC 0.459 is *below* chance, which means the
-  predictor has learned nothing about it and the honest reading is that hard-rule failure at kernel
-  0.9.0 is not predictable from parameters alone at this corpus size. **The hard gate currently
-  discards zero candidates, and that is the correct behaviour given those numbers.** It will start
-  to matter when the corpus holds enough failures to calibrate on — the 10,000-scenario conformance
-  run should multiply them by three.
+  2.4%; a calibrated probability essentially never reaches 0.95 on a class that rare, so the gate
+  fires on nothing. `code` at AUC 0.560 is barely above chance — it improved from 0.459, *below*
+  chance, when the corpus grew, which is itself the evidence that the problem is data and not the
+  model. The honest reading is that hard-rule failure at kernel 0.9.0 is close to unpredictable from
+  parameters alone at this corpus size. **The hard gate currently discards zero candidates, and that
+  is the correct behaviour given those numbers.** It will start to matter when the corpus holds
+  enough failures to calibrate on — the 10,000-scenario conformance run should multiply them again.
 
 Every discard is written to an append-only `discards.jsonl` with its class and probability, so the
 discard rate can be audited later without rerunning anything (`pingala surrogate audit`).

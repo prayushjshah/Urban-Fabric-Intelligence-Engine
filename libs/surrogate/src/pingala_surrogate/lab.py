@@ -5,7 +5,7 @@ That corpus is larger and carries a wider spread of provenance (user-set, code-s
 parameters, which a free parameter sweep never produces), so it is the better test of whether a
 surrogate has learned the kernel rather than one sampling plan.
 
-Three things this module is careful about.
+Four things this module is careful about.
 
 1. **Kernel version is a hard filter.** Most of that corpus is kernel 0.8.0, migrated from the
    design-memory and R&D runs. A surrogate is bound to one kernel, so rows from another are not
@@ -15,9 +15,22 @@ Three things this module is careful about.
    machine metrics, which may filter but never label. They are not in the column map at all, so
    they cannot leak in by accident.
 3. **The frozen benchmark is excluded**, by the lab's own exclusion list, before anything else.
+4. **A row is read once.** A reclassification that wrote corrected records to a new shard while
+   the superseded rows stayed in an old one made a glob read 11,389 rows for 10,125 runs — the
+   same experiment twice, with two *different* failure labels. Nothing in the numbers reveals that,
+   so this module does not rely on the writer: rows are keyed by ``experiment_id`` and a repeat is
+   dropped, with the count reported.
 
-The column map is deliberately explicit rather than "names that happen to match": a silent rename
-on either side would otherwise turn into a feature quietly full of nothing.
+The column map is explicit rather than "names that happen to match": a silent rename on either side
+would otherwise become a feature quietly full of nothing. New columns are ignored rather than
+guessed at, and the schema's ``columns_digest`` is read from the file rather than pinned, so it can
+be recorded alongside whatever a model was trained on.
+
+**Failure labels are recomputed from the measurements**, never taken from the lab's own class
+column. That was a judgement about which source is harder to get wrong, and it earned its place:
+1,562 rows of the sweep — 15% of it — were labelled ``heights`` when the truth was ``geometry`` (a
+parameter set that leaves no buildable plate has no buildings to have a height). A model trained on
+the class column had a wrong target on 15% of its rows; one trained on ``g_*`` and ``c_*`` did not.
 """
 
 from __future__ import annotations
@@ -74,6 +87,17 @@ def shared_features(lab_columns: Sequence[str]) -> tuple[str, ...]:
         if name in FEATURE_NAMES
     )
     return tuple(sorted(set(out), key=FEATURE_NAMES.index))
+
+
+def columns_digest(root: Path | None = None) -> str | None:
+    """The lab schema's own ``columns_digest``, read from the file so it is never pinned stale."""
+    target = (root or LAB_ROOT) / "schema" / "parquet-columns.json"
+    if not target.exists():
+        return None
+    try:
+        return str(json.loads(target.read_text(encoding="utf-8")).get("columns_digest") or "")
+    except Exception:
+        return None
 
 
 def excluded_ids(path: Path | None = None) -> set[str]:
@@ -182,8 +206,9 @@ def load(
     shards = sorted((base / "parquet").rglob("*.parquet"))
     skip = excluded_ids(exclusion)
     rows: list[dict[str, Any]] = []
-    dropped = {"kernel": 0, "benchmark": 0, "error": 0, "no_outcome": 0}
+    dropped = {"kernel": 0, "benchmark": 0, "error": 0, "no_outcome": 0, "duplicate": 0}
     lab_columns: set[str] = set()
+    seen: set[str] = set()
     for shard in shards:
         try:
             table = pq.read_table(shard)
@@ -191,6 +216,12 @@ def load(
             continue
         lab_columns.update(table.schema.names)
         for raw in table.to_pylist():
+            identity = str(raw.get("experiment_id") or "")
+            if identity and identity in seen:
+                dropped["duplicate"] += 1
+                continue
+            if identity:
+                seen.add(identity)
             if str(raw.get("kernel_version") or "") != kernel_version:
                 dropped["kernel"] += 1
                 continue
@@ -233,6 +264,7 @@ def load(
         "shards": len(shards),
         "rows": len(rows),
         "kernel_version": kernel_version,
+        "columns_digest": columns_digest(base),
         "dropped": dropped,
         "benchmark_ids_excluded": len(skip),
         "shared_features": list(shared_features(sorted(lab_columns))),
@@ -269,6 +301,7 @@ __all__ = [
     "LAB_ROOT",
     "SITE_MAP",
     "TARGET_MAP",
+    "columns_digest",
     "excluded_ids",
     "load",
     "mask_to",
