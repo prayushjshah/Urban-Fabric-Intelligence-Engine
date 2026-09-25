@@ -44,11 +44,28 @@ class Target:
     fail_low: bool = True
     #: the target is undefined on some designs (e.g. continuity without surrounding streets)
     maskable: bool = False
+    #: A feature this output is measured *against*. When set, the surrogate learns
+    #: ``measured - asked`` and adds the ask back, so it spends its capacity on the kernel's
+    #: shortfall rather than on re-deriving a level that is already an input. It is the same
+    #: measured output either way; only the parameterisation changes.
+    offset_feature: str | None = None
 
 
 TARGETS: tuple[Target, ...] = (
-    Target("fsi", "regression", 0.15, "a third of the product's 15% FSI band"),
-    Target("open_space_share", "regression", 0.03, "three points of share"),
+    Target(
+        "fsi",
+        "regression",
+        0.15,
+        "a third of the product's 15% FSI band",
+        offset_feature="p_massing_fsi_target",
+    ),
+    Target(
+        "open_space_share",
+        "regression",
+        0.03,
+        "three points of share",
+        offset_feature="p_open_space_ratio",
+    ),
     Target("daylight_proxy", "regression", 0.05, "one step between option cards"),
     Target(
         "spacing_violations",

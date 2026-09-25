@@ -25,6 +25,7 @@ from pathlib import Path
 from typing import Any
 
 from pingala_surrogate.targets import DISCARD_P, FAILURE_CLASSES, HARD_CLASSES
+from pingala_surrogate.threads import single_threaded
 
 #: A class with fewer than this many examples of either outcome is not modelled: it would learn
 #: the majority answer and report it with confidence.
@@ -38,6 +39,8 @@ class FailurePredictor:
     kernel_version: str
     feature_hash: str
     classes: dict[str, Any] = field(default_factory=dict)
+    #: indices into ``FEATURE_NAMES`` the classifiers use (a column that never varies is dropped)
+    columns: list[int] = field(default_factory=list)
     #: classes with too little signal to model, and why
     skipped: dict[str, str] = field(default_factory=dict)
     metrics: dict[str, Any] = field(default_factory=dict)
@@ -60,8 +63,11 @@ class FailurePredictor:
         from sklearn.calibration import CalibratedClassifierCV
         from sklearn.ensemble import HistGradientBoostingClassifier
 
-        x_train = np.asarray(x_train, dtype=np.float64)
-        x_valid = np.asarray(x_valid, dtype=np.float64)
+        from pingala_surrogate.trees import usable_columns
+
+        self.columns = usable_columns(x_train)
+        x_train = self._slice(x_train)
+        x_valid = self._slice(x_valid)
         for name in FAILURE_CLASSES:
             y = np.asarray(y_train.get(name, []), dtype=np.float64)
             if y.size == 0:
@@ -83,7 +89,8 @@ class FailurePredictor:
                 early_stopping=False,
                 random_state=seed,
             )
-            base.fit(x_train, (y >= 0.5).astype(int))
+            with single_threaded():
+                base.fit(x_train, (y >= 0.5).astype(int))
             vy = np.asarray(y_valid.get(name, []), dtype=np.float64)
             model: Any = base
             if vy.size >= 2 * MIN_EXAMPLES and len(np.unique(vy >= 0.5)) == 2:
@@ -94,22 +101,30 @@ class FailurePredictor:
                 calibrated = CalibratedClassifierCV(
                     FrozenEstimator(base), method="isotonic"
                 )
-                calibrated.fit(x_valid, (vy >= 0.5).astype(int))
+                with single_threaded():
+                    calibrated.fit(x_valid, (vy >= 0.5).astype(int))
                 model = calibrated
             self.classes[name] = model
         return self
 
     # --------------------------------------------------------------------------------- predicting
 
+    def _slice(self, x: Any) -> Any:
+        import numpy as np
+
+        x = np.asarray(x, dtype=np.float64)
+        return x[:, self.columns] if self.columns else x
+
     def predict(self, x: Any) -> dict[str, Any]:
         """P(failure) per modelled class for every row of ``x``."""
         import numpy as np
 
-        x = np.asarray(x, dtype=np.float64)
-        return {
-            name: np.asarray(model.predict_proba(x)[:, 1], dtype=np.float64)
-            for name, model in self.classes.items()
-        }
+        x = self._slice(x)
+        with single_threaded():
+            return {
+                name: np.asarray(model.predict_proba(x)[:, 1], dtype=np.float64)
+                for name, model in self.classes.items()
+            }
 
     def discard(self, x: Any) -> tuple[Any, list[list[str]]]:
         """(discard mask, reasons) — a hard class above the gate, and nothing else, discards."""

@@ -3,11 +3,12 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any
+from typing import Any, ClassVar
 
 import pytest
 from pingala_surrogate.failure import DiscardLog, audit
 from pingala_surrogate.reject import (
+    MARGIN_GRID,
     MAX_FALSE_REJECTION,
     Requirement,
     Rule,
@@ -93,14 +94,27 @@ def test_a_perfect_screen_has_a_zero_false_rejection_rate() -> None:
     assert result.kept_share == pytest.approx(0.5)
 
 
-def test_requirements_always_include_the_safety_floor() -> None:
+def test_comply_mode_adds_the_hard_rule_requirement() -> None:
     from pingala_schema.factories import design_intent
 
     intent = design_intent()
-    hard = [r for r in requirements_for(intent) if r.hard]
-    assert any(r.target == "spacing_violations" for r in hard)
     comply = requirements_for({**intent, "mode": "comply"})
     assert any(r.target == "hard_rule_compliance" and r.hard for r in comply)
+    explore = requirements_for({**intent, "mode": "explore"})
+    assert not any(r.target == "hard_rule_compliance" for r in explore)
+
+
+def test_spacing_is_not_a_rejection_requirement() -> None:
+    """Measured: as a ``max 0`` regression requirement it threw away 1,448 good designs of 3,468.
+
+    Spacing is a hard failure class and the failure predictor owns it, with a calibrated
+    probability and the 0.95 gate. A count of violations is the wrong shape for that decision.
+    """
+    from pingala_schema.factories import design_intent
+
+    for mode in ("explore", "comply"):
+        targets = {r.target for r in requirements_for({**design_intent(), "mode": mode})}
+        assert "spacing_violations" not in targets
 
 
 def test_only_a_hard_class_above_the_gate_discards(
@@ -166,3 +180,66 @@ def test_every_discard_is_logged_and_auditable(tmp_path: Path) -> None:
     assert result["discarded"] == 4
     assert result["by_reason"] == {"code": 2, "spacing": 2}
     assert result["discard_rate"] == round(4 / 1500, 5)
+
+
+def test_the_margin_makes_the_rule_bolder_or_more_cautious() -> None:
+    rule = Rule.build([Requirement("fsi", "min", 1.0)], ["fsi"])
+    # mean 0.9, calibrated interval [0.5, 1.3]: the band straddles the floor, so nothing goes
+    p = _prediction([0.9], [0.5], [1.3])
+    assert list(rule.reject({"fsi": p})[0]) == [False]
+    bold = rule.with_margin(0.25)  # a quarter of the interval: 0.8 to 1.0, still touching it
+    assert list(bold.reject({"fsi": p})[0]) == [False]
+    bolder = rule.with_margin(0.1)  # 0.86 to 0.94, entirely below the floor
+    assert list(bolder.reject({"fsi": p})[0]) == [True]
+    cautious = rule.with_margin(3.0)
+    assert list(cautious.reject({"fsi": p})[0]) == [False]
+
+
+def test_tuning_picks_the_boldest_margin_inside_the_budget() -> None:
+    from pingala_surrogate.reject import FalseRejection, tune_margin
+
+    def score(margin: float) -> FalseRejection:
+        # a made-up curve: bolder margins throw away more good designs
+        rate = {0.25: 0.5, 0.5: 0.2, 0.75: 0.05, 1.0: 0.008, 1.25: 0.004}.get(margin, 0.0)
+        return FalseRejection(
+            rows=1000, good=900, discarded=100, discarded_good=int(rate * 900),
+            false_rejection_rate=rate, wrong_share_of_all=rate, kept_share=0.9,
+            discard_precision=1 - rate, by_reason={},
+        )
+
+    margin, sweep = tune_margin(score, target=0.01)
+    assert margin == 1.0  # the boldest whose measured rate is inside 1%
+    assert len(sweep) == len(MARGIN_GRID)
+    assert sweep[0]["margin"] == MARGIN_GRID[0]
+
+
+def test_tuning_falls_back_to_the_most_cautious_margin_when_nothing_fits() -> None:
+    from pingala_surrogate.reject import FalseRejection, tune_margin
+
+    def score(margin: float) -> FalseRejection:
+        return FalseRejection(
+            rows=10, good=10, discarded=5, discarded_good=5, false_rejection_rate=0.5,
+            wrong_share_of_all=0.5, kept_share=0.5, discard_precision=0.0, by_reason={},
+        )
+
+    margin, sweep = tune_margin(score, target=0.01)
+    assert margin == MARGIN_GRID[-1]
+    assert all(not row["within_budget"] for row in sweep)
+
+
+def test_a_rule_built_from_a_bundle_only_keeps_what_it_has_earned() -> None:
+    """FSI error 0.30 is too coarse for a 15% decision and fine for a 50% band on FSI 2.0."""
+    from pingala_schema.factories import design_intent
+
+    class Stub:
+        metrics: ClassVar[dict[str, Any]] = {
+            "targets": {"fsi": {"mae": 0.30}, "daylight_proxy": {"mae": 0.40}}
+        }
+        notes: ClassVar[dict[str, Any]] = {"reject_margin": 0.75}
+
+    intent = design_intent()
+    intent["massing"]["fsi_target"]["value"] = 2.0
+    rule = Rule.from_bundle(intent, Stub())
+    assert "fsi" in rule.allowed  # budget 2.0 * 0.5 / 3 = 0.33, and 0.30 is inside it
+    assert "daylight_proxy" not in rule.allowed  # 0.40 is far outside the 0.05 threshold
+    assert rule.margin == 0.75

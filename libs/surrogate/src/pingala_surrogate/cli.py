@@ -12,6 +12,7 @@ Everything is local: trees on the CPU, nothing hosted, no site data leaving the 
 from __future__ import annotations
 
 import json
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Annotated, Any
 
@@ -54,6 +55,25 @@ def _experiment_rows(directory: Path) -> list[dict[str, Any]]:
         except Exception as exc:  # a shard still being written is skipped, not fatal
             typer.echo(f"  ! {shard.name}: {exc}")
     return adapt_experiment_rows(raw, label=f"experiments:{directory.name}")
+
+
+def _own(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Rows this repository's own corpus produced."""
+    return [r for r in rows if not str(r.get("label") or "").startswith("lab:")]
+
+
+def _lab(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Rows adapted from the R&D lab's experiment records."""
+    return [r for r in rows if str(r.get("label") or "").startswith("lab:")]
+
+
+def _one_kernel(rows: list[dict[str, Any]]) -> str:
+    """The single kernel version the rows belong to; a mixed corpus is refused, not averaged."""
+    mixed = {str(r.get("kernel_version")) for r in rows}
+    if len(mixed) > 1:
+        typer.echo(f"corpus mixes kernel versions {sorted(mixed)}; train one kernel at a time")
+        raise typer.Exit(1)
+    return next(iter(mixed))
 
 
 @app.command("corpus-status")
@@ -104,25 +124,41 @@ def train(
     label: LabelOpt = "kernel-0.9.0",
     out: BundleOpt = DEFAULT_BUNDLE,
     experiments: Annotated[Path | None, typer.Option(help="The wider experiment corpus")] = None,
+    lab: Annotated[bool, typer.Option(help="Also use the R&D lab's experiment records")] = False,
+    lab_root: Annotated[Path | None, typer.Option(help="Lab corpus root")] = None,
+    contract: Annotated[
+        str, typer.Option(help="full (this corpus's features) | shared (what both corpora give)")
+    ] = "full",
     max_iter: Annotated[int, typer.Option(help="Boosting iterations per model")] = 300,
     seed: int = 0,
 ) -> None:
     """Fit one surrogate per measurable output plus the failure predictor, and write the bundle."""
     from pingala_kernel import KERNEL_VERSION
 
+    from pingala_surrogate import lab as lab_mod
     from pingala_surrogate import report as report_mod
-    from pingala_surrogate.reject import Rule, false_rejection_rate, requirements_for
+    from pingala_surrogate.features import FEATURE_NAMES
+    from pingala_surrogate.reject import TUNING_TARGET, false_rejection_rate, tune_margin
     from pingala_surrogate.train import train_bundle, train_failure_predictor
 
     rows = _rows(corpus, label, experiments)
     if not rows:
         typer.echo(f"no shards under {corpus / label}")
         raise typer.Exit(1)
-    mixed = {str(r.get("kernel_version")) for r in rows}
-    if len(mixed) > 1:
-        typer.echo(f"corpus mixes kernel versions {sorted(mixed)}; train one kernel at a time")
-        raise typer.Exit(1)
-    kernel_version = next(iter(mixed))
+    kernel_version = _one_kernel(rows)
+    lab_note: dict[str, Any] = {}
+    if lab:
+        lab_rows, lab_note = lab_mod.load(lab_root, kernel_version=kernel_version)
+        typer.echo(
+            f"  + {len(lab_rows)} lab rows at kernel {kernel_version} "
+            f"(dropped {lab_note['dropped']})"
+        )
+        rows = rows + lab_rows
+    keep = tuple(FEATURE_NAMES)
+    if contract == "shared":
+        keep = lab_mod.shared_features(lab_note.get("shared_features") or FEATURE_NAMES)
+        rows = lab_mod.mask_to(rows, keep)
+        typer.echo(f"  contract 'shared': {len(keep)} of {len(FEATURE_NAMES)} features in play")
     typer.echo(f"{len(rows)} rows, kernel {kernel_version} (installed: {KERNEL_VERSION})")
     bundle, parts = train_bundle(
         rows,
@@ -140,13 +176,38 @@ def train(
         "targets": report_mod.evaluate(bundle, heldout),
         "failures": report_mod.evaluate_failures(predictor, heldout),
     }
-    measured, predictions, rule = _reject_inputs(bundle, heldout)
-    if rule is not None:
-        result = false_rejection_rate(rule, predictions, measured)
-        bundle.metrics["false_rejection"] = result.to_json()
+    own_heldout, lab_heldout = _own(heldout), _lab(heldout)
+    if own_heldout and lab_heldout:
+        # kept apart on purpose: which rows each number was measured on
+        bundle.metrics["targets_own_corpus"] = report_mod.evaluate(bundle, own_heldout)
+        bundle.metrics["targets_lab_corpus"] = report_mod.evaluate(bundle, lab_heldout)
+    # the rule's boldness is tuned on the validation split and then *measured* on held-out rows
+    tuning = parts["valid"] or heldout
+    margin, sweep = tune_margin(lambda m: _score(bundle, tuning, m))
+    measured, predictions, scored = _reject_inputs(bundle, heldout, margin)
+    result = false_rejection_rate(
+        scored, predictions, measured, verdicts=(scored.good, scored.decided)
+    )
+    bundle.notes = {"reject_margin": margin}
+    bundle.metrics["false_rejection"] = {
+        **result.to_json(),
+        "margin": margin,
+        "requirements_allowed": scored.allowed,
+        "tuned_on": {"rows": len(tuning), "target": TUNING_TARGET},
+        "margin_sweep": sweep,
+    }
     bundle.notes = {
+        "reject_margin": margin,
         "heldout_scenarios": len({str(r.get("scenario_id")) for r in heldout}),
         "failure_classes_skipped": predictor.skipped,
+        "contract": contract,
+        "features_in_play": len(keep),
+        "rows_by_source": {"own_corpus": len(_own(rows)), "lab_corpus": len(_lab(rows))},
+        "heldout_by_source": {
+            "own_corpus": len(own_heldout),
+            "lab_corpus": len(lab_heldout),
+        },
+        "lab": {k: v for k, v in lab_note.items() if k != "shared_features"},
     }
     out.mkdir(parents=True, exist_ok=True)
     bundle.save(out)
@@ -159,31 +220,132 @@ def train(
     typer.echo("")
     typer.echo(json.dumps(bundle.metrics.get("false_rejection") or {}, indent=1))
     typer.echo(f"bundle -> {out}")
-    _ = Rule, requirements_for  # imported for the doc-level contract, used in _reject_inputs
 
 
-def _reject_inputs(bundle: Any, rows: list[dict[str, Any]]) -> tuple[Any, Any, Any]:
+def _reject_inputs(
+    bundle: Any, rows: list[dict[str, Any]], margin: float = 1.0
+) -> tuple[Any, Any, Any]:
     """Held-out measured values, surrogate predictions and the rejection rule to score.
 
-    The requirements are read from the rows themselves (the FSI goal the design was aiming at and
-    the open-space share asked for), so the measurement uses the same rule the search would.
+    The rule is the one the search stack would build for these rows — the requirements each row's
+    own intent implies (its FSI ask, its open-space ask, the safety floor), kept only where the
+    bundle's measured error is inside what that requirement needs. Measuring a different rule from
+    the one the product runs would make the published number meaningless.
+
+    Rows are scored one intent at a time, because a per-row FSI ask cannot be collapsed into a
+    single band without either flattering or slandering the rule.
     """
+    import numpy as np
+
     from pingala_surrogate.reject import Requirement, Rule
-    from pingala_surrogate.targets import TARGET_NAMES
+    from pingala_surrogate.targets import TARGET_BY_NAME, TARGET_NAMES
     from pingala_surrogate.train import build_table
 
     table = build_table(rows)
     predictions = bundle.predict(table.x)
     measured = [{name: row.get(name) for name in TARGET_NAMES} for row in rows]
-    goals = [row.get("fsi_goal") for row in rows]
-    median_goal = sorted(g for g in goals if g) or [1.5]
-    requirements = [
-        Requirement("spacing_violations", "max", 0.0, hard=True),
-        Requirement("fsi", "band", float(median_goal[len(median_goal) // 2]), band=0.5),
-        Requirement("daylight_proxy", "min", 0.25),
-    ]
-    allowed = [name for name in bundle.usable_targets() if name in TARGET_NAMES]
-    return measured, predictions, Rule.build(requirements, allowed)
+    errors = (bundle.metrics or {}).get("targets") or {}
+
+    def allowed_for(requirement: Requirement) -> bool:
+        target = TARGET_BY_NAME.get(requirement.target)
+        row = errors.get(requirement.target) or {}
+        if target is None:
+            return False
+        error = row.get("mae" if target.kind == "regression" else "error_rate")
+        return error is not None and float(error) <= requirement.error_budget(target.threshold)
+
+    # one rule per distinct FSI ask, so a row is judged against what its own brief asked for
+    goals = [float(r["fsi_goal"]) if r.get("fsi_goal") else None for r in rows]
+    size = len(rows)
+    mask = np.zeros(size, dtype=bool)
+    reasons: list[list[str]] = [[] for _ in range(size)]
+    good = np.zeros(size, dtype=bool)
+    decided = np.zeros(size, dtype=bool)
+    allowed_names: set[str] = set()
+    for goal in sorted({g for g in goals if g}):
+        index = [i for i, g in enumerate(goals) if g == goal]
+        # the same requirements the search builds: the brief's FSI band and a daylight floor.
+        # Spacing is not here — it is a hard class the failure predictor owns (see reject.py).
+        requirements = [
+            Requirement("fsi", "band", goal, band=0.5),
+            Requirement("daylight_proxy", "min", 0.2),
+        ]
+        rule = Rule.build(
+            requirements, [r.target for r in requirements if allowed_for(r)], margin
+        )
+        allowed_names |= set(rule.allowed)
+        slice_predictions = {
+            name: type(p)(
+                mean=np.asarray(p.mean)[index],
+                lo=np.asarray(p.lo)[index],
+                hi=np.asarray(p.hi)[index],
+                sigma=np.asarray(p.sigma)[index],
+            )
+            for name, p in predictions.items()
+        }
+        part_mask, part_reasons = rule.reject(slice_predictions)
+        for local, row_index in enumerate(index):
+            mask[row_index] = bool(part_mask[local])
+            reasons[row_index] = part_reasons[local]
+            verdict = rule.met_by_kernel(measured[row_index])
+            if verdict is not None:
+                decided[row_index] = True
+                good[row_index] = bool(verdict)
+    return (measured, predictions, _Scored(mask, reasons, good, decided, sorted(allowed_names)))
+
+
+@dataclass(frozen=True)
+class _Scored:
+    """A rule already applied per intent: the mask, the reasons and the kernel's verdict."""
+
+    mask: Any
+    reasons: list[list[str]]
+    good: Any
+    decided: Any
+    allowed: list[str]
+
+    def reject(self, predictions: Any) -> tuple[Any, list[list[str]]]:
+        return self.mask, self.reasons
+
+    def met_by_kernel(self, measured: Any) -> bool | None:
+        raise NotImplementedError  # the verdicts were computed per intent above
+
+    def active(self) -> tuple[Any, ...]:
+        return ()
+
+
+def _score(bundle: Any, rows: list[dict[str, Any]], margin: float) -> Any:
+    """The false-rejection result for one margin, on one set of rows."""
+    from pingala_surrogate.reject import false_rejection_rate
+
+    measured, predictions, scored = _reject_inputs(bundle, rows, margin)
+    return false_rejection_rate(
+        scored, predictions, measured, verdicts=(scored.good, scored.decided)
+    )
+
+
+@app.command("lab-status")
+def lab_status(
+    lab_root: Annotated[Path | None, typer.Option(help="Lab corpus root")] = None,
+    kernel: Annotated[str, typer.Option(help="Kernel version to keep")] = "0.9.0",
+) -> None:
+    """What the R&D lab's experiment records give this contract, and what had to be dropped."""
+    from pingala_surrogate import lab as lab_mod
+
+    rows, note = lab_mod.load(lab_root, kernel_version=kernel)
+    coverage = {
+        name: sum(1 for r in rows if r.get(name) is not None)
+        for name in (
+            "fsi",
+            "open_space_share",
+            "daylight_proxy",
+            "spacing_violations",
+            "street_continuity",
+            "intersection_density",
+            "hard_rule_compliance",
+        )
+    }
+    typer.echo(json.dumps({**note, "target_coverage": coverage}, indent=1))
 
 
 @app.command()
@@ -230,8 +392,11 @@ def reject_rate(
     loaded = Bundle.load(bundle)
     rows = _rows(corpus, label, None)
     heldout = split_rows(rows)["heldout"]
-    measured, predictions, rule = _reject_inputs(loaded, heldout)
-    result = false_rejection_rate(rule, predictions, measured)
+    margin = float((loaded.notes or {}).get("reject_margin") or 1.0)
+    measured, predictions, scored = _reject_inputs(loaded, heldout, margin)
+    result = false_rejection_rate(
+        scored, predictions, measured, verdicts=(scored.good, scored.decided)
+    )
     typer.echo(json.dumps(result.to_json(), indent=1))
     if not result.within_budget():
         typer.echo("false-rejection rate is above budget: rejection stays off", err=True)

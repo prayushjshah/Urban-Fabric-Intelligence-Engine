@@ -10,6 +10,7 @@
     pingala rnd status
     pingala rnd conformance build|oracle|run|compare|iterate   # docs/rnd/conformance-spec.md
     pingala rnd surrogate-corpus   # kernel runs -> the surrogate training corpus (resumable)
+    pingala rnd surrogate-search   # held-out scenarios, plain search vs the surrogate stack
 
 Working mode: set ``PINGALA_RND_TREAT_PROVISIONAL_AS_VALIDATED=true`` to use provisional Data Hub
 areas as if validated (owner direction 2026-09-21). Review records are never changed.
@@ -258,3 +259,44 @@ def surrogate_corpus(
         log=typer.echo,
     )
     typer.echo(json.dumps(counts, indent=1))
+
+
+@app.command("surrogate-search")
+def surrogate_search(
+    root: Annotated[Path, typer.Option(help="Conformance directory (the scenario set)")] = Path(
+        "D:/pingala-data/rnd/conformance-2026-09-22"
+    ),
+    source: Annotated[Path, typer.Option(help="R&D inputs: areas/ and library/")] = Path(
+        "D:/pingala-data/rnd/data-era-2026-09-22"
+    ),
+    bundle: Annotated[Path | None, typer.Option(help="Surrogate bundle directory")] = Path(
+        "D:/pingala-data/surrogates/bundles/current"
+    ),
+    out: Annotated[Path, typer.Option(help="Where the records and summary go")] = Path(
+        "D:/pingala-data/surrogates/search"
+    ),
+    split: Annotated[str, typer.Option(help="heldout (default) | train | all")] = "heldout",
+    limit: Annotated[int, typer.Option(help="Scenarios to search")] = 12,
+    candidates: Annotated[int, typer.Option(help="Candidates the stack proposes")] = 20_000,
+    kernel_budget: Annotated[int, typer.Option(help="Kernel runs each arm may spend")] = 24,
+    finalists: Annotated[int, typer.Option(help="Designs each arm returns")] = 8,
+) -> None:
+    """Search held-out scenarios twice, plain and through the stack, at equal kernel budget."""
+    from pingala_rnd.conformance import build as cb
+    from pingala_rnd.surrogate import _setup_env
+    from pingala_rnd.surrogate_search import run
+
+    _setup_env(source)
+    scenarios = cb.load(root / "scenarios" / "conformance-scenarios.json")
+    chosen = [s for s in scenarios if split == "all" or s.get("split") == split][:limit]
+    summary = run(
+        chosen,
+        source=source,
+        bundle_dir=bundle,
+        out_dir=out,
+        candidates=candidates,
+        kernel_budget=kernel_budget,
+        finalists=finalists,
+        log=typer.echo,
+    )
+    typer.echo(json.dumps(summary, indent=1))

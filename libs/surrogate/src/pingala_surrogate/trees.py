@@ -26,12 +26,34 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from pingala_surrogate.targets import Target
+from pingala_surrogate.threads import single_threaded
 
 #: boosters in the spread ensemble; 4 is enough for a usable spread and still trains in seconds
 MEMBERS = 4
 #: the nominal interval the rejection rule uses
 LOW_Q, HIGH_Q = 0.05, 0.95
 NOMINAL_COVERAGE = HIGH_Q - LOW_Q
+
+
+def usable_columns(x: Any) -> list[int]:
+    """Columns a tree can actually split on: at least two distinct values that are not missing.
+
+    The feature contract is deliberately wider than any one corpus — a site with no coverage cap
+    has none, and ``corner_chamfer_m`` is absent until a brief names a place that has one. Such a
+    column is all-NaN or constant in this corpus, carries no information, and the histogram binner
+    cannot even bin it. The model records which columns it kept, so the contract stays fixed while
+    the model only ever sees numbers that vary.
+    """
+    import numpy as np
+
+    x = np.asarray(x, dtype=np.float64)
+    keep: list[int] = []
+    for j in range(x.shape[1]):
+        column = x[:, j]
+        finite = column[~np.isnan(column)]
+        if finite.size >= 2 and np.unique(finite).size >= 2:
+            keep.append(j)
+    return keep
 
 
 @dataclass
@@ -57,6 +79,29 @@ class Surrogate:
     #: multiplier on the half-width, set by :meth:`calibrate` so the 90% band covers 90%
     interval_scale: float = 1.0
     n_train: int = 0
+    #: indices into :data:`pingala_surrogate.features.FEATURE_NAMES` this model actually uses
+    columns: list[int] = field(default_factory=list)
+    #: index of ``target.offset_feature`` in the full feature vector, if the target has one
+    offset_column: int | None = None
+
+    def _slice(self, x: Any) -> Any:
+        import numpy as np
+
+        x = np.asarray(x, dtype=np.float64)
+        return x[:, self.columns] if self.columns else x
+
+    def _offset(self, x: Any) -> Any:
+        """The value this output is measured against, per row (zeros when there is none).
+
+        A row whose ask is missing gets an offset of zero, so it is still learnable — the model
+        then predicts the absolute value for that row, which is what "no ask" means.
+        """
+        import numpy as np
+
+        x = np.asarray(x, dtype=np.float64)
+        if self.offset_column is None:
+            return np.zeros(x.shape[0])
+        return np.nan_to_num(x[:, self.offset_column], nan=0.0)
 
     # ------------------------------------------------------------------------------------ fitting
 
@@ -68,9 +113,19 @@ class Surrogate:
             HistGradientBoostingRegressor,
         )
 
+        from pingala_surrogate.features import FEATURE_NAMES
+
         x = np.asarray(x, dtype=np.float64)
         y = np.asarray(y, dtype=np.float64)
         self.n_train = int(x.shape[0])
+        self.columns = usable_columns(x)
+        self.offset_column = (
+            FEATURE_NAMES.index(self.target.offset_feature)
+            if self.target.offset_feature in FEATURE_NAMES
+            else None
+        )
+        y = y - self._offset(x)
+        x = self._slice(x)
         self.members = []
         self.quantiles = []
         binary = self.target.kind == "binary"
@@ -97,7 +152,8 @@ class Surrogate:
             if binary and len(np.unique(target)) < 2:
                 target = y  # a bootstrap that drew one class only would not fit
                 idx = np.arange(x.shape[0])
-            model.fit(x[idx], target.astype(int) if binary else target)
+            with single_threaded():
+                model.fit(x[idx], target.astype(int) if binary else target)
             self.members.append(model)
         if not binary:
             for q in (LOW_Q, HIGH_Q):
@@ -111,7 +167,8 @@ class Surrogate:
                     early_stopping=False,
                     random_state=seed * 1000 + 900 + int(q * 100),
                 )
-                model.fit(x, y)
+                with single_threaded():
+                    model.fit(x, y)
                 self.quantiles.append(model)
         return self
 
@@ -121,24 +178,31 @@ class Surrogate:
         """Mean, calibrated 90% interval and the ensemble sigma for every row of ``x``."""
         import numpy as np
 
-        x = np.asarray(x, dtype=np.float64)
-        if self.target.kind == "binary":
-            stack = np.vstack([m.predict_proba(x)[:, 1] for m in self.members])
-            mean = stack.mean(axis=0)
-            sigma = stack.std(axis=0)
-            half = self.interval_scale * 1.645 * sigma
-            return Prediction(
-                mean=mean,
-                lo=np.clip(mean - half, 0.0, 1.0),
-                hi=np.clip(mean + half, 0.0, 1.0),
-                sigma=sigma,
+        offset = self._offset(x)
+        x = self._slice(x)
+        with single_threaded():
+            if self.target.kind == "binary":
+                stack = np.vstack([m.predict_proba(x)[:, 1] for m in self.members])
+                mean = stack.mean(axis=0)
+                sigma = stack.std(axis=0)
+                half = self.interval_scale * 1.645 * sigma
+                return Prediction(
+                    mean=mean,
+                    lo=np.clip(mean - half, 0.0, 1.0),
+                    hi=np.clip(mean + half, 0.0, 1.0),
+                    sigma=sigma,
+                )
+            stack = np.vstack([m.predict(x) for m in self.members])
+            quantile_bounds = (
+                (self.quantiles[0].predict(x), self.quantiles[1].predict(x))
+                if self.quantiles
+                else None
             )
-        stack = np.vstack([m.predict(x) for m in self.members])
-        mean = stack.mean(axis=0)
+        mean = stack.mean(axis=0) + offset
         sigma = stack.std(axis=0)
         ens_lo, ens_hi = mean - 1.645 * sigma, mean + 1.645 * sigma
-        if self.quantiles:
-            q_lo, q_hi = self.quantiles[0].predict(x), self.quantiles[1].predict(x)
+        if quantile_bounds is not None:
+            q_lo, q_hi = (bound + offset for bound in quantile_bounds)
             lo, hi = np.minimum(ens_lo, q_lo), np.maximum(ens_hi, q_hi)
         else:
             lo, hi = ens_lo, ens_hi
@@ -156,9 +220,8 @@ class Surrogate:
         """
         import numpy as np
 
-        x = np.asarray(x, dtype=np.float64)
         y = np.asarray(y, dtype=np.float64)
-        if x.shape[0] == 0:
+        if np.asarray(x).shape[0] == 0:
             return self.interval_scale
         self.interval_scale = 1.0
         base = self.predict(x)
@@ -210,14 +273,15 @@ def importances(model: Surrogate, names: Sequence[str], x: Any, y: Any, *, top: 
 
     if not model.members:
         return []
-    result = permutation_importance(
-        model.members[0],
-        np.asarray(x, dtype=np.float64),
-        np.asarray(y),
-        n_repeats=3,
-        random_state=0,
-        scoring=None,
-    )
+    with single_threaded():
+        result = permutation_importance(
+            model.members[0],
+            np.asarray(x, dtype=np.float64)[:, model.columns] if model.columns else np.asarray(x),
+            np.asarray(y),
+            n_repeats=3,
+            random_state=0,
+            scoring=None,
+        )
     order = np.argsort(result.importances_mean)[::-1][:top]
     return [(names[int(i)], round(float(result.importances_mean[int(i)]), 5)) for i in order]
 

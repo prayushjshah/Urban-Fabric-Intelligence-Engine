@@ -8,9 +8,12 @@ that straddles the line goes to the kernel.
 
 Two further guards:
 
-* A requirement can only reject on a target whose held-out error is inside the decision threshold
-  that requirement needs (``Bundle.usable_targets``). A surrogate that cannot tell 1.4 FSI from
-  1.7 does not get a vote on an FSI band.
+* A requirement can only reject on a target whose held-out error is inside the error *that
+  requirement* needs (:meth:`Requirement.error_budget`, :meth:`Rule.from_bundle`). This is a
+  per-requirement test, not a per-target one, because the same surrogate can be far too coarse for
+  one decision and plenty for another: telling 1.4 FSI from 1.7 needs an error under 0.15, but
+  telling "roughly what was asked" from "less than half of it" needs only an error under about a
+  quarter of the FSI. A surrogate that cannot do the fine decision is still allowed the coarse one.
 * :func:`false_rejection_rate` measures the cost against the kernel on held-out rows, and the
   search stack refuses to enable rejection when the measured rate is above
   :data:`MAX_FALSE_REJECTION`. The number is published, not assumed.
@@ -24,6 +27,10 @@ from typing import Any, Literal
 
 #: The ceiling the consultants set and the search stack enforces.
 MAX_FALSE_REJECTION = 0.02
+#: Margins tried when tuning how bold the rule may be, smallest (boldest) first.
+MARGIN_GRID: tuple[float, ...] = (0.25, 0.5, 0.75, 1.0, 1.25, 1.5, 2.0, 3.0, 5.0)
+#: The tuner aims at half the budget on validation, so held-out has somewhere to drift to.
+TUNING_TARGET = MAX_FALSE_REJECTION / 2
 
 Comparison = Literal["min", "max", "band", "binary_true"]
 
@@ -57,6 +64,17 @@ class Requirement:
         hi = self.value * (1 + self.band)
         return lo <= measured <= hi
 
+    def error_budget(self, fallback: float) -> float:
+        """The largest held-out error a surrogate may have and still decide *this* requirement.
+
+        For a band, it is a third of the half-width — the same margin the FSI threshold uses, so a
+        wrong call needs three times the model's typical error. For a floor or a ceiling there is no
+        width to work with, so the target's own threshold stands.
+        """
+        if self.comparison == "band" and self.band > 0:
+            return abs(self.value) * self.band / 3.0
+        return fallback
+
     def confidently_failed(self, lo: Any, hi: Any) -> Any:
         """Boolean array: the whole interval ``[lo, hi]`` lies on the failing side."""
         if self.comparison == "min":
@@ -74,10 +92,46 @@ class Rule:
 
     requirements: tuple[Requirement, ...]
     allowed: frozenset[str]
+    #: How much of the calibrated interval the rule insists on before it discards. 1.0 is the
+    #: interval as calibrated (a 90% band); below 1.0 the rule is bolder and discards more; above
+    #: 1.0 it is more cautious. It is chosen by measurement, not by taste — see :func:`tune_margin`.
+    margin: float = 1.0
 
     @staticmethod
-    def build(requirements: Sequence[Requirement], allowed: Sequence[str]) -> Rule:
-        return Rule(tuple(requirements), frozenset(allowed))
+    def build(
+        requirements: Sequence[Requirement], allowed: Sequence[str], margin: float = 1.0
+    ) -> Rule:
+        return Rule(tuple(requirements), frozenset(allowed), margin)
+
+    def with_margin(self, margin: float) -> Rule:
+        return Rule(self.requirements, self.allowed, margin)
+
+    @staticmethod
+    def from_bundle(intent: Mapping[str, Any], bundle: Any, margin: float | None = None) -> Rule:
+        """The rule for one intent, keeping only the requirements this bundle has earned.
+
+        A requirement survives when the bundle has a surrogate for its target *and* that
+        surrogate's held-out error is inside the requirement's own error budget. Everything else is
+        dropped, silently as far as the candidate is concerned but recorded on the rule.
+        """
+        from pingala_surrogate.targets import TARGET_BY_NAME
+
+        table = (getattr(bundle, "metrics", None) or {}).get("targets") or {}
+        requirements = requirements_for(intent)
+        allowed: list[str] = []
+        for requirement in requirements:
+            row = table.get(requirement.target) or {}
+            target = TARGET_BY_NAME.get(requirement.target)
+            if target is None:
+                continue
+            error = row.get("mae" if target.kind == "regression" else "error_rate")
+            if error is None:
+                continue
+            if float(error) <= requirement.error_budget(target.threshold):
+                allowed.append(requirement.target)
+        if margin is None:
+            margin = float((getattr(bundle, "notes", None) or {}).get("reject_margin") or 1.0)
+        return Rule(tuple(requirements), frozenset(allowed), margin)
 
     def active(self) -> tuple[Requirement, ...]:
         return tuple(r for r in self.requirements if r.target in self.allowed)
@@ -97,7 +151,10 @@ class Rule:
             p = predictions.get(req.target)
             if p is None:
                 continue
-            failed = np.asarray(req.confidently_failed(np.asarray(p.lo), np.asarray(p.hi)))
+            mean = np.asarray(p.mean)
+            lo = mean - self.margin * (mean - np.asarray(p.lo))
+            hi = mean + self.margin * (np.asarray(p.hi) - mean)
+            failed = np.asarray(req.confidently_failed(lo, hi))
             mask |= failed
             for i in np.nonzero(failed)[0]:
                 reasons[int(i)].append(f"{req.target} {req.comparison} {req.value:g}")
@@ -119,17 +176,22 @@ def requirements_for(
     daylight_floor: float = 0.45,
     open_space_band: float = 0.5,
 ) -> list[Requirement]:
-    """The requirements implied by one intent: what the brief asked for and what safety demands.
+    """The requirements implied by one intent: what the brief asked for, and compliance in Comply.
 
-    Hard requirements (never relaxed): no spacing violation, and in Comply mode the hard-rule
-    check must pass. The rest come from the brief; a design outside them is a miss, not a danger,
-    so the bands are generous — the rule is there to skip the hopeless, not to narrow the search.
+    The bands are generous, because the rule exists to skip the hopeless rather than to narrow the
+    search: a design outside a brief's band is a miss, not a danger, and the kernel decides anyway.
+
+    **Spacing is deliberately absent.** It is a hard failure class and it belongs to the failure
+    predictor (:mod:`pingala_surrogate.failure`), which owns it with a calibrated probability and a
+    0.95 gate. Putting it here as a regression requirement was measured and was a mistake: the
+    spacing surrogate's honest prediction on a compliant design is a small positive number, so a
+    ``max 0`` requirement rejected 1,448 perfectly good designs out of 3,468 validation rows —
+    a 55% false-rejection rate — while the same signal in the failure predictor rejects none of
+    them. A count is not the shape of that decision; a probability is.
     """
     from pingala_surrogate.features import param_value
 
-    out: list[Requirement] = [
-        Requirement("spacing_violations", "max", 0.0, hard=True),
-    ]
+    out: list[Requirement] = []
     if str(intent.get("mode") or "explore") == "comply":
         out.append(Requirement("hard_rule_compliance", "binary_true", 1.0, hard=True))
     fsi = param_value(intent, "/massing/fsi_target")
@@ -183,22 +245,32 @@ class FalseRejection:
 
 
 def false_rejection_rate(
-    rule: Rule,
+    rule: Any,
     predictions: Mapping[str, Any],
     measured: Sequence[Mapping[str, float | None]],
+    *,
+    verdicts: tuple[Any, Any] | None = None,
 ) -> FalseRejection:
     """Run the rule on predicted rows and score it against what the kernel actually measured.
 
     ``false_rejection_rate`` is the share of the candidates the **kernel** called good that the
     rule discarded. That is the number that matters: it is the design quality the layer costs.
+
+    ``verdicts`` lets a caller that applied a different rule per row (because each row's brief
+    asked for a different FSI) hand in the kernel's verdicts it already computed, as
+    ``(good, decidable)`` boolean arrays.
     """
     import numpy as np
 
     mask, reasons = rule.reject(predictions)
-    verdicts = [rule.met_by_kernel(row) for row in measured]
-    decidable = np.array([v is not None for v in verdicts])
-    good = np.array([bool(v) for v in verdicts])
-    good &= decidable
+    if verdicts is not None:
+        good_in, decidable_in = verdicts
+        decidable = np.asarray(decidable_in, dtype=bool)
+        good = np.asarray(good_in, dtype=bool) & decidable
+    else:
+        raw = [rule.met_by_kernel(row) for row in measured]
+        decidable = np.array([v is not None for v in raw])
+        good = np.array([bool(v) for v in raw]) & decidable
     discarded = np.asarray(mask)
     wrong = discarded & good
     by_reason: dict[str, int] = {}
@@ -221,11 +293,38 @@ def false_rejection_rate(
     )
 
 
+def tune_margin(
+    score: Any,
+    *,
+    grid: Sequence[float] = MARGIN_GRID,
+    target: float = TUNING_TARGET,
+) -> tuple[float, list[dict[str, Any]]]:
+    """The boldest margin whose false-rejection rate on *validation* rows stays inside ``target``.
+
+    ``score`` is a callable taking a margin and returning a :class:`FalseRejection`. The grid runs
+    from bold to cautious and the first margin inside the target wins, because a bolder rule sends
+    fewer candidates to the kernel and that is the whole point of the layer. If nothing is inside
+    the target, the most cautious margin is returned and the sweep is reported, so the decision to
+    reject nothing is visible rather than silent.
+    """
+    sweep: list[dict[str, Any]] = []
+    chosen: float | None = None
+    for margin in grid:
+        result = score(margin)
+        sweep.append({"margin": margin, **result.to_json()})
+        if chosen is None and result.false_rejection_rate <= target:
+            chosen = float(margin)
+    return (chosen if chosen is not None else float(grid[-1])), sweep
+
+
 __all__ = [
+    "MARGIN_GRID",
     "MAX_FALSE_REJECTION",
+    "TUNING_TARGET",
     "FalseRejection",
     "Requirement",
     "Rule",
     "false_rejection_rate",
     "requirements_for",
+    "tune_margin",
 ]

@@ -165,7 +165,7 @@ class Screen:
     @staticmethod
     def build(intent: Mapping[str, Any], bundle: Any | None, predictor: Any | None) -> Screen:
         """Assemble the screen, refusing it whenever it cannot be trusted."""
-        from pingala_surrogate.reject import MAX_FALSE_REJECTION, Rule, requirements_for
+        from pingala_surrogate.reject import MAX_FALSE_REJECTION, Rule
 
         if bundle is None:
             return Screen(None, None, None, enabled=False, reason="no surrogate bundle installed")
@@ -183,8 +183,7 @@ class Screen:
                 reason=f"measured false-rejection rate {float(measured):.3%} is above the "
                 f"{MAX_FALSE_REJECTION:.0%} budget",
             )
-        allowed = bundle.usable_targets()
-        rule = Rule.build(requirements_for(intent), allowed)
+        rule = Rule.from_bundle(intent, bundle)
         gate = predictor if predictor is not None and predictor.usable() else None
         return Screen(bundle, gate, rule, false_rejection=measured)
 
@@ -213,6 +212,7 @@ class Screen:
             report["rejection_rule"] = {
                 "discarded": int(np.asarray(rejected).sum()),
                 "by_requirement": _count(reasons, np.nonzero(np.asarray(rejected))[0]),
+                "requirements_allowed": sorted(self.rule.allowed) if self.rule else [],
                 "false_rejection_rate_published": self.false_rejection,
             }
         report["survivors"] = int(survivors.sum())
@@ -276,6 +276,34 @@ def predicted_quality(
     stack = np.vstack(parts)
     w = np.asarray(weights).reshape(-1, 1)
     return (stack * w).sum(axis=0) / w.sum()
+
+
+def _demote_likely_failures(
+    quality: Any,
+    screen: Screen,
+    rows: Sequence[Mapping[str, float | None]],
+    survivors: Sequence[int],
+) -> Any:
+    """Lower the queue position of candidates the failure predictor thinks will miss.
+
+    The soft classes — an FSI miss, a dark courtyard, a weak connection — are design judgements, so
+    the rule forbids discarding on them. Ordering is different: a candidate the predictor is
+    confident about still goes to the kernel, just later, and only if there is room. Nothing is
+    lost, and the kernel's budget goes to the candidates most likely to be worth building.
+    """
+    import numpy as np
+    from pingala_surrogate.features import matrix
+    from pingala_surrogate.targets import SOFT_CLASSES
+
+    if screen.predictor is None or not survivors:
+        return quality
+    probabilities = screen.predictor.predict(matrix([rows[i] for i in survivors]))
+    penalty = np.zeros(len(survivors))
+    for name in SOFT_CLASSES:
+        p = probabilities.get(name)
+        if p is not None:
+            penalty += np.asarray(p)
+    return np.asarray(quality) - 0.2 * penalty / max(1, len(SOFT_CLASSES))
 
 
 def morphology_cells(
@@ -517,6 +545,9 @@ class SearchStack:
         if screen.enabled and getattr(screen, "last_predictions", None):
             predictions = screen.last_predictions
             quality = predicted_quality(self.intent, predictions, survivors)
+            # a soft failure class may never discard, but ignoring it would waste real signal:
+            # it lowers a candidate's place in the queue instead
+            quality = _demote_likely_failures(quality, screen, rows, survivors)
             cells = morphology_cells(predictions, survivors)
             picked = shortlist(quality, cells, [seeds[i] for i in survivors],
                                self.budget.to_kernel)
