@@ -450,7 +450,15 @@ def _deliver_block_size(ctx: Ctx, edges: list[Edge]) -> list[Edge]:
     never touches a locked road, a street that continues the city, a collector reaching an access
     point, or the last line on an axis, and it stops before a block grows past the intent's largest
     block or past its longest block perimeter. What stopped it is recorded in
-    ``state["block_size_cap"]`` so the design can say so."""
+    ``state["block_size_cap"]`` so the design can say so.
+
+    A **stated** amount of floor area comes first (RFC-0018): fewer, larger blocks hold fewer plots,
+    and with the tower plates and the spacing floor unchanged that can cost the design the FSI the
+    brief states. Where a stated FSI binds, the grain the data suggests yields to it and the pass
+    does nothing, saying so."""
+    if stated.fsi_stated(ctx):
+        ctx.state["block_size_cap"] = {"stopped_by": "stated_fsi", "lines_removed": 0}
+        return edges
     blocks_p = ctx.intent["blocks"]
     lo = float(pval(blocks_p.get("size_min"), 0.0))
     hi = float(pval(blocks_p.get("size_max"), 0.0))

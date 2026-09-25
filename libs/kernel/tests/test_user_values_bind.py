@@ -68,13 +68,20 @@ def test_a_stated_fsi_is_built(fsi: float) -> None:
     got = v["metrics"]["fsi_achieved"]
     bm = v["metrics"]["block_metrics"]
     assert bm["stated_fsi"]["binds"] is True
-    if fsi >= 7.0:  # towers or point blocks on large lots hold it
-        assert got == pytest.approx(fsi, rel=0.05), bm.get("fsi_shortfall")
-    elif got < fsi * 0.95:
-        # the factory's small perimeter blocks: what binds is a safety floor, said with numbers
+    if got < fsi * 0.95:
+        # what binds is a safety floor, and it is said with numbers. This is the rule the
+        # conformance harness scores the stated FSI by (``checks.SAFETY_CAPS``): a stated amount is
+        # either built or its shortfall is named and attributed to a floor the user cannot waive.
+        # RFC-0021 moved the FSI 7 case onto this branch: the network now delivers the pedestrian
+        # share the intent states, the plots that follow are larger, and on two of them the tower
+        # plate shrinks with height (a safety floor) before the last 7% of the floor area fits.
         text = bm["fsi_shortfall"]["text"]
         assert text.startswith(f"You stated FSI {fsi:g}")
-        assert "safety" in text and "12 m" in text
+        assert "safety" in text or "open spaces that grow with height" in text
+        caps = set((bm.get("volume") or {}).get("plots_at_cap") or {})
+        assert caps and caps <= {"plot_size", "plate_shrinks_with_height", "brief_height"}
+    else:
+        assert got == pytest.approx(fsi, rel=0.05), bm.get("fsi_shortfall")
     # the safety floor holds between every pair of buildings
     assert _spacing_violations(v) == 0
     # no data-suggested cap is named
