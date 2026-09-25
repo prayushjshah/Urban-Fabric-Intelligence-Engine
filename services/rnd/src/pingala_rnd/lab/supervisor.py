@@ -119,7 +119,11 @@ class Supervisor:
     batch: int = 25
     timeout_s: float = DEFAULT_TIMEOUT_S
     log: Callable[[str], None] | None = None
+    #: Stop after this many worker launches (tests only; a real run launches as many as it needs).
     max_rounds: int | None = None
+    #: A shard that exits this many times in a row without anything finishing is failing on the
+    #: work, not on the machine, and is not launched again.
+    BARREN_LIMIT: int = 3
 
     def __post_init__(self) -> None:
         self.workers = max(1, min(MAX_WORKERS, int(self.workers)))
@@ -190,65 +194,72 @@ class Supervisor:
     # ------------------------------------------------------------------ the loop
 
     def run(self) -> dict[str, Any]:
+        """Keep ``workers`` shards busy until every id is done.
+
+        A shard's process is relaunched **as soon as it exits** — normally, because it finished its
+        batch, or because it died — so a crash costs that shard the work in flight and nothing more.
+        Restarting only between rounds would leave the other shards running while a dead one idled,
+        which on a machine that throws access violations means losing most of the throughput.
+        """
         wanted = list(self.ids)
         shards = self.workers
-        limit = self.max_rounds if self.max_rounds is not None else 4 * len(wanted) + 10
         self.started = time.monotonic()
-        last_done = len(self.completed() & set(wanted))
-        while self.rounds < limit:
-            done_ids = self.completed() & set(wanted)
-            pending = [i for i in wanted if i not in done_ids]
-            if not pending:
+        total = len(wanted)
+        live: dict[int, subprocess.Popen[bytes]] = {}
+        # a shard that exits without finishing anything, repeatedly, is failing on the work itself
+        # rather than on the machine; stop feeding it rather than spinning
+        barren: dict[int, int] = {}
+        last_done = self._done()
+        last_progress = time.monotonic()
+        while True:
+            pending = self._pending(wanted, shards)
+            capped = self.max_rounds is not None and self.rounds >= self.max_rounds
+            for shard in sorted(pending):
+                if shard in live or barren.get(shard, 0) >= self.BARREN_LIMIT or capped:
+                    continue
+                if len(live) >= shards:
+                    break
+                live[shard] = subprocess.Popen(self.argv(shard, shards, self.batch))
+                self.rounds += 1
+            if not live:
+                if pending and not capped and all(
+                    barren.get(s, 0) >= self.BARREN_LIMIT for s in pending
+                ):
+                    self._say(f"{self.label}: every remaining shard fails without finishing "
+                              f"anything; stopping with {len(pending)} shard(s) unfinished")
                 break
-            self.rounds += 1
-            self._round(pending, shards)
-            done = len(self.completed() & set(wanted))
-            self.save_resume(done)
-            if done == last_done and self.rounds > 2 * shards:
-                # nothing finished in a whole round: the work itself is failing, not the machine
-                self._say(f"{self.label}: no progress in round {self.rounds}; stopping")
-                break
-            last_done = done
-        done = len(self.completed() & set(wanted))
+            time.sleep(POLL_S)
+            done = self._done()
+            if done != last_done:
+                last_done, last_progress = done, time.monotonic()
+                self._progress(done, total)
+                barren.clear()
+            for shard in list(live):
+                code = live[shard].poll()
+                if code is None:
+                    continue
+                del live[shard]
+                barren[shard] = barren.get(shard, 0) + 1
+                if code != 0:
+                    self._record_crash(shard, shards, "exit", code)
+            if live and time.monotonic() - last_progress > self.timeout_s:
+                for shard, proc in list(live.items()):
+                    self._record_crash(shard, shards, "timeout", None)
+                    _kill(proc)
+                    del live[shard]
+                    barren[shard] = barren.get(shard, 0) + 1
+                last_progress = time.monotonic()
+        done = self._done()
+        self._progress(done, total, end=True)
         self.save_resume(done)
-        return {"label": self.label, "total": len(wanted), "done": done, "rounds": self.rounds,
+        return {"label": self.label, "total": total, "done": done, "rounds": self.rounds,
                 "crash_log": [c.to_json() for c in self.crashes],
                 **crash_stats(self.crashes, done)}
 
-    def _round(self, pending: Sequence[str], shards: int) -> None:
-        active = sorted({shard_of(self.shard_key(i), shards) for i in pending})
-        procs: list[tuple[int, subprocess.Popen[bytes]]] = []
-        for shard in active:
-            cmd = self.argv(shard, shards, self.batch)
-            procs.append((shard, subprocess.Popen(cmd)))
-        self._watch(procs, shards, len(pending))
-
-    def _watch(self, procs: Sequence[tuple[int, subprocess.Popen[bytes]]], shards: int,
-               pending: int) -> None:
-        last_progress = time.monotonic()
-        last_count = self._done()
-        total = len(self.ids)
-        alive = {shard: proc for shard, proc in procs}
-        while alive:
-            time.sleep(POLL_S)
-            count = self._done()
-            if count != last_count:
-                last_count, last_progress = count, time.monotonic()
-                self._progress(count, total)
-            for shard in list(alive):
-                proc = alive[shard]
-                code = proc.poll()
-                if code is None:
-                    continue
-                del alive[shard]
-                if code != 0:
-                    self._record_crash(shard, shards, "exit", code)
-            if alive and time.monotonic() - last_progress > self.timeout_s:
-                for shard, proc in list(alive.items()):
-                    self._record_crash(shard, shards, "timeout", None)
-                    _kill(proc)
-                    del alive[shard]
-        self._progress(self._done(), total, end=True)
+    def _pending(self, wanted: Sequence[str], shards: int) -> set[int]:
+        """The shards that still have work left."""
+        done = self.completed()
+        return {shard_of(self.shard_key(i), shards) for i in wanted if i not in done}
 
     def _record_crash(self, shard: int, shards: int, kind: str, code: int | None) -> None:
         items = []

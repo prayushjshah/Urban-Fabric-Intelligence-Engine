@@ -382,3 +382,32 @@ def test_a_resume_file_with_a_crash_count_where_the_log_was_does_not_break_the_r
     assert sup.rounds == 2
     assert sup.crashes == []  # nothing to restore, and nothing raised
     assert sup.run()["done"] == 1
+
+
+def test_a_dead_shard_is_relaunched_at_once_not_at_the_end_of_a_round(tmp_path: Path) -> None:
+    """The first version only relaunched a dead shard between rounds, so with 8 shards and a batch
+    of 30 a crash in the first minute idled that shard for hours. Every shard must be busy whenever
+    it has work left."""
+    out = tmp_path / "done"
+    out.mkdir()
+    script = _script(tmp_path, SHARD_WORKER)
+    ids = [f"W{i:03d}" for i in range(12)]
+    # shard 0 dies after each item; the others take their whole shard in one go
+    launches = tmp_path / "launches.log"
+
+    def argv(shard: int, shards: int, _batch: int) -> list[str]:
+        with launches.open("a", encoding="utf-8") as fh:
+            fh.write(f"{shard}\n")
+        mode = "crash" if shard == 0 else "never"
+        return [sys.executable, str(script), str(shard), str(shards), str(out), ",".join(ids),
+                mode, str(tmp_path / "at.txt")]
+
+    sup = Supervisor(state_dir=tmp_path, label="t", ids=ids, argv=argv,
+                     completed=lambda: {p.name for p in out.iterdir()}, workers=3, batch=30)
+    result = sup.run()
+    assert result["done"] == 12
+    counts = [int(line) for line in launches.read_text(encoding="utf-8").split()]
+    # shard 0 was launched again for every item it had left, inside the one and only round
+    assert counts.count(0) > 1, counts
+    assert result["crashes"] >= counts.count(0) - 1
+    assert counts.count(1) == 1 and counts.count(2) == 1  # a healthy shard is launched once
