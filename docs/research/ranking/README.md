@@ -52,7 +52,7 @@ the distillation pass could not do this: the conformance runs kept only the opti
 |---|---|
 | With today's equal default units, does the off-line re-ranking pick the option the engine actually showed? | **438 of 438** dumped scenarios (`self_check` in the report) |
 | Does the dump reproduce the independent baseline run's top option? | 40 of 40 overlapping scenarios, byte-identical `content_hash` |
-| With the fitted weights **on** in the engine, does it show the option the off-line re-ranking predicted? | 60 of 60 scenarios of the `rank-1` run (§5), same option sets |
+| With the fitted weights **on** in the engine, does it show the option the off-line re-ranking predicted? | **59 of 59** finished scenarios of the `rank-1` run (§5), same option sets |
 
 The rounding matters for this and took a correction: the engine multiplies weights already rounded to
 four places, rounds the overall to four and then to three, and `rank_key` falls back to the **seed**
@@ -182,6 +182,14 @@ Every number below re-ranks the stored option sets (§1), so "before" and "after
 options in a different order. The held-out split is the judge; the 150 frozen benchmark ids are
 never trained on.
 
+**What the set covers, and why not more.** 900 of the 10,000 conformance scenarios have a teacher
+answer (715 training, 185 held out). The dump covers **all 185 held-out** scenarios and **253** of the
+training ones — the box was shared with the 1,500-scenario measurement run, so the dump ran on four
+workers and the held-out half was dumped first, on purpose: the held-out split is what judges the
+result, and more training scenarios only sharpen a fit that is already flat in its own training
+measure (§4's tuning table). The dump is resumable, and `rank pairs | fit | report` regenerates
+everything from the directory whenever more land.
+
 <!-- rank:results -->
 | Measure | Training | Held out |
 |---|---|---|
@@ -261,6 +269,14 @@ both before and after:
 | `street_pattern`: kinds / entropy / commonest share | 2 / 0.150 / 97.8% | 2 / 0.150 / 97.8% |
 <!-- /rank:diversity -->
 
+**No collapse, so no novelty term.** The diversity index is 0.370 before and 0.369 after on the
+held-out split (0.373 both ways on the training split): the shown option still sits all over its own
+set on every form feature, and the fitted ranking shows *more* kinds of dominant typology than the
+equal weighting, not fewer. A novelty term was therefore not added — it would be machinery against a
+problem the measurement says is not there, and the unit band (§2) is what keeps it that way. The
+street-pattern row is flat and grim for a different reason, and not the ranking's fault: the generator
+makes almost nothing but grids (§8).
+
 ## 7. The judge's weighting: why it was not fitted here
 
 Judge v2 (`services/rnd/src/pingala_rnd/judge.py`, rubric `docs/rnd/judge.md`) has its own criterion
@@ -313,16 +329,18 @@ for a ranking, which is an owner decision, not an implementation detail.
 
 The reach table (§5) says the rest, and most of it is not about the ranking either.
 
-* **FSI is out of reach.** In most scenarios *no* option of the eight lands inside the teacher's FSI
-  band, so no weighting can pass that check. The engine's FSI comes from the density hierarchy —
+* **FSI is out of reach.** In 61% of the scenarios the teacher gave an FSI band, *no* option of the
+  eight lands inside it, so no weighting can pass that check. The engine's FSI comes from the density
+  hierarchy —
   measured data, the brief or the code — and the fit is forbidden to move it. Where the teacher wants
   a different density from our measurement, the measurement wins (the distillation guardrail) and the
   oracle check is simply the wrong yardstick there.
-* **The generator never makes an organic street pattern.** Of the options dumped, the street pattern
-  is `grid` or at best `mixed` — not one `organic`. The teacher expects organic in about one
-  scenario in ten, so those checks cannot be passed by choosing differently; they need the
-  generator's `organicness` to reach further. This is a *generator* finding that only the option dump
-  could have produced.
+* **The generator never makes an organic street pattern.** Across 3,504 dumped options the street
+  pattern is `grid` 3,376 times and `mixed` 128 times — **not once** `organic`. The teacher expects
+  organic in 39 of 438 scenarios and `mixed` in 101, and in **121 of 438** no option of the set
+  carries the pattern it expects, so no weighting can pass those checks: the generator's
+  `organicness` has to reach further. This is a *generator* finding that only the option dump could
+  have produced.
 * **Car access cannot move at all.** The oracle reads it from the *intent*, so every option of a
   study has the same answer. The `car_access:full_not_limited` cluster the conformance baseline
   reported 242 times is untouchable by a ranking, exactly as the distillation pass said.
@@ -343,8 +361,31 @@ pingala rnd rank dump   --label opts-1 --split all --workers 4   # every option 
 pingala rnd rank pairs  --label opts-1                           # preference pairs, ties counted
 pingala rnd rank fit                                             # training split only
 pingala rnd rank report --label opts-1 --markdown docs/research/ranking/README.md \
-  --expectation D:/pingala-data/distil-2026-09-25/students/expectation.json   # the diagnostic
+  --expectation D:/pingala-data/distil-2026-09-25/students/expectation.json \
+  --iterate D:/pingala-data/rnd/conformance-10k/reports/iterate-rank-1.json
 
-# turn it on
+# the end-to-end check, with the weights on (also fills the table above)
+RANKING_WEIGHTS_PATH=…/rank/weights.json pingala rnd conformance iterate \
+  --label rank-1 --baseline baseline-10k --split heldout --limit 60
+
+# turn it on for the product
 RANKING_WEIGHTS_PATH=D:/pingala-data/rnd/conformance-10k/rank/weights.json
 ```
+
+## 10. Rules kept
+
+* **No overfitting.** No scenario id, brief string or place list is special-cased anywhere. The fit
+  reads only the training split; the ridge strength and the choice of pair set come from a tuning
+  slice carved out of the *training* scenarios by a stable hash. The held-out split was read only to
+  report, and the 150 frozen benchmark ids are excluded from training by id.
+* **Determinism.** No randomness in the fit: a fixed ridge grid, a stable hash for the tuning slice,
+  no subsampling, no restarts. The weights are a JSON file with provenance, and the same inputs give
+  the same ranking — checked by a test that runs the option study twice.
+* **Provenance on every value.** Each weight records `source` (`brief`, `data`, `fitted` or
+  `default`), and a fitted default carries the pair count, the scenario count, the fit date, the
+  teacher model and the teacher's prompt digest, plus the plain sentence "Why?" shows.
+* **Tests never call a real model.** The teacher's answers and the option sets in the tests are made
+  up so the right answer is known in advance; the orchestrator test uses a fake worker and runs no
+  kernel.
+* **No schema change.** The ranking record still lives in the untyped `metrics.block_metrics.ranking`
+  carrier, as it has since W3, so no RFC was needed.
