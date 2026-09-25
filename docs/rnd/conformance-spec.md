@@ -438,6 +438,9 @@ uv run pingala rnd conformance compare --root D:/pingala-data/rnd/conformance-10
     --label baseline-10k --claude-label "" \
     --full-markdown docs/rnd/conformance-10k-baseline.md --title "..."
 
+# the before/after of two runs that already exist (nothing is re-run)
+uv run pingala rnd conformance delta --root D:/pingala-data/rnd/conformance-10k     --old baseline-10k --new after-10k --set core-1500
+
 # the benchmark and the gate
 uv run pingala rnd lab benchmark --conformance D:/pingala-data/rnd/conformance-10k
 uv run pingala rnd gate --old conformance-benchmark-old --new conformance-benchmark-new \

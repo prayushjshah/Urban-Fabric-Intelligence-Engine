@@ -5,6 +5,7 @@
     pingala rnd conformance run       # scenario + edit through the software (3 workers, resumable)
     pingala rnd conformance compare   # hard + oracle checks -> report.json + baseline markdown
     pingala rnd conformance iterate   # re-run a subset after a fix and compare with the baseline
+    pingala rnd conformance delta     # before/after of two runs that already exist
 
 Defaults: ``--root D:/pingala-data/rnd/conformance-2026-09-22`` (outside the repo) and
 ``--source D:/pingala-data/rnd/data-era-2026-09-22`` (area bundles + R&D library built from the
@@ -340,6 +341,58 @@ def compare(
         write_full_markdown(report, full_markdown, title=title, intro=_lines(intro_file),
                             notes=_lines(notes_file))
         typer.echo(f"report document -> {full_markdown}")
+
+
+@app.command("delta")
+def delta_labels(
+    root: RootOpt = DEFAULT_ROOT,
+    source: SourceOpt = DEFAULT_SOURCE,
+    old: Annotated[str, typer.Option(help="The label of the earlier run")] = "baseline-10k",
+    new: Annotated[str, typer.Option(help="The label of the later run")] = "after-10k",
+    run_set: Annotated[str | None, typer.Option(
+        "--set", help="Compare only this frozen run set, e.g. core-1500")] = None,
+    out: Annotated[Path | None, typer.Option(help="Write the delta JSON here")] = None,
+) -> None:
+    """Before/after of two runs that already exist, on the scenarios they share.
+
+    Nothing is re-run. Only scenarios both labels finished are compared, so a partial run on either
+    side cannot flatter the other."""
+    from pingala_rnd.conformance import build as cb
+    from pingala_rnd.conformance.report import build_report, delta, load_runs
+
+    ws = _ws(root, source)
+    scenarios = cb.load(ws.scenarios)
+    wanted = {s["id"] for s in scenarios}
+    if run_set:
+        from pingala_rnd.lab import runsets as rs
+
+        wanted &= set(rs.load(rs.path_for(root, run_set))["scenario_ids"])
+    by_id = {s["id"]: s for s in scenarios if s["id"] in wanted}
+    done_old = {sid for sid, run in load_runs(ws, old, by_id).items()
+                if run.get("status") == "done"}
+    done_new = {sid for sid, run in load_runs(ws, new, by_id).items()
+                if run.get("status") == "done"}
+    shared = sorted(done_old & done_new)
+    if not shared:
+        raise typer.BadParameter(f"no scenario is finished under both {old!r} and {new!r}")
+    before = build_report(ws, old, ids=shared, claude_label=None, write_rows=False)
+    after = build_report(ws, new, ids=shared, claude_label=None, write_rows=False)
+    result = {
+        "old": old,
+        "new": new,
+        "run_set": run_set,
+        "compared": len(shared),
+        "finished_old_only": len(done_old - done_new),
+        "finished_new_only": len(done_new - done_old),
+        "delta": delta(before, after),
+        "before": before["summary"],
+        "after": after["summary"],
+    }
+    path = out or ws.reports / f"delta-{old}-vs-{new}.json"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(result, indent=1, default=str), encoding="utf-8")
+    typer.echo(f"delta -> {path}")
+    typer.echo(json.dumps({"compared": result["compared"], "delta": result["delta"]}, indent=1))
 
 
 @app.command()
