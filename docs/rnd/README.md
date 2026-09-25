@@ -58,6 +58,24 @@ value, a stated one, a safety floor or a code limit in Comply. It is off unless
 `LLM_PROVIDER=distilled` (the brief reader) and `DISTILLED_PRIORS_PATH` (the fitted parameters) are set;
 prediction lives in the product (`pingala_intent.distilled`), training here.
 
+## Option ranking (`pingala rnd rank`)
+
+The engine makes eight options and shows one. All eight are legitimate designs from measured data,
+so *which* one is shown first is a free choice — the one lever distillation found that can move the
+design numbers without overriding a measurement. `rank` fits the ranking's **default** weight units
+to the teacher's preference over the stored option sets. Evidence:
+[../research/ranking/README.md](../research/ranking/README.md).
+
+```sh
+uv run pingala rnd rank dump --label opts-1    # every option of every study (kernel runs once)
+uv run pingala rnd rank pairs | fit | report   # pairs -> weights.json -> the held-out tables
+```
+
+The search never reads the weights, so one dump is enough: every later weighting is re-ranked
+off-line over the same eight options. The brief stays in charge (fitted defaults are the *default*,
+normalised to mean 1, and an ask of the brief still adds its own unit), the compliance gate and the
+hard checks sit before the weighted score, and it is off unless `RANKING_WEIGHTS_PATH` is set.
+
 ## Pieces
 
 | Module | Role |
@@ -70,6 +88,7 @@ prediction lives in the product (`pingala_intent.distilled`), training here.
 | `store.py`, `runner.py` | SQLite checkpoints, crash-tolerant worker processes |
 | `dataset.py`, `report.py`, `render.py` | Parquet dataset + cosine index, results report, PNG plans |
 | `distil/` | Teacher pass (batched, cached, budgeted), the label corpus, the two students, the free-parameter fit, and the evidence tables |
+| `rank/` | Option-set dump, the teacher's preference pairs, the Bradley-Terry fit of the ranking's default weights, and the held-out tables |
 
 ## Product hook
 

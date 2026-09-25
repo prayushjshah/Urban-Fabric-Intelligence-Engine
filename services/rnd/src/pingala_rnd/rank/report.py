@@ -6,8 +6,9 @@ same and only their order moves. Every number is reported for the training and t
 split side by side, and the held-out split is the judge.
 
 * **Top-option agreement**: the share of scenarios where the option shown first is one the
-  teacher's expectations rank best (within :data:`~pingala_rnd.rank.pairs.MARGIN` of the best
-  agreement). ``strict`` is the stricter version: the single best-agreeing option.
+  teacher's expectations rank best — its checks passed, then how close it is
+  (:func:`~pingala_rnd.rank.pairs.preference`), within :data:`~pingala_rnd.rank.pairs.MARGIN`.
+  ``strict`` is the stricter version: the single best option of the set.
 * **Oracle and hard checks on the design**: the harness's own checks
   (:mod:`pingala_rnd.conformance.checks`) evaluated on whichever option the weighting shows first.
   The hard rate must not fall — it covers the stated values and the safety floors.
@@ -26,8 +27,8 @@ from pathlib import Path
 from typing import Any
 
 from pingala_rnd.rank import RANK_VERSION
-from pingala_rnd.rank.fit import ORDER
-from pingala_rnd.rank.pairs import MARGIN
+from pingala_rnd.rank.fit import EQUAL_UNITS, ORDER, shown, utility
+from pingala_rnd.rank.pairs import CHECK_TOL, MARGIN
 
 REPORT_VERSION = "rank-report/1.0.0"
 #: form features whose within-set position says whether the ranking collapsed onto one shape
@@ -35,26 +36,6 @@ FORM_NUMBERS: tuple[str, ...] = ("fsi", "height_max_m", "block_area_m2", "open_s
                                  "pedestrian_share", "coverage", "orientation_entropy",
                                  "height_mean_m", "tower_share", "court_blocks")
 FORM_LABELS: tuple[str, ...] = ("typology_dominant", "street_pattern")
-EQUAL_UNITS = dict.fromkeys(ORDER, 1.0)
-
-
-# ------------------------------------------------------------------------------ re-ranking
-
-
-def utility(option: Mapping[str, Any], units: Mapping[str, float]) -> float:
-    """The weighted overall of one option under ``units`` as the default weight units."""
-    objectives = [k for k in option["objectives"] if k in option["scores"]]
-    total, got = 0.0, 0.0
-    for k in objectives:
-        u = float(units.get(k, 1.0)) + float((option.get("ask_units") or {}).get(k, 0.0))
-        total += u
-        got += u * float(option["scores"][k])
-    return got / total if total else 0.0
-
-
-def shown(options: Sequence[Mapping[str, Any]], units: Mapping[str, float]) -> Mapping[str, Any]:
-    """The option the gallery shows first: ``rank_key`` order (gate, then the weighted overall)."""
-    return min(options, key=lambda o: (tuple(o["gate"]), -utility(o, units), int(o["seed"])))
 
 
 # ------------------------------------------------------------------------------ measures
@@ -114,10 +95,12 @@ def measure(rows: Sequence[Mapping[str, Any]], units: Mapping[str, float]) -> di
         if not options:
             continue
         top = shown(options, units)
-        best = row.get("best_agreement")
         agree += 1 if top.get("teacher_best") else 0
-        if best is not None and top.get("agreement") is not None:
-            strict += 1 if abs(float(top["agreement"]) - float(best)) < 1e-9 else 0
+        if row.get("best_agreement") is not None and top.get("agreement") is not None:
+            strict += 1 if (
+                abs(float(top["checks"] or 0.0) - float(row["best_checks"] or 0.0)) < CHECK_TOL
+                and abs(float(top["agreement"]) - float(row["best_agreement"])) < 1e-9
+            ) else 0
         oracle_p += int(top["oracle_pass"])
         oracle_j += int(top["oracle_judged"])
         hard_p += int(top["hard_pass"])
@@ -165,7 +148,7 @@ def bounds(rows: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
     This is what "the ranking is costing us" means, and it does not depend on any weighting: the
     oracle rate if the set's best-checking option were always shown, and if its worst were.
     """
-    best_p, worst_p, judged, best_agree = 0, 0, 0, []
+    best_p, worst_p, judged, best_agree, best_checks = 0, 0, 0, [], []
     for row in rows:
         options = row["options"]
         if not options:
@@ -176,9 +159,12 @@ def bounds(rows: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
         agrees = [o["agreement"] for o in options if o["agreement"] is not None]
         if agrees:
             best_agree.append(max(agrees))
+        checks = [o["checks"] for o in options if o.get("checks") is not None]
+        if checks:
+            best_checks.append(max(checks))
     return {"oracle_best_of_the_set": round(best_p / judged, 4) if judged else None,
             "oracle_worst_of_the_set": round(worst_p / judged, 4) if judged else None,
-            "mean_best_agreement": _mean(best_agree)}
+            "mean_best_checks": _mean(best_checks), "mean_best_agreement": _mean(best_agree)}
 
 
 def build_report(ws: Any, label: str, built: Mapping[str, Any], weights: Mapping[str, Any]

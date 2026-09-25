@@ -196,6 +196,37 @@ def _units(theta: np.ndarray, order: Sequence[str]) -> tuple[dict[str, float], d
                                or abs(float(out[i]) - UNIT_MAX) < 1e-9)})
 
 
+# ------------------------------------------------------------------------------ re-ranking
+
+
+#: today's weighting: one default unit per objective
+EQUAL_UNITS: dict[str, float] = dict.fromkeys(ORDER, 1.0)
+
+
+def utility(option: Mapping[str, Any], units: Mapping[str, float]) -> float:
+    """The weighted overall of one option under ``units`` as the default weight units."""
+    total, got = 0.0, 0.0
+    for k in option["objectives"]:
+        if k not in option["scores"]:
+            continue
+        u = float(units.get(k, 1.0)) + float((option.get("ask_units") or {}).get(k, 0.0))
+        total += u
+        got += u * float(option["scores"][k])
+    return got / total if total else 0.0
+
+
+def shown(options: Sequence[Mapping[str, Any]], units: Mapping[str, float]) -> Mapping[str, Any]:
+    """The option the gallery shows first: ``rank_key`` order (gate, then the weighted overall)."""
+    return min(options, key=lambda o: (tuple(o["gate"]), -utility(o, units), int(o["seed"])))
+
+
+def top_agreement(rows: Sequence[Mapping[str, Any]], units: Mapping[str, float]) -> float | None:
+    """Share of scenarios whose shown option is one the teacher's expectations rank best."""
+    hits = [1 if shown(r["options"], units).get("teacher_best") else 0
+            for r in rows if r.get("options")]
+    return round(sum(hits) / len(hits), 4) if hits else None
+
+
 # ------------------------------------------------------------------------------ the fit
 
 
@@ -207,19 +238,30 @@ def fit_weights(built: Mapping[str, Any], order: Sequence[str] = ORDER,
     tune = tuning_ids(train_ids)
     inner = [p for p in trainable if str(p["id"]) not in tune]
     outer = [p for p in trainable if str(p["id"]) in tune]
-    chosen: dict[str, Any] = {"lambda": None, "tuning_accuracy": None, "tried": []}
+    tuning_rows = [r for sid, r in (built.get("scenarios") or {}).items() if sid in tune]
+    chosen: dict[str, Any] = {"lambda": None, "tuning_agreement": None,
+                              "tuning_accuracy": None, "tried": []}
     if inner and outer:
         xi, oi, wi, _ = design(inner, order)
         xo, oo, wo, _ = design(outer, order)
         for lam in lambdas:
             theta, _ = _descend(xi, oi, wi, lam, len(order))
             got = accuracy(theta, xo, oo, wo)
-            chosen["tried"].append({"lambda": lam, "tuning_accuracy": got})
-            # ties -> the larger lambda (closer to today's equal weights): the tried list is in
-            # increasing lambda order and the comparison is strict
-            if got is not None and (chosen["tuning_accuracy"] is None
-                                    or got >= chosen["tuning_accuracy"]):
-                chosen["lambda"], chosen["tuning_accuracy"] = lam, got
+            units, _detail = _units(theta, order)
+            # the ridge strength is chosen on what we actually report — the share of the tuning
+            # scenarios whose shown option is one the teacher ranks best — falling back to the
+            # pair accuracy when the tuning slice carries no scenario rows
+            agree = top_agreement(tuning_rows, units)
+            chosen["tried"].append({"lambda": lam, "tuning_agreement": agree,
+                                    "tuning_accuracy": got, "units": units})
+            score = agree if agree is not None else got
+            best = (chosen["tuning_agreement"] if agree is not None
+                    else chosen["tuning_accuracy"])
+            # ties -> the larger lambda (closer to today's equal weights): the list is in
+            # increasing lambda order and the comparison is not strict
+            if score is not None and (best is None or score >= best):
+                chosen["lambda"] = lam
+                chosen["tuning_agreement"], chosen["tuning_accuracy"] = agree, got
     lam = chosen["lambda"] if chosen["lambda"] is not None else LAMBDAS[len(LAMBDAS) // 2]
     x, off, w, _ = design(trainable, order)
     theta, run = _descend(x, off, w, lam, len(order)) if len(x) else (
@@ -247,7 +289,9 @@ def fit_weights(built: Mapping[str, Any], order: Sequence[str] = ORDER,
             "split": "train",
         },
         "fit": {
-            "lambda": lam, "chosen_on": "tuning slice of the training scenarios (stable hash)",
+            "lambda": lam,
+            "chosen_on": "top-option agreement on a tuning slice of the training scenarios "
+                         "(stable hash; the held-out split is never read)",
             "tuning": chosen, "descent": run, "beta": detail.get("beta"),
             "raw_units": detail.get("raw"), "clamped": detail.get("clamped"),
             "ok": detail.get("ok", True), "reason": detail.get("reason"),
@@ -270,5 +314,6 @@ def save_weights(fitted: Mapping[str, Any], path: Path) -> Path:
     return path
 
 
-__all__ = ["LAMBDAS", "ORDER", "TUNING_SHARE", "UNIT_MAX", "UNIT_MIN", "WEIGHTS_VERSION",
-           "accuracy", "design", "fit_weights", "save_weights", "tuning_ids"]
+__all__ = ["EQUAL_UNITS", "LAMBDAS", "ORDER", "TUNING_SHARE", "UNIT_MAX", "UNIT_MIN",
+           "WEIGHTS_VERSION", "accuracy", "design", "fit_weights", "project", "save_weights",
+           "shown", "top_agreement", "tuning_ids", "utility"]

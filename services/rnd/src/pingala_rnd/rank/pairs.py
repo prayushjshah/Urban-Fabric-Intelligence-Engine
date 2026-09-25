@@ -30,9 +30,13 @@ confidence    How much room the teacher left itself. Numbers: ``1 / (1 + spread)
               1.0 — it offered one value and no alternative.
 ============  ==================================================================================
 
-The teacher agreement of an option is the confidence-weighted mean of its closenesses. A pair is
-**decisive** when the two agreements differ by more than :data:`MARGIN`, and a **tie** otherwise;
-ties are counted and kept out of training.
+**Two levels, in order** (:func:`preference`). First the teacher's own **checks**: the
+confidence-weighted share of its accept/reject bands the option passes — the thing the oracle rate
+counts, so it decides first. Then, among options that pass exactly the same checks, the graded
+**agreement**: the confidence-weighted mean of the closenesses, because 10% outside a band is better
+than twice outside it and a pass/fail count cannot see that. A pair is **decisive** when the checks
+differ at all, or when the agreements differ by more than :data:`MARGIN`; otherwise it is a **tie**.
+Ties are counted and kept out of training.
 """
 
 from __future__ import annotations
@@ -55,6 +59,8 @@ from pingala_rnd.rank import RANK_VERSION
 
 #: a pair is decisive only beyond this difference in teacher agreement (both are 0-1)
 MARGIN = 0.02
+#: any difference in the teacher's own checks counts (a check passes or it does not)
+CHECK_TOL = 1e-9
 #: a multiplicative metric a factor of 2 outside the band scores 0
 LOG_SPAN = math.log10(2.0)
 #: a share this far outside the band scores 0
@@ -191,6 +197,38 @@ def oracle_results(scenario: Mapping[str, Any], answer: Mapping[str, Any] | None
     return [evaluate_oracle(f, answer, run, "top") for f in scenario["checks"]["oracle"]]
 
 
+def checks_score(oracle: Sequence[Mapping[str, Any]], agree: Mapping[str, Any]) -> float | None:
+    """The confidence-weighted share of the teacher's own **checks** this option passes.
+
+    The check is the harness's own band (:func:`~pingala_rnd.conformance.checks.evaluate_oracle`):
+    this is the thing the oracle rate measures, so it leads the preference, and the graded closeness
+    only separates options the checks cannot (:func:`preference`).
+    """
+    total, got = 0.0, 0.0
+    for res in oracle:
+        metric = str(res.get("op") or "")
+        if res.get("covered") or metric not in agree["metrics"]:
+            continue
+        if res["status"] not in ("pass", "fail"):
+            continue
+        confidence = float(agree["metrics"][metric]["confidence"])
+        total += confidence
+        got += confidence if res["status"] == "pass" else 0.0
+    return round(got / total, 5) if total else None
+
+
+def preference(row: Mapping[str, Any]) -> tuple[float, float]:
+    """What the teacher's expectations prefer, in order: its checks passed, then how close.
+
+    Two levels, because they answer different questions. The **checks** are the teacher's own
+    accept/reject bands and are what the oracle rate counts, so they lead. The graded
+    **agreement** then separates the many options that pass exactly the same checks — being 10%
+    outside a band is better than being twice outside it, and a pass/fail count cannot see that.
+    """
+    return (float(row["checks"] if row["checks"] is not None else 0.0),
+            float(row["agreement"] if row["agreement"] is not None else 0.0))
+
+
 def scenario_rows(scenario: Mapping[str, Any], answer: Mapping[str, Any],
                   dump: Mapping[str, Any], study: str = "original") -> dict[str, Any]:
     """Every option of one study with its agreement, its gate and its own check results."""
@@ -208,6 +246,7 @@ def scenario_rows(scenario: Mapping[str, Any], answer: Mapping[str, Any],
             "label": option["label"],
             "seed": option["seed"],
             "gate": list(_gate(option)),
+            "checks": checks_score(oracle, agree),
             "agreement": agree["agreement"],
             "agreement_weight": agree["weight"],
             "metrics": agree["metrics"],
@@ -227,13 +266,18 @@ def scenario_rows(scenario: Mapping[str, Any], answer: Mapping[str, Any],
                       "coverage", "orientation_entropy", "height_mean_m", "tower_share",
                       "court_blocks", "street_pattern", "typology_dominant")},
         })
-    best = max((r["agreement"] for r in rows if r["agreement"] is not None), default=None)
+    judged = [r for r in rows if r["agreement"] is not None]
+    best = max((preference(r) for r in judged), default=None)
     for r in rows:
-        r["teacher_best"] = (best is not None and r["agreement"] is not None
-                             and best - r["agreement"] <= MARGIN)
+        r["teacher_best"] = (
+            best is not None and r["agreement"] is not None
+            and best[0] - preference(r)[0] <= CHECK_TOL
+            and best[1] - preference(r)[1] <= MARGIN
+        )
     return {"id": scenario["id"], "split": scenario.get("split"), "tier": scenario.get("tier"),
             "mode": scenario.get("mode"), "covered": covered, "study": study,
-            "best_agreement": best, "options": rows}
+            "best_checks": None if best is None else round(best[0], 5),
+            "best_agreement": None if best is None else round(best[1], 5), "options": rows}
 
 
 def scenario_pairs(rows: Mapping[str, Any]) -> list[dict[str, Any]]:
@@ -247,16 +291,23 @@ def scenario_pairs(rows: Mapping[str, Any]) -> list[dict[str, Any]]:
         if oa["gate"] != ob["gate"]:
             out.append({"id": rows["id"], "split": rows["split"], "tier": rows["tier"],
                         "a": oa["variant_id"], "b": ob["variant_id"], "kind": "gated",
-                        "delta": round(oa["agreement"] - ob["agreement"], 5)})
+                        "delta": round(preference(oa)[0] - preference(ob)[0], 5)})
             continue
+        checks = preference(oa)[0] - preference(ob)[0]
         delta = oa["agreement"] - ob["agreement"]
-        kind = "tie" if abs(delta) <= MARGIN else "decisive"
+        if abs(checks) > CHECK_TOL:  # the teacher's own bands decide first
+            kind, level, sign = "decisive", "checks", checks
+        elif abs(delta) > MARGIN:  # the same checks: how close it is decides
+            kind, level, sign = "decisive", "agreement", delta
+        else:
+            kind, level, sign = "tie", "agreement", delta
         objectives = [k for k in oa["objectives"] if k in ob["objectives"]]
         out.append({
             "id": rows["id"], "split": rows["split"], "tier": rows["tier"],
-            "a": oa["variant_id"], "b": ob["variant_id"], "kind": kind,
-            "delta": round(delta, 5),
-            "winner": ("a" if delta > 0 else "b") if kind == "decisive" else None,
+            "a": oa["variant_id"], "b": ob["variant_id"], "kind": kind, "level": level,
+            "delta": round(sign, 5), "delta_checks": round(checks, 5),
+            "delta_agreement": round(delta, 5),
+            "winner": ("a" if sign > 0 else "b") if kind == "decisive" else None,
             "objectives": objectives,
             "ds": {k: round(float(oa["scores"][k]) - float(ob["scores"][k]), 6)
                    for k in objectives},
@@ -340,13 +391,19 @@ def summarise(rows: Mapping[str, Any], pairs: Sequence[Mapping[str, Any]],
         d["scenarios"] += 1
     counts: dict[str, dict[str, int]] = {}
     for p in pairs:
-        d = counts.setdefault(str(p["split"]), {"decisive": 0, "tie": 0, "gated": 0, "train": 0})
+        d = counts.setdefault(str(p["split"]),
+                              {"decisive": 0, "tie": 0, "gated": 0, "train": 0,
+                               "by_checks": 0, "by_closeness": 0})
         d[str(p["kind"])] += 1
         d["train"] += 1 if p.get("trainable") else 0
+        if p.get("kind") == "decisive":
+            d["by_checks" if p.get("level") == "checks" else "by_closeness"] += 1
     total = {"decisive": sum(d["decisive"] for d in counts.values()),
              "tie": sum(d["tie"] for d in counts.values()),
              "gated": sum(d["gated"] for d in counts.values()),
-             "trainable": sum(d["train"] for d in counts.values())}
+             "trainable": sum(d["train"] for d in counts.values()),
+             "decided_by_the_teachers_checks": sum(d["by_checks"] for d in counts.values()),
+             "decided_by_closeness": sum(d["by_closeness"] for d in counts.values())}
     return {"scenarios": len(rows), "by_split": by_split, "pairs_by_split": counts,
             "pairs": total, "skipped": dict(skipped),
             "options_per_scenario": round(
@@ -359,7 +416,26 @@ def save_pairs(built: Mapping[str, Any], path: Path) -> Path:
     return path
 
 
-__all__ = ["LOG_SPAN", "MARGIN", "METRICS", "PAIRS_VERSION", "SHARE_SPAN", "build_pairs",
-           "covered_metrics", "excluded_ids", "hard_results", "load_answers", "load_scenarios",
-           "option_agreement", "option_run", "oracle_results", "save_pairs", "scenario_pairs",
-           "scenario_rows", "summarise"]
+__all__ = [
+    "CHECK_TOL",
+    "LOG_SPAN",
+    "MARGIN",
+    "METRICS",
+    "PAIRS_VERSION",
+    "SHARE_SPAN",
+    "build_pairs",
+    "checks_score",
+    "covered_metrics",
+    "excluded_ids",
+    "hard_results",
+    "load_answers",
+    "load_scenarios",
+    "option_agreement",
+    "option_run",
+    "oracle_results",
+    "preference",
+    "save_pairs",
+    "scenario_pairs",
+    "scenario_rows",
+    "summarise",
+]
