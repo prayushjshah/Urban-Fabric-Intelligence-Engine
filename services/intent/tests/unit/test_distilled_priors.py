@@ -141,3 +141,54 @@ def test_use_none_goes_back_to_the_environment() -> None:
     assert pv.current().has("open_space_ratio")
     pv.use(None)
     assert not pv.current().has("open_space_ratio")
+
+
+# --------------------------------------------------------- the code and the user still win
+
+
+def _intent_with(mode: str, height: float, prov: dict[str, Any]) -> dict[str, Any]:
+    """The smallest intent `apply_limits` will work on, with one distilled height."""
+    return {
+        "id": "01J000000000000000000000BB",
+        "mode": mode,
+        "conflicts": [],
+        "massing": {"height_max": {"value": height, "unit": "m", "provenance": prov},
+                    "height_mean": {"value": height / 2, "unit": "m", "provenance": prov},
+                    "height_min": {"value": 6.0, "unit": "m", "provenance": prov},
+                    "height_variance": {"value": 3.0, "unit": "m", "provenance": prov},
+                    "ground_coverage": {"value": 0.5, "unit": "share", "provenance": prov},
+                    "fsi_target": {"value": 2.2, "unit": "ratio", "provenance": prov}},
+        "network": {},
+        "open_space": {},
+    }
+
+
+@pytest.mark.parametrize("mode,expected", [("comply", 30.0), ("explore", 60.0)])
+def test_a_code_limit_cuts_a_distilled_height_in_comply(mode: str, expected: float) -> None:
+    """The guardrail end to end: a distilled prior is a *prior*, so in Comply the code cuts it; in
+    Explore it stands and the code is reported as a baseline instead (RFC-0018)."""
+    from pingala_intent.conflicts import Limit, apply_limits
+
+    prov = fitted(height_max=60.0).provenance("height_max")
+    intent = _intent_with(mode, 60.0, prov)
+    code = Limit(kind="height_max", value=30.0,
+                 provenance={"source": "code", "code_ref": {"pack": "dcpr"}},
+                 constraint_id="hc-1")
+    apply_limits(intent, [code])
+    assert intent["massing"]["height_max"]["value"] == expected
+    if mode == "comply":
+        assert intent["conflicts"], "cutting a value must be surfaced, never silent"
+
+
+def test_a_user_limit_cuts_a_distilled_height_in_either_mode() -> None:
+    from pingala_intent.conflicts import Limit, apply_limits
+
+    prov = fitted(height_max=60.0).provenance("height_max")
+    for mode in ("comply", "explore"):
+        intent = _intent_with(mode, 60.0, prov)
+        user = Limit(kind="height_max", value=24.0,
+                     provenance={"source": "user", "user_ref": {"user_id": USER}},
+                     constraint_id=None)
+        apply_limits(intent, [user])
+        assert intent["massing"]["height_max"]["value"] == 24.0, mode
+        assert intent["conflicts"], mode

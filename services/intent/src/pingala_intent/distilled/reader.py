@@ -29,7 +29,7 @@ import json
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import numpy as np
 
@@ -42,6 +42,9 @@ from pingala_intent.distilled.text import (
     place_slug,
 )
 from pingala_intent.distilled.trees import Binner, Classifier
+
+if TYPE_CHECKING:  # the generated UPS model, imported lazily so this module stays cheap
+    from pingala_schema.models import BriefSignals
 
 #: the measurable dimensions a feel word may move (UPS ``FeelDimension.dimension``)
 DIMENSIONS = ("height", "grain", "spacing", "open_space", "green", "pedestrian_share",
@@ -132,7 +135,7 @@ def exact_match(got: Mapping[str, Any], want: Mapping[str, Any]) -> dict[str, bo
 # ------------------------------------------------------------------------------ assembling
 
 
-def assemble(parts: Mapping[str, Any]) -> Any:
+def assemble(parts: Mapping[str, Any]) -> tuple[BriefSignals, list[str]]:
     """A ``BriefSignals`` from field values, dropping whatever the schema refuses.
 
     This is the schema constraint: the student's output is *built* as the contract, not parsed into
@@ -202,7 +205,7 @@ class ReaderModel:
 
     # -------------------------------------------------------------- reading
 
-    def read(self, text: str) -> tuple[Any, dict[str, Any]]:
+    def read(self, text: str) -> tuple[BriefSignals, dict[str, Any]]:
         """``(BriefSignals, how)``: the reading and a note of what the student chose."""
         parts: dict[str, Any] = {}
         how: dict[str, Any] = {}
