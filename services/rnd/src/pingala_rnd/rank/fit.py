@@ -254,12 +254,15 @@ def fit_weights(built: Mapping[str, Any], order: Sequence[str] = ORDER,
             agree = top_agreement(tuning_rows, units)
             chosen["tried"].append({"lambda": lam, "tuning_agreement": agree,
                                     "tuning_accuracy": got, "units": units})
-            score = agree if agree is not None else got
-            best = (chosen["tuning_agreement"] if agree is not None
-                    else chosen["tuning_accuracy"])
-            # ties -> the larger lambda (closer to today's equal weights): the list is in
-            # increasing lambda order and the comparison is not strict
-            if score is not None and (best is None or score >= best):
+            # Two criteria, both from the tuning slice: the top-option agreement (what the report
+            # shows) and then the pair accuracy, which is far finer grained — an agreement over a
+            # few dozen scenarios moves in steps of a few points, so several ridge strengths tie on
+            # it and the tie would otherwise always go to the most conservative one, which is the
+            # same as not fitting at all. A remaining exact tie goes to the larger lambda.
+            score = (agree if agree is not None else -1.0, got if got is not None else -1.0)
+            best = (chosen["tuning_agreement"] if chosen["tuning_agreement"] is not None else -1.0,
+                    chosen["tuning_accuracy"] if chosen["tuning_accuracy"] is not None else -1.0)
+            if chosen["lambda"] is None or score >= best:
                 chosen["lambda"] = lam
                 chosen["tuning_agreement"], chosen["tuning_accuracy"] = agree, got
     lam = chosen["lambda"] if chosen["lambda"] is not None else LAMBDAS[len(LAMBDAS) // 2]
