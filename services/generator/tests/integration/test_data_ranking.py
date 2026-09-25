@@ -381,6 +381,34 @@ def test_compliance_stays_a_gate_whatever_the_fitted_weights(fitted: Any) -> Non
     assert rank_key(good, 1) < rank_key(bad, 1)
 
 
+def test_the_weights_change_the_order_of_the_options_never_the_options(
+    places: tuple[R.Place, ...], gs01: Any, fitted: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The search never reads the weights, so the option set is the same and only the order moves.
+
+    This is what lets the R&D side (``pingala rnd rank``) measure a weighting by re-ranking stored
+    option sets instead of generating designs again."""
+    intent, site = gs01
+    intent = with_signals(intent, style_keywords=["organic"])
+    monkeypatch.setattr(R, "default_places", lambda: places)
+
+    def study() -> tuple[list[str], list[str], dict[str, float]]:
+        ranked, variants = opt.Optimiser(intent, site, 4, 11, generations=1).run()
+        ids = [c.variant_id or "" for c in ranked]
+        return sorted(ids), ids, {i: variants[i]["scores"]["overall"] for i in ids}
+
+    fitted.use(None)  # today's weighting: one default unit each
+    plain_set, _plain_order, plain_overall = study()
+    fitted.use(fitted.Weights(units={"yield": 3.0, "character_match": 0.25, "walkability": 0.25,
+                                     "open_space": 0.25, "realism": 0.25, "light": 0.25,
+                                     "context_fit": 0.25}))
+    heavy_set, heavy_order, heavy_overall = study()
+    assert plain_set == heavy_set  # the same eight designs, whatever the weights
+    assert plain_overall != heavy_overall  # scored differently
+    # and the order is the weighted overall, compliant first (rank_key)
+    assert heavy_order[0] == max(heavy_overall, key=lambda i: heavy_overall[i])
+
+
 def test_the_fitted_ranking_is_still_deterministic(
     places: tuple[R.Place, ...], gs01: Any, fitted: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
