@@ -128,6 +128,26 @@ export type RuleId = string;
  */
 export type ReviewStatus = "extracted" | "needs_expert_review" | "verified";
 /**
+ * DesignIntent.blocks.typology values (RFC-0013): auto, off, mixed, or one BlockTypology
+ *
+ * This interface was referenced by `UPS`'s JSON-Schema
+ * via the `definition` "TypologyPreference".
+ */
+export type TypologyPreference =
+  | "auto"
+  | "off"
+  | "mixed"
+  | "closed_perimeter_block"
+  | "open_perimeter_block"
+  | "terrace_row"
+  | "semi_detached"
+  | "detached_pavilion"
+  | "courtyard_house"
+  | "tower_in_park"
+  | "slab"
+  | "point_block_on_podium"
+  | "informal_organic";
+/**
  * Urban block typology (RFC-0013); the vocabulary of the typology dataset (libs/typology)
  *
  * This interface was referenced by `UPS`'s JSON-Schema
@@ -252,26 +272,6 @@ export type ObjectType =
  * via the `definition` "SearchModality".
  */
 export type SearchModality = "text" | "feel" | "form";
-/**
- * DesignIntent.blocks.typology values (RFC-0013): auto, off, mixed, or one BlockTypology
- *
- * This interface was referenced by `UPS`'s JSON-Schema
- * via the `definition` "TypologyPreference".
- */
-export type TypologyPreference =
-  | "auto"
-  | "off"
-  | "mixed"
-  | "closed_perimeter_block"
-  | "open_perimeter_block"
-  | "terrace_row"
-  | "semi_detached"
-  | "detached_pavilion"
-  | "courtyard_house"
-  | "tower_in_park"
-  | "slab"
-  | "point_block_on_podium"
-  | "informal_organic";
 
 export interface UPS {
   CitySample?: CitySample;
@@ -1194,22 +1194,10 @@ export interface DesignIntent {
       unit?: "share";
     };
     /**
-     * RFC-0021 (UPS 1.12.0). The building type the design reproduces, read off the blocks of the place the brief names (the typology dataset's per-block labels; 'like the Eixample' -> closed perimeter blocks), or set by a chat edit. 'auto' and absent both leave the kernel to choose per block from the measured form; 'mixed' asks for several types. The kernel treats a type stated here the way it treats one the brief names: it is not silently replaced
+     * RFC-0013 (UPS 1.5.0). Block typology preference: auto (default when absent) = the kernel chooses per block from the brief, climate, context and code; a typology = every block that can host it; mixed = the two best-fitting typologies side by side; off = no typology (buildings fill their plots to the intent's coverage and depth, kernel <= 0.5.0)
      */
     typology?: ParamEnum & {
-      value?:
-        | "auto"
-        | "mixed"
-        | "closed_perimeter_block"
-        | "open_perimeter_block"
-        | "terrace_row"
-        | "semi_detached"
-        | "detached_pavilion"
-        | "courtyard_house"
-        | "tower_in_park"
-        | "slab"
-        | "point_block_on_podium"
-        | "informal_organic";
+      value?: TypologyPreference;
     };
     /**
      * RFC-0013 (UPS 1.5.0). A weighted mix of block typologies (shares of the buildable block area, normalised by the kernel); wins over typology auto / mixed

@@ -1083,28 +1083,40 @@ class Builder:
             return
         label = places.short_name(lead)
         dominant = form.dominant
+        tallest = float((intent["massing"].get("height_max") or {}).get("value") or 0.0)
         if dominant is not None and dominant[1] >= NAMED_TYPOLOGY_SHARE:
             typ, share = dominant
-            intent["blocks"]["typology"] = self.pe(
-                typ,
-                {
-                    "source": "data",
-                    "data_ref": {
-                        "level": "local",
-                        "statistic": "share",
-                        "n": form.n_blocks,
-                        "datasets": [
-                            {"kind": "typology_profile", "id": f"place:{form.area_key}"[:128]}
-                        ],
-                        "median": round(share, 4),
+            spec = kt.SPECS.get(typ)
+            least_m = (spec.min_floors * FLOOR_M) if spec is not None else 0.0
+            if tallest > 0 and least_m > tallest + 1e-6:
+                # the place's type needs more height than this design allows (a stated cap, a
+                # user limit): the height binds and the kernel chooses per block instead
+                intent["assumptions"].append(
+                    f"{label}'s blocks are {kt.LABELS.get(typ, typ)}, which need at least "
+                    f"{least_m:.0f} m; buildings here stop at {tallest:.0f} m, so the building "
+                    "type is chosen from the measured form instead."
+                )
+            else:
+                intent["blocks"]["typology"] = self.pe(
+                    typ,
+                    {
+                        "source": "data",
+                        "data_ref": {
+                            "level": "local",
+                            "statistic": "share",
+                            "n": form.n_blocks,
+                            "datasets": [
+                                {"kind": "typology_profile", "id": f"place:{form.area_key}"[:128]}
+                            ],
+                            "median": round(share, 4),
+                        },
+                        "note": (
+                            f"The brief names {label}: {round(share * 100)}% of its built block "
+                            f"area is {kt.LABELS.get(typ, typ)} ({form.n_blocks} measured "
+                            "blocks), so the design reproduces that type."
+                        ),
                     },
-                    "note": (
-                        f"The brief names {label}: {round(share * 100)}% of its built block area "
-                        f"is {kt.LABELS.get(typ, typ)} ({form.n_blocks} measured blocks), so the "
-                        "design reproduces that type."
-                    ),
-                },
-            )
+                )
         elif dominant is not None:
             intent["assumptions"].append(
                 f"{label}'s blocks are mixed ({round(dominant[1] * 100)}% "

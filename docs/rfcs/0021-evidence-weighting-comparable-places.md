@@ -69,6 +69,15 @@ climate group), then the brief's own form — and takes the statistics from thos
 evidence weight, instead of from a global quantile. Both are behaviour, reported through the
 `weighting` object this RFC adds; neither needs a further schema change.
 
+The place a brief names also hands the design its **block type**, read off that place's own labelled
+blocks (`place_form.py`, the typology dataset's per-block labels). That needs no new field either:
+it is written to the existing `blocks.typology` (RFC-0013, UPS 1.5.0) with `source: "data"`
+provenance naming the place and the share, and the kernel already honours a preference there. Two
+guards keep the stated values in charge: a place whose blocks carry no clear leading type sets
+nothing and says so, and a type that needs more height than the design allows (a stated cap or a
+user limit) is not forced — the height binds and the kernel chooses per block, with the reason in
+`assumptions`.
+
 ## 4. Compatibility and versioning
 
 Additive MINOR: UPS 1.12.0. Bindings regenerated (`packages/schema/scripts/generate.py`); the

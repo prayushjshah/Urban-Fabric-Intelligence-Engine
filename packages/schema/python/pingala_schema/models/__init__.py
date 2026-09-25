@@ -736,21 +736,6 @@ class Value5(StrEnum):
     coarse = 'coarse'
 
 
-class Value6(StrEnum):
-    auto = 'auto'
-    mixed = 'mixed'
-    closed_perimeter_block = 'closed_perimeter_block'
-    open_perimeter_block = 'open_perimeter_block'
-    terrace_row = 'terrace_row'
-    semi_detached = 'semi_detached'
-    detached_pavilion = 'detached_pavilion'
-    courtyard_house = 'courtyard_house'
-    tower_in_park = 'tower_in_park'
-    slab = 'slab'
-    point_block_on_podium = 'point_block_on_podium'
-    informal_organic = 'informal_organic'
-
-
 class Weight(BaseModel):
     model_config = ConfigDict(
         extra='forbid',
@@ -759,7 +744,7 @@ class Weight(BaseModel):
     weight: float = Field(..., gt=0.0, le=1.0)
 
 
-class Value7(StrEnum):
+class Value6(StrEnum):
     uniform = 'uniform'
     attractor = 'attractor'
     gradient = 'gradient'
@@ -804,19 +789,19 @@ class FalloffCurve(BaseModel):
     params: dict[str, Any] | None = None
 
 
-class Value8(StrEnum):
+class Value7(StrEnum):
     none = 'none'
     partial = 'partial'
     continuous = 'continuous'
 
 
-class Value9(StrEnum):
+class Value8(StrEnum):
     regular = 'regular'
     syncopated = 'syncopated'
     varied = 'varied'
 
 
-class Value10(StrEnum):
+class Value9(StrEnum):
     flat = 'flat'
     pitched = 'pitched'
     terrace = 'terrace'
@@ -830,7 +815,7 @@ class HierarchyEnum(Enum):
     green = 'green'
 
 
-class Value11(StrEnum):
+class Value10(StrEnum):
     none = 'none'
     partial = 'partial'
     continuous = 'continuous'
@@ -2604,7 +2589,7 @@ class CourtyardPresence(ParamNumber):
 
 
 class Typology(ParamEnum):
-    value: Value6
+    value: TypologyPreference
 
 
 class TypologyMix(BaseModel):
@@ -2634,7 +2619,7 @@ class Blocks(BaseModel):
     courtyard_presence: CourtyardPresence
     typology: Typology | None = Field(
         None,
-        description="RFC-0021 (UPS 1.12.0). The building type the design reproduces, read off the blocks of the place the brief names (the typology dataset's per-block labels; 'like the Eixample' -> closed perimeter blocks), or set by a chat edit. 'auto' and absent both leave the kernel to choose per block from the measured form; 'mixed' asks for several types. The kernel treats a type stated here the way it treats one the brief names: it is not silently replaced",
+        description="RFC-0013 (UPS 1.5.0). Block typology preference: auto (default when absent) = the kernel chooses per block from the brief, climate, context and code; a typology = every block that can host it; mixed = the two best-fitting typologies side by side; off = no typology (buildings fill their plots to the intent's coverage and depth, kernel <= 0.5.0)",
     )
     typology_mix: TypologyMix | None = Field(
         None,
@@ -2677,7 +2662,7 @@ class HeightVariance(ParamNumber):
 
 
 class HeightFieldType(ParamEnum):
-    value: Value7
+    value: Value6
 
 
 class BuildingDepth(ParamNumber):
@@ -2757,7 +2742,7 @@ class HwRatio(ParamNumber):
 
 
 class Arcade(ParamEnum):
-    value: Value8
+    value: Value7
 
 
 class ActiveFrontageShare(ParamNumber):
@@ -2798,7 +2783,7 @@ class BayWidth(ParamNumber):
 
 
 class VerticalRhythm(ParamEnum):
-    value: Value9
+    value: Value8
 
 
 class BaseFloors(ParamNumber):
@@ -2812,7 +2797,7 @@ class TopFloors(ParamNumber):
 
 
 class RoofForm(ParamEnum):
-    value: Value10
+    value: Value9
 
 
 class Facade(BaseModel):
@@ -2841,7 +2826,7 @@ class TreeCoverTarget(ParamNumber):
 
 
 class NmtNetwork(ParamEnum):
-    value: Value11
+    value: Value10
 
 
 class CatchmentM(ParamNumber):
