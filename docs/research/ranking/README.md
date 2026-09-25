@@ -219,8 +219,32 @@ on these pairs, the page that reports it has to say that the ranking was fitted 
 
 ## 8. What this does not fix, and what the numbers point at instead
 
-The reach table (§5) is the most useful thing this exercise produced, and most of it is not about
-the ranking at all.
+### The limit is the features, not the weights
+
+The two diagnostic rows in §5 are the most important numbers on this page. Instead of a weighting of
+the seven objective scores, they rank each option set by **how close its delivered form is to the
+form the distilled expectation student predicts** for that brief on that site — the student from
+`docs/research/distillation/README.md` §4, which runs in process on numpy, costs nothing per
+request, is deterministic, and never saw the held-out scenarios. It beats the fitted weighting on
+both measures, by a wide margin on agreement.
+
+The reason is structural, and it is worth stating plainly: **none of the seven objectives measures
+"how close is this to the form we expect here"**, and no weighting of the seven can construct it.
+They are positions among comparable real places; the teacher's checks are bands on delivered
+numbers. A weighting can only trade one position against another.
+
+So the honest recommendation out of this exercise is not "ship these weights and stop" — it is
+**add that objective**, with the student that already exists. What it would take, and why it was not
+done here: the student's features are the rule reader's signals plus the *numeric site summary* the
+conformance harness builds, so the product would need a mapping from the UPS `SiteContext` to that
+summary, and the prediction code would move from `pingala_rnd.distil` into
+`pingala_intent.distilled` beside the reader and the priors (the same split distillation already
+uses: training in R&D, prediction in the product). A new objective also changes what "Why?" shows
+for a ranking, which is an owner decision, not an implementation detail.
+
+### What a re-ranking cannot fix at all
+
+The reach table (§5) says the rest, and most of it is not about the ranking either.
 
 * **FSI is out of reach.** In most scenarios *no* option of the eight lands inside the teacher's FSI
   band, so no weighting can pass that check. The engine's FSI comes from the density hierarchy —
@@ -251,7 +275,8 @@ objective that speaks to those quantities directly, or an option study that vari
 pingala rnd rank dump   --label opts-1 --split all --workers 4   # every option of every study
 pingala rnd rank pairs  --label opts-1                           # preference pairs, ties counted
 pingala rnd rank fit                                             # training split only
-pingala rnd rank report --label opts-1 --markdown docs/research/ranking/README.md
+pingala rnd rank report --label opts-1 --markdown docs/research/ranking/README.md \
+  --expectation D:/pingala-data/distil-2026-09-25/students/expectation.json   # the diagnostic
 
 # turn it on
 RANKING_WEIGHTS_PATH=D:/pingala-data/rnd/conformance-10k/rank/weights.json
