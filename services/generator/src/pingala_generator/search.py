@@ -52,6 +52,19 @@ TO_FULL = 200
 FINALISTS = 20
 #: bins per axis when spreading the shortlist across morphologies
 CELL_BINS = 5
+#: the outputs the screen reads to rank and to spread candidates. Anything a rejection rule is
+#: allowed to decide is added to this on top. Nothing else is computed: on a hundred thousand
+#: candidates each unused output is another 40,000 tree evaluations for nobody.
+RANKING_TARGETS = frozenset(
+    {
+        "fsi",
+        "open_space_share",
+        "daylight_proxy",
+        "street_continuity",
+        "intersection_density",
+        "hard_rule_compliance",
+    }
+)
 #: no more than this share of the finalists may sit in one morphology cell
 MAX_CELL_SHARE = 0.4
 
@@ -67,9 +80,18 @@ class Budget:
 
     @staticmethod
     def product(finalists: int = 8) -> Budget:
-        """The product's own budget: the same funnel, sized for a designer waiting for options."""
-        return Budget(candidates=20_000, to_kernel=max(24, finalists * 3), to_full=finalists * 2,
-                      finalists=finalists)
+        """The product's own budget: the same funnel, at the kernel budget the product spends today.
+
+        NSGA-II with ``n = finalists`` and one improvement round spends ``n + min(n, 10)`` kernel
+        runs, so the stack is given the same number. A larger budget would make every comparison
+        against the current engine meaningless.
+        """
+        return Budget(
+            candidates=20_000,
+            to_kernel=finalists + min(finalists, 10),
+            to_full=finalists + min(finalists, 10),
+            finalists=finalists,
+        )
 
 
 @dataclass
@@ -204,7 +226,11 @@ class Screen:
                 "discarded": int(gated.sum()),
                 "by_class": _count(reasons, np.nonzero(gated)[0]),
             }
-        predictions = self.bundle.predict(x)
+        # only the outputs the screen uses, and an interval only where a discard could follow
+        needed = sorted(RANKING_TARGETS | set(self.rule.allowed if self.rule else ()))
+        predictions = self.bundle.predict(
+            x, names=needed, intervals=sorted(self.rule.allowed) if self.rule else []
+        )
         self.last_predictions = predictions
         rejected, reasons = self.rule.reject(predictions) if self.rule else (None, [])
         if rejected is not None:
@@ -306,26 +332,47 @@ def _demote_likely_failures(
     return np.asarray(quality) - 0.2 * penalty / max(1, len(SOFT_CLASSES))
 
 
+#: genes whose bins make up the design half of a shortlist cell, in order
+CELL_GENES: tuple[str, ...] = ("height", "coverage", "open_space", "block_size")
+#: bins per gene; 3 (low, middle, high) keeps the cell count workable at four genes
+GENE_BINS = 3
+
+
 def morphology_cells(
-    predictions: Mapping[str, Any], indices: Sequence[int], bins: int = CELL_BINS
+    predictions: Mapping[str, Any],
+    indices: Sequence[int],
+    bins: int = CELL_BINS,
+    genomes: Sequence[Mapping[str, float]] | None = None,
 ) -> list[tuple[int, ...]]:
-    """A coarse cell per candidate from its predicted form, so the shortlist can spread out."""
+    """A coarse cell per candidate: where its genome sits, and where its predicted form sits.
+
+    The genome half matters more than it looks. Spreading the shortlist over *predicted* metrics
+    alone collapses, because the predictions are correlated and carry the model's error: measured on
+    held-out scenarios, a shortlist built that way returned fewer distinct morphologies than the
+    plain NSGA-II search it replaced (1-3 against 3-4 over eight scenarios). The genome is known
+    exactly — it is the input, not a guess — so binning it guarantees that the kernel's budget is
+    spent on genuinely different designs, and the predicted axes then spread the outcomes within
+    that.
+    """
     import numpy as np
 
+    columns: list[Any] = []
+    if genomes is not None:
+        for gene in CELL_GENES:
+            values = np.array([float(genomes[i].get(gene, 0.5)) for i in indices])
+            columns.append(np.clip(values, 0.0, 0.999) * GENE_BINS // 1)
     axes = [
         ("fsi", 0.0, 6.0),
         ("open_space_share", 0.0, 0.6),
         ("intersection_density", 0.0, 320.0),
-        ("daylight_proxy", 0.0, 1.0),
     ]
-    columns: list[Any] = []
     for name, lo, hi in axes:
         p = predictions.get(name)
         if p is None:
             continue
         values = np.asarray(p.mean)[indices]
         scaled = np.clip((values - lo) / max(hi - lo, 1e-9), 0.0, 0.999)
-        columns.append((scaled * bins).astype(int))
+        columns.append((scaled * bins) // 1)
     if not columns:
         return [(0,) for _ in indices]
     return [tuple(int(c[i]) for c in columns) for i in range(len(indices))]
@@ -548,14 +595,15 @@ class SearchStack:
             # a soft failure class may never discard, but ignoring it would waste real signal:
             # it lowers a candidate's place in the queue instead
             quality = _demote_likely_failures(quality, screen, rows, survivors)
-            cells = morphology_cells(predictions, survivors)
+            cells = morphology_cells(predictions, survivors, genomes=genomes)
             picked = shortlist(quality, cells, [seeds[i] for i in survivors],
                                self.budget.to_kernel)
             chosen = [survivors[p] for p in picked]
         else:  # no surrogates: the first slice of the Sobol sequence, which is already spread
             chosen = survivors[: self.budget.to_kernel]
-        if 0 not in chosen:  # the intent as briefed is always built
-            chosen = [0, *chosen][: max(1, self.budget.to_kernel)]
+        # the intent exactly as briefed is always built, and always first: it is the option a
+        # designer compares everything else against, and the screen may not take it away
+        chosen = [0, *(i for i in chosen if i != 0)][: max(1, self.budget.to_kernel)]
         stages.append(
             StageCount("shortlist", len(survivors), len(chosen), time.perf_counter() - t0,
                        "surrogate quality, spread across morphology cells")

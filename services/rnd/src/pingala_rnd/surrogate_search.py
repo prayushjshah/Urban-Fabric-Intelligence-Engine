@@ -140,20 +140,24 @@ def run_scenario(
 
     out: list[Outcome] = []
 
-    # ---- plain: the product's search today, at the same kernel budget
+    # ---- plain: the product's search today, at the same kernel budget and finalist count.
+    # NSGA-II spends n + min(n, 10) kernel runs for one improvement round, so n is chosen to
+    # spend the budget exactly; otherwise the comparison would be measuring the budget.
+    n = max(3, min(50, kernel_budget - 10 if kernel_budget > 20 else kernel_budget // 2))
     t0 = time.perf_counter()
-    optimiser = Optimiser(intent, site, min(50, kernel_budget), seed, generations=1)
+    optimiser = Optimiser(intent, site, n, seed, generations=1)
     ranked, variants = optimiser.run()
     elapsed = time.perf_counter() - t0
     top = variants[ranked[0].variant_id or ""]
+    shown = ranked[:finalists]  # the same number of designs the stack returns
     out.append(
         _facts(
             sid, "plain", top, intent,
             seconds=elapsed,
             kernel_runs=len(variants),
             candidates_seen=len(variants),
-            finalists=len(ranked),
-            spread=_spread_of(variants, ranked),
+            finalists=len(shown),
+            spread=_spread_of(variants, shown),
             stages=[{"stage": "nsga2", "in": 0, "out": len(variants),
                      "seconds": round(elapsed, 3)}],
             screen={"enabled": False, "reason": "the product's search today"},
@@ -201,7 +205,9 @@ def run_scenario(
         base_seed=seed,
         budget=Budget(
             candidates=candidates, to_kernel=kernel_budget,
-            to_full=max(finalists, kernel_budget // 2), finalists=finalists,
+            # every design the kernel built is scored, exactly as NSGA-II scores its whole
+            # population, so the selection stage has the same pool to choose twenty from
+            to_full=kernel_budget, finalists=finalists,
         ),
         bundle=bundle,
         predictor=predictor,

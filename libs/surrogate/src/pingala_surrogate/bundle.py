@@ -89,12 +89,28 @@ class Bundle:
 
     # --------------------------------------------------------------------------------- predicting
 
-    def predict(self, x: Any, *, names: Sequence[str] | None = None) -> dict[str, Any]:
-        """Every target's prediction for the rows of ``x`` (checked against the kernel first)."""
+    def predict(
+        self,
+        x: Any,
+        *,
+        names: Sequence[str] | None = None,
+        intervals: Sequence[str] | None = None,
+    ) -> dict[str, Any]:
+        """The requested targets' predictions for the rows of ``x`` (kernel checked first).
+
+        ``names`` limits which outputs are computed at all; ``intervals`` limits which of them pay
+        for their quantile heads. Both default to everything, because a caller that has not thought
+        about it should get the full, safe answer.
+        """
         self.check()
         if names is None:
             names = list(self.models)
-        return {name: self.models[name].predict(x) for name in names if name in self.models}
+        wanted = list(self.models) if intervals is None else list(intervals)
+        return {
+            name: self.models[name].predict(x, interval=name in wanted)
+            for name in names
+            if name in self.models
+        }
 
     def usable_targets(self) -> list[str]:
         """Targets whose held-out error is inside the threshold the metric needs.

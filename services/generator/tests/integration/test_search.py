@@ -35,13 +35,30 @@ class StubBundle:
     """A bundle whose FSI prediction is a known function of the candidate's height feature."""
 
     kernel_version = "0.9.0"
-    metrics: ClassVar[dict[str, Any]] = {
-        "false_rejection": {"false_rejection_rate": 0.01}
+    #: a held-out error table good enough to let the FSI band decide, and nothing else
+    BASE_METRICS: ClassVar[dict[str, Any]] = {
+        "false_rejection": {"false_rejection_rate": 0.01},
+        "targets": {"fsi": {"mae": 0.05}, "daylight_proxy": {"mae": 0.40}},
     }
 
-    def __init__(self, usable: bool = True, targets: list[str] | None = None) -> None:
+    def __init__(
+        self,
+        usable: bool = True,
+        targets: list[str] | None = None,
+        fsi_scale: float = 0.15,
+    ) -> None:
         self._usable = usable
+        self.fsi_scale = fsi_scale
         self._targets = targets if targets is not None else ["fsi", "daylight_proxy"]
+        self.metrics = {
+            **self.BASE_METRICS,
+            "targets": {
+                name: row
+                for name, row in self.BASE_METRICS["targets"].items()
+                if name in self._targets
+            },
+        }
+        self.notes: dict[str, Any] = {}
 
     def usable(self, kernel_version: str | None = None) -> bool:
         return self._usable
@@ -49,14 +66,21 @@ class StubBundle:
     def usable_targets(self) -> list[str]:
         return list(self._targets)
 
-    def predict(self, x: Any) -> dict[str, Any]:
+    def predict(
+        self,
+        x: Any,
+        *,
+        names: Any = None,
+        intervals: Any = None,
+    ) -> dict[str, Any]:
         from pingala_surrogate.features import FEATURE_NAMES
 
         height = np.asarray(x)[:, FEATURE_NAMES.index("p_massing_height_mean")]
-        fsi = 0.04 * np.nan_to_num(height, nan=12.0)
+        # scaled so a briefed height of ~15 m lands on the fixture's FSI ask of 2.3
+        fsi = self.fsi_scale * np.nan_to_num(height, nan=12.0)
         daylight = np.clip(1.1 - np.nan_to_num(height, nan=12.0) / 80.0, 0.0, 1.0)
         open_share = np.full(fsi.shape, 0.2)
-        return {
+        out = {
             "fsi": StubPrediction(fsi, fsi - 0.05, fsi + 0.05, np.full(fsi.shape, 0.03)),
             "daylight_proxy": StubPrediction(
                 daylight, daylight - 0.05, daylight + 0.05, np.full(fsi.shape, 0.03)
@@ -65,6 +89,7 @@ class StubBundle:
                 open_share, open_share - 0.02, open_share + 0.02, np.full(fsi.shape, 0.01)
             ),
         }
+        return out if names is None else {k: v for k, v in out.items() if k in set(names)}
 
 
 def _variant_for(candidate: Candidate) -> dict[str, Any]:
@@ -192,7 +217,7 @@ def test_a_bundle_on_another_kernel_is_refused() -> None:
 
 def test_a_bundle_over_its_false_rejection_budget_is_refused() -> None:
     bundle = StubBundle()
-    bundle.metrics = {"false_rejection": {"false_rejection_rate": 0.12}}
+    bundle.metrics = {**bundle.metrics, "false_rejection": {"false_rejection_rate": 0.12}}
     result = _stack(bundle=bundle).run(_variant_for, _score)
     assert result.notes["screen"]["enabled"] is False
     assert "above the" in result.notes["screen_off_reason"]
@@ -296,11 +321,13 @@ def test_predicted_quality_prefers_the_briefed_fsi() -> None:
     assert quality[0] > quality[1]
 
 
-def test_the_product_budget_is_smaller_than_the_research_budget() -> None:
+def test_the_product_budget_spends_what_nsga2_spends_today() -> None:
+    """The same kernel budget as the current engine: a comparison measures the screen."""
     product = search.Budget.product(finalists=8)
     assert product.candidates < search.CANDIDATES
     assert product.finalists == 8
-    assert product.to_kernel >= 24
+    assert product.to_kernel == 8 + 8  # NSGA-II: n + min(n, 10) for one improvement round
+    assert search.Budget.product(finalists=20).to_kernel == 20 + 10
 
 
 @pytest.mark.parametrize("candidates", [1, 2, 5])
@@ -314,3 +341,30 @@ def test_a_tiny_budget_still_produces_a_design(candidates: int) -> None:
     )
     result = stack.run(_variant_for, _score)
     assert result.finalists
+
+
+def test_the_shortlist_spreads_over_the_genome_not_only_the_predictions() -> None:
+    """The genome is exact; predictions are correlated and carry the model's error."""
+    predictions = {"fsi": StubPrediction(np.array([1.0, 1.0, 1.0]), None, None, None)}
+    genomes = [{"height": 0.1}, {"height": 0.1}, {"height": 0.9}]
+    flat = search.morphology_cells(predictions, [0, 1, 2])
+    assert len(set(flat)) == 1  # predictions alone see one cell
+    with_genome = search.morphology_cells(predictions, [0, 1, 2], genomes=genomes)
+    assert len(set(with_genome)) == 2  # the genome separates the third candidate
+    assert with_genome[0] == with_genome[1]
+
+
+def test_the_stack_keeps_at_least_as_many_morphologies_as_it_has_room_for() -> None:
+    result = _stack(bundle=StubBundle()).run(_variant_for, _score)
+    report = result.notes["spread"]
+    assert report["distinct_morphologies"] >= 2, report
+    assert report["converged"] is False, report
+
+
+def test_a_confidently_hopeless_candidate_is_discarded() -> None:
+    """A stub that predicts a third of what the brief asked: the rule should throw those away."""
+    result = _stack(bundle=StubBundle(fsi_scale=0.03)).run(_variant_for, _score)
+    report = result.notes["screen"]
+    assert report["rejection_rule"]["discarded"] > 0
+    assert "fsi" in report["rejection_rule"]["requirements_allowed"]
+    assert result.finalists  # and a design still comes back

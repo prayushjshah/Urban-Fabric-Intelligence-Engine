@@ -174,8 +174,15 @@ class Surrogate:
 
     # --------------------------------------------------------------------------------- predicting
 
-    def predict(self, x: Any) -> Prediction:
-        """Mean, calibrated 90% interval and the ensemble sigma for every row of ``x``."""
+    def predict(self, x: Any, *, interval: bool = True) -> Prediction:
+        """Mean, calibrated 90% interval and the ensemble sigma for every row of ``x``.
+
+        ``interval=False`` skips the two quantile heads. The interval is only needed where a
+        rejection decision rests on it; a candidate being *ranked* needs the mean alone, and on a
+        hundred thousand candidates those two extra boosters per output are a third of the bill.
+        The returned ``lo``/``hi`` then bound the ensemble spread only, which is narrower, so the
+        flag is never passed where a discard could follow.
+        """
         import numpy as np
 
         offset = self._offset(x)
@@ -195,7 +202,7 @@ class Surrogate:
             stack = np.vstack([m.predict(x) for m in self.members])
             quantile_bounds = (
                 (self.quantiles[0].predict(x), self.quantiles[1].predict(x))
-                if self.quantiles
+                if self.quantiles and interval
                 else None
             )
         mean = stack.mean(axis=0) + offset

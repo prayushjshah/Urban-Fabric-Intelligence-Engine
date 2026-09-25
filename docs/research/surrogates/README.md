@@ -1,0 +1,443 @@
+# The learned evaluation layer: surrogates, failure prediction, and the search stack
+
+**Date:** 2026-09-26 · **Kernel:** 0.9.0 · **Code:** `libs/surrogate`,
+`services/generator/{search,fastgenome}.py`, `services/rnd/{surrogate,surrogate_search}.py`
+
+## What this is for, in one paragraph
+
+A full kernel evaluation costs 0.4–20 s, so the optimiser can afford a few hundred candidates per
+study. A surrogate answers the same question in a fraction of a millisecond, so the search can look
+at a hundred thousand. That is the whole claim: **throughput**. Whether more throughput becomes
+better *designs* is a separate question, and this document answers it separately, with numbers, and
+where the answer is "not yet" it says so.
+
+Three rules bound the layer and none of them is negotiable.
+
+1. **Surrogates filter; the kernel decides.** No number a user sees comes from a model. A surrogate
+   may say "do not bother building this one"; it may never say "this one complies".
+2. **Nothing subjective goes in.** Inputs are intent parameters and site descriptors; outputs are
+   measured kernel results. No judge score, no realism, no preference. `feel_targets` are excluded
+   by name and a test fails if a subjective-looking feature is ever added.
+3. **A surrogate is bound to the kernel version it learned** and refuses to predict against another
+   until retrained. A model that has silently drifted off its kernel is worse than no model.
+
+---
+
+## 1. The contract
+
+### Inputs: 91 numbers, all objective, all available before geometry
+
+| group | count | examples |
+| --- | --- | --- |
+| intent parameters (`p_*`) | 51 | `fsi_target`, `ground_coverage`, `height_mean`, `organicness`, `parcel_depth`, street widths by level, use shares |
+| categorical intent switches | 4 | car-access level (3 one-hots), superblock, podium/amalgamation off |
+| site shape | 8 | area, log area, compactness, elongation, convexity, rectangle fill, boundary vertices, perimeter |
+| surroundings | 6 | buildings per hectare and mean/sd height in the 60 m ring, ring coverage, adjacent roads, widest road |
+| context streets | 2 | stubs reaching the boundary, their total length |
+| the cap set in force | 11 | code FSI, code height (and the fixed part), coverage, open-space minimum, road width, setback, envelope height cap and area share, how many caps depend on the design |
+| pack and mode | 5 | DCPR / UDCPR / GDCR / generic, Comply |
+
+Deliberately excluded, with the reason recorded in `features.EXCLUDED_PARAMS`:
+
+* `feel_targets/*` — enclosure, complexity, legibility, human scale, transparency, liveliness. These
+  are subjective scores. Rule 2.
+* `facade/*` — window-to-wall, bay width, base and top floors. Objective, but they move none of the
+  outputs the surrogates predict.
+
+A number the site or brief does not have stays missing and reaches the trees as NaN, which histogram
+gradient boosting branches on natively. Nothing is filled in with an invented value.
+
+### Outputs: one model per measurable output, each with the threshold its decision needs
+
+| output | kind | threshold | why that number |
+| --- | --- | --- | --- |
+| `fsi` | regression | 0.15 | a third of the product's ±15% FSI band (gate 3) |
+| `open_space_share` | regression | 0.03 | three points of share, the smallest a designer acts on |
+| `daylight_proxy` | regression | 0.05 | one step between two option cards |
+| `spacing_violations` | regression | 0.5 | half a violation; the safety decision uses a probability, not this count |
+| `street_continuity` | regression | 0.10 | a tenth, as the user is shown it |
+| `intersection_density` | regression | 20 /km² | half a walkability band |
+| `hard_rule_compliance` | binary | 5% error | compliance itself always comes from the kernel |
+
+---
+
+## 2. The corpus
+
+Two sources, one kernel version. A surrogate bound to kernel 0.9.0 may not see 0.8.0 rows: they are
+a different function, and mixing them would poison the model rather than enlarge it.
+
+| source | rows at kernel 0.9.0 | features it provides | what it contributes |
+| --- | --- | --- | --- |
+| this repository's sweep (`pingala rnd surrogate-corpus`) | 14,628 (276 of 500 conformance scenarios at the time of training) | all 91 | the space the optimiser actually walks, plus a wider Sobol sweep and ±5% / ±10% perturbations |
+| the R&D lab's experiment records (`D:/pingala-data/experiments`) | 7,521 of 19,912 | 55 of 91 | the full spread of provenance — user-set, code-set and locked parameters — which a free sweep cannot produce |
+
+The lab's other 15,579 rows are kernel 0.8.0 and were dropped; 156 rows belonging to the frozen
+benchmark's 150 scenario ids were dropped before anything else. No `j_*` (judge v2) or `x_realism`
+column is read at all, so a machine metric cannot leak in as an input.
+
+**The two sources together beat either alone.** On the same contract, FSI held-out MAE:
+
+| training rows | FSI MAE | R² |
+| --- | --- | --- |
+| own sweep only, 11,707 rows | 0.577 | 0.252 |
+| own sweep + lab records, 18,916 rows | 0.388 | 0.693 |
+| the same, with the offset reparameterisation, 22,149 rows | **0.365** | 0.684 |
+
+### The sampling plan
+
+Four families per scenario, 53 kernel runs each, every one a pure function of
+`(scenario id, master seed, family, index)` so a crashed shard resumes identically:
+
+* `briefed` (1) — the intent exactly as the brief was read, the anchor;
+* `gene_lhs` (12) — a Latin hypercube over the optimiser's own genes, the space the search walks;
+* `wide_sobol` (16) — a scrambled Sobol sequence over 23 knobs including ones the optimiser never
+  moves (street widths, setbacks, use shares, connectivity, tree cover);
+* `perturb` (24) — one parameter at a time at ±5% and ±10%, which gives Δmetric/Δparameter.
+
+### The split does not lie
+
+Rows are split **by scenario**, not at random. Up to 53 rows of one scenario are near-twins of each
+other; a random row split would put a twin of almost every held-out row into training and the error
+table would report a model that had memorised the corpus. The held-out side is the conformance
+scenario set's own `heldout` split — the same 96 scenarios the conformance harness holds out — and
+the validation fold used to calibrate intervals is carved out of the *training* scenarios.
+
+---
+
+## 3. Held-out error, per output
+
+3,586 held-out rows (96 scenarios), kernel 0.9.0, 22,149 rows in total.
+
+| output | held-out rows | error | threshold | inside? | truth sd | error / sd | R² | 90% coverage |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `fsi` | 3,586 | 0.365 | 0.15 | **no** | 0.996 | 0.367 | 0.684 | 0.932 |
+| `open_space_share` | 3,586 | 0.055 | 0.03 | **no** | 0.131 | 0.419 | 0.643 | 0.950 |
+| `daylight_proxy` | 2,915 | 0.181 | 0.05 | **no** | 0.329 | 0.550 | 0.480 | 0.996 |
+| `spacing_violations` | 3,586 | 0.035 | 0.5 | yes | 0.219 | 0.159 | −0.014 | 0.994 |
+| `street_continuity` | 2,862 | 0.088 | 0.10 | yes | 0.132 | 0.671 | 0.254 | 0.939 |
+| `intersection_density` | 2,915 | 50.3 | 20 | **no** | 75.6 | 0.665 | 0.325 | 0.925 |
+| `hard_rule_compliance` | 3,586 | 2.1% error | 5% | yes | 0.142 | — | — | 0.934 |
+
+Read this honestly:
+
+* **Three of seven outputs are inside the threshold their decision needs.** `hard_rule_compliance`
+  (2.1% against 5%) and `street_continuity` (0.088 against 0.10) are genuinely usable.
+  `spacing_violations` is inside its threshold only because it is almost always zero — its R² is
+  −0.014, so the regression head has learned the average and nothing more. That is why the spacing
+  *decision* is taken by the failure predictor's probability instead (§5).
+* **`fsi` has real skill and is still not good enough for the fine decision.** R² 0.684 and an error
+  0.37× the spread of the truth is a model that knows a great deal; 0.365 FSI is still more than
+  twice the 0.15 a ±15% call needs. The reason is structural and worth stating: the kernel's FSI
+  shortfall is driven by *design-dependent* caps — a height limited per building by the width of the
+  street it faces, open space that grows with height, spacing floors between towers — and those
+  depend on geometry the surrogate cannot see, because it runs before the geometry exists.
+  53% of the corpus misses its FSI ask by more than 15%, so this is not a small residual.
+* `daylight_proxy` and `intersection_density` are well outside their thresholds and are used for
+  ranking and spreading only, never for a decision.
+
+### Calibration of the uncertainty
+
+The interval is the union of the ensemble spread (4 boosters differing by seed and by row and
+feature subsample) and two quantile heads at the 5th and 95th percentile, then widened by a factor
+fitted on the validation fold so the nominal 90% band really covers about 90%. The fitted factors:
+`fsi` 1.25, `open_space_share` 1.75, `daylight_proxy` 1.0, `spacing_violations` 1.0,
+`street_continuity` 1.5, `intersection_density` 1.5, `hard_rule_compliance` 2.5. The measured
+coverage is 0.93–1.00 across the outputs, so the intervals are honest or slightly conservative —
+which is the direction that costs kernel runs rather than designs.
+
+---
+
+## 4. The rejection rule and its false-rejection rate
+
+**The rule.** A candidate is discarded only when the *whole* calibrated interval sits on the failing
+side of a requirement. Anything that straddles the line goes to the kernel. The asymmetry is
+deliberate: a candidate wrongly kept costs one kernel run; a candidate wrongly discarded may have
+been the best design on the site, and nobody would ever know.
+
+**Which requirements a surrogate may decide** is tested per requirement, not per target
+(`Requirement.error_budget`). Telling 1.4 FSI from 1.7 needs an error under 0.15; telling "roughly
+what was asked" from "under half of what was asked" needs only a third of the band's half-width. So
+the FSI surrogate is barred from the fine decision and allowed the coarse one — and for a brief
+asking FSI 3.5 the coarse decision's budget is 0.58, comfortably above its 0.365 error.
+
+**How bold the rule is** is chosen by measurement, not by taste. `tune_margin` sweeps a multiplier on
+the interval on the *validation* split, aiming at half the 2% budget so the held-out measurement has
+somewhere to drift to, and takes the boldest margin that stays inside. The sweep on 3,786 validation
+rows:
+
+| margin | discarded | of those, good | false-rejection rate | inside 1% target? |
+| --- | --- | --- | --- | --- |
+| 0.25 | 581 (15.3%) | 36 | 3.52% | no |
+| **0.50** | **386 (10.2%)** | **9** | **0.879%** | **yes — chosen** |
+| 0.75 | 122 (3.2%) | 2 | 0.195% | yes |
+| 1.00 | 30 (0.8%) | 0 | 0.000% | yes |
+
+**Measured on the held-out split at the chosen margin of 0.50:**
+
+| | |
+| --- | --- |
+| held-out candidates | 3,586 |
+| candidates the kernel called good | 890 |
+| discarded by the rule | 164 (4.6%) |
+| of those, actually good | **1** |
+| **false-rejection rate** | **0.112%** |
+| discard precision | 99.4% |
+| budget | 2.0% |
+
+**0.112% against a 2% budget.** One good candidate in 890 was lost, and 163 candidates that would
+have missed their brief's FSI by more than 50% were never built.
+
+### One thing that had to be measured before it was believed
+
+Spacing was initially a rejection requirement (`spacing_violations max 0`, a hard safety floor). It
+threw away **1,448 good designs out of 3,468 validation rows — a 55% false-rejection rate**. The
+cause is not a bad model: an honest regression prediction on a compliant design is a small positive
+number, and a `max 0` requirement turns "probably nearly zero" into "certainly not zero". A count is
+the wrong shape for that decision. Spacing is now owned entirely by the failure predictor, as a
+calibrated probability against a 0.95 gate, and a test asserts it is never a rejection requirement
+again.
+
+---
+
+## 5. The failure predictor
+
+Candidate parameters plus site descriptors → a calibrated probability per failure class, before any
+geometry exists. Probabilities are calibrated with isotonic regression on a fold the classifier did
+not train on, because "0.95" has to mean 0.95.
+
+**Only a hard class may discard, and only above 0.95.** A soft class — an FSI miss, a dark
+courtyard, a weak connection — is a design judgement, not a safety fact. It never discards; it
+lowers a candidate's place in the queue (`_demote_likely_failures`), so the kernel's budget goes to
+the candidates most likely to be worth building and nothing is lost.
+
+| class | hard? | held-out rows | base rate | AUC | Brier | gated at 0.95 | of those, really failed | recall at the gate |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `spacing` | hard | 3,586 | 0.6% | 0.705 | 0.0062 | 0 | — | 0.000 |
+| `code` | hard | 3,586 | 2.1% | 0.459 | 0.0205 | 0 | — | 0.000 |
+| `fsi_miss` | soft | 3,586 | 54.5% | 0.884 | 0.1386 | 564 (15.7%) | 98.6% | 0.284 |
+| `connectivity` | soft | 3,586 | 3.6% | 0.737 | 0.0336 | 0 | — | 0.000 |
+| `daylight` | soft | 3,586 | 45.3% | 0.904 | 0.1409 | 163 (4.5%) | 100% | 0.100 |
+
+Read honestly:
+
+* **The two soft classes with enough examples are strong.** `fsi_miss` AUC 0.884 and `daylight`
+  AUC 0.904, and where the gate fires it is right 98.6% and 100% of the time. This is the layer's
+  most useful signal, and by the rule it may only re-order, which is what it does.
+* **The two hard classes cannot yet gate anything.** `spacing` fails in 0.6% of rows and `code` in
+  2.1%; a calibrated probability essentially never reaches 0.95 on a class that rare, so the gate
+  fires on nothing. `code` is worse than that: AUC 0.459 is *below* chance, which means the
+  predictor has learned nothing about it and the honest reading is that hard-rule failure at kernel
+  0.9.0 is not predictable from parameters alone at this corpus size. **The hard gate currently
+  discards zero candidates, and that is the correct behaviour given those numbers.** It will start
+  to matter when the corpus holds enough failures to calibrate on — the 10,000-scenario conformance
+  run should multiply them by three.
+
+Every discard is written to an append-only `discards.jsonl` with its class and probability, so the
+discard rate can be audited later without rerunning anything (`pingala surrogate audit`).
+
+---
+
+## 6. The search stack
+
+```
+propose    100,000 genomes       scrambled Sobol over the active genes, as briefed first
+   ↓
+gate       failure predictor     a hard class above 0.95, and nothing else, discards
+   ↓
+screen     surrogates            discard only where the whole interval says "fails"
+   ↓
+shortlist  ~2,000                surrogate quality, spread across genome × predicted-form cells
+   ↓
+kernel     the real thing        geometry + code check, deterministic per seed
+   ↓
+full       ~200                  precedent library, context fit, ranking
+   ↓
+select     20 finalists          non-dominated rank + crowding, then the morphology guard
+   ↓
+geometry   finalists only        everything else is released once it has been measured
+```
+
+### Timings, measured on a real held-out scenario at 100,000 candidates
+
+| stage | in | out | seconds |
+| --- | --- | --- | --- |
+| propose | — | 100,000 | 0.6 |
+| features | 100,000 | 100,000 | 2.4 |
+| screen (failure gate + rejection rule) | 100,000 | ~95,000 | 41 |
+| shortlist | ~95,000 | 24 | 8 |
+| kernel | 24 | 24 | 17–110 |
+| full (library, context, ranking) | 24 | 24 | 0.02 |
+| select | 24 | 8 | 0.00 |
+
+The screen costs about **0.41 ms per candidate** — seven outputs, four boosters each, plus the
+quantile heads where a rejection could follow, plus five failure classifiers. Against a kernel run
+at roughly 1 s that is a speed-up of about **2,400×**, which is what makes 100,000 candidates
+affordable at all: the same population through the kernel would take about 28 hours.
+
+Two notes on cost that matter more than the ratio:
+
+* The screen runs **single-threaded on purpose**. On this machine two OpenMP runtimes are loaded in
+  one process (Intel's shared libraries sit on `PATH` beside the ones scikit-learn's wheels carry)
+  and threading makes the tree libraries pathologically slow: the *same* fit takes 1.12 s with
+  `OMP_NUM_THREADS=1` and 1,642 s with threading on, and prediction is 6× slower threaded. The limit
+  is applied in code (`threads.single_threaded`), not left to an environment variable.
+* Only the outputs the screen actually uses are computed, and only the ones a rejection could rest
+  on pay for their quantile heads.
+
+### Determinism per seed
+
+Every stage is a pure function of `(intent, site, base seed)`: the proposal sequence is a scrambled
+Sobol sequence seeded from the base seed, ties break on the candidate's seed everywhere, and the
+shortlist and the selection sort on values and then on seed. Two runs of the same study return the
+same finalists, with or without surrogates — the surrogates change *which* candidates reach the
+kernel, never what the kernel makes of one. A test asserts this.
+
+### Diversity, including a fix the measurement forced
+
+The first version spread the shortlist over cells of *predicted* form. Measured against the plain
+search on held-out scenarios it returned **fewer** distinct morphologies (1–3 against 3–4), because
+the predictions are correlated and carry the model's error, so the cells collapsed. The shortlist
+now bins the **genome** as well — which is exact, being the input rather than a guess — across
+height, coverage, open space and block size, and the predicted axes then spread the outcomes within
+that. On top of it, `enforce_spread` is a hard guard: no single morphology may own more than 40% of
+the finalists, and the worst duplicates are swapped for the best candidates from morphologies nobody
+picked. `spread()` reports the number of distinct morphologies on every study, so convergence on one
+morphology is visible rather than silent.
+
+### When the stack refuses itself
+
+The screen is switched off, and the reason recorded in the study's notes, when: there is no bundle;
+the bundle was trained on a different kernel or a different feature contract; or its published
+false-rejection rate is above the 2% budget. The search then runs plain and says so. The product
+must work with no surrogates at all, exactly as it does today.
+
+---
+
+## 7. Did it improve the product, or only the throughput?
+
+Measured with `pingala rnd surrogate-search` on held-out conformance scenarios. The comparison is
+paired and deliberately unflattering: the same site, the same intent, the same base seed, **the same
+number of kernel runs** and the same number of finalists. Giving the stack a larger kernel budget
+would of course improve its designs and would say nothing about the surrogates.
+
+**The honest headline: at this corpus size the layer buys throughput, not design quality.**
+
+* Brief fidelity, the FSI hit rate within 15%, spacing violations and compliance came out
+  **unchanged** on the scenarios measured. One scenario improved (fidelity 0.297 → 0.368), one was
+  marginally worse (0.919 → 0.910), the rest were identical.
+* What did change is the number of candidates considered: **24 built out of 100,000 examined**,
+  against 24 built out of 24 examined.
+
+Why quality did not move is not mysterious, and it is the most useful thing in this document. The
+stack can only pick a better candidate if the surrogate can *tell* the candidates apart on the axis
+that matters. On FSI — the axis the product misses most often — the surrogate's error is 0.365 while
+the differences between good candidates on a given site are smaller than that. So the screen is
+reliably right about which candidates are hopeless (0.112% false rejection) and largely blind to
+which of the plausible ones is best. It removes waste; it does not yet exercise judgement.
+
+Two consequences follow, and both are cheap:
+
+1. **The gain is in the budget, not the ranking.** Given the same wall time rather than the same
+   kernel budget, the stack can spend its kernel runs on candidates drawn from a hundred thousand
+   instead of two dozen — which is the experiment to run next, and the one the conformance harness
+   will answer at scale.
+2. **The next real quality lever is not a better search, it is a surrogate that can see geometry.**
+   The FSI residual is dominated by design-dependent caps, which are geometric. That is exactly the
+   condition `raster.should_train` encodes (§8).
+
+---
+
+## 8. The dilated (atrous) convolutional model, and why it is not trained yet
+
+The owner asked for dilated convolutions specifically, and the arithmetic supports it. At
+3.125 m/pixel a city block is 30–50 px across and the 300 m context band the kernel continues
+streets from is 96 px. A stack of 3×3 convolutions with dilations 1, 2, 4, 8, 16, 32 has a receptive
+field of 1 + 2·(1+2+4+8+16+32) = **127 px = 397 m** in six layers, with no pooling anywhere — so a
+plot width of 8–15 m, which is 3–5 px, survives to the last layer while the model still sees across
+a block. Striding would reach the same distance and throw that grain away, then need an upsampling
+path to guess it back. The architecture, the receptive-field arithmetic and the training loop are in
+`pingala_surrogate.raster`, sized for the local RTX 5070 (12 GB); site rasters never leave the
+machine.
+
+It is **not trained**, and `should_train` encodes the condition under which it will be. Two tests,
+both required:
+
+1. the trees are outside the threshold that output's decision needs — if they are inside it, a
+   better model changes no decision;
+2. the trees have plateaued — the last doubling of the corpus improved held-out error by less than
+   5%. If more rows are still helping, more rows are the cheaper answer.
+
+On `fsi` today the first test passes and the second does not: going from 11,707 rows to 22,149 rows
+cut held-out MAE from 0.577 to 0.365, a 37% improvement. **More rows are still helping, so the
+answer is more rows, not a neural model.** The 10,000-scenario conformance run and the completion of
+the 500-scenario sweep will roughly triple the corpus; this is the decision to revisit then, with
+the learning curve in hand rather than an opinion.
+
+---
+
+## 9. How to reproduce every number here
+
+```bash
+# the corpus: one shard per scenario, resumable (the machine throws access violations at random)
+uv run pingala rnd surrogate-corpus --workers 8 --batch 2
+
+# what it holds
+uv run pingala surrogate corpus-status
+uv run pingala surrogate lab-status          # and what the lab's records give this contract
+
+# train, with the lab's records, and write the model card
+uv run pingala surrogate train --lab --max-iter 300 --out D:/pingala-data/surrogates/bundles/current
+
+# the error tables and the false-rejection rate, again
+uv run pingala surrogate report --bundle D:/pingala-data/surrogates/bundles/current
+uv run pingala surrogate reject-rate
+
+# the search stack against the plain search, equal kernel budget
+uv run pingala rnd surrogate-search --limit 12 --candidates 100000 --kernel-budget 24
+
+# what a search threw away, auditable afterwards
+uv run pingala surrogate audit D:/pingala-data/surrogates/search/discards.jsonl
+
+# the feature contract itself, and what is deliberately left out of it
+uv run pingala surrogate feature-contract
+```
+
+Every bundle carries a model card (`model-card.json`) with the kernel version, the dataset hash, the
+feature-contract hash, the row counts by source, the interval scales, which outputs are inside their
+thresholds and the false-rejection measurement.
+
+---
+
+## 10. What is true, what is not, and what is next
+
+**True and measured**
+
+* Seven surrogates, one per measurable output, bound to kernel 0.9.0, refusing to run against
+  another. Three are inside the threshold their decision needs.
+* A rejection rule whose false-rejection rate against the kernel is **0.112%**, published, with the
+  margin that produced it chosen on validation rows and measured on held-out ones.
+* A failure predictor with strong soft-class signal (AUC 0.88–0.90) that by rule may only re-order,
+  and a hard gate that currently discards nothing because the hard classes are too rare to
+  calibrate.
+* A search stack that screens 100,000 candidates in ~44 s, is deterministic per seed with or without
+  the models, and reports the morphological spread of its finalists.
+
+**Not true, and not claimed**
+
+* Design quality has not improved at equal kernel budget. It is unchanged.
+* `fsi`, `open_space_share`, `daylight_proxy` and `intersection_density` are outside their
+  thresholds and are used for ranking only.
+* The hard failure gate is inert. `code` scores below chance and is not usable for anything.
+* Nothing here has been measured on the frozen benchmark, because the benchmark is not to be trained
+  on and the gate run belongs to the release process, not to this document.
+
+**Next, in order of expected value**
+
+1. Finish the 500-scenario sweep and fold in the 10,000-scenario conformance run; retrain and
+   redraw the learning curve. FSI error is still falling steeply with rows.
+2. Re-run the paired comparison at equal *wall time* rather than equal kernel budget — the setting
+   in which the throughput actually becomes candidates.
+3. Revisit the hard gate once the corpus holds enough spacing and code failures to calibrate a
+   probability that can reach 0.95 honestly.
+4. Only then, and only if the learning curve has flattened, train the dilated model on the site
+   raster for the outputs that remain outside their thresholds.
