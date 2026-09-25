@@ -4,6 +4,7 @@
     pingala surrogate train                      # fit surrogates + failure predictor, write bundle
     pingala surrogate report                      # held-out error tables (markdown + json)
     pingala surrogate reject-rate                 # the false-rejection rate against the kernel
+    pingala surrogate learning-curve              # held-out error against corpus size
     pingala surrogate audit <discards.jsonl>      # what the failure gate threw away
 
 Everything is local: trees on the CPU, nothing hosted, no site data leaving the machine.
@@ -346,6 +347,88 @@ def lab_status(
         )
     }
     typer.echo(json.dumps({**note, "target_coverage": coverage}, indent=1))
+
+
+@app.command("learning-curve")
+def learning_curve(
+    corpus: CorpusOpt = DEFAULT_CORPUS,
+    label: LabelOpt = "kernel-0.9.0",
+    lab: Annotated[bool, typer.Option(help="Also use the R&D lab's experiment records")] = True,
+    lab_root: Annotated[Path | None, typer.Option(help="Lab corpus root")] = None,
+    target: Annotated[str, typer.Option(help="Which output to trace")] = "fsi",
+    fractions: Annotated[str, typer.Option(help="Shares of training scenarios")] = "0.25,0.5,1.0",
+    max_iter: Annotated[int, typer.Option(help="Boosting iterations per model")] = 300,
+    out: Annotated[Path | None, typer.Option(help="Write the curve here as JSON")] = None,
+) -> None:
+    """Held-out error against corpus size — the evidence that decides whether to change the model.
+
+    The question this answers is not "how good is the surrogate" but "is more data still the
+    cheaper answer than a different model". Scenarios are dropped whole (never rows), so each point
+    on the curve is a genuinely smaller corpus rather than a thinned one, and the held-out split is
+    the same at every point. ``pingala_surrogate.raster.should_train`` reads the last two points.
+    """
+    import hashlib
+
+    from pingala_surrogate import lab as lab_mod
+    from pingala_surrogate import report as report_mod
+    from pingala_surrogate.targets import TARGET_BY_NAME
+    from pingala_surrogate.train import split_rows, train_bundle
+
+    rows = _rows(corpus, label, None)
+    if lab:
+        lab_rows, _ = lab_mod.load(lab_root, kernel_version=_one_kernel(rows))
+        rows = rows + lab_rows
+    kernel_version = _one_kernel(rows)
+    parts = split_rows(rows)
+    scenarios = sorted({str(r["scenario_id"]) for r in parts["train"]})
+
+    def rank(scenario: str) -> float:
+        raw = hashlib.sha256(f"curve:{scenario}".encode()).digest()[:4]
+        return int.from_bytes(raw, "big") / 2**32
+
+    ordered = sorted(scenarios, key=rank)
+    curve: list[dict[str, Any]] = []
+    spec = TARGET_BY_NAME.get(target)
+    if spec is None:
+        typer.echo(f"no such output: {target}")
+        raise typer.Exit(1)
+    for fraction in [float(x) for x in fractions.split(",") if x.strip()]:
+        keep = set(ordered[: max(1, int(len(ordered) * fraction))])
+        subset = [r for r in rows if str(r["scenario_id"]) in keep or r["split"] == "heldout"]
+        subset += [r for r in parts["valid"] if str(r["scenario_id"]) not in keep]
+        bundle, sub_parts = train_bundle(
+            subset, corpus_label=label, kernel_version=kernel_version, max_iter=max_iter
+        )
+        metrics = report_mod.evaluate(bundle, sub_parts["heldout"])
+        row = metrics.get(target) or {}
+        error = row.get("mae" if spec.kind == "regression" else "error_rate")
+        curve.append(
+            {
+                "fraction": fraction,
+                "train_scenarios": len(keep),
+                "train_rows": bundle.rows_train,
+                "heldout_rows": row.get("rows"),
+                "error": error,
+                "r2": row.get("r2"),
+                "threshold": spec.threshold,
+                "inside_threshold": row.get("usable"),
+            }
+        )
+        typer.echo(json.dumps(curve[-1]))
+    history = [float(point["error"]) for point in curve if point["error"] is not None]
+    verdict: dict[str, Any] = {"target": target, "curve": curve}
+    if history:
+        from pingala_surrogate.raster import should_train
+
+        train_it, why = should_train(
+            target, heldout_error=history[-1], threshold=spec.threshold, error_history=history
+        )
+        verdict.update(train_raster_model=train_it, reason=why)
+    typer.echo(json.dumps(verdict, indent=1))
+    if out is not None:
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(json.dumps(verdict, indent=1) + "\n", encoding="utf-8")
+        typer.echo(f"curve -> {out}")
 
 
 @app.command()

@@ -280,11 +280,14 @@ def importances(model: Surrogate, names: Sequence[str], x: Any, y: Any, *, top: 
 
     if not model.members:
         return []
+    # the members learned ``y - offset``, so the importance must be measured against the same thing
+    full = np.asarray(x, dtype=np.float64)
+    target = np.asarray(y, dtype=np.float64) - model._offset(full)
     with single_threaded():
         result = permutation_importance(
             model.members[0],
-            np.asarray(x, dtype=np.float64)[:, model.columns] if model.columns else np.asarray(x),
-            np.asarray(y),
+            full[:, model.columns] if model.columns else full,
+            target,
             n_repeats=3,
             random_state=0,
             scoring=None,

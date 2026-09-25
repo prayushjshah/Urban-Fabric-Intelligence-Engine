@@ -30,9 +30,10 @@ not to build. If the bundle is missing, stale or above its false-rejection budge
 the plain search and says so in ``notes``.
 
 **Diversity.** Quality alone converges on one morphology, which is the failure mode this whole
-programme exists to avoid. The shortlist spreads across cells of predicted form, the final
-selection is non-dominated-plus-crowding, and :func:`spread` reports how many distinct morphologies
-the twenty finalists actually cover.
+programme exists to avoid. The shortlist spreads across cells of the *genome* (exact) and of
+predicted form, the final selection is non-dominated-plus-crowding with a hard guard against any
+one morphology owning more than 40% of the finalists, and :func:`spread` reports how many distinct
+morphologies the twenty finalists actually cover.
 """
 
 from __future__ import annotations
@@ -183,6 +184,9 @@ class Screen:
     false_rejection: float | None = None
     enabled: bool = True
     reason: str = ""
+    #: what :meth:`apply` computed, kept so the shortlist does not pay for it a second time
+    last_predictions: dict[str, Any] = field(default_factory=dict)
+    last_failure_probabilities: dict[str, Any] = field(default_factory=dict)
 
     @staticmethod
     def build(intent: Mapping[str, Any], bundle: Any | None, predictor: Any | None) -> Screen:
@@ -209,6 +213,17 @@ class Screen:
         gate = predictor if predictor is not None and predictor.usable() else None
         return Screen(bundle, gate, rule, false_rejection=measured)
 
+    def rankable(self) -> list[str]:
+        """Outputs whose held-out error is inside the threshold their metric needs.
+
+        The permission to *order* candidates, which is stricter than the permission to decide a
+        coarse requirement: see :func:`predicted_quality` for the measurement that made the
+        distinction necessary.
+        """
+        if self.bundle is None:
+            return []
+        return list(self.bundle.usable_targets())
+
     def apply(self, rows: Sequence[Mapping[str, float | None]]) -> tuple[list[int], dict[str, Any]]:
         """Indices that survive, plus what each layer threw away and why."""
         import numpy as np
@@ -220,6 +235,7 @@ class Screen:
         survivors = np.ones(x.shape[0], dtype=bool)
         report: dict[str, Any] = {"enabled": True, "candidates": int(x.shape[0])}
         if self.predictor is not None:
+            self.last_failure_probabilities = self.predictor.predict(x)
             gated, reasons = self.predictor.discard(x)
             survivors &= ~gated
             report["failure_gate"] = {
@@ -242,6 +258,7 @@ class Screen:
                 "false_rejection_rate_published": self.false_rejection,
             }
         report["survivors"] = int(survivors.sum())
+        report["ranked_on"] = self.rankable()
         return [int(i) for i in np.nonzero(survivors)[0]], report
 
 
@@ -258,41 +275,60 @@ def _count(reasons: Sequence[Sequence[str]], indices: Any) -> dict[str, int]:
 
 
 def predicted_quality(
-    intent: Mapping[str, Any], predictions: Mapping[str, Any], indices: Sequence[int]
+    intent: Mapping[str, Any],
+    predictions: Mapping[str, Any],
+    indices: Sequence[int],
+    rankable: Sequence[str] | None = None,
 ) -> Any:
-    """A 0-1 score per candidate from the surrogates alone: brief fidelity and liveability.
+    """A 0-1 score per candidate from the surrogates alone, used to order what goes to the kernel.
 
-    This ranks what goes to the kernel; it never ranks what a user sees. It weighs brief fidelity
-    (FSI and open space against what was asked), light, and street continuity — all measurable,
-    none of them subjective.
+    ``rankable`` names the outputs whose held-out error is small enough to *order* candidates. This
+    is not the same permission as deciding a requirement, and the difference was measured the hard
+    way. With FSI in the ranking the stack chose candidates whose predicted FSI was nearer the ask
+    and whose delivered FSI was further from it: over eight held-out scenarios the FSI hit rate went
+    from 62.5% (plain search) to 50.0%, and brief fidelity from 0.844 to 0.823. The FSI surrogate's
+    error is 0.365 while the differences between the plausible candidates on one site are smaller
+    than that, so ordering on it is ordering on noise — and ordering on noise is worse than not
+    ordering at all, because it overrides the sampler's even coverage.
+
+    So a surrogate must earn the right to rank by being inside the threshold its metric needs. When
+    none of them is, this returns a flat score, the shortlist becomes pure spreading across genome
+    and predicted-form cells, and the kernel's budget is spent on an evenly covered, diverse set —
+    which is what the plain search does, and no worse.
+
+    It never ranks what a user sees. That is the kernel's measurements, always.
     """
     import numpy as np
     from pingala_surrogate.features import param_value
 
     size = len(indices)
+    allowed = set(predictions) if rankable is None else set(rankable)
     parts: list[Any] = []
     weights: list[float] = []
 
     def adherence(values: Any, target: float) -> Any:
         return np.clip(1.0 - np.abs(values - target) / max(target, 1e-6), 0.0, 1.0)
 
+    def usable(name: str) -> bool:
+        return name in predictions and name in allowed
+
     fsi_target = param_value(intent, "/massing/fsi_target")
-    if "fsi" in predictions and fsi_target:
+    if usable("fsi") and fsi_target:
         parts.append(adherence(np.asarray(predictions["fsi"].mean)[indices], float(fsi_target)))
         weights.append(3.0)
     share = param_value(intent, "/open_space/ratio")
-    if "open_space_share" in predictions and share:
+    if usable("open_space_share") and share:
         parts.append(
             adherence(np.asarray(predictions["open_space_share"].mean)[indices], float(share))
         )
         weights.append(2.0)
-    if "daylight_proxy" in predictions:
+    if usable("daylight_proxy"):
         parts.append(np.clip(np.asarray(predictions["daylight_proxy"].mean)[indices], 0.0, 1.0))
         weights.append(1.0)
-    if "street_continuity" in predictions:
+    if usable("street_continuity"):
         parts.append(np.clip(np.asarray(predictions["street_continuity"].mean)[indices], 0.0, 1.0))
         weights.append(1.0)
-    if "hard_rule_compliance" in predictions:
+    if usable("hard_rule_compliance"):
         parts.append(
             np.clip(np.asarray(predictions["hard_rule_compliance"].mean)[indices], 0.0, 1.0)
         )
@@ -316,19 +352,23 @@ def _demote_likely_failures(
     the rule forbids discarding on them. Ordering is different: a candidate the predictor is
     confident about still goes to the kernel, just later, and only if there is room. Nothing is
     lost, and the kernel's budget goes to the candidates most likely to be worth building.
+
+    The probabilities are the ones the screen already computed; on a hundred thousand candidates a
+    second pass over five classifiers would cost seconds for an answer already in hand.
     """
     import numpy as np
-    from pingala_surrogate.features import matrix
     from pingala_surrogate.targets import SOFT_CLASSES
 
-    if screen.predictor is None or not survivors:
+    probabilities = screen.last_failure_probabilities
+    if not probabilities or not survivors:
         return quality
-    probabilities = screen.predictor.predict(matrix([rows[i] for i in survivors]))
+    index = np.asarray(survivors, dtype=int)
     penalty = np.zeros(len(survivors))
     for name in SOFT_CLASSES:
         p = probabilities.get(name)
         if p is not None:
-            penalty += np.asarray(p)
+            penalty += np.asarray(p)[index]
+    _ = rows
     return np.asarray(quality) - 0.2 * penalty / max(1, len(SOFT_CLASSES))
 
 
@@ -589,9 +629,11 @@ class SearchStack:
 
         t0 = time.perf_counter()
         seeds = [(self.base_seed + i) % (2**62) for i in range(len(genomes))]
-        if screen.enabled and getattr(screen, "last_predictions", None):
+        if screen.enabled and screen.last_predictions:
             predictions = screen.last_predictions
-            quality = predicted_quality(self.intent, predictions, survivors)
+            quality = predicted_quality(
+                self.intent, predictions, survivors, rankable=screen.rankable()
+            )
             # a soft failure class may never discard, but ignoring it would waste real signal:
             # it lowers a candidate's place in the queue instead
             quality = _demote_likely_failures(quality, screen, rows, survivors)

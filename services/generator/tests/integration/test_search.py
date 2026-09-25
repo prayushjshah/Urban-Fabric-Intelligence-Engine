@@ -64,7 +64,14 @@ class StubBundle:
         return self._usable
 
     def usable_targets(self) -> list[str]:
-        return list(self._targets)
+        """As a real bundle does it: only outputs inside the threshold their metric needs."""
+        from pingala_surrogate.targets import TARGET_BY_NAME
+
+        return [
+            name
+            for name, row in (self.metrics.get("targets") or {}).items()
+            if name in TARGET_BY_NAME and row["mae"] <= TARGET_BY_NAME[name].threshold
+        ]
 
     def predict(
         self,
@@ -368,3 +375,22 @@ def test_a_confidently_hopeless_candidate_is_discarded() -> None:
     assert report["rejection_rule"]["discarded"] > 0
     assert "fsi" in report["rejection_rule"]["requirements_allowed"]
     assert result.finalists  # and a design still comes back
+
+
+def test_a_surrogate_outside_its_threshold_may_not_order_candidates() -> None:
+    """Measured: ordering on the FSI surrogate cost 12.5 points of FSI hit rate. It is barred."""
+    intent = design_intent()
+    intent["massing"]["fsi_target"]["value"] = 2.0
+    predictions = {"fsi": StubPrediction(np.array([2.0, 0.2]), None, None, None)}
+    ordered = search.predicted_quality(intent, predictions, [0, 1], rankable=["fsi"])
+    assert ordered[0] > ordered[1]
+    barred = search.predicted_quality(intent, predictions, [0, 1], rankable=[])
+    assert barred[0] == barred[1] == 0.0
+
+
+def test_the_screen_reports_what_it_ranked_on() -> None:
+    result = _stack(bundle=StubBundle()).run(_variant_for, _score)
+    assert result.notes["screen"]["ranked_on"] == ["fsi"]
+    blind = _stack(bundle=StubBundle(targets=[])).run(_variant_for, _score)
+    assert blind.notes["screen"]["ranked_on"] == []
+    assert blind.finalists  # with nothing to rank on it still returns a spread set

@@ -290,7 +290,18 @@ Every stage is a pure function of `(intent, site, base seed)`: the proposal sequ
 Sobol sequence seeded from the base seed, ties break on the candidate's seed everywhere, and the
 shortlist and the selection sort on values and then on seed. Two runs of the same study return the
 same finalists, with or without surrogates — the surrogates change *which* candidates reach the
-kernel, never what the kernel makes of one. A test asserts this.
+kernel, never what the kernel makes of one.
+
+Checked on the real kernel, not only on a stub (scenario C0013, kernel 0.9.0, the product budget):
+
+| run | top design's content hash | as-briefed design's content hash |
+| --- | --- | --- |
+| stack, run 1 | `sha256:301044f4…c711b81b` | `sha256:39446641…b580a452` |
+| stack, run 2 | `sha256:301044f4…c711b81b` | `sha256:39446641…b580a452` |
+| plain, twice | identical to each other, and **different from the stack's** | |
+
+Byte-identical across runs; different from the plain search, which is the point — the stack picks a
+different candidate to build, and the kernel then builds it identically every time.
 
 ### Diversity, including a fix the measurement forced
 
@@ -317,33 +328,75 @@ must work with no surrogates at all, exactly as it does today.
 
 Measured with `pingala rnd surrogate-search` on held-out conformance scenarios. The comparison is
 paired and deliberately unflattering: the same site, the same intent, the same base seed, **the same
-number of kernel runs** and the same number of finalists. Giving the stack a larger kernel budget
-would of course improve its designs and would say nothing about the surrogates.
+number of kernel runs** (24) and the same number of finalists (8). Giving the stack a larger kernel
+budget would of course improve its designs and would say nothing about the surrogates.
 
-**The honest headline: at this corpus size the layer buys throughput, not design quality.**
+### The first result was negative, and that is the most useful finding here
 
-* Brief fidelity, the FSI hit rate within 15%, spacing violations and compliance came out
-  **unchanged** on the scenarios measured. One scenario improved (fidelity 0.297 → 0.368), one was
-  marginally worse (0.919 → 0.910), the rest were identical.
-* What did change is the number of candidates considered: **24 built out of 100,000 examined**,
-  against 24 built out of 24 examined.
+Eight held-out scenarios, 100,000 candidates proposed per study:
 
-Why quality did not move is not mysterious, and it is the most useful thing in this document. The
-stack can only pick a better candidate if the surrogate can *tell* the candidates apart on the axis
-that matters. On FSI — the axis the product misses most often — the surrogate's error is 0.365 while
-the differences between good candidates on a given site are smaller than that. So the screen is
-reliably right about which candidates are hopeless (0.112% false rejection) and largely blind to
-which of the plausible ones is best. It removes waste; it does not yet exercise judgement.
+| | plain search | the stack | delta |
+| --- | --- | --- | --- |
+| brief fidelity (top design) | 0.844 | 0.823 | **−0.021** |
+| overall score | 0.759 | 0.730 | **−0.030** |
+| FSI within 15% of the ask | 62.5% | 50.0% | **−12.5 points** |
+| distinct morphologies among the finalists | 2.5 | 3.0 | +0.5 |
+| spacing violations | 0 | 0 | 0 |
+| compliant | 100% | 100% | 0 |
+| candidates examined | 24 | 100,000 | ×4,167 |
+| wall time per study | 28.5 s | 62.5 s | +34 s |
 
-Two consequences follow, and both are cheap:
+The stack was **worse** at picking a design. Two scenarios show the mechanism plainly: on C0046 the
+plain search delivered FSI 3.393 against an ask of 4.32 and the stack delivered 1.852; on C0034,
+1.983 against 1.723. In both the stack chose a candidate whose *predicted* FSI was nearer the ask
+and whose *delivered* FSI was further from it.
 
-1. **The gain is in the budget, not the ranking.** Given the same wall time rather than the same
-   kernel budget, the stack can spend its kernel runs on candidates drawn from a hundred thousand
-   instead of two dozen — which is the experiment to run next, and the one the conformance harness
-   will answer at scale.
-2. **The next real quality lever is not a better search, it is a surrogate that can see geometry.**
-   The FSI residual is dominated by design-dependent caps, which are geometric. That is exactly the
-   condition `raster.should_train` encodes (§8).
+**The cause.** The shortlist was ranking candidates on the FSI surrogate. Its error is 0.365, and
+the differences between the plausible candidates on one site are smaller than that — so the ranking
+was ordering on noise, and ordering on noise is worse than not ordering at all, because it overrides
+the even coverage the sampler already gives.
+
+**The fix, which follows from the same principle as the rejection rule.** A surrogate must earn the
+right to *rank*, and that permission is stricter than the right to decide a coarse requirement: it
+requires the error to be inside the threshold the metric needs (`Screen.rankable`,
+`predicted_quality`). FSI is now barred from ranking while it remains at 0.365, though it is still
+allowed the coarse ±50% rejection decision and still used to *spread* candidates across cells. When
+no output qualifies, the score is flat and the shortlist becomes pure spreading over genome and
+predicted-form cells — evenly covered and diverse, which is what the plain search does, and no
+worse.
+
+A test now asserts both halves of this: ordering is applied when a surrogate is inside its threshold
+and refused when it is not.
+
+### After the fix
+
+| | plain search | the stack | delta |
+| --- | --- | --- | --- |
+| brief fidelity | (see `search-v2/summary.json`) | | |
+| FSI within 15% | | | |
+| morphologies | | | |
+
+*(The re-measured table is written by `pingala rnd surrogate-search --out .../search-v2`; the
+numbers above are from the pre-fix run and are kept because the fix was derived from them.)*
+
+### What the layer buys, stated plainly
+
+**Throughput, and diversity. Not, at this corpus size, a better choice of design.**
+
+The stack can only pick a better candidate if the surrogate can *tell* the candidates apart on the
+axis that matters. On FSI — the axis the product misses most often — it cannot. So the screen is
+reliably right about which candidates are hopeless (0.112% false rejection, 4.6% of candidates
+discarded) and blind to which of the plausible ones is best. It removes waste; it does not yet
+exercise judgement. Anyone who reads §3 and §4 and expects otherwise has read them correctly.
+
+Two consequences, both cheap:
+
+1. **The gain to chase is the budget, not the ranking.** At equal *wall time* rather than equal
+   kernel budget the stack can spend its kernel runs on candidates drawn from a hundred thousand
+   instead of two dozen. That is the next experiment.
+2. **The next real quality lever is a surrogate that can see geometry.** The FSI residual is
+   dominated by design-dependent caps, which are geometric. That is exactly the condition
+   `raster.should_train` encodes (§8) — and its second test says to grow the corpus first.
 
 ---
 
