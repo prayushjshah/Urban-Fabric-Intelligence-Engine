@@ -13,11 +13,16 @@ dependencies = [
   "uvicorn>=0.32",
 ]
 
+[project.optional-dependencies]
+# the learned evaluation layer; the generator runs the plain search without it
+surrogate = ["pingala-surrogate"]
+
 [tool.uv.sources]
 pingala-schema = { workspace = true }
 pingala-common = { workspace = true }
 pingala-kernel = { workspace = true }
 pingala-analysis = { workspace = true }
+pingala-surrogate = { workspace = true }
 
 [build-system]
 requires = ["hatchling"]

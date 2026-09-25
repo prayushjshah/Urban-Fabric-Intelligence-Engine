@@ -27,6 +27,7 @@ PACKAGES = [
     "libs/common",
     "libs/methods",
     "libs/typology",
+    "libs/surrogate",
     "services/datahub",
     "services/rnd",
     "services/site",

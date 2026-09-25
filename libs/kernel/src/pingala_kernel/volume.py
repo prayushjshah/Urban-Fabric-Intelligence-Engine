@@ -36,7 +36,7 @@ import statistics
 from dataclasses import dataclass, field
 from typing import Any
 
-from shapely import STRtree, union_all
+from shapely import STRtree, make_valid, union_all
 from shapely.geometry import Polygon
 from shapely.geometry.base import BaseGeometry
 
@@ -44,6 +44,22 @@ from pingala_kernel import validation
 from pingala_kernel.core import FLOOR_HEIGHT_M, Ctx, overlay, polygons, r3, snap
 from pingala_kernel.heightpolicy import Policy
 from pingala_kernel.validation import ATTACHED_M, required_gap
+
+
+def _sound(geom: BaseGeometry) -> BaseGeometry:
+    """``geom`` in a state GEOS can measure against.
+
+    GEOS walks an invalid ring's edge list in ``distance`` and ``buffer``; on a degenerate or
+    self-touching footprint that is an access violation, which kills the process rather than
+    raising (seen on conformance scenarios C0339 and C0390, kernel 0.8.0). Repairing once per
+    call, rather than per neighbour pair, keeps the guard off the hot path.
+    """
+    if geom.is_empty:
+        return geom
+    if not all(math.isfinite(v) for v in geom.bounds):
+        return Polygon()
+    return geom if geom.is_valid else make_valid(geom)
+
 
 #: plate x floors within this share of the allocation counts as consuming it
 TOL = 0.01
@@ -284,7 +300,7 @@ class Volume:
         if got is not None:
             out.append((got.footprint, got.height))
         out += self.fixed.get(pid, [])
-        return out
+        return [(g, h) for g, h in ((_sound(g), h) for g, h in out) if not g.is_empty]
 
     def _need(self, pid: str, q: str, height: float, hq: float, strict: bool) -> float:
         """Clear distance plot ``pid`` at ``height`` keeps to plot ``q``: the global spacing
@@ -307,6 +323,9 @@ class Volume:
     ) -> tuple[BaseGeometry | None, list[str]]:
         parts: list[BaseGeometry] = []
         exempt: list[str] = []
+        region = _sound(region)
+        if region.is_empty:
+            return None, exempt
         for q in self._near.get(pid, []):
             for g, hq in self._ground(res, q):
                 need = self._need(pid, q, height, hq, strict)
@@ -323,9 +342,10 @@ class Volume:
         self, res: Result, pid: str, fp: Polygon, height: float, strict: bool = False
     ) -> list[str]:
         bad: list[str] = []
+        clean = _sound(fp)
         for q in self._near.get(pid, []):
             for g, hq in self._ground(res, q):
-                d = float(fp.distance(g))
+                d = float(clean.distance(g)) if not clean.is_empty else math.inf
                 if d <= ATTACHED_M:
                     continue
                 if d >= self._need(pid, q, height, hq, strict) - 0.01:

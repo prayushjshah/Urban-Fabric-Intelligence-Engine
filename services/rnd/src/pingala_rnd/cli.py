@@ -12,6 +12,8 @@
     pingala rnd distil corpus|teach|train-reader|train-expect|fit|report   # distillation
     pingala rnd lab migrate|compact|stats|schema|sweep|benchmark  # the experiment laboratory
     pingala rnd gate --old <label> --new <label>                # the regression gate
+    pingala rnd surrogate-corpus   # kernel runs -> the surrogate training corpus (resumable)
+    pingala rnd surrogate-search   # held-out scenarios, plain search vs the surrogate stack
 
 Working mode: set ``PINGALA_RND_TREAT_PROVISIONAL_AS_VALIDATED=true`` to use provisional Data Hub
 areas as if validated (owner direction 2026-09-21). Review records are never changed.
@@ -298,3 +300,91 @@ def status(root: RootOpt = None) -> None:
 
 
 __all__ = ["app"]
+
+
+@app.command("surrogate-corpus")
+def surrogate_corpus(
+    root: Annotated[Path, typer.Option(help="Conformance directory (the scenario set)")] = Path(
+        "D:/pingala-data/rnd/conformance-2026-09-22"
+    ),
+    source: Annotated[Path, typer.Option(help="R&D inputs: areas/ and library/")] = Path(
+        "D:/pingala-data/rnd/data-era-2026-09-22"
+    ),
+    out: Annotated[Path, typer.Option(help="Corpus root (shards under <out>/<label>)")] = Path(
+        "D:/pingala-data/surrogates/corpus"
+    ),
+    label: Annotated[str, typer.Option(help="Corpus label; use the kernel version")] = "",
+    split: Annotated[str | None, typer.Option(help="train | heldout | all (default)")] = None,
+    limit: Annotated[int | None, typer.Option(help="At most N scenarios")] = None,
+    workers: Annotated[int, typer.Option(help="Worker processes (1-3)")] = 3,
+    batch: Annotated[int, typer.Option(help="Scenarios per worker process")] = 3,
+    passes: Annotated[int, typer.Option(help="Sweeps for the shards a crash cost")] = 8,
+    n_gene: Annotated[int, typer.Option(help="Hypercube samples over the genes")] = 12,
+    n_wide: Annotated[int, typer.Option(help="Sobol samples over the wider knob set")] = 16,
+    n_perturb: Annotated[int, typer.Option(help="+/-5% and +/-10% perturbations (-1 = all)")] = 24,
+) -> None:
+    """Build the surrogate training corpus with the kernel: one shard per scenario, resumable."""
+    from pingala_rnd.conformance import build as cb
+    from pingala_rnd.surrogate import CORPUS_LABEL, PlanOptions, _setup_env, run_corpus
+
+    _setup_env(source)
+    path = root / "scenarios" / "conformance-scenarios.json"
+    scenarios = cb.load(path)
+    chosen = [s for s in scenarios if split in (None, "all") or s.get("split") == split]
+    ids = [s["id"] for s in chosen][: limit or None]
+    counts = run_corpus(
+        path,
+        source,
+        out,
+        ids,
+        label=label or CORPUS_LABEL,
+        workers=workers,
+        batch=batch,
+        passes=passes,
+        options=PlanOptions(
+            n_gene=n_gene, n_wide=n_wide, n_perturb=None if n_perturb < 0 else n_perturb
+        ),
+        log=typer.echo,
+    )
+    typer.echo(json.dumps(counts, indent=1))
+
+
+@app.command("surrogate-search")
+def surrogate_search(
+    root: Annotated[Path, typer.Option(help="Conformance directory (the scenario set)")] = Path(
+        "D:/pingala-data/rnd/conformance-2026-09-22"
+    ),
+    source: Annotated[Path, typer.Option(help="R&D inputs: areas/ and library/")] = Path(
+        "D:/pingala-data/rnd/data-era-2026-09-22"
+    ),
+    bundle: Annotated[Path | None, typer.Option(help="Surrogate bundle directory")] = Path(
+        "D:/pingala-data/surrogates/bundles/current"
+    ),
+    out: Annotated[Path, typer.Option(help="Where the records and summary go")] = Path(
+        "D:/pingala-data/surrogates/search"
+    ),
+    split: Annotated[str, typer.Option(help="heldout (default) | train | all")] = "heldout",
+    limit: Annotated[int, typer.Option(help="Scenarios to search")] = 12,
+    candidates: Annotated[int, typer.Option(help="Candidates the stack proposes")] = 20_000,
+    kernel_budget: Annotated[int, typer.Option(help="Kernel runs each arm may spend")] = 24,
+    finalists: Annotated[int, typer.Option(help="Designs each arm returns")] = 8,
+) -> None:
+    """Search held-out scenarios twice, plain and through the stack, at equal kernel budget."""
+    from pingala_rnd.conformance import build as cb
+    from pingala_rnd.surrogate import _setup_env
+    from pingala_rnd.surrogate_search import run
+
+    _setup_env(source)
+    scenarios = cb.load(root / "scenarios" / "conformance-scenarios.json")
+    chosen = [s for s in scenarios if split == "all" or s.get("split") == split][:limit]
+    summary = run(
+        chosen,
+        source=source,
+        bundle_dir=bundle,
+        out_dir=out,
+        candidates=candidates,
+        kernel_budget=kernel_budget,
+        finalists=finalists,
+        log=typer.echo,
+    )
+    typer.echo(json.dumps(summary, indent=1))

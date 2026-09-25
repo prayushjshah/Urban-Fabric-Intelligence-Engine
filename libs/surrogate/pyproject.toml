@@ -1,0 +1,31 @@
+[project]
+name = "pingala-surrogate"
+version = "0.1.0"
+description = "Learned evaluation layer: surrogates, failure predictor, rejection rule"
+requires-python = ">=3.12"
+dependencies = [
+  "pingala-schema",
+  "pingala-common",
+  "pingala-kernel",
+  "numpy>=2.0",
+  "shapely>=2.0",
+  "pyarrow>=17",
+  "scikit-learn>=1.5",
+  "typer>=0.12",
+]
+
+[project.optional-dependencies]
+# the dilated (atrous) convolutional site-raster model; only trained if trees plateau
+raster = ["torch>=2.4"]
+
+[tool.uv.sources]
+pingala-schema = { workspace = true }
+pingala-common = { workspace = true }
+pingala-kernel = { workspace = true }
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/pingala_surrogate"]

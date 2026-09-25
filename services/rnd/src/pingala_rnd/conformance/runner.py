@@ -99,16 +99,92 @@ def _setup_env(ws: Workspace) -> None:
 # ------------------------------------------------------------------------------ one scenario
 
 
+def _surrogate_bundle() -> tuple[Any, Any] | None:
+    """The surrogate bundle and failure predictor at ``PINGALA_SURROGATES``, or ``None``.
+
+    Off unless the environment names a bundle, so every existing conformance label keeps measuring
+    the same engine. A bundle trained on another kernel returns ``None`` here as well, because
+    ``Bundle.usable`` refuses it — a stale surrogate must not quietly change what the harness
+    measures.
+    """
+    root = os.environ.get("PINGALA_SURROGATES")
+    if not root:
+        return None
+    try:
+        import joblib
+        from pingala_surrogate.bundle import Bundle
+
+        directory = Path(root)
+        bundle = Bundle.load(directory)
+        if not bundle.usable():
+            return None
+        predictor = None
+        if (directory / "failure.joblib").exists():
+            predictor = joblib.load(directory / "failure.joblib")
+            if predictor is not None and not predictor.usable():
+                predictor = None
+        return bundle, predictor
+    except Exception:  # a missing or unreadable bundle means "no surrogates", never a crash
+        return None
+
+
 def options(intent: dict[str, Any], site: dict[str, Any], seed: int, n: int = N_OPTIONS
             ) -> tuple[dict[str, Any], dict[str, Any] | None]:
-    """(top option, as-briefed option) of the product's options study."""
-    from pingala_generator.optimiser import Optimiser
+    """(top option, as-briefed option) of the product's options study.
 
-    ranked, variants = Optimiser(intent, site, n, int(seed), generations=GENERATIONS).run()
+    With ``PINGALA_SURROGATES`` set to a usable bundle the study runs through the search stack
+    (:class:`pingala_generator.search.SearchStack`) instead of NSGA-II alone, so the harness
+    measures the learned layer end to end on the same scenarios, seeds and checks.
+    """
+    loaded = _surrogate_bundle()
+    if loaded is None:
+        from pingala_generator.optimiser import Optimiser
+
+        ranked, variants = Optimiser(intent, site, n, int(seed), generations=GENERATIONS).run()
+    else:
+        ranked, variants = _stack_options(intent, site, int(seed), n, loaded)
     top = variants[ranked[0].variant_id or ""]
     briefed = next((v for v in variants.values()
                     if (v.get("option") or {}).get("label") == "As briefed"), None)
     return top, briefed
+
+
+def _stack_options(
+    intent: dict[str, Any], site: dict[str, Any], seed: int, n: int, loaded: tuple[Any, Any]
+) -> tuple[list[Any], dict[str, Any]]:
+    """The options study through the search stack, at the product's budget."""
+    from pingala_generator.optimiser import realise
+    from pingala_generator.scoring import objectives, score_option
+    from pingala_generator.scoring.objectives import breathability, context_fit
+    from pingala_generator.search import Budget, SearchStack
+
+    bundle, predictor = loaded
+
+    def build(candidate: Any) -> dict[str, Any]:
+        return realise(
+            intent, site, candidate.seed, candidate.genome, label=candidate.label,
+            index=candidate.index, base_seed=seed, origin=candidate.origin,
+        )
+
+    def score(candidate: Any, variant: dict[str, Any]) -> None:
+        score_option(variant, intent, site)
+        candidate.scored = {
+            "scores": variant["scores"],
+            "open_space_score": variant["scores"].get("open_space"),
+            "passed": variant["constraint_report"]["passed"],
+            "violations": len(variant["constraint_report"]["violations"]),
+            "context_fit": context_fit(variant),
+            "breathability": breathability(variant),
+            "ranking": (variant["metrics"].get("block_metrics") or {}).get("ranking"),
+        }
+        candidate.objectives = objectives(candidate.scored)
+
+    stack = SearchStack(
+        intent=intent, site=site, base_seed=seed, budget=Budget.product(finalists=n),
+        bundle=bundle, predictor=predictor, study="conformance",
+    )
+    result = stack.run(build, score)
+    return result.finalists, result.variants
 
 
 def run_scenario(scenario: dict[str, Any], area: Any, store: Any, edit_path: Any, *,
