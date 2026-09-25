@@ -39,6 +39,25 @@ uv run pingala rnd query S0042 --k 5     # best past designs for a brief + site
 uv run pingala rnd conformance build | oracle | run | compare | iterate
 ```
 
+## Distillation (`pingala rnd distil`)
+
+A frontier teacher (Claude, through the same local CLI) labels at scale; small local students learn to
+reproduce its answers, so the product runs with **no per-request token cost**. Evidence, with every
+table generated from the measured JSON:
+[../research/distillation/README.md](../research/distillation/README.md).
+
+```sh
+uv run pingala rnd distil corpus | import-oracle | teach <task> | train-reader | train-expect | fit
+uv run pingala rnd distil report          # fill the evidence tables from the measured JSON
+uv run pingala rnd distil status          # calls used against the budget, labels held
+```
+
+**The guardrail:** where we have a real measurement, the measurement wins, not the teacher.
+Distillation sets priors and fills gaps where nothing was measured, and never overrides a measured
+value, a stated one, a safety floor or a code limit in Comply. It is off unless
+`LLM_PROVIDER=distilled` (the brief reader) and `DISTILLED_PRIORS_PATH` (the fitted parameters) are set;
+prediction lives in the product (`pingala_intent.distilled`), training here.
+
 ## Pieces
 
 | Module | Role |
@@ -50,6 +69,7 @@ uv run pingala rnd conformance build | oracle | run | compare | iterate
 | `reinforce.py`, `memory.py` | kNN design memory over brief + context vectors; priors shift precedent-set parameters and seed the optimiser |
 | `store.py`, `runner.py` | SQLite checkpoints, crash-tolerant worker processes |
 | `dataset.py`, `report.py`, `render.py` | Parquet dataset + cosine index, results report, PNG plans |
+| `distil/` | Teacher pass (batched, cached, budgeted), the label corpus, the two students, the free-parameter fit, and the evidence tables |
 
 ## Product hook
 

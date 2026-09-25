@@ -53,6 +53,8 @@ select = ["E", "F", "I", "B", "UP", "SIM", "RUF"]
 [tool.ruff.lint.per-file-ignores]
 # user-facing guideline sentences read better unwrapped
 "libs/kernel/src/pingala_kernel/rules.py" = ["E501", "RUF001"]
+# the teacher's prompts are sent verbatim to the model: rewrapping them changes the prompt digest
+"services/rnd/src/pingala_rnd/distil/teacher.py" = ["E501"]
 "services/intent/src/pingala_intent/{builder,conflicts,signals,local_llm}.py" = ["E501"]
 # UPS package: dense fixture/factory tables and generator plumbing predate the 100-column rule;
 # fixture strings (e.g. "18–24 m") are data and must not be rewritten.

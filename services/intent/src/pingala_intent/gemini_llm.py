@@ -103,7 +103,7 @@ class IntentModelSettings(BaseSettings):
 
     model_config = SettingsConfigDict(env_file=".env", extra="ignore", case_sensitive=False)
 
-    llm_provider: Literal["gemini", "claude_code", "local", "rules"] = "rules"
+    llm_provider: Literal["gemini", "claude_code", "distilled", "local", "rules"] = "rules"
     gemini_api_key: SecretStr | None = None
     gemini_model: str = "gemini-flash-latest"
     gemini_timeout_s: float = 30.0
@@ -115,6 +115,20 @@ class IntentModelSettings(BaseSettings):
     claude_code_timeout_s: float = 60.0
     #: Cached readings (gitignored; restricted briefs are never cached).
     claude_code_cache_dir: str = "data/cache/claude-code-readings"
+    #: The distilled brief reader (``LLM_PROVIDER=distilled``, ``distilled_llm.py``): the student
+    #: trained by ``pingala rnd distil train-reader``. In process, no token cost, no network call.
+    distilled_reader_path: str | None = None
+    #: When the student cannot answer (a missing or unreadable model file), read the brief with this
+    #: provider before the rule reader: the order is cache -> student -> hosted -> rules. ``None``
+    #: goes straight to the rule reader.
+    distilled_fallback: Literal["gemini", "claude_code", "local"] | None = None
+    #: Cached student readings (gitignored; restricted briefs are never cached).
+    distilled_cache_dir: str = "data/cache/distilled-readings"
+    #: Take the numbers a brief *states* (FSI, height, storeys, open space) from the deterministic
+    #: rule reader rather than from the student: a stated number is a measurement of the brief's own
+    #: words, and on the held-out split the rule reader reads all four exactly while the teacher
+    #: does not. Off only to measure the student on its own.
+    distilled_numbers_from_rules: bool = True
 
 
 def to_gemini_schema(schema: dict[str, Any], defs: dict[str, Any] | None = None) -> dict[str, Any]:
