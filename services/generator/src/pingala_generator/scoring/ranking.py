@@ -31,6 +31,16 @@ open-space ask (a share, green, a central park, trees, garden city) adds one to 
 walking ask (car-free, pedestrian priority, lanes, markets, cycling, transit) adds one to
 walkability. Weights are the units normalised to sum 1, and each records its source (``brief`` with
 the asks behind it, or ``default``).
+
+**Fitted defaults** (``weights``; ``docs/research/ranking/README.md``). The default unit is a free
+choice: with the brief silent, nothing says light should weigh as much as yield. ``rank fit`` fits
+those defaults to the teacher's preference over the eight options the engine itself generated, and
+``RANKING_WEIGHTS_PATH`` turns them on. They change **which of eight legitimate options is shown
+first**, nothing else: an ask of the brief still adds its unit on top (the fitted defaults are
+normalised to mean 1, so a brief keeps exactly the force it has today), and the compliance gate and
+the hard checks sit before the weighted score. A weight the brief asked for keeps ``source:
+"brief"`` (or ``"data"``); only a silent objective reads a fitted default, and then says ``source:
+"fitted"`` with the fit's provenance.
 """
 
 from __future__ import annotations
@@ -39,6 +49,7 @@ import statistics
 from collections.abc import Mapping
 from typing import Any
 
+from pingala_generator.scoring import weights as weights_file
 from pingala_generator.scoring.fidelity import Ask, asks_from_intent, brief_fidelity
 from pingala_generator.scoring.form import measure_form
 from pingala_generator.scoring.objectives import breathability, context_fit, daylight
@@ -148,18 +159,30 @@ def brief_weights(
             if s.get(key):
                 because["walkability"].append(key.replace("_", " "))
         because["walkability"] += sorted(f"'{w}'" for w in words & WALK_WORDS)
-    units = {k: DEFAULT_UNITS + len(v) + len(from_data[k]) for k, v in because.items()}
-    total = sum(units.values())
-    return {
-        k: {
-            "weight": round(units[k] / total, 4),
-            "units": units[k],
-            "source": "brief" if because[k] else "data" if from_data[k] else "default",
-            "because": because[k] + from_data[k]
-            or ["brief silent: one default unit (every objective weighs the same)"],
-        }
-        for k in objectives
+    fitted = weights_file.current()
+    units = {
+        k: fitted.unit(k, DEFAULT_UNITS) + len(v) + len(from_data[k])
+        for k, v in because.items()
     }
+    total = sum(units.values())
+    out: dict[str, dict[str, Any]] = {}
+    for k in objectives:
+        asked = bool(because[k]) or bool(from_data[k])
+        silent_fitted = not asked and fitted.has(k)
+        out[k] = {
+            "weight": round(units[k] / total, 4),
+            "units": round(units[k], 4),
+            "source": (
+                "brief" if because[k] else "data" if from_data[k]
+                else "fitted" if silent_fitted else "default"
+            ),
+            "because": because[k] + from_data[k]
+            or ([fitted.why(k)] if silent_fitted
+                else ["brief silent: one default unit (every objective weighs the same)"]),
+        }
+        if silent_fitted:
+            out[k]["provenance"] = fitted.provenance()
+    return out
 
 
 def _pos(reference: Reference, measure: str, value: float) -> tuple[float | None, dict | None]:
@@ -269,10 +292,17 @@ def rank_option(
                 m: None if v is None else round(v, 4) for m, v in d["position"].items()
             }
         d["score"] = None if scores.get(k) is None else round(float(scores[k] or 0.0), 4)
+    fitted = weights_file.current()
     return {
         "method": METHOD,
         "character_method": character_method,
         "reference": reference.describe(),
+        # where the *default* unit of a silent objective came from: the engine's one unit each,
+        # or the fit against the teacher's preference over the options we generated
+        "defaults": {
+            "units": {k: round(fitted.unit(k, DEFAULT_UNITS), 4) for k in applicable},
+            **fitted.provenance(),
+        },
         "scores": {k: round(float(scores[k] or 0.0), 4) for k in applicable},
         "objectives": applicable,
         "weights": weights,

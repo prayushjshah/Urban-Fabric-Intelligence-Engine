@@ -14,6 +14,7 @@
     pingala rnd gate --old <label> --new <label>                # the regression gate
     pingala rnd surrogate-corpus   # kernel runs -> the surrogate training corpus (resumable)
     pingala rnd surrogate-search   # held-out scenarios, plain search vs the surrogate stack
+    pingala rnd rank dump|pairs|fit|report   # fit the option ranking (docs/research/ranking/)
 
 Working mode: set ``PINGALA_RND_TREAT_PROVISIONAL_AS_VALIDATED=true`` to use provisional Data Hub
 areas as if validated (owner direction 2026-09-21). Review records are never changed.
@@ -57,6 +58,16 @@ def _distil() -> typer.Typer:
 
 app.add_typer(_distil(), name="distil",
               help="Distillation: teacher labels at scale, student models, parameter fitting.")
+
+
+def _rank() -> typer.Typer:
+    from pingala_rnd.rank.cli import app as rank_app
+
+    return rank_app
+
+
+app.add_typer(_rank(), name="rank",
+              help="Option ranking: preference pairs from the teacher, fitted weights, report.")
 
 
 def _workspace(root: Path | None, source: Path | None = None) -> Any:
