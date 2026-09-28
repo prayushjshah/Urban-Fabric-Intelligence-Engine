@@ -72,6 +72,9 @@ MIN_HEIGHT_M = 3.0
 #: Plan 2013-2018, Agencia d'Ecologia Urbana de Barcelona; about 400 m square), a design rule the
 #: brief names, not a measured value
 SUPERBLOCK_BLOCKS = 3
+#: RFC-0021: share of a named place's built block area one building type must hold before it is
+#: reported as that place's building type (see ``Builder._named_place_form``).
+NAMED_TYPOLOGY_SHARE = 0.35
 SUPERBLOCK_NOTE = (
     "The brief asks for superblocks: groups of 3 x 3 blocks whose interior streets are calmed "
     "(pedestrian priority, no through traffic) and whose perimeter streets carry the traffic, as "
@@ -267,13 +270,40 @@ def data_context(
             records.append((record, p.weight))
     layers = default_layer_stats() if layers is None else layers
     profiles = default_profiles() if profiles is None else profiles
+    library = library_records(store)
+    site = locate_site(site_context, layers)
+    # the places comparable with this brief and site: context, then the brief's own form
+    # (``retrieval.py``). Statistics come from these before any global quantile.
+    from pingala_intent import retrieval
+    from pingala_intent.precedents import query_text
+
+    texts: Mapping[str, float] = {}
+    if library:
+        try:
+            from pingala_knowledge.embedding import text_embedding
+
+            texts = store.similarities(
+                "text", text_embedding(query_text(brief_text, signals), True), [r.id for r in library]
+            )
+        except (AttributeError, KeyError, ValueError):  # a store without text vectors
+            texts = {}
+    pool = retrieval.comparables(library, signals, brief_text, site, texts=texts)
+    named = False
+    if library:
+        from pingala_intent import places
+
+        view = SignalView(signals)
+        found = places.names_in(brief_text, library, view.precedent_places or [])
+        named = bool(found) and places.resolve(found, library, signals, brief_text) is not None
     # the typology is chosen in ``Builder.build`` once the data-derived massing is known
     return DataContext(
         precedents=records,
-        library=library_records(store),
+        library=library,
         layers=layers,
         profiles=profiles,
-        site=locate_site(site_context, layers),
+        site=site,
+        comparables=pool,
+        named_place=named,
     )
 
 
@@ -569,11 +599,22 @@ class Builder:
         hierarchy["value"] = round(hierarchy["value"])
 
         # ---- mobility ---------------------------------------------------------------------
-        ped_e = E.layer_share(lambda st: st.share("pedestrian"), "Pedestrian-street share")
+        # the share is read off the *fine* network (local streets, lanes and walkways) of each
+        # comparable place: that is the part of a measured city a site-sized design builds, and a
+        # place that never surveyed its walking network is left out rather than counted as zero
+        # (``layer_stats.py``, "measured zero vs not mapped" and "scale").
+        ped_e = E.layer_share(
+            lambda st: st.share("pedestrian_fine"), "Pedestrian-street share"
+        ) or E.layer_share(lambda st: st.share("pedestrian"), "Pedestrian-street share")
         ped, ped_v, _ = self.value("pedestrian_only_share", ped_e, "share", 0.0, 1.0)
-        ped_q = lambda q: E.library_quantile(  # noqa: E731
-            None, "Pedestrian-street share", q, getter=lambda st: st.share("pedestrian")
-        )
+
+        def ped_q(q: float) -> Any:
+            """The ``q`` quantile of the comparable measured places, else of the whole library."""
+            return E.comparable_stat(
+                "Pedestrian-street share", q, getter=lambda st: st.share("pedestrian_fine")
+            ) or E.library_quantile(
+                None, "Pedestrian-street share", q, getter=lambda st: st.share("pedestrian_fine")
+            )
         if s.through_traffic:
             median = ped_q(0.5)
             if median is not None and median.value < ped_v:
@@ -589,9 +630,13 @@ class Builder:
                 ped = self.pn(q.value, "share", self.user_prov("The brief puts people first.", q))
         if s.car_access:
             car = self.pe(s.car_access, self.user_prov("The brief sets how cars use the district."))
-        elif ped_e is not None and (upper := ped_q(0.75)) is not None:
+        elif ped_e is not None and (typical := ped_q(0.5)) is not None:
+            # "limited" means some streets inside are not for cars, "full" means they all are. The
+            # split is therefore the *typical* pedestrian share of comparable measured places, not
+            # their upper quartile: a district does not have to be in the top quarter of existing
+            # fabric before it is true that not every one of its streets carries a car.
             car = self.pe(
-                "limited" if ped_v >= upper.value else "full",
+                "limited" if ped["value"] >= typical.value else "full",
                 ped_e.provenance(
                     "Car access follows the measured pedestrian-street share: "
                     + ped_e.note.split(": ", 1)[1]
@@ -1058,7 +1103,71 @@ class Builder:
                 self.user_prov(SUPERBLOCK_NOTE),
                 0,
             )
+        self._named_place_form(intent)
         return intent
+
+    # ---------------------------------------------------------------- named places carry form
+    def _named_place_form(self, intent: dict[str, Any]) -> None:
+        """Say what the blocks of the place the brief names actually are (RFC-0021).
+
+        The typology dataset labels every block of every analysed area, so "like the Eixample" can
+        be told what the Eixample's blocks are: their leading type and their measured size. It is
+        **reported**, not applied. Measured on the held-out split, writing it into the design lowered
+        agreement with an informed urbanist rather than raising it, for a reason the data itself
+        shows: the dataset's per-block areas are not the same objects the library measures as blocks.
+        Across the 97 places both cover, the dataset's median block is 0.76x the library's measured
+        mean block (interquartile 0.57-0.96, as low as 0.17 at King's Cross), because the extraction
+        splits blocks along service lanes and courtyards. Setting the grain from it shrank the design
+        (block area agreement 0.608 -> 0.529 on 51 held-out scenarios) and forcing the type made the
+        engine's own measured evidence yield to a geometric label that disagreed with it
+        (0.569 -> 0.529). The measurement stands in the design's assumptions, where a reader can see
+        it, and the numbers keep coming from the library's own measured form.
+        """
+        from pingala_kernel import typology as kt
+
+        from pingala_intent import place_form, places
+
+        lead = self._lead_place()
+        if lead is None:
+            return
+        form = place_form.load().for_record(lead)
+        label = places.short_name(lead)
+        if form is None:
+            intent["assumptions"].append(
+                f"The blocks of {label} are not labelled in the typology dataset, so nothing is "
+                "said about their type or size beyond the library's measured form."
+            )
+            return
+        dominant = form.dominant
+        parts = []
+        if dominant is not None and dominant[1] >= NAMED_TYPOLOGY_SHARE:
+            parts.append(
+                f"{round(dominant[1] * 100)}% of its built block area is "
+                f"{kt.LABELS.get(dominant[0], dominant[0])}"
+            )
+        if form.block_area_m2:
+            parts.append(f"its blocks measure about {form.block_area_m2:,.0f} m2 each")
+        if parts:
+            intent["assumptions"].append(
+                f"{label}, measured block by block ({form.n_blocks} blocks): "
+                + ", ".join(parts)
+                + ". The design's own block size and type come from the library's measured form, "
+                "which counts a block the way the intent does."
+            )
+
+    def _lead_place(self) -> Any:
+        """The one library place the brief's named place resolves to (``places.resolve``); None
+        when the brief names none, names one we do not hold, or names a whole city."""
+        from pingala_intent import places
+
+        library = self.data.library
+        if not library:
+            return None
+        names = places.names_in(self.brief_text, library, self.signals.precedent_places or [])
+        if not names:
+            return None
+        named = places.resolve(names, library, self.brief_signals, self.brief_text)
+        return None if named is None else named.lead
 
     # helpers ------------------------------------------------------------------------------
     def _fsi(self, dens: Density) -> tuple[dict[str, Any], float]:

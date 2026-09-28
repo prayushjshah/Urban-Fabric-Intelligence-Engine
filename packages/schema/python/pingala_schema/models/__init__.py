@@ -366,19 +366,38 @@ class Dataset(BaseModel):
     weight: float | None = Field(None, ge=0.0, le=1.0)
 
 
-class DataRef(BaseModel):
+class Factor(RootModel[str]):
+    root: str = Field(..., min_length=1)
+
+
+class Attestation(BaseModel):
     model_config = ConfigDict(
         extra='forbid',
     )
-    level: Level
-    statistic: Statistic
-    quantile: float | None = Field(None, ge=0.0, le=1.0)
-    n: int = Field(..., ge=0)
-    median: float | None = None
-    q25: float | None = None
-    q75: float | None = None
-    measured_share: float | None = Field(None, ge=0.0, le=1.0)
-    datasets: list[Dataset] = Field(..., min_length=1)
+    source: str = Field(..., min_length=1)
+    date: str = Field(..., min_length=1)
+    record: str | None = Field(None, min_length=1)
+
+
+class Place(BaseModel):
+    model_config = ConfigDict(
+        extra='forbid',
+    )
+    sample_id: str = Field(..., min_length=1)
+    weight: float = Field(..., ge=0.0, le=1.0)
+
+
+class EvidenceWeighting(BaseModel):
+    model_config = ConfigDict(
+        extra='forbid',
+    )
+    rule: str = Field(..., min_length=1)
+    factors: list[Factor] = Field(..., min_length=1)
+    attestation: Attestation | None = None
+    n_weighted: int = Field(..., ge=0)
+    weight_total: float | None = Field(None, ge=0.0)
+    not_mapped: int | None = Field(None, ge=0)
+    places: list[Place] | None = None
 
 
 class Unit(StrEnum):
@@ -2091,40 +2110,20 @@ class CodeRef1(BaseModel):
     )
 
 
-class Provenance(BaseModel):
+class DataRef(BaseModel):
     model_config = ConfigDict(
         extra='forbid',
     )
-    source: Source
-    precedent_refs: list[PrecedentRef] | None = None
-    code_ref: CodeRef1 | None = Field(
-        None,
-        description='Same shape as CodeRef (RFC-0006); becomes $ref CodeRef in UPS 2.0',
-    )
-    user_ref: UserRef | None = None
-    note: str | None = None
-    data_ref: DataRef | None = None
-
-
-class ParamNumber(BaseModel):
-    model_config = ConfigDict(
-        extra='forbid',
-    )
-    value: float
-    min: float | None = None
-    max: float | None = None
-    unit: Unit
-    provenance: Provenance
-    locked: bool | None = False
-
-
-class ParamEnum(BaseModel):
-    model_config = ConfigDict(
-        extra='forbid',
-    )
-    value: str
-    provenance: Provenance
-    locked: bool | None = False
+    level: Level
+    statistic: Statistic
+    quantile: float | None = Field(None, ge=0.0, le=1.0)
+    n: int = Field(..., ge=0)
+    median: float | None = None
+    q25: float | None = None
+    q75: float | None = None
+    measured_share: float | None = Field(None, ge=0.0, le=1.0)
+    datasets: list[Dataset] = Field(..., min_length=1)
+    weighting: EvidenceWeighting | None = None
 
 
 class VersionStamp(BaseModel):
@@ -2214,6 +2213,127 @@ class DensityBasis(BaseModel):
     )
     tier: DensityTier
     chain: list[ChainItem] = Field(..., min_length=1)
+
+
+class FeelVector(BaseModel):
+    model_config = ConfigDict(
+        extra='forbid',
+    )
+    subject_id: str = Field(..., description='ULID', pattern='^[0-9A-HJKMNP-TV-Z]{26}$')
+    scores: Scores1
+    facade: Facade2 | None = None
+    description: str = Field(..., min_length=1)
+    embedding: list[float] | None = None
+    confidence: float = Field(..., ge=0.0, le=1.0)
+    version_stamp: VersionStamp
+    origin: VectorOrigin | None = Field(
+        None,
+        description='synthetic-seed feel is a placeholder; the knowledge service caps its confidence at 0.3 (RFC-0005, enforced in code, not here)',
+    )
+
+
+class FormVector(BaseModel):
+    model_config = ConfigDict(
+        extra='forbid',
+    )
+    subject_id: str = Field(..., description='ULID', pattern='^[0-9A-HJKMNP-TV-Z]{26}$')
+    features: list[Feature] = Field(..., min_length=1)
+    feature_index_version: str = Field(..., pattern='^\\d+\\.\\d+\\.\\d+$')
+    estimated_mask: list[bool] | None = None
+    version_stamp: VersionStamp
+    origin: VectorOrigin | None = None
+
+
+class PrecedentMatch(BaseModel):
+    model_config = ConfigDict(
+        extra='forbid',
+    )
+    sample_id: str = Field(..., description='ULID', pattern='^[0-9A-HJKMNP-TV-Z]{26}$')
+    name: str = Field(..., min_length=1)
+    similarity: float = Field(..., ge=0.0, le=1.0)
+    key: str | None = Field(None, pattern='^[a-z0-9]+(-[a-z0-9]+)*$')
+    region: str | None = Field(
+        None,
+        description='CitySample.region (a shared Region enum is on the UPS 2.0 cleanup list)',
+        min_length=1,
+    )
+    climate_zone: str | None = Field(None, pattern='^[A-E][a-zA-Z]{0,2}$')
+    components: MatchComponents | None = None
+    vector_origins: MatchVectorOrigins | None = None
+    headline: PrecedentHeadline
+    metrics: list[MetricValue1 | MetricValue2 | MetricValue3] | None = Field(
+        None,
+        description='Full metric set; present only when the request asked for include: ["metrics"]',
+    )
+
+
+class PrecedentSearchResult(BaseModel):
+    model_config = ConfigDict(
+        extra='forbid',
+    )
+    modalities: list[SearchModality] = Field(..., min_length=1)
+    include: list[IncludeEnum] | None = None
+    matches: list[PrecedentMatch] = Field(..., max_length=100)
+    searched_at: AwareDatetime | None = None
+
+
+class CitySample(BaseModel):
+    model_config = ConfigDict(
+        extra='forbid',
+    )
+    id: str = Field(..., description='ULID', pattern='^[0-9A-HJKMNP-TV-Z]{26}$')
+    name: str = Field(..., min_length=1)
+    city: str = Field(..., min_length=1)
+    country: str = Field(..., pattern='^[A-Z]{2}$')
+    region: Region
+    climate_zone: str = Field(
+        ..., description='Köppen code', pattern='^[A-E][a-zA-Z]{0,2}$'
+    )
+    era_tags: list[str] | None = None
+    style_tags: list[str] | None = None
+    tile: Polygon
+    local_crs: str | None = Field(None, pattern='^EPSG:\\d+$')
+    area_ha: float = Field(..., gt=0.0)
+    datasets: list[DatasetRecord] = Field(..., min_length=1)
+    coverage: Coverage
+    status: Status
+    layers: LayerManifest | None = None
+
+
+class Provenance(BaseModel):
+    model_config = ConfigDict(
+        extra='forbid',
+    )
+    source: Source
+    precedent_refs: list[PrecedentRef] | None = None
+    code_ref: CodeRef1 | None = Field(
+        None,
+        description='Same shape as CodeRef (RFC-0006); becomes $ref CodeRef in UPS 2.0',
+    )
+    user_ref: UserRef | None = None
+    note: str | None = None
+    data_ref: DataRef | None = None
+
+
+class ParamNumber(BaseModel):
+    model_config = ConfigDict(
+        extra='forbid',
+    )
+    value: float
+    min: float | None = None
+    max: float | None = None
+    unit: Unit
+    provenance: Provenance
+    locked: bool | None = False
+
+
+class ParamEnum(BaseModel):
+    model_config = ConfigDict(
+        extra='forbid',
+    )
+    value: str
+    provenance: Provenance
+    locked: bool | None = False
 
 
 class Density(ParamEnum):
@@ -2926,66 +3046,21 @@ class DesignVariant(BaseModel):
     )
 
 
-class FeelVector(BaseModel):
+class FabricFingerprint(BaseModel):
     model_config = ConfigDict(
         extra='forbid',
     )
     subject_id: str = Field(..., description='ULID', pattern='^[0-9A-HJKMNP-TV-Z]{26}$')
-    scores: Scores1
-    facade: Facade2 | None = None
-    description: str = Field(..., min_length=1)
-    embedding: list[float] | None = None
-    confidence: float = Field(..., ge=0.0, le=1.0)
-    version_stamp: VersionStamp
-    origin: VectorOrigin | None = Field(
-        None,
-        description='synthetic-seed feel is a placeholder; the knowledge service caps its confidence at 0.3 (RFC-0005, enforced in code, not here)',
-    )
-
-
-class FormVector(BaseModel):
-    model_config = ConfigDict(
-        extra='forbid',
-    )
-    subject_id: str = Field(..., description='ULID', pattern='^[0-9A-HJKMNP-TV-Z]{26}$')
-    features: list[Feature] = Field(..., min_length=1)
-    feature_index_version: str = Field(..., pattern='^\\d+\\.\\d+\\.\\d+$')
-    estimated_mask: list[bool] | None = None
-    version_stamp: VersionStamp
-    origin: VectorOrigin | None = None
-
-
-class PrecedentMatch(BaseModel):
-    model_config = ConfigDict(
-        extra='forbid',
-    )
-    sample_id: str = Field(..., description='ULID', pattern='^[0-9A-HJKMNP-TV-Z]{26}$')
-    name: str = Field(..., min_length=1)
-    similarity: float = Field(..., ge=0.0, le=1.0)
-    key: str | None = Field(None, pattern='^[a-z0-9]+(-[a-z0-9]+)*$')
-    region: str | None = Field(
-        None,
-        description='CitySample.region (a shared Region enum is on the UPS 2.0 cleanup list)',
-        min_length=1,
-    )
-    climate_zone: str | None = Field(None, pattern='^[A-E][a-zA-Z]{0,2}$')
-    components: MatchComponents | None = None
-    vector_origins: MatchVectorOrigins | None = None
-    headline: PrecedentHeadline
-    metrics: list[MetricValue1 | MetricValue2 | MetricValue3] | None = Field(
-        None,
-        description='Full metric set; present only when the request asked for include: ["metrics"]',
-    )
-
-
-class PrecedentSearchResult(BaseModel):
-    model_config = ConfigDict(
-        extra='forbid',
-    )
-    modalities: list[SearchModality] = Field(..., min_length=1)
-    include: list[IncludeEnum] | None = None
-    matches: list[PrecedentMatch] = Field(..., max_length=100)
-    searched_at: AwareDatetime | None = None
+    name: str
+    headline_metrics: list[HeadlineMetric1] = Field(..., max_length=6, min_length=4)
+    groups: dict[
+        Literal[
+            'form', 'environment', 'spatial', 'access', 'socioeconomic', 'perception'
+        ],
+        list[MetricValue1 | MetricValue2 | MetricValue3],
+    ]
+    form: FormVector
+    feel: FeelVector
 
 
 class BlendResult(BaseModel):
@@ -3035,46 +3110,6 @@ class SiteContext(BaseModel):
     buildable_envelope: BuildableEnvelope | None = None
     local_data: LocalData | None = None
     status: Status8
-
-
-class CitySample(BaseModel):
-    model_config = ConfigDict(
-        extra='forbid',
-    )
-    id: str = Field(..., description='ULID', pattern='^[0-9A-HJKMNP-TV-Z]{26}$')
-    name: str = Field(..., min_length=1)
-    city: str = Field(..., min_length=1)
-    country: str = Field(..., pattern='^[A-Z]{2}$')
-    region: Region
-    climate_zone: str = Field(
-        ..., description='Köppen code', pattern='^[A-E][a-zA-Z]{0,2}$'
-    )
-    era_tags: list[str] | None = None
-    style_tags: list[str] | None = None
-    tile: Polygon
-    local_crs: str | None = Field(None, pattern='^EPSG:\\d+$')
-    area_ha: float = Field(..., gt=0.0)
-    datasets: list[DatasetRecord] = Field(..., min_length=1)
-    coverage: Coverage
-    status: Status
-    layers: LayerManifest | None = None
-
-
-class FabricFingerprint(BaseModel):
-    model_config = ConfigDict(
-        extra='forbid',
-    )
-    subject_id: str = Field(..., description='ULID', pattern='^[0-9A-HJKMNP-TV-Z]{26}$')
-    name: str
-    headline_metrics: list[HeadlineMetric1] = Field(..., max_length=6, min_length=4)
-    groups: dict[
-        Literal[
-            'form', 'environment', 'spatial', 'access', 'socioeconomic', 'perception'
-        ],
-        list[MetricValue1 | MetricValue2 | MetricValue3],
-    ]
-    form: FormVector
-    feel: FeelVector
 
 
 class UPS(BaseModel):

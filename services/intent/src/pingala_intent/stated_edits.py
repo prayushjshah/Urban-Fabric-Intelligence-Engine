@@ -67,7 +67,12 @@ def _typology_named(text: str) -> tuple[str, str] | None:
 
 
 def _place_typology(record: SampleRecord) -> str | None:
-    """The typology the kernel reads for a place's name (``pingala_kernel.typology.PLACES``)."""
+    """The typology the kernel reads for a place's name (``pingala_kernel.typology.PLACES``).
+
+    The typology dataset's per-block labels were measured against this (RFC-0021,
+    ``place_form.py``) and did not agree with the library's measured form or with an informed
+    urbanist's expectation often enough to replace it; the finding and its numbers are in
+    ``builder._named_place_form`` and ``docs/research/data-weighting``."""
     from pingala_kernel import typology as kt
 
     where = f"{record.name} {record.city}".lower()

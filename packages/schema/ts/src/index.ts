@@ -966,6 +966,32 @@ export interface DataRef {
       weight?: UnitScore;
     }[]
   ];
+  weighting?: EvidenceWeighting;
+}
+/**
+ * How the measured places behind a value were weighted (RFC-0021): the rule, the factors that multiply, the dataset-level attestation the trust factor rests on, the leading places with their weights, and how many comparable places had no measurement to contribute
+ *
+ * This interface was referenced by `UPS`'s JSON-Schema
+ * via the `definition` "EvidenceWeighting".
+ */
+export interface EvidenceWeighting {
+  rule: string;
+  /**
+   * @minItems 1
+   */
+  factors: [string, ...string[]];
+  attestation?: {
+    source: string;
+    date: string;
+    record?: string;
+  };
+  n_weighted: number;
+  weight_total?: number;
+  not_mapped?: number;
+  places?: {
+    sample_id: string;
+    weight: UnitScore;
+  }[];
 }
 /**
  * Local city data the site and its surroundings use (RFC-0002)

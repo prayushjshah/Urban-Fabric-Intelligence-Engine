@@ -16,7 +16,12 @@ def test_after_beats_before_with_full_compliance(tmp_path: Path) -> None:
     rows = {r["config"]: r for r in json.loads(out.read_text(encoding="utf-8"))["rows"]}
     before = rows["before (options off)"]
     after = rows["+ block typologies (default, RFC-0013)"]
-    assert before["fsi_mean"] == 0.73  # kernel 0.1.0 on seed 42
+    # kernel 0.1.0 on seed 42 made 0.73; RFC-0021 moved it to 0.837, where it reproduces. Stage 1
+    # now delivers the pedestrian share the intent states (chosen by length, and a four-level
+    # hierarchy takes its lanes from the streets that were not chosen), so the street classes on
+    # this seed differ and the layout with them. What this row is for — the options-off baseline
+    # the later configurations are compared against — is unchanged.
+    assert before["fsi_mean"] == 0.837
     assert rows["amalgamation + podium"]["fsi_mean"] >= 1.2  # kernel 0.5.0 massing
     assert after["fsi_mean"] >= 1.1  # kernel 0.6.0: gaps grow with height (RFC-0013)
     assert after["pass_rate"] == 1.0

@@ -554,15 +554,29 @@ def word_evidence(intent: Mapping[str, Any]) -> dict[str, tuple[float, list[str]
         if places:
             strength += 0.6
             found += places
+        if intent_typology(intent) == typ:
+            # RFC-0021: the type the intent read off the blocks of the place the brief names. It is
+            # measured, and about this place rather than about the word list, so it counts in full.
+            strength += 1.0
+            found.append("the named place's measured blocks")
         if found:
             out[typ] = (min(1.0, strength), sorted(set(found)))
     return out
+
+
+def intent_typology(intent: Mapping[str, Any]) -> str | None:
+    """``blocks.typology``: the building type the design reproduces, read off the blocks of the
+    place the brief names (RFC-0021). None when no place was named or its blocks are mixed."""
+    node = (intent.get("blocks") or {}).get("typology")
+    value = node.get("value") if isinstance(node, Mapping) else None
+    return str(value) if value in TYPOLOGIES else None
 
 
 def named_in_brief(intent: Mapping[str, Any]) -> dict[str, list[str]]:
     """Typologies the brief itself names (its style keywords or text, not only a precedent
     place): the designer asked for them explicitly, so a code never silently takes them away."""
     texts = brief_texts(intent)
+    named = intent_typology(intent)
     out: dict[str, list[str]] = {}
     for typ in TYPOLOGIES:
         hits = sorted(
@@ -571,6 +585,10 @@ def named_in_brief(intent: Mapping[str, Any]) -> dict[str, list[str]]:
         # words that only describe the streets ("winding lanes") don't name the buildings
         if hits and not all(w in STREET_WORDS for w in hits):
             out[typ] = hits
+        if typ == named:
+            # RFC-0021: the type of the named place's measured blocks is as explicit an ask as a
+            # word, so a code never silently takes it away either (it is adapted and explained)
+            out[typ] = sorted({*out.get(typ, []), "the named place's measured blocks"})
     return out
 
 

@@ -17,8 +17,35 @@ What counts (``pingala_ingest.normalise`` writes the layers):
   lane share, a lower bound (parking lanes are not mapped). Right-of-ways derived from the lanes
   tag itself are not used: their split would only repeat the ingest's assumed footpath widths.
 - **Lengths** per class (all analysis streets), one-way car length, cycleway length.
+- **Walking network** (format 0.3): the length of ways that carry no cars at all — ``footway``,
+  ``path``, ``steps``, ``corridor`` and ``pedestrian``. This is not a design statistic: it says
+  whether the tile's walking network was surveyed at all, which is what makes a *zero* pedestrian
+  share a measurement rather than a blank (see below).
 - **Green share**: area of vegetated open-space polygons (parks, gardens, grass, woods) over the
-  tile area. Tree crowns are not mapped in our data; this is the measured green ground.
+  tile area. Tree crowns are not mapped in our data; this is the measured green ground. ``None``
+  when the tile maps no open space of any kind: nothing was surveyed, so 0 would be an invention.
+
+Measured zero vs not mapped (format 0.3)
+----------------------------------------
+
+A share is only a measurement where the layer it counts was surveyed. Forty-four of our 105 places
+have no way tagged ``highway=pedestrian``; in about a sixth of them (the Ahmedabad pols, Mumbai's
+Fort and Kalbadevi, Pune's peths, Hanoi's Old Quarter) the walking network is barely mapped at all,
+so "0% pedestrian street" is a blank, not a zero. :attr:`SampleLayerStats.ped_measured` separates
+the two, on the library's own evidence and nothing else: a place counts as measured when it has
+*some* pedestrian street length (a positive measurement is evidence in itself), or when its walking
+network reaches at least :data:`WALK_COVERAGE_Q` of the library's own walk-to-car length ratio.
+Places below it report "not mapped" and are left out of the statistic, with the sample size and the
+number left out recorded in provenance (``estimate.py``).
+
+Scale (format 0.3)
+------------------
+
+A 2-5 ha site's own network is local streets, lanes and walkways: it has no arterials and at most
+one collector at an access point. Comparing it with a whole 1 km tile — arterials included — is a
+scale mismatch, so :meth:`SampleLayerStats.share` also offers ``pedestrian_fine``: pedestrian
+length over the *fine* network (local + lane + pedestrian) of the same place, the part of a measured
+city that a site-sized design is comparable with.
 - **Block corners** (format 0.2, RFC-0020): the buildings are merged into built blocks (1 m
   closing) and every convex corner of a built block (two edges of at least 20 m meeting at about
   a right angle) is checked for a 45-degree cut of 3-35 m between them. ``chamfer_share`` is the
@@ -42,7 +69,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Final
 
-STATS_FORMAT: Final = "pingala-layer-stats/0.2"
+STATS_FORMAT: Final = "pingala-layer-stats/0.3"
 #: a street corner of a built block: two edges of at least this length (m) about 90 degrees apart
 CORNER_EDGE_M: Final = 20.0
 #: a corner cut (chamfer) is 3-35 m long and turns 30-60 degrees at both ends
@@ -50,6 +77,15 @@ CHAMFER_M: Final = (3.0, 35.0)
 STATS_FILE: Final = "layer_stats.json"
 LEVELS: Final = ("arterial", "collector", "local", "lane", "pedestrian")
 CAR_LEVELS: Final = ("arterial", "collector", "local", "lane")
+#: the street classes a site-sized design actually builds (no arterials, at most one collector)
+FINE_LEVELS: Final = ("local", "lane", "pedestrian")
+#: OSM classes of ways that carry no cars: mapping them at all is what makes a zero pedestrian
+#: share a measurement (module doc). ``pedestrian`` is included: it is part of the walking network.
+WALK_CLASSES: Final = frozenset({"footway", "path", "steps", "corridor", "pedestrian"})
+#: a place's walking network counts as surveyed when its walk-to-car length ratio reaches this
+#: quantile of the library's own ratios. Not a typed-in threshold: it is read off the same data
+#: every time the statistics are parsed, so it moves with the library.
+WALK_COVERAGE_Q: Final = 0.25
 KERNEL_CLASS: Final[dict[str, str]] = {
     "motorway": "arterial",
     "trunk": "arterial",
@@ -194,12 +230,14 @@ def sample_stats(layers: Mapping[str, Any]) -> dict[str, Any]:
     widths: dict[str, list[float]] = {lv: [] for lv in LEVELS}
     splits: dict[str, list[float]] = {lv: [] for lv in LEVELS}
     length: dict[str, float] = {lv: 0.0 for lv in LEVELS}
-    oneway_m = cycle_m = 0.0
+    oneway_m = cycle_m = walk_m = 0.0
     for street in layers.get("streets") or []:
         osm_class = str(street.get("class") or "").removesuffix("_link")
         seg = sum(_length(c) for c in _lines(street.get("geometry") or {}))
         if osm_class == "cycleway":
             cycle_m += seg
+        if osm_class in WALK_CLASSES:
+            walk_m += seg  # surveyed walking network (module doc), analysis flag or not
         level = KERNEL_CLASS.get(osm_class)
         if level is None or street.get("analysis") is False:
             continue
@@ -216,10 +254,15 @@ def sample_stats(layers: Mapping[str, Any]) -> dict[str, Any]:
             splits[level].append(round(max(0.2, min(1.0, lanes * LANE_WIDTH_M / width)), 3))
     area_ha = layers.get("area_ha")
     tile_m2 = float(area_ha) * 1e4 if isinstance(area_ha, int | float) and area_ha > 0 else None
+    open_space = layers.get("open_space") or []
     green_m2 = sum(
         _polygon_area(o.get("geometry") or {})
-        for o in layers.get("open_space") or []
+        for o in open_space
         if str(o.get("kind")) in GREEN_KINDS
+    )
+    # no open space of any kind mapped: nothing was surveyed, so the green share is not measured
+    green = (
+        round(min(1.0, green_m2 / tile_m2), 4) if tile_m2 is not None and open_space else None
     )
     return {
         "widths": {k: v for k, v in widths.items() if v},
@@ -227,7 +270,9 @@ def sample_stats(layers: Mapping[str, Any]) -> dict[str, Any]:
         "length_m": {k: round(v, 1) for k, v in length.items()},
         "oneway_m": round(oneway_m, 1),
         "cycleway_m": round(cycle_m, 1),
-        "green_share": round(min(1.0, green_m2 / tile_m2), 4) if tile_m2 else None,
+        "walk_m": round(walk_m, 1),
+        "open_space_features": len(open_space),
+        "green_share": green,
         "trees_mapped": len(layers.get("trees") or []),
         "area_ha": area_ha,
         "block_corners": block_corners(layers),
@@ -292,6 +337,13 @@ class SampleLayerStats:
     uses: Mapping[str, Any] | None = None
     #: corner cuts of the built blocks (format 0.2): corners, chamfer_share, chamfer_m
     block_corners: Mapping[str, Any] | None = None
+    #: length of ways that carry no cars (format 0.3): how well the walking network is surveyed
+    walk_m: float = 0.0
+    #: open-space polygons of any kind (format 0.3); 0 = open space was not surveyed
+    open_space_features: int = 0
+    #: the pedestrian-street share of this place is a measurement, not a blank (module doc). Set
+    #: by :func:`parse_layer_stats` from the whole library; True on its own says nothing.
+    ped_measured: bool = True
 
     @property
     def street_m(self) -> float:
@@ -301,14 +353,31 @@ class SampleLayerStats:
     def car_m(self) -> float:
         return sum(self.length_m.get(lv, 0.0) for lv in CAR_LEVELS)
 
+    @property
+    def fine_m(self) -> float:
+        """Local streets, lanes and walkways: the part of the place a site-sized design builds."""
+        return sum(self.length_m.get(lv, 0.0) for lv in FINE_LEVELS)
+
+    @property
+    def walk_coverage(self) -> float | None:
+        """Walking-network length over car-street length; ``None`` when no car street is mapped."""
+        return self.walk_m / self.car_m if self.car_m > 0 else None
+
     def share(self, what: str) -> float | None:
-        """``pedestrian`` (pedestrian street length / all), ``oneway`` (one-way / car streets),
-        ``cycleway`` (cycle tracks / all streets)."""
-        total = self.car_m if what == "oneway" else self.street_m
+        """``pedestrian`` (pedestrian street length / all streets), ``pedestrian_fine`` (over the
+        local-and-finer network only, the scale a site is comparable with), ``oneway`` (one-way /
+        car streets), ``cycleway`` (cycle tracks / all streets).
+
+        The pedestrian shares are ``None`` where this place's walking network was not surveyed
+        (:attr:`ped_measured`): a blank is never reported as a zero."""
+        if what in ("pedestrian", "pedestrian_fine") and not self.ped_measured:
+            return None
+        total = {"oneway": self.car_m, "pedestrian_fine": self.fine_m}.get(what, self.street_m)
         if total <= 0:
             return None
         part = {
             "pedestrian": self.length_m.get("pedestrian", 0.0),
+            "pedestrian_fine": self.length_m.get("pedestrian", 0.0),
             "oneway": self.oneway_m,
             "cycleway": self.cycleway_m,
         }[what]
@@ -333,6 +402,20 @@ class LayerStats:
     def where(self, keys: Iterable[str]) -> list[SampleLayerStats]:
         return [self.samples[k] for k in keys if k in self.samples]
 
+    def not_mapped(self, what: str) -> int:
+        """Places whose ``what`` share is a blank rather than a zero (shown in provenance)."""
+        return sum(1 for s in self.samples.values() if s.share(what) is None)
+
+
+def walk_coverage_floor(samples: Iterable[SampleLayerStats]) -> float:
+    """The walking-network coverage a place needs before a *zero* pedestrian share counts as a
+    measurement: the :data:`WALK_COVERAGE_Q` quantile of the library's own walk-to-car ratios
+    (module doc). 0.0 when too few places have one, which keeps every place measured."""
+    ratios = sorted(c for s in samples if (c := s.walk_coverage) is not None)
+    if len(ratios) < 4:
+        return 0.0
+    return ratios[int(WALK_COVERAGE_Q * (len(ratios) - 1))]
+
 
 def parse_layer_stats(raw: Mapping[str, Any]) -> LayerStats:
     samples = {}
@@ -353,7 +436,22 @@ def parse_layer_stats(raw: Mapping[str, Any]) -> LayerStats:
             green_share=s.get("green_share"),
             uses=s.get("uses"),
             block_corners=s.get("block_corners"),
+            walk_m=float(s.get("walk_m") or 0.0),
+            open_space_features=int(s.get("open_space_features") or 0),
         )
+    floor = walk_coverage_floor(samples.values())
+    from dataclasses import replace
+
+    samples = {
+        k: replace(
+            s,
+            ped_measured=(
+                s.length_m.get("pedestrian", 0.0) > 0
+                or (s.walk_coverage is not None and s.walk_coverage >= floor)
+            ),
+        )
+        for k, s in samples.items()
+    }
     return LayerStats(samples, str(raw.get("source") or ""))
 
 

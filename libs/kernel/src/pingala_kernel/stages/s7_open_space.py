@@ -261,8 +261,15 @@ def _poisson(
     the ``fixed`` trees already planted), no lattice."""
     if area.is_empty:
         return []
-    inside = prep(area)
     minx, miny, maxx, maxy = area.bounds
+    # a spacing of zero, or a geometry whose bounds are not finite, would hand GEOS a NaN point
+    # and take the process down with it (an access violation, not an exception). Nothing can be
+    # planted in either case, so nothing is.
+    if not (radius > 0) or not all(math.isfinite(v) for v in (minx, miny, maxx, maxy)):
+        return []
+    if maxx - minx <= 0 or maxy - miny <= 0:
+        return []
+    inside = prep(area)
     cell = radius / math.sqrt(2)
     grid: dict[tuple[int, int], list[tuple[float, float]]] = {}
 

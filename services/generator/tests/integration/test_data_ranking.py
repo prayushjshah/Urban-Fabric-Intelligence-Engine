@@ -14,7 +14,7 @@ from typing import Any
 
 import pytest
 from pingala_generator import optimiser as opt
-from pingala_generator.scoring import NO_DATA_METHOD, objectives, score_option
+from pingala_generator.scoring import NO_DATA_METHOD, objectives, rank_key, score_option
 from pingala_generator.scoring import reference as R
 from pingala_generator.scoring.fidelity import Ask, asks_from_intent, score_ask
 from pingala_generator.scoring.form import measure_form
@@ -420,3 +420,59 @@ def test_the_fitted_ranking_is_still_deterministic(
         ranked, variants = opt.Optimiser(intent, site, 3, 11, generations=0).run()
         runs.append([(c.variant_id, variants[c.variant_id]["scores"]["overall"]) for c in ranked])
     assert runs[0] == runs[1]
+
+def test_a_place_with_no_walking_network_is_left_out_of_the_pedestrian_reference(
+    tmp_path: Path,
+) -> None:
+    """RFC-0021: a blank is not a zero. A place with no pedestrian street *and* no walking network
+    mapped carries no pedestrian measurement, so designs are not ranked against its 0%."""
+    root = tmp_path / "library"
+    (root / "samples").mkdir(parents=True)
+    index: dict[str, Any] = {"samples": {}}
+    layers: dict[str, Any] = {"samples": {}}
+    # ten well-surveyed places with a pedestrian share, two whose footways were never mapped
+    walk = [1300.0, 1200.0, 1100.0, 1000.0, 900.0, 800.0, 700.0, 600.0, 500.0, 400.0, 2.0, 1.0]
+    ped = [300.0, 260.0, 220.0, 200.0, 170.0, 150.0, 120.0, 90.0, 60.0, 30.0, 0.0, 0.0]
+    surveyed = [f"p{i}" for i in range(10)]
+    for i, (w, p) in enumerate(zip(walk, ped, strict=True)):
+        key = f"p{i}"
+        sid = fid(f"sample:{key}")
+        d = root / "samples" / key
+        d.mkdir()
+        (d / "metrics.json").write_text(
+            json.dumps(_metrics(sid, {"fsi": 1.0 + 0.1 * i})), "utf-8"
+        )
+        (d / "knowledge.json").write_text(
+            json.dumps({"city": f"C{i}", "region": "europe", "climate_zone": "Cfb"}), "utf-8"
+        )
+        index["samples"][key] = {"sample_id": sid, "dir": f"samples/{key}"}
+        layers["samples"][key] = {
+            "length_m": {"local": 1000.0, "pedestrian": p},
+            "walk_m": w,
+        }
+    (root / "index.json").write_text(json.dumps(index), "utf-8")
+    (root / "layer_stats.json").write_text(json.dumps(layers), "utf-8")
+    got = R.places_from_library(root)
+    assert [p.key for p in got if R.PEDESTRIAN in p.values] == surveyed
+    # without walk_m the statistics cannot say, so nothing is dropped (old files keep working)
+    for stats in layers["samples"].values():
+        stats.pop("walk_m")
+    (root / "layer_stats.json").write_text(json.dumps(layers), "utf-8")
+    again = R.places_from_library(root)
+    assert len([p for p in again if R.PEDESTRIAN in p.values]) == 12
+
+
+def test_an_option_with_no_building_is_never_the_headline() -> None:
+    """RFC-0021: a design that placed nothing breaks no rule precisely because it built nothing,
+    so compliance alone would rank it first. It is ordered last instead."""
+    empty = {
+        "scores": {"overall": 0.99},
+        "passed": True,
+        "violations": 0,
+        "has_buildings": False,
+    }
+    real = {"scores": {"overall": 0.41}, "passed": True, "violations": 0, "has_buildings": True}
+    assert rank_key(real, 1) < rank_key(empty, 1)
+    # an option that does not say (an older variant) is taken at face value, as before
+    legacy = {"scores": {"overall": 0.41}, "passed": True, "violations": 0}
+    assert rank_key(legacy, 1) == rank_key(real, 1)

@@ -399,17 +399,26 @@ CAR_FREE_CUES = (
     r"traffic[- ]free",
     r"no (motor )?vehicles",
 )
-#: the brief asks for cars to get in (through traffic, or access to every plot)
-CAR_ACCESS_CUES = (
+#: the brief asks the district to *carry* car traffic: every street is a car street ("full")
+CAR_TRAFFIC_CUES = (
     r"(support|supports|allow|allows|carry|carries|handle|handles|with) (car )?traffic",
     r"car traffic",
-    r"cars? (can|should|must) (move|drive|reach)",
+    r"through[- ]traffic",
     r"vehicular",
+    r"(drive|driven) (up )?to (every|each|the) (plot|door|home|house|building)",
+)
+#: the brief asks only that cars *get in* — deliveries, servicing, fire, a car to the door. Cars
+#: reach the buildings and the streets inside need not all be car streets, so this is "limited",
+#: not "full": a service and emergency route is not a traffic network.
+CAR_SERVICE_CUES = (
+    r"cars? (can|should|must) (move|drive|reach)",
     r"(reachable|accessible|reached|served|serviced) by (a |the )?(cars?|vehicles?|road)",
     r"\bcar access\b",
     r"(deliveries|servicing|loading|emergency|fire) (access )?by (cars?|vans?|trucks?|vehicles?)",
-    r"(drive|driven) (up )?to (every|each|the) (plot|door|home|house|building)",
 )
+#: every cue that says cars get in at all (used where only that matters, e.g. the brief's own
+#: contradiction with "car-free")
+CAR_ACCESS_CUES = (*CAR_TRAFFIC_CUES, *CAR_SERVICE_CUES)
 #: a share of the site that buildings can plausibly cover on the plots that are left, and the
 #: share of a site its streets take: only used to tell a brief that contradicts itself from one
 #: that is merely ambitious (deliberately generous, so a true contradiction is what is reported)
@@ -694,11 +703,12 @@ def read_brief_rules(text: str) -> BriefSignals:
     s["precedent_places"] = sorted(set(places))
 
     car_free = _has(t, *CAR_FREE_CUES)
-    wants_cars = _has(t, *CAR_ACCESS_CUES)
     if car_free:
         s["car_access"], s["pedestrian_priority"] = "none", True
-    elif wants_cars:
+    elif _has(t, *CAR_TRAFFIC_CUES):
         s["car_access"], s["through_traffic"] = "full", True
+    elif _has(t, *CAR_SERVICE_CUES):
+        s["car_access"] = "limited"  # cars get in; not every street is a car street
     elif _has(t, r"fewer cars", r"limited cars", r"calm(ed)? traffic"):
         s["car_access"] = "limited"
     if _has(t, r"walkable", r"pedestrian", r"people[- ]first", r"strollable"):

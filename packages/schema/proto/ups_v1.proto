@@ -233,6 +233,7 @@ message DataRef {
   double q75 = 7;
   double measured_share = 8;
   repeated DataRefDatasets datasets = 9;
+  EvidenceWeighting weighting = 10;
 }
 
 message DataRefDatasets {
@@ -686,6 +687,27 @@ message Envelope {
   string created_at = 4;
   string trace_id = 5;
   google.protobuf.Struct payload = 6;
+}
+
+message EvidenceWeighting {
+  string rule = 1;
+  repeated string factors = 2;
+  EvidenceWeightingAttestation attestation = 3;
+  int64 n_weighted = 4;
+  double weight_total = 5;
+  int64 not_mapped = 6;
+  repeated EvidenceWeightingPlaces places = 7;
+}
+
+message EvidenceWeightingAttestation {
+  string source = 1;
+  string date = 2;
+  string record = 3;
+}
+
+message EvidenceWeightingPlaces {
+  string sample_id = 1;
+  double weight = 2;
 }
 
 message ExportBundle {

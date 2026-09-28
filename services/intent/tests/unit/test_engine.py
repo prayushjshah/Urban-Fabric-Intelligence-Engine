@@ -87,9 +87,18 @@ def test_prd_example_builds_organic_fabric_with_traffic_streets() -> None:
     assert organic["provenance"]["source"] == "data"
     assert organic["provenance"]["data_ref"]["statistic"] == "weighted_median"
     assert intent["precedents"][0]["name"].startswith("Siena")
-    # "supports car traffic" keeps pedestrian streets to the library's median share
-    ped = intent["mobility"]["pedestrian_only_share"]["provenance"]
-    assert ped["source"] == "user" and ped["data_ref"]["quantile"] == 0.5
+    # "supports car traffic" keeps pedestrian streets no higher than the typical share of the
+    # *comparable* measured places (RFC-0021: the retrieved pool's median, not a global quantile),
+    # and the value is a weighted median of measured places either way
+    share = intent["mobility"]["pedestrian_only_share"]
+    ped = share["provenance"]
+    ref = ped["data_ref"]
+    assert ped["source"] in ("data", "user")
+    assert ref["statistic"] == "weighted_median" and ref.get("quantile") is None
+    assert ref["weighting"]["factors"] == ["trust", "measure", "size", "currency"]
+    # the brief asks the district to carry traffic, so it is not a car-light one
+    assert share["value"] <= 0.25
+    assert intent["mobility"]["car_access_level"]["value"] in ("full", "limited")
 
 
 def test_storeys_cap_sets_height_with_user_provenance() -> None:

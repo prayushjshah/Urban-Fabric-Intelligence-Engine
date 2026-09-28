@@ -100,6 +100,36 @@
               "weight": { "$ref": "#/$defs/UnitScore" }
             }
           }
+        },
+        "weighting": { "$ref": "#/$defs/EvidenceWeighting" }
+      }
+    },
+    "EvidenceWeighting": {
+      "type": "object", "additionalProperties": false, "required": ["rule", "factors", "n_weighted"],
+      "description": "How the measured places behind a value were weighted (RFC-0021): the rule, the factors that multiply, the dataset-level attestation the trust factor rests on, the leading places with their weights, and how many comparable places had no measurement to contribute",
+      "properties": {
+        "rule": { "type": "string", "minLength": 1 },
+        "factors": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } },
+        "attestation": {
+          "type": "object", "additionalProperties": false, "required": ["source", "date"],
+          "properties": {
+            "source": { "type": "string", "minLength": 1 },
+            "date": { "type": "string", "minLength": 1 },
+            "record": { "type": "string", "minLength": 1 }
+          }
+        },
+        "n_weighted": { "type": "integer", "minimum": 0 },
+        "weight_total": { "type": "number", "minimum": 0 },
+        "not_mapped": { "type": "integer", "minimum": 0 },
+        "places": {
+          "type": "array",
+          "items": {
+            "type": "object", "additionalProperties": false, "required": ["sample_id", "weight"],
+            "properties": {
+              "sample_id": { "type": "string", "minLength": 1 },
+              "weight": { "$ref": "#/$defs/UnitScore" }
+            }
+          }
         }
       }
     },

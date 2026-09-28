@@ -52,6 +52,18 @@ def metrics(ctx: Ctx) -> dict[str, Any]:
             if blocks
             else 0.0,
             "intersections_per_km2": round(_intersections(ctx) / (ctx.site_area / 1e6), 1),
+            # RFC-0021: where the intent's grain or its pedestrian share could not be delivered,
+            # what stopped it is named rather than left as a silent shortfall
+            **(
+                {"block_size_cap": dict(ctx.state["block_size_cap"])}
+                if ctx.state.get("block_size_cap")
+                else {}
+            ),
+            **(
+                {"pedestrian_cap": dict(ctx.state["pedestrian_cap"])}
+                if ctx.state.get("pedestrian_cap")
+                else {}
+            ),
             "ground_coverage": r3(sum(b.footprint.area for b in buildings) / ctx.site_area),
             "walking_network_m": round(ctx.state["nmt_length_m"], 1),
             "character_match_method": "parameter-adherence-proxy",
