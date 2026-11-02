@@ -1,6 +1,7 @@
-import { Canvas } from '@react-three/fiber';
+import { Canvas, useThree } from '@react-three/fiber';
 import {
   Component,
+  useEffect,
   useId,
   useMemo,
   useRef,
@@ -19,6 +20,32 @@ import { SiteScene, type SiteSurroundings } from './SiteScene';
 import { usePrefersReducedMotion, useSceneColors } from './useSceneColors';
 import { MarksUpdater, ViewerMarks } from './ViewerMarks';
 import './viewer.css';
+
+
+/**
+ * `frameloop="demand"` paints only when something invalidates the scene, and a frame requested
+ * while the tab is hidden never runs: the canvas then stays blank until the next interaction.
+ * Repaint when the page wakes, and once on mount after the first animation frame.
+ */
+function RepaintOnWake() {
+  const invalidate = useThree((state) => state.invalidate);
+  useEffect(() => {
+    const paint = () => invalidate();
+    paint();
+    const frame = requestAnimationFrame(paint);
+    document.addEventListener('visibilitychange', paint);
+    window.addEventListener('focus', paint);
+    window.addEventListener('pageshow', paint);
+    return () => {
+      cancelAnimationFrame(frame);
+      document.removeEventListener('visibilitychange', paint);
+      window.removeEventListener('focus', paint);
+      window.removeEventListener('pageshow', paint);
+    };
+  }, [invalidate]);
+  return null;
+}
+
 
 export interface ModelViewProps {
   variant: DesignVariant;
@@ -165,6 +192,7 @@ export function ModelView({
             }}
             aria-hidden="true"
           >
+            <RepaintOnWake />
             <SiteScene
               variant={variant}
               boundary={boundary ?? null}

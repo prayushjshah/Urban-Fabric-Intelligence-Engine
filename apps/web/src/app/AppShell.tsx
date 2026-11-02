@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { Link, Outlet, useLocation, useParams } from 'react-router';
+import { isDemoBuild } from '@/api';
 import { CompanyMark, Stepper } from '@/design-system/components';
 import { isStep, STEP_LABELS, STEPS } from '@/journey/machine';
 import { AvatarMenu } from './AvatarMenu';
@@ -71,6 +72,14 @@ export function AppShell() {
             <span className="chrome__wordmark" aria-hidden="true">
               Pingala
             </span>
+            {isDemoBuild ? (
+              <span
+                className="chrome__demo"
+                title="Recorded results from the Pingala engine. The engine itself runs on the server build."
+              >
+                Demo
+              </span>
+            ) : null}
           </Link>
           {projectId ? (
             <>

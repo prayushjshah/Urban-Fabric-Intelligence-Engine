@@ -32,3 +32,6 @@ secrets/
 
 # Agent worktrees (temporary)
 .claude/worktrees/
+
+# Local Netlify folder
+.netlify
