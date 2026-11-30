@@ -1615,6 +1615,11 @@ dependencies = [
     { name = "uvicorn" },
 ]
 
+[package.optional-dependencies]
+surrogate = [
+    { name = "pingala-surrogate" },
+]
+
 [package.metadata]
 requires-dist = [
     { name = "fastapi", specifier = ">=0.115" },
@@ -1623,8 +1628,10 @@ requires-dist = [
     { name = "pingala-common", editable = "libs/common" },
     { name = "pingala-kernel", editable = "libs/kernel" },
     { name = "pingala-schema", editable = "packages/schema" },
+    { name = "pingala-surrogate", marker = "extra == 'surrogate'", editable = "libs/surrogate" },
     { name = "uvicorn", specifier = ">=0.32" },
 ]
+provides-extras = ["surrogate"]
 
 [[package]]
 name = "pingala-ingest"
