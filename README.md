@@ -3,6 +3,12 @@
 From a plain-language brief and a site boundary to a compliant, traceable urban design, 3D model and
 guideline book in minutes.
 
+<!-- demo-gif:start -->
+<p align="center">
+  <img src="docs/demo.gif" alt="Pingala: typing a brief, adding a site, generating an urban design, orbiting the 3D massing, switching height and footprint variants, and comparing scored options" width="100%">
+</p>
+<!-- demo-gif:end -->
+
 | Document | Path |
 |---|---|
 | Product requirements | [docs/PRD.md](docs/PRD.md) |
